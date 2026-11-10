@@ -102,6 +102,18 @@ class Emitter {
 	/** Full path for each short type name in view, from imports, declarations and ambient types. */
 	var typePaths:StringMap<String>;
 
+	/** The short names the module being read bound by its imports, in the order it wrote them. */
+	var importedNames:Array<String> = [];
+
+	/** What each of `importedNames` named before the import, null for nothing. */
+	var importedBefore:Array<Null<String>> = [];
+
+	/**
+	 * What each name an import of the batch bound named, as the last module to import it had it: what
+	 * the batch's one table held before imports stayed in their module, asked by `lastResort` only.
+	 */
+	var leaked:StringMap<String> = new StringMap();
+
 	/** How many typedef hops to follow before giving up, so a cycle cannot spin. */
 	static inline var TYPEDEF_DEPTH:Int = 8;
 
@@ -475,6 +487,8 @@ class Emitter {
 	public function declare(decls:Array<ModuleDecl>, moduleName:String = null):Void {
 		var pack:String = '';
 
+		forgetImports();
+
 		for (decl in decls) {
 			switch (decl.d) {
 				case DField(m):
@@ -626,6 +640,8 @@ class Emitter {
 				case _:
 			}
 		}
+
+		lastResort();
 	}
 
 	/**
@@ -787,6 +803,8 @@ class Emitter {
 	function ownView(decls:Array<ModuleDecl>):Void {
 		var pack:String = '';
 
+		forgetImports();
+
 		for (decl in decls)
 			switch (decl.d) {
 				case DPackage(path):
@@ -823,6 +841,8 @@ class Emitter {
 				case _:
 			}
 		}
+
+		lastResort();
 	}
 
 	/**
@@ -4959,8 +4979,57 @@ class Emitter {
 			}
 		}
 
+		importedNames.push(short);
+		importedBefore.push(typePaths.get(short));
+		leaked.set(short, full);
+
 		typePaths.set(short, full);
 		bindConstructors(full);
+	}
+
+	/**
+	 * Names what another module imported, for a bare name the module being read would not resolve at
+	 * all otherwise, once its own names are bound.
+	 *
+	 * Not valid Haxe, and the interpreter refuses it, but when the batch's names were one table a
+	 * module could use bare a type another module imported, and on an hxcpp host that compiled and
+	 * ran. A name the module binds itself, a host type `worldType` finds and `Map`, which already
+	 * means the standard map to every module, are left as they are: only a name that would mean
+	 * nothing falls back to what the batch's imports held for it. Taken out with the module's imports.
+	 */
+	function lastResort():Void {
+		for (short in leaked.keys()) {
+			if (short == 'Map' || typePaths.exists(short) || worldType(short) != null)
+				continue;
+
+			importedNames.push(short);
+			importedBefore.push(null);
+			typePaths.set(short, leaked.get(short));
+		}
+	}
+
+	/**
+	 * Takes the previous module's imports out of the short names, before another module is read.
+	 *
+	 * The table is the whole batch's, and an import stayed in it for every module read afterwards:
+	 * one module importing a host class named `Map` made `Map` that class in the others, which built
+	 * it where they wrote a standard map and failed at their first `set`. Each name is put back to
+	 * what it named before the import, the last import first, since two may bind the same name.
+	 */
+	function forgetImports():Void {
+		var at:Int = importedNames.length;
+
+		while (at-- > 0) {
+			var before:Null<String> = importedBefore[at];
+
+			if (before == null)
+				typePaths.remove(importedNames[at]);
+			else
+				typePaths.set(importedNames[at], before);
+		}
+
+		importedNames.resize(0);
+		importedBefore.resize(0);
 	}
 
 	/**
