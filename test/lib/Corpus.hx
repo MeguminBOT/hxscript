@@ -410,6 +410,37 @@ class Corpus {
 		check('map entry made on first use, argument',
 			'var a = times.get("k"); if (a == null) { a = []; times.set("k", a); } push(a); return times.get("k").length;', '1',
 			'static var times:Map<String, Array<Float>> = new Map(); ' + push);
+		// So is a value stored where a local, a field or a static declares a typed array, or in a local
+		// known as one from its initialiser: the loader stores the object as it is, and the typed reads
+		// that followed took the elements of a Dynamic array for the declared ones and ended the process.
+		// A returned array is left as it is until it is stored so.
+		check('Dynamic array into a typed local', 'var d = ["x"]; var a:Array<String> = d; var s:String = a[0]; return s;',
+			'x');
+		check('Dynamic array assigned to a typed local',
+			'var d = ["x"]; var a:Array<String> = []; a = d; var s:String = a[0]; return s;', 'x');
+		check('Dynamic array into a field', 'var d = ["x"]; var t = new T(); t.names = d; var s:String = t.names[0]; return s;',
+			'x', 'public var names:Array<String> = []; public function new() {}');
+		check('Dynamic array into a field of its own class', 'return new T().fill();', 'xy',
+			'var names:Array<String> = []; public function new() {} '
+			+ 'public function fill():String { var d = ["x"]; names = d.concat(["y"]); var s:String = names[0] + names[1]; return s; }');
+		check('Dynamic array into a static', 'var d = [2.5]; values = d; var f:Float = values[0]; return f;', '2.5',
+			'static var values:Array<Float> = [];');
+		check('Dynamic array into an int static', 'var d = [3]; ints = d; ints.push(4); var i:Int = ints[0] + ints[1]; return i;',
+			'7', 'static var ints:Array<Int> = [];');
+		check('Dynamic array into a static initialiser', 'var s:String = names[0]; return s;', 'x',
+			'static var source:Dynamic = ["x"]; static var names:Array<String> = source;');
+		check('Dynamic array into a typed local, shared', 'var d:Dynamic = [2]; var a:Array<Float> = d; a.push(1.5); return d[1];',
+			'1.5');
+		var make:String = 'static function make():Array<Float> { var a = []; a.push(1.5); return a; } ';
+		check('returned Dynamic array into a local', 'var a = make(); var f:Float = a[0]; return f;', '1.5', make);
+		check('returned Dynamic array into a typed local', 'var a:Array<Float> = make(); a.push(2.5); return a[0] + a[1];',
+			'4', make);
+		check('returned literal into a local', 'var a = make(); a.push(2.5); var f:Float = a[0]; return f;', '2.5',
+			'static function make():Array<Float> return [];');
+		check('returned Dynamic string array into a local', 'var a = names(); var s:String = a[0]; return s;', 'x',
+			'static function names():Array<String> { var d = []; d.push("x"); return d; }');
+		check('returned literal held as Array<Dynamic>', 'var d:Array<Dynamic> = make(); d.push("x"); return d[0];', 'x',
+			'static function make():Array<Float> return [];');
 
 		at('modules');
 		check('static property', 'return T.only;', '42', '
