@@ -21,6 +21,10 @@ class Shims {
 		#if flixel
 		hxscript.lib.flixel.Shims.register();
 		#end
+
+		#if ceramic
+		hxscript.lib.ceramic.Shims.register();
+		#end
 	}
 
 	/**

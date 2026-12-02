@@ -29,7 +29,9 @@ script.variables.get("greeted");   // 1
 ```
 
 That is a working embed. If the build also has lime, openfl, flixel, flixel-addons, flixel-ui,
-heaps or nme in it, that same line wires the library for scripting as well.
+heaps, nme or ceramic in it, that same line wires the library for scripting as well. A ceramic
+project is built by ceramic's own tool rather than from an hxml, so there the line goes under
+`libs:` in `ceramic.yml`, as `- hxscript`.
 
 The build says so, once, in one block:
 

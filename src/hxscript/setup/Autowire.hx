@@ -66,6 +66,8 @@ class Autowire {
 
 			var abstracts:Array<String> = Abstracts.generate(libs);
 
+			typeFirst(libs);
+
 			var globals:Array<String> = [];
 			for (lib in libs)
 				for (path in lib.globals)
@@ -133,6 +135,48 @@ class Autowire {
 				return true;
 
 		return false;
+	}
+
+	/**
+	 * Types each class an active record names in `typeFirst`, bodies included, before any bridge exists.
+	 *
+	 * Runs only where a bridge will be generated, since that is the one thing it prepares for: a
+	 * display request generates none and should not pay for typing whole classes.
+	 *
+	 * @param libs The active libraries.
+	 */
+	static function typeFirst(libs:Array<Library>):Void {
+		if (Context.defined('hxscript_no_bridges') || Context.defined('display') || Context.defined('display_details'))
+			return;
+
+		for (lib in libs) {
+			if (lib.typeFirst == null)
+				continue;
+
+			for (path in lib.typeFirst) {
+				switch (resolve(path)) {
+					case TInst(ref, _):
+						var cls:haxe.macro.Type.ClassType = ref.get();
+
+						for (field in cls.fields.get())
+							field.expr();
+						for (field in cls.statics.get())
+							field.expr();
+						if (cls.constructor != null)
+							cls.constructor.get().expr();
+
+						if (Context.defined('hxscript_verbose'))
+							Context.info('  typed $path first', Context.currentPos());
+
+					case null:
+						if (!declared(path))
+							Context.warning('hxscript: no module found for $path; it was not typed first',
+								Context.currentPos());
+
+					case _:
+				}
+			}
+		}
 	}
 
 	/**

@@ -474,6 +474,51 @@ class Presets {
 		globals: []
 	};
 
+	/**
+	 * Ceramic, its whole `ceramic` package and the asset names its tool generates into every project,
+	 * so `assets.add(Images.HERO)` works from a script. A ceramic plugin adds its classes to the same
+	 * package, so an enabled plugin is wired along with it, and a disabled one is not on the class path.
+	 */
+	public static final CERAMIC:Library = {
+		define: 'ceramic',
+		title: 'ceramic',
+		roots: ['ceramic', 'assets'],
+		/**
+		 * The macros, and the stand-ins ceramic's own script plugin uses for its abstracts, which a
+		 * script here has no use for: it holds the abstracts themselves.
+		 */
+		ignore: ['ceramic.macros', 'ceramic.scriptable'],
+		types: [],
+		bases: [
+			'ceramic.Entity',
+			'ceramic.Visual',
+			'ceramic.Quad',
+			'ceramic.Scene',
+			'ceramic.Text',
+			'ceramic.System'
+		],
+		typeFirst: ['ceramic.Entity'],
+		abstractPackages: ['ceramic'],
+		abstracts: [],
+		/**
+		 * The ones whose wrapper does not build, each of which stopped a project from compiling.
+		 * `Collection` and `ReadOnlyArray` `@:forward` an underlying type written in their parameter
+		 * `T`, which the wrapper names where nothing declares it (`Type not found : T`). `TilemapTile`,
+		 * from the tilemap plugin, has an accessor reading a private inline constant of its own, which
+		 * the wrapper cannot reach (`Unknown identifier : FLAGS_ONLY`). `ChokidarWatchedFileStatus`
+		 * exists only on JavaScript, and its values are implicit (`var ADD;`), which the wrapper does not
+		 * read (`Invalid type definition`), so the web target did not build.
+		 */
+		abstractExclude: [
+			'ceramic.Collection',
+			'ceramic.ReadOnlyArray',
+			'ceramic.TilemapTile',
+			'ceramic.WatchDirectory.ChokidarWatchedFileStatus'
+		],
+		abstractIgnore: ['ceramic.macros'],
+		globals: []
+	};
+
 	/** Every library shipped here, whether or not this build has it. */
 	public static final SHIPPED:Array<Library> = [
 		CORE,
@@ -490,7 +535,8 @@ class Presets {
 		HEAPS,
 		HEAPS_3D,
 		SMIDR,
-		NME
+		NME,
+		CERAMIC
 	];
 
 	/**

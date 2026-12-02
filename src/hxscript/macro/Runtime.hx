@@ -18,7 +18,8 @@ import sys.io.Process;
  * **hxcpp is still allowed.** A build against it is not stopped: it gets one warning naming what
  * it misses and how to install libhxcpp, and goes on. `-D hxscript_allow_hxcpp` says the fallback is
  * meant and silences the warning; `-D hxscript_require_libhxcpp` turns it into an error, for a CI
- * that must not ship against hxcpp by accident.
+ * that must not ship against hxcpp by accident. A build whose toolchain pins its own hxcpp, which
+ * ceramic's does, is not warned either, since the project cannot follow the advice.
  *
  * It is a check rather than a haxelib dependency because a dependency cannot fall back: haxelib
  * refuses `-lib hxscript` outright when a dependency is not installed, and it would put libhxcpp's
@@ -55,7 +56,7 @@ class Runtime {
 			return;
 
 		var required:Bool = Context.defined('hxscript_require_libhxcpp');
-		if (!required && Context.defined('hxscript_allow_hxcpp'))
+		if (!required && (Context.defined('hxscript_allow_hxcpp') || toolchain() != null))
 			return;
 
 		var linked:String = library == null ? 'a C++ runtime haxelib could not name' : (version == null ? library : '$library $version');
@@ -90,7 +91,28 @@ class Runtime {
 			return 'C++ runtime unknown';
 
 		var named:String = version == null ? library : '$library $version';
-		return library == 'libhxcpp' ? named : '$named, fallback (libhxcpp is what hxScript is tested against)';
+		if (library == 'libhxcpp')
+			return named;
+
+		var pinnedBy:Null<String> = toolchain();
+		if (pinnedBy != null)
+			return '$named, $pinnedBy\'s own';
+
+		return '$named, fallback (libhxcpp is what hxScript is tested against)';
+	}
+
+	/**
+	 * The toolchain that chose this build's C++ runtime, when the project cannot choose another.
+	 *
+	 * ceramic is one. Its tool writes a project-local haxelib repository whose `hxcpp` points at the
+	 * fork ceramic ships, and writes it again on every setup, so advice to install libhxcpp is advice
+	 * the project cannot take. Such a build is treated as `-D hxscript_allow_hxcpp` would treat it,
+	 * and `-D hxscript_require_libhxcpp` still stops it.
+	 *
+	 * @return The toolchain's name, or null when the runtime is the project's own choice.
+	 */
+	static function toolchain():Null<String> {
+		return Context.defined('ceramic') ? 'ceramic' : null;
 	}
 
 	/**

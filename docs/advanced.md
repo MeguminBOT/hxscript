@@ -130,9 +130,9 @@ only is a trap.
 ## 4. Adding a game library
 
 **Read this only if the library you want is one hxScript does not already know.** lime, openfl,
-flixel, flixel-addons, flixel-ui, heaps and nme are shipped as presets: `-lib hxscript` beside
-`-lib flixel` does all four steps below and there is nothing to write. `-D hxscript_verbose` prints
-what was done, which is worth reading once.
+flixel, flixel-addons, flixel-ui, heaps, nme and ceramic are shipped as presets: `-lib hxscript`
+beside `-lib flixel` does all four steps below and there is nothing to write. `-D hxscript_verbose`
+prints what was done, which is worth reading once.
 
 The rest of this section is what those presets contain, and what to write for a library that has no
 preset. A script that says `class Boss extends FlxSprite` needs four separate things to be true, and
@@ -156,6 +156,7 @@ All four are data, and the record is
     ignore: ['mylib.macros'],     // modules under those roots that are not runtime code
     types: [],                    // step 1, by referencing individual modules
     bases: ['mylib.Sprite'],      // step 2
+    typeFirst: [],                // optional: classes typed whole before any bridge, see step 2
     abstractPackages: ['mylib'],  // step 3, by scanning
     abstracts: [],                // step 3, by name
     abstractExclude: [],          // abstracts under abstractPackages to leave unwrapped, by path
@@ -328,6 +329,17 @@ Signatures are checked separately and more gently: a method whose parameters or 
 unnameable type is skipped and the native method stays in place, so one awkward method does not cost
 you the base.
 
+**A base can also fail inside the library's own source**, with an error that reads as the library
+being broken: ceramic's is `Null<component.C> should be ceramic.Component`, at a line of
+`ceramic.Entity`. A bridge reads back every method of the classes above it, which types their bodies,
+and that is harmless unless the compiler is part-way through typing one of those classes when the
+bridge is built. With ceramic it is: typing `Entity` resolves the constraint of
+`component<C:Component>`, which builds `Component`, whose `@:autoBuild` lets the pending bridges run,
+and the bridge then reads `component` while its `C` has no constraint yet. `typeFirst` names such a
+class: it is typed whole, bodies included, before any bridge exists, so nothing is left part-way for
+a bridge to read. It is per record rather than done for every base, because typing a class earlier
+than it would have been changes the order of a build, and no build that works today should see that.
+
 §1's "cost is per inherited method" is the other half of the same constraint.
 
 ### Step 3: wrap the abstracts scripts touch
@@ -366,10 +378,17 @@ This is the one step that cannot be data, because it is a closure that calls the
 So the closures live with the library they emulate, one package each:
 [`hxscript.lib.stdlib.Shims`](../src/hxscript/lib/stdlib/Shims.hx) for the standard library,
 [`hxscript.lib.flixel.Shims`](../src/hxscript/lib/flixel/Shims.hx) for the `playMusic` above,
+[`hxscript.lib.ceramic.Shims`](../src/hxscript/lib/ceramic/Shims.hx) for ceramic, which writes every
+overloaded member as `extern inline overload` (`input.keyPressed`, `visual.scale`, `assets.add`),
 [`hxscript.python.Shims`](../src/hxscript/python/Shims.hx) for the builtins that target implements as
 statics, and [`hxscript.setup.Shims`](../src/hxscript/setup/Shims.hx) is the registrar that calls
 each behind its own `#if`. A host adds its own to `Config.callShims` directly, per §5.
 `-D hxscript_no_shims` turns the shipped ones off.
+
+An overloaded member is one shim for all its overloads, so the shim works out from the arguments
+which one the call meant, by count where the counts differ and by type where they do not, and then
+calls that overload from compiled code. What runs is the library's own body, which is what keeps a
+shim correct when the body changes, and the reason to write one that way rather than restate it.
 
 The failure is also self-describing now. `Cannot call StringBuf.addd` reports the receiver's type and
 the member, and says whether the member is misspelled or has no runtime form:
@@ -397,7 +416,8 @@ abstracts are worth wrapping. The package roots are the easy part, since Heaps i
    module that cannot be compiled as runtime code. Add it and repeat. Expect macro-only packages and
    integrations for libraries you do not ship.
 2. Add **one** bridge for the base you most want scriptable and build. If it fails, read which type
-   the generated override could not name: that base is out, and its subclasses probably are too.
+   the generated override could not name: that base is out, and its subclasses probably are too. If
+   it fails inside the library's own source instead, the class named there wants `typeFirst`.
 3. Scan the library's package for abstracts, build with the listing define on, and read what came
    out. If it is hundreds, stop scanning and name the few you need.
 4. Write a script that touches the API you care about and run it. `Cannot call null` means an

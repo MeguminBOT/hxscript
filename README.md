@@ -126,10 +126,10 @@ Then `-lib hxscript` in your hxml, or `<haxelib name="hxscript" />` in a `Projec
 repository instead: `haxelib git hxscript https://github.com/MeguminBOT/hxscript`.
 
 **That one line is the whole of the setup, including for the game library you already use.** With
-lime, openfl, flixel, flixel-addons, flixel-ui, heaps or nme in the build, hxScript force-compiles
-their packages so scripts can name the types, generates a bridge per class scripts may `extend`,
-gives their abstracts a runtime form so `BlendMode.ADD` means something, and registers emulations
-for the `inline` members with no runtime form to call. `@:scriptable` plus
+lime, openfl, flixel, flixel-addons, flixel-ui, heaps, nme or ceramic in the build, hxScript
+force-compiles their packages so scripts can name the types, generates a bridge per class scripts
+may `extend`, gives their abstracts a runtime form so `BlendMode.ADD` means something, and registers
+emulations for the `inline` members with no runtime form to call. `@:scriptable` plus
 `-D hxscript_host=<packages>` does the same for your own classes, and a library it does not know is
 [a record you write once](docs/advanced.md#4-adding-a-game-library).
 

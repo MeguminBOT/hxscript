@@ -12,6 +12,22 @@
   server NME's tool serves a web build with, is left out everywhere. `-D hxscript_setup_skip=nme`
   turns it off.
 - **`requires` can name a define that must be unset**, written after a `!`.
+- **A preset for ceramic.** A ceramic project wires the whole `ceramic` package, including what its
+  enabled plugins add there, and the asset names its tool generates under `assets`, so
+  `assets.add(Images.HERO)` works from a script. It bridges `Entity`, `Visual`, `Quad`, `Scene`,
+  `Text` and `System`, and wraps the package's abstracts, thirty-nine with no plugin enabled,
+  leaving out the four whose wrapper does not build. `-D hxscript_setup_skip=ceramic` turns it off.
+- **ceramic's overloaded members are callable from a script.** ceramic writes them as
+  `extern inline overload`, which leaves no runtime form, so `input.keyPressed(KeyCode.SPACE)` or
+  `visual.scale(2)` found nothing to call. Thirty-four now have a shim in
+  `hxscript.lib.ceramic.Shims`: key, scan code, gamepad, mouse and touch polling, `Visual.scale` and
+  `hits`, `Assets.add`, `shader` and `shaderAsset`, `App.onceImmediate` and
+  `oncePostFlushImmediate`, the `NineSlice`, `Repeat` and `Shader` shorthands, `Fragment.get` and
+  both `toPng`. Each picks the overload from its arguments and calls it, so the body that runs is
+  ceramic's own.
+- **`Library.typeFirst`**, classes typed whole before any bridge is generated, for a library whose
+  own typing would otherwise build a bridge part-way through one of its classes. Only the ceramic
+  preset sets it, for `ceramic.Entity`.
 
 ### Changed
 
@@ -19,6 +35,10 @@
   `openfl` onto `nme` by default, so the preset switched on and wired NME a second time under
   OpenFL's names, `openfl.display.Sprite` arriving as a second bridge of `nme.display.Sprite`. It
   now asks for `openfl,!nme`. A build without NME is not affected.
+- **No libhxcpp warning in a ceramic build.** ceramic's tool points every project at the hxcpp it
+  ships and rewrites that on each setup, so the advice to install libhxcpp could not be taken there.
+  The banner says `hxcpp 4.3.0, ceramic's own` instead of calling it a fallback, and
+  `-D hxscript_require_libhxcpp` still stops the build.
 
 ## 2.1.0
 
