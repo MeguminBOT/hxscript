@@ -146,6 +146,16 @@ class StdProxy {
 	public static function string(s:Dynamic):String {
 		if (s is AbstractValue) {
 			var custom:Dynamic = Reflect.field(s, 'toString');
+
+			#if js
+			/**
+			 * Every JavaScript object answers `toString`, from `Object.prototype`, so a wrapper with no
+			 * `toString` of its own printed `[object Object]` where every other target printed the value.
+			 */
+			if (custom == js.Syntax.code("Object.prototype.toString"))
+				custom = null;
+			#end
+
 			if (custom != null && Reflect.isFunction(custom))
 				return Std.string(Reflect.callMethod(s, custom, []));
 

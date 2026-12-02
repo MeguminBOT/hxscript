@@ -168,8 +168,15 @@ class AbstractTools {
 	public static function getEnumConstructs(a:Class<AbstractValue>):Array<String> {
 		var a:Dynamic = a;
 
-		if (a.isEnum)
-			return a._enumConstructors.copy();
+		/**
+		 * Typed before it is copied. `copy` is one of the `Array` members JavaScript inlines rather
+		 * than carries, so called on a `Dynamic` there it was `copy is not a function`, and a module
+		 * importing any enum abstract stopped loading.
+		 */
+		if (a.isEnum) {
+			var constructors:Array<String> = a._enumConstructors;
+			return constructors.copy();
+		}
 
 		throw '${a?.impl ?? a} is not an enum abstract';
 		return null;

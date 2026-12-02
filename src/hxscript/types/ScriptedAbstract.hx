@@ -381,8 +381,23 @@ class ScriptedAbstract implements IScriptedType {
 		if (f != null && ReflectProxy.isFunction(f))
 			return ReflectProxy.makeVarArgs(function(args:Array<Dynamic>):Dynamic return callField(value, field, args));
 
-		if (f == null && !impl.reflectHasField(field) && forwards(field))
-			return ReflectProxy.getProperty(value, field);
+		if (f == null && !impl.reflectHasField(field) && forwards(field)) {
+			var forwarded:Dynamic = ReflectProxy.getProperty(value, field);
+
+			#if (js || neko)
+			/**
+			 * A method read off the underlying value is not bound to it on these targets, and the call
+			 * that follows passes the box as its receiver, so `push` on a `@:forward` abstract over an
+			 * `Array` pushed onto the box and the array stayed empty. Bound to the value it came from.
+			 */
+			if (ReflectProxy.isFunction(forwarded))
+				return ReflectProxy.makeVarArgs(function(args:Array<Dynamic>):Dynamic {
+					return ReflectProxy.callMethod(value, forwarded, args);
+				});
+			#end
+
+			return forwarded;
+		}
 
 		return f;
 	}

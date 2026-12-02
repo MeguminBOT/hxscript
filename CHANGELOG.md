@@ -43,6 +43,8 @@
   null function and `super.scale(2)` an unknown name while `this.scale(2)` worked, and a script
   bound to an object through `Interp.parent` could not call a shimmed member of it by name at all.
   Only calls that failed reach the new path: one that resolves never asks the shim table.
+- **`test/run.sh` runs the JavaScript suite under node** when node is on `PATH`, rather than only
+  generating it.
 
 ### Fixed
 
@@ -50,6 +52,24 @@
   that found null went on to build an enum value out of the class's statics, so
   `Screen.matchedHitVisual` read as a function and `!= null` said it was set. Interpreted scripts
   only: compiled ones read the static directly.
+- **JavaScript.** The suite had never run there, and under node it failed thirty-one of its own
+  tests. None fail now.
+  - An abstract's wrapper could not find the abstract's implementation, which JavaScript emits
+    under the abstract's name and leaves out of `$hxClasses`, so every member, operator and
+    constructor of a host abstract failed with `Cannot read properties of null (reading 'apply')`.
+  - A host method called by bare name, through `super`, or from a bridge into the script ran with
+    `this` null or on the wrong object, since a method read off an object is not bound to it there.
+    Inside a scripted subclass of NME's `Sprite`, `addEventListener` stored its listener on the
+    interpreter. The same was true on neko.
+  - An abstract value with no `toString` of its own printed `[object Object]`.
+  - `insert`, `remove`, `contains`, `copy`, `resize`, `iterator` and `keyValueIterator` on an
+    `Array`, which Haxe inlines there, had nothing to call. They have shims now.
+  - A `@:forward` abstract over an `Array` pushed onto its box rather than onto the array, on neko
+    as well.
+  - A module importing an enum abstract stopped loading on `copy is not a function`.
+- **neko** passes `a parent method can be called`, `bare forwards everything` and `forwarded method
+  mutates`, three of the four failures `test/known-failing.txt` recorded for it, all the unbound
+  method above.
 
 ## 2.1.0
 

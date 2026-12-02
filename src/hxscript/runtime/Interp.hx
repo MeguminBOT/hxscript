@@ -3053,6 +3053,21 @@ class Interp {
 								return shim(receiver, unboxed(args));
 						}
 
+						#if (js || neko)
+						/**
+						 * A method read off an object by reflection is not bound to it on these targets, so
+						 * calling one with no receiver ran it with `this` null: a bare `greet()` in a script
+						 * bound to an object, or `addEventListener(...)` inside a scripted subclass, ended in
+						 * a null access. The member's own object is passed instead, as `obj.f()` passes it.
+						 *
+						 * A scripted subclass also holds its base's methods as locals, read off the instance
+						 * as it was built, so a name that is no member mirror is called on `this`. A script's
+						 * own functions are closures and ignore the receiver either way.
+						 */
+						if (Reflect.isFunction(fun))
+							return call(memberReceiver(id) ?? variables.get('this'), fun, args);
+						#end
+
 						return call(null, fun, args);
 					default:
 						return call(null, expr(e), args);
@@ -4438,6 +4453,16 @@ class Interp {
 
 			error(ECustom('Cannot call ' + hxscript.error.Hint.typeName(o) + '.' + f));
 		}
+
+		#if (js || neko)
+		/**
+		 * `super.f()` reads `f` from the base's methods as the instance was built, unbound on these
+		 * targets, and calling it on the `super` mirror ran the base's code against the mirror. The
+		 * instance is the receiver Haxe gives a super call.
+		 */
+		if (o is Reference && (cast o : Reference).match(RSuper(_, _, _)))
+			return boolean(o, f, call(variables.get('this'), fun, args));
+		#end
 
 		return boolean(o, f, call(o, fun, args));
 	}

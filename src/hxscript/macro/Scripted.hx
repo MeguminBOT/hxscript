@@ -1854,6 +1854,18 @@ class Scripted {
 								default: false;
 							}
 							var f:String = field.name;
+
+							/**
+							 * What the script's member is called on. A script's own function is a closure
+							 * and ignores it, but the base's methods are held among the instance's locals
+							 * too, and on JavaScript and neko one read off the instance is not bound to it:
+							 * called on the interpreter, `addEventListener` inside a scripted subclass of an
+							 * NME `Sprite` stored its listener on the interpreter object. The instance is
+							 * passed there instead. Elsewhere the method is bound, so nothing changes.
+							 */
+							var unbound:Bool = Context.defined('js') || Context.defined('neko');
+							var receiver:Expr = unbound ? macro this : macro __interp;
+
 							/**
 							 * Every local here is `__` prefixed, because this body is written around a
 							 * method whose parameters it does not choose. One of them was called `r`,
@@ -1872,7 +1884,7 @@ class Scripted {
 									if (__safe) {
 										__interp.inTry = true;
 										try {
-											__result = std.Reflect.callMethod(__interp, __interp.getLocal(__name),
+											__result = std.Reflect.callMethod($receiver, __interp.getLocal(__name),
 												$a{argsArray});
 										} catch (__e:Dynamic) {
 											__base.threw(__e, __name);
@@ -1880,7 +1892,7 @@ class Scripted {
 											__result = null;
 										}
 									} else {
-										__result = std.Reflect.callMethod(__interp, __interp.getLocal(__name),
+										__result = std.Reflect.callMethod($receiver, __interp.getLocal(__name),
 											$a{argsArray});
 									}
 									__func = __previous;

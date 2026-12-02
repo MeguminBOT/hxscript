@@ -26,19 +26,24 @@ TARGETS=${*:-$ALL}
 mkdir -p "$BIN"
 
 # Whether this suite has a way to EXECUTE what it built for a target. eval and cpp always do; neko,
-# python and hl do when their interpreter is on PATH. js, java, lua and php never do: no runner is
-# wired up for them, so installing node or a JVM would not change this. They are built and left, which
-# still catches every compile and generator error, and is the entire failure mode this suite exists
-# for.
+# python, hl and js do when their interpreter is on PATH, node for js. java, lua and php never do: no
+# runner is wired up for them, so installing a JVM would not change this. They are built and left,
+# which still catches every compile and generator error, and is the entire failure mode this suite
+# exists for.
 #
 # `hl` runs when the HashLink VM is on PATH. It is worth putting there: the target had nine failures
 # and fourteen gaps that only a real run could show, all of them one runtime cast.
+#
+# `js` used to be generation only, and its first run under node had thirty-one failures nobody had
+# seen: abstract wrappers that could not find their implementation, methods called with `this` null,
+# `[object Object]` for an abstract's value, and `Array` members a native array lacks.
 runs() {
   case "$1" in
     eval|cpp) return 0 ;;
     neko) command -v neko >/dev/null 2>&1 ;;
     python) command -v python >/dev/null 2>&1 ;;
     hl) command -v hl >/dev/null 2>&1 ;;
+    js) command -v node >/dev/null 2>&1 ;;
     *) return 1 ;;
   esac
 }
@@ -59,6 +64,7 @@ runner() {
     neko) echo "neko $BIN/neko/all.n" ;;
     python) echo "python $BIN/python/all.py" ;;
     hl) echo "hl $BIN/hl/all.hl" ;;
+    js) echo "node $BIN/js/all.js" ;;
     *) echo "" ;;
   esac
 }

@@ -32,6 +32,7 @@ class Abstract {
 		var imports = Context.getLocalImports();
 
 		var ab = null;
+		var implRef:Ref<ClassType> = null;
 
 		switch (type) {
 			case TInst(r, _):
@@ -42,6 +43,7 @@ class Abstract {
 				switch (c.kind) {
 					case KAbstractImpl(a):
 						ab = a.get();
+						implRef = r;
 
 						switch (ab.pack[0]) {
 							// @formatter:off
@@ -350,6 +352,50 @@ class Abstract {
 			access: [APublic, AStatic],
 			kind: FProp('default', 'never', macro :String, implStr)
 		});
+
+		/**
+		 * **JavaScript does not register an implementation class under its name.** It emits one as a
+		 * plain object named after the abstract and leaves it out of `$hxClasses`, so `Type.resolveClass`
+		 * of `implClass` answered null there, and every member, operator and constructor a wrapper
+		 * reaches through it failed with `Cannot read properties of null (reading 'apply')`.
+		 *
+		 * The class cannot be named as a value from Haxe, which refuses an abstract as one, so it is
+		 * given a JavaScript name of its own and registered under its Haxe path by that name. Only on
+		 * JavaScript: every other target registers it already, and its output is not touched.
+		 */
+		if (Context.defined('js')) {
+			/**
+			 * Every character that is not a letter or digit is written as its code between two `$`,
+			 * which no Haxe name can contain, so no two paths share a name. An underscore cannot be kept
+			 * as it is: the JavaScript generator rewrites those in a name it is given.
+			 */
+			var impl:ClassType = implRef.get();
+			var path:String = implPath.join('.');
+			var native:String = '$$hxsImpl';
+			for (i in 0...path.length) {
+				var code:Int = StringTools.fastCodeAt(path, i);
+				var alnum:Bool = (code >= 'a'.code && code <= 'z'.code) || (code >= 'A'.code && code <= 'Z'.code)
+					|| (code >= '0'.code && code <= '9'.code);
+				native += alnum ? String.fromCharCode(code) : '$$' + code + '$$';
+			}
+			var named = impl.meta.extract(':native');
+			if (named.length > 0 && named[0].params != null && named[0].params.length > 0)
+				native = ExprTools.getValue(named[0].params[0]);
+			else
+				impl.meta.add(':native', [macro $v{native}], pos);
+
+			/**
+			 * Asked with `typeof` first, since an implementation with nothing to run, which every enum
+			 * abstract of plain values is, is not emitted at all, and naming it stopped the program.
+			 */
+			var register:String = 'typeof $native == "undefined" ? null : ($$hxClasses[{0}] = $native)';
+			cls.fields.push({
+				name: 'implRegistered',
+				pos: pos,
+				access: [APrivate, AStatic],
+				kind: FVar(macro :Dynamic, macro js.Syntax.code($v{register}, $implStr))
+			});
+		}
 
 		var rabstractT = {name: ab.name, pack: ab.pack};
 		var abstractT = {name: cls.name, pack: ab.pack};

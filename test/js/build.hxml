@@ -2,9 +2,10 @@
 #
 #   haxe test/js/build.hxml
 #
-# No runtime here (node is not installed), so this is a generation check.
-# That still earns its place: the failure it catches is a generator-stage one that `--no-output`
-# does not see.
+#   node bin_test/js/all.js
+#
+# `test/run.sh` runs it under node when node is on PATH, and only generates it otherwise. Generation
+# alone still catches a generator-stage failure that `--no-output` does not see.
 -cp src
 -cp test/common
 -cp test/common/fixtures

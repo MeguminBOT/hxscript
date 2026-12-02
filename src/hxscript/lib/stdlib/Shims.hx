@@ -18,6 +18,10 @@ class Shims {
 	public static function register():Void {
 		strings();
 
+		#if js
+		arrays();
+		#end
+
 		set('StringTools.hex', function(o:Dynamic, args:Array<Dynamic>):Dynamic {
 			var value:Int = args[0];
 			var digits:Null<Int> = args.length > 1 ? args[1] : null;
@@ -178,6 +182,54 @@ class Shims {
 				.join('>').split('&lt;').join('<').split('&quot;').join('"').split('&#039;').join("'").split('&amp;').join('&');
 		});
 	}
+
+	#if js
+	/**
+	 * `Array` members a JavaScript array does not carry.
+	 *
+	 * Haxe gives them to a native array by inlining them at each call site, so reflection finds no
+	 * member by these names and `a.remove(x)` in a script was `Array has no field remove`. Written
+	 * against a typed array, so what runs is exactly what compiled code inlines.
+	 */
+	static function arrays():Void {
+		set('Array.insert', function(o:Dynamic, args:Array<Dynamic>):Dynamic {
+			var a:Array<Dynamic> = o;
+			a.insert(args[0], args[1]);
+			return null;
+		});
+
+		set('Array.remove', function(o:Dynamic, args:Array<Dynamic>):Dynamic {
+			var a:Array<Dynamic> = o;
+			return a.remove(args[0]);
+		});
+
+		set('Array.contains', function(o:Dynamic, args:Array<Dynamic>):Dynamic {
+			var a:Array<Dynamic> = o;
+			return a.contains(args[0]);
+		});
+
+		set('Array.copy', function(o:Dynamic, args:Array<Dynamic>):Dynamic {
+			var a:Array<Dynamic> = o;
+			return a.copy();
+		});
+
+		set('Array.resize', function(o:Dynamic, args:Array<Dynamic>):Dynamic {
+			var a:Array<Dynamic> = o;
+			a.resize(args[0]);
+			return null;
+		});
+
+		set('Array.iterator', function(o:Dynamic, args:Array<Dynamic>):Dynamic {
+			var a:Array<Dynamic> = o;
+			return a.iterator();
+		});
+
+		set('Array.keyValueIterator', function(o:Dynamic, args:Array<Dynamic>):Dynamic {
+			var a:Array<Dynamic> = o;
+			return a.keyValueIterator();
+		});
+	}
+	#end
 
 	/**
 	 * @param c A character code.
