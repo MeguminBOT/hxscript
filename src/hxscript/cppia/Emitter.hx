@@ -205,6 +205,15 @@ class Emitter {
 	 */
 	var methodArity:StringMap<Int> = new StringMap();
 
+	/**
+	 * The types a batch type's methods declare their arguments with, by `owner method`, a leading
+	 * null for each argument a call writes itself. What `emitArgs` converts an array argument to.
+	 */
+	var methodArgs:StringMap<Array<Null<CType>>> = new StringMap();
+
+	/** The array spellings whose elements are stored unboxed, which an array of anything else is not. */
+	static final SCALAR_ARRAYS:Array<String> = ['Array.int', 'Array.Float', 'Array.bool', 'Array.String'];
+
 	/** Each batch class's superclass path, empty for none, for walking a constructor chain. */
 	var batchSupers:StringMap<String> = new StringMap();
 
@@ -1113,6 +1122,7 @@ class Emitter {
 					booting = true;
 					expectedArray = elementArray(v.type == null ? null : typeName(v.type));
 					expectedElem = arrayElemOf(v.type);
+					storedAs(v.expr, expectedArray, pos == null ? 0 : pos.line);
 					expr(v.expr);
 					expectedArray = null;
 					expectedElem = null;
@@ -1482,7 +1492,7 @@ class Emitter {
 					w.int(wantedCtor);
 					w.pos(line);
 					w.token('NULL');
-					emitArgs(params, wantedCtor, 1, line);
+					emitArgs(params, wantedCtor, 1, line, boxed, '@new');
 					return;
 				}
 
@@ -1527,7 +1537,7 @@ class Emitter {
 				w.token('NEW');
 				useType(built);
 				w.int(wantedNew);
-				emitArgs(params, wantedNew, 0, line);
+				emitArgs(params, wantedNew, 0, line, declaredClass(built), 'new');
 
 			case EObject(fields):
 				w.pos(line);
@@ -1647,6 +1657,10 @@ class Emitter {
 						w.type('');
 
 						var declared:Null<String> = elementArray(t == null ? null : typeName(t));
+
+						// A local is read as the array it is written as, or else as the one its
+						// initialiser is known to give, such as a method's declared return.
+						storedAs(init, t == null ? elementArray(known) : declared, item.pos == null ? 0 : item.pos.line);
 						if (declared == null && temporaryArray != null) {
 							declared = temporaryArray;
 							temporaryArray = null;
@@ -1812,6 +1826,7 @@ class Emitter {
 			expr(e1);
 			writingTo = false;
 			expectedArray = elementArray(inferType(e1));
+			storedAs(e2, expectedArray, line);
 			boolean(e2, line);
 			return;
 		}
@@ -2052,7 +2067,7 @@ class Emitter {
 					useType(asType);
 					w.str(name);
 					w.int(wantedStatic);
-					emitArgs(params, wantedStatic, 0, line);
+					emitArgs(params, wantedStatic, 0, line, asType, name);
 					return;
 				}
 
@@ -2065,7 +2080,7 @@ class Emitter {
 					w.str(name);
 					w.int(wantedBoxed);
 					expr(obj);
-					emitArgs(params, wantedBoxed, 1, line);
+					emitArgs(params, wantedBoxed, 1, line, boxed, name);
 					return;
 				}
 
@@ -2093,7 +2108,7 @@ class Emitter {
 						w.type(currentSuper);
 						w.str(name);
 						w.int(wantedSuper);
-						emitArgs(params, wantedSuper, 0, line);
+						emitArgs(params, wantedSuper, 0, line, currentSuper, name);
 						return;
 					case _:
 				}
@@ -2141,7 +2156,7 @@ class Emitter {
 				w.str(name);
 				w.int(wantedMember);
 				expr(obj);
-				emitArgs(params, wantedMember, 0, line);
+				emitArgs(params, wantedMember, 0, line, receiver, name);
 
 			case EIdent('super'):
 				var supplied:Int = params.length;
@@ -2210,7 +2225,7 @@ class Emitter {
 				w.type(currentClass);
 				w.str(name);
 				w.int(wantedThis);
-				emitArgs(params, wantedThis, 0, line);
+				emitArgs(params, wantedThis, 0, line, currentClass, name);
 
 			case EIdent(name) if (lookupVar(name) == null && statics.exists(name)):
 				var wantedOwn:Int = padArgs(currentClass, name, params.length);
@@ -2219,7 +2234,7 @@ class Emitter {
 				w.type(currentClass);
 				w.str(name);
 				w.int(wantedOwn);
-				emitArgs(params, wantedOwn, 0, line);
+				emitArgs(params, wantedOwn, 0, line, currentClass, name);
 
 			case EIdent(name) if (lookupVar(name) == null && moduleFields.exists(name)):
 				var owningModule:String = moduleFields.get(name);
@@ -2229,7 +2244,7 @@ class Emitter {
 				w.type(owningModule);
 				w.str(name);
 				w.int(wantedModule);
-				emitArgs(params, wantedModule, 0, line);
+				emitArgs(params, wantedModule, 0, line, owningModule, name);
 
 			case EIdent(name) if (lookupVar(name) == null && ambientMembers.exists(name)):
 				var target:String = ambientMembers.get(name);
@@ -3617,6 +3632,11 @@ class Emitter {
 		}
 	}
 
+	/** Whether an expression is an array literal, which is built as the array expected of it. */
+	static inline function isArrayLiteral(e:Expr):Bool {
+		return e.e.match(EArrayDecl(_));
+	}
+
 	/** An array type carrying an element kind, or null for anything else. */
 	static function elementArray(name:Null<String>):Null<String> {
 		return (name != null && name.length > 6 && name.substr(0, 6) == 'Array.') ? name : null;
@@ -4152,6 +4172,11 @@ class Emitter {
 		}
 
 		methodArity.set(owner + ' ' + name, fn.args.length + extra);
+
+		var types:Array<Null<CType>> = [for (_ in 0...extra) null];
+		for (a in fn.args)
+			types.push(a.t);
+		methodArgs.set(owner + ' ' + name, types);
 	}
 
 	/**
@@ -4185,16 +4210,60 @@ class Emitter {
 	}
 
 	/**
+	 * Converts a value stored where a typed array is declared to that array, as Haxe's own cppia does
+	 * with `TODATAARRAY`: a local, an assignment, a static's initialiser or an argument whose type is
+	 * `Array<Float>`, `Array<Int>`, `Array<Bool>` or `Array<String>`. The loader stores the object as
+	 * it is, and a `Dynamic` array kept there was then read and written as the typed array, with
+	 * elements of another size, and the process ended.
+	 *
+	 * An array literal is built as the array expected of it, and is left alone. Anything else is
+	 * converted, since a declared type is no proof of what a value holds: a method's return and a
+	 * field may hold a `Dynamic` array an untyped literal left there. `TODATAARRAY` hands back an
+	 * array that already is the typed one, and a null, as they are, with one type check, and keeps a
+	 * `Dynamic` array shared.
+	 *
+	 * @param value The value stored.
+	 * @param array The cppia array spelling declared there, or null when it is not an array.
+	 * @param line The line to attribute the conversion to.
+	 */
+	function storedAs(value:Null<Expr>, array:Null<String>, line:Int):Void {
+		if (value == null || array == null || SCALAR_ARRAYS.indexOf(array) < 0 || isArrayLiteral(value))
+			return;
+		w.pos(line);
+		w.token('TODATAARRAY');
+		w.type(array);
+	}
+
+	/**
 	 * Writes a call's arguments, then a null for each optional the call left off.
+	 *
+	 * An argument whose parameter declares `Array<Float>`, `Array<Int>`, `Array<Bool>` or
+	 * `Array<String>` is handed over as that array, as `storedAs` says: the loader passes the object
+	 * as it is, and a `Dynamic` array was then read and written by the method's typed builtins, which
+	 * took its elements for the declared ones and ended the process.
 	 *
 	 * @param params The arguments as written.
 	 * @param wanted The arity being written.
 	 * @param leading Arguments the caller writes itself before these.
 	 * @param line The line to attribute the nulls to.
+	 * @param owner The declaring type's full path, when it is a batch type.
+	 * @param name The method being called.
 	 */
-	function emitArgs(params:Array<Expr>, wanted:Int, leading:Int, line:Int):Void {
-		for (p in params)
-			expr(p);
+	function emitArgs(params:Array<Expr>, wanted:Int, leading:Int, line:Int, ?owner:String, ?name:String):Void {
+		var types:Null<Array<Null<CType>>> = owner == null ? null : methodArgs.get(owner + ' ' + name);
+
+		for (i in 0...params.length) {
+			var t:Null<CType> = (types == null || i + leading >= types.length) ? null : types[i + leading];
+			var array:Null<String> = t == null ? null : elementArray(typeName(t));
+
+			if (array != null && SCALAR_ARRAYS.indexOf(array) >= 0 && isArrayLiteral(params[i])) {
+				expectedArray = array;
+				expectedElem = arrayElemOf(t);
+			}
+
+			storedAs(params[i], array, line);
+			expr(params[i]);
+		}
 
 		var i:Int = params.length + leading;
 		while (i < wanted) {

@@ -378,6 +378,78 @@ class Corpus {
 		check('nested float array', 'var d:Array<Array<Float>> = [[1.5], [2.5]]; return d[1][0];', '2.5');
 		check('nested string array', 'var d:Array<Array<String>> = [["a"], ["b"]]; return d[1][0];', 'b');
 
+		// An argument is handed over as the array its parameter declares: a literal is built as one,
+		// anything else is converted, as Haxe's own cppia does. Handed over as it was, a Dynamic array
+		// was read and written by the method's typed builtins, and the process ended. A conversion
+		// keeps the array shared, so what the method pushes the caller sees.
+		var push:String = 'static function push(a:Array<Float>):Float { a.push(1.5); return a[0]; } ';
+		check('array literal argument', 'return push([]);', '1.5', push);
+		check('filled array literal argument', 'return push([2.5]);', '2.5', push);
+		check('array literal as an int argument', 'return push([]);', '3',
+			'static function push(a:Array<Int>):Int { a.push(3); return a[0]; } ');
+		check('array literal as a string argument', 'return push([]);', 'x',
+			'static function push(a:Array<String>):String { a.push("x"); return a[0]; } ');
+		check('array literal to an instance method', 'return new T().push([]);', '1.5',
+			'public function new() {} public function push(a:Array<Float>):Float { a.push(1.5); return a[0]; }');
+		check('new Array() argument', 'return push(new Array());', '1.5', push);
+		check('Dynamic array argument', 'var d:Dynamic = [2]; return push(d);', '2', push);
+		check('Dynamic empty array argument', 'var d:Dynamic = []; return push(d);', '1.5', push);
+		check('Dynamic array as an int argument', 'var d:Dynamic = [1]; return add(d);', '6',
+			'static function add(a:Array<Int>):Int { a.push(5); return a[0] + a[1]; } ');
+		check('Dynamic array as a string argument', 'var d:Dynamic = ["x"]; return add(d);', 'xy',
+			'static function add(a:Array<String>):String { a.push("y"); return a[0] + a[1]; } ');
+		check('Dynamic array to an instance method', 'var d:Dynamic = [2]; return new T().push(d);', '2',
+			'public function new() {} public function push(a:Array<Float>):Float { a.push(1.5); return a[0]; }');
+		check('Dynamic array to a constructor', 'var d:Dynamic = [2]; return new T(d).first;', '2',
+			'public var first:Float; public function new(a:Array<Float>) { a.push(1.5); first = a[0]; }');
+		check('parsed array argument', 'return push(haxe.Json.parse("[3]"));', '3', push);
+		check('untyped local argument, shared', 'var a = []; push(a); return a.length;', '1', push);
+		check('untyped local argument kept, shared', 'var a = []; keep(a); a.push(2.5); return kept.length;', '1',
+			'static var kept:Array<Float>; static function keep(a:Array<Float>):Void { kept = a; }');
+		check('Null<Array> local argument', 'var a:Null<Array<Float>> = null; a = []; return push(a);', '1.5', push);
+		check('type-checked literal argument', 'return push(([] : Array<Float>));', '1.5', push);
+		check('new Array<T>() local argument', 'var a = new Array<Float>(); return push(a);', '1.5', push);
+		check('returned literal argument', 'return push(make());', '1.5',
+			'static function make():Array<Float> return []; ' + push);
+		check('returned untyped array argument', 'return push(make());', '1.5',
+			'static function make():Array<Float> { var a = []; a.push(1.5); return a; } ' + push);
+		check('map value argument, shared', 'var m = new Map<String, Array<Float>>(); m.set("a", []); push(m.get("a")); return m.get("a").length;',
+			'1', push);
+		check('map entry made on first use, argument',
+			'var a = times.get("k"); if (a == null) { a = []; times.set("k", a); } push(a); return times.get("k").length;', '1',
+			'static var times:Map<String, Array<Float>> = new Map(); ' + push);
+		// So is a value stored where a local, a field or a static declares a typed array, or in a local
+		// known as one from its initialiser: the loader stores the object as it is, and the typed reads
+		// that followed took the elements of a Dynamic array for the declared ones and ended the process.
+		// A returned array is left as it is until it is stored so.
+		check('Dynamic array into a typed local', 'var d = ["x"]; var a:Array<String> = d; var s:String = a[0]; return s;',
+			'x');
+		check('Dynamic array assigned to a typed local',
+			'var d = ["x"]; var a:Array<String> = []; a = d; var s:String = a[0]; return s;', 'x');
+		check('Dynamic array into a field', 'var d = ["x"]; var t = new T(); t.names = d; var s:String = t.names[0]; return s;',
+			'x', 'public var names:Array<String> = []; public function new() {}');
+		check('Dynamic array into a field of its own class', 'return new T().fill();', 'xy',
+			'var names:Array<String> = []; public function new() {} '
+			+ 'public function fill():String { var d = ["x"]; names = d.concat(["y"]); var s:String = names[0] + names[1]; return s; }');
+		check('Dynamic array into a static', 'var d = [2.5]; values = d; var f:Float = values[0]; return f;', '2.5',
+			'static var values:Array<Float> = [];');
+		check('Dynamic array into an int static', 'var d = [3]; ints = d; ints.push(4); var i:Int = ints[0] + ints[1]; return i;',
+			'7', 'static var ints:Array<Int> = [];');
+		check('Dynamic array into a static initialiser', 'var s:String = names[0]; return s;', 'x',
+			'static var source:Dynamic = ["x"]; static var names:Array<String> = source;');
+		check('Dynamic array into a typed local, shared', 'var d:Dynamic = [2]; var a:Array<Float> = d; a.push(1.5); return d[1];',
+			'1.5');
+		var make:String = 'static function make():Array<Float> { var a = []; a.push(1.5); return a; } ';
+		check('returned Dynamic array into a local', 'var a = make(); var f:Float = a[0]; return f;', '1.5', make);
+		check('returned Dynamic array into a typed local', 'var a:Array<Float> = make(); a.push(2.5); return a[0] + a[1];',
+			'4', make);
+		check('returned literal into a local', 'var a = make(); a.push(2.5); var f:Float = a[0]; return f;', '2.5',
+			'static function make():Array<Float> return [];');
+		check('returned Dynamic string array into a local', 'var a = names(); var s:String = a[0]; return s;', 'x',
+			'static function names():Array<String> { var d = []; d.push("x"); return d; }');
+		check('returned literal held as Array<Dynamic>', 'var d:Array<Dynamic> = make(); d.push("x"); return d[0];', 'x',
+			'static function make():Array<Float> return [];');
+
 		at('modules');
 		check('static property', 'return T.only;', '42', '
 			public static var only(get, never):Int;
