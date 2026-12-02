@@ -325,6 +325,14 @@ class Corpus {
 			null, host);
 		check('strict: ?. on a null object still reads null', strict('r = Std.string(h?.kept);'), 'null', null, host);
 
+		// A static of a host class that holds null. On hxcpp a class answers `is Enum` as well, and the
+		// read went on to build an enum value out of the class's statics, so the script got a function
+		// and `== null` said the static was set. Read through an import and through the type index.
+		var nulls:String = 'import HostNullAccess;';
+		check('host static holding null reads null', 'return Std.string(HostNullAccess.unset);', 'null', null, nulls);
+		check('host static holding null equals null', 'return HostNullAccess.unset == null;', 'true', null, nulls);
+		check('host static holding null equals null unimported', 'return HostNullAccess.unset == null;', 'true');
+
 		// An array literal has nothing in it to say what it holds, so it used to be built loose while an
 		// annotation promised a specific kind. Reading it back through that annotation reinterprets the
 		// memory, which crashes rather than misbehaves, so these index one after the round trip.

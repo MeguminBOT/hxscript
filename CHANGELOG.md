@@ -40,6 +40,13 @@
   The banner says `hxcpp 4.3.0, ceramic's own` instead of calling it a fallback, and
   `-D hxscript_require_libhxcpp` still stops the build.
 
+### Fixed
+
+- **A static holding null reads as null on hxcpp.** A class answers `is Enum` there, and a read
+  that found null went on to build an enum value out of the class's statics, so
+  `Screen.matchedHitVisual` read as a function and `!= null` said it was set. Interpreted scripts
+  only: compiled ones read the static directly.
+
 ## 2.1.0
 
 Fifty-six pull requests from Tutez64 and a handful of follow-ups. Almost all of it is compiled

@@ -4121,6 +4121,16 @@ class Interp {
 		if (!(t is Enum))
 			return read;
 
+		/**
+		 * **A class passes that test on hxcpp**, where a class and an enum are the same runtime object,
+		 * and `getEnumConstructs` of a class lists its statics. So a static that held null was found
+		 * among them and built as an enum value: a script read `Screen.matchedHitVisual` as a var-args
+		 * function rather than null, and `!= null` said it was set. Asked of the name only once the
+		 * value test has passed, which keeps reflection off anything that is not a type.
+		 */
+		if (!TypeTools.isEnumType(t))
+			return read;
+
 		var names:Array<String> = HaxeType.getEnumConstructs(t);
 		if (names == null)
 			return read;

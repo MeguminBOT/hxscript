@@ -5,6 +5,9 @@
  * and the same case runs interpreted and compiled.
  */
 class HostNullAccess {
+	/** Never set. A script reading it has to get null, and comparing it with null has to say so. */
+	public static var unset:HostBase = null;
+
 	/**
 	 * @param on The value to set.
 	 * @return The value it had.
