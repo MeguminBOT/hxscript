@@ -559,6 +559,11 @@ Config.callShims.set('flixel.system.frontEnds.SoundFrontEnd.playMusic',
 Flixel 6.2 turning `FlxG.sound.playMusic` into this form is the case that motivated it: a method that
 was ordinary in 6.1 silently stopped existing for every script.
 
+A shim answers the method however a script names it: on a receiver, on the class, by bare name
+inside a scripted subclass or a script bound to an object through `Interp.parent`, and through
+`super`. The last two forms are safe to route this way because a method with no runtime form is one
+no subclass can override, so `super.scale(2)` and `this.scale(2)` are the same call.
+
 ### `blacklist`: keeping scripts out
 
 Four match kinds, in `Config.blacklist`:

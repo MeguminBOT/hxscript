@@ -39,6 +39,10 @@
   ships and rewrites that on each setup, so the advice to install libhxcpp could not be taken there.
   The banner says `hxcpp 4.3.0, ceramic's own` instead of calling it a fallback, and
   `-D hxscript_require_libhxcpp` still stops the build.
+- **A call shim answers a bare name and `super`.** Inside a scripted subclass, `scale(2)` was a
+  null function and `super.scale(2)` an unknown name while `this.scale(2)` worked, and a script
+  bound to an object through `Interp.parent` could not call a shimmed member of it by name at all.
+  Only calls that failed reach the new path: one that resolves never asks the shim table.
 
 ### Fixed
 

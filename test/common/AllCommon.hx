@@ -33,6 +33,7 @@ class AllCommon {
 		{name: 'RegexTest', run: RegexTest.run},
 		{name: 'ReturnTest', run: ReturnTest.run},
 		{name: 'ScriptedAbstractTest', run: ScriptedAbstractTest.run},
+		{name: 'ShimTest', run: ShimTest.run},
 		{name: 'StructTest', run: StructTest.run},
 		{name: 'SweepProbe', run: SweepProbe.run},
 		{name: 'TypedTest', run: TypedTest.run},

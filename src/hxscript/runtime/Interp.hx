@@ -1811,10 +1811,83 @@ class Interp {
 		}
 
 		if (!variables.exists(id)) {
+			/**
+			 * A member of the parent that has no runtime form, which its own field list cannot carry:
+			 * an `extern inline` method, answered by a call shim when one is registered for it.
+			 */
+			var shimmed:Dynamic = shimClosure(parent, id);
+			if (shimmed != null)
+				return shimmed;
+
 			error(EUnknownVariable(id));
 		}
 
 		return null;
+	}
+
+	/**
+	 * What a bare name is a member of, when it names one rather than a local.
+	 *
+	 * Inside a scripted class extending a compiled one, every member of the base is bound under its own
+	 * name as a mirror of the instance's field, `extern inline` methods included, since the bridge lists
+	 * them from the type. Such a method reads null through the mirror and a call of it has nothing to
+	 * run, but the mirror still says whose member it is, and that object is the receiver a call shim
+	 * needs, as it would be for `this.name(...)`.
+	 *
+	 * Asked only once a call's target has come back null, so nothing here is on the way of a call that
+	 * resolves.
+	 *
+	 * @param id The name.
+	 * @return The object the name is a member of, or null when it is a local, a value, or nothing.
+	 */
+	function memberReceiver(id:String):Dynamic {
+		if ((hasCaptures && captures.exists(id)) || locals.exists(id))
+			return null;
+
+		var found:Dynamic = imports.get(id);
+		if (found == null && !imports.exists(id))
+			found = variables.get(id);
+
+		if (found is Reference) {
+			switch (cast(found, Reference)) {
+				case RProperty(o, f):
+					return f == id ? o : null;
+				default:
+					return null;
+			}
+		}
+
+		if (found != null || imports.exists(id) || variables.exists(id))
+			return null;
+
+		return (parent != null && parentFields.exists(id)) ? parent : null;
+	}
+
+	/**
+	 * A call shim registered for a member of `o`, as a value a call can be made through.
+	 *
+	 * @param o The receiver the shim is asked about, a class for a static member.
+	 * @param f The member's name.
+	 * @return A var-args closure calling the shim with `o`, or null when none is registered.
+	 */
+	function shimClosure(o:Dynamic, f:String):Dynamic {
+		var shim = resolveCallShim(o, f);
+		if (shim == null)
+			return null;
+
+		return Reflect.makeVarArgs(function(args:Array<Dynamic>):Dynamic return shim(o, unboxed(args)));
+	}
+
+	/**
+	 * Unwraps every boxed abstract among call arguments, in place.
+	 *
+	 * @param args The arguments.
+	 * @return The same array.
+	 */
+	inline function unboxed(args:Array<Dynamic>):Array<Dynamic> {
+		for (i => arg in args)
+			args[i] = (AbstractTools.isAbstract(arg) ? arg.__a : arg);
+		return args;
 	}
 
 	/**
@@ -2971,6 +3044,16 @@ class Interp {
 							error(ENullAccess(f));
 						}
 						return fcall(obj, f, args);
+					case EIdent(id):
+						var fun:Dynamic = expr(e);
+						if (fun == null) {
+							var receiver:Dynamic = memberReceiver(id);
+							var shim = resolveCallShim(receiver, id);
+							if (shim != null)
+								return shim(receiver, unboxed(args));
+						}
+
+						return call(null, fun, args);
 					default:
 						return call(null, expr(e), args);
 				}
@@ -4009,6 +4092,16 @@ class Interp {
 					} else if (locals.exists(f)) {
 						return (locals.get(f).a ?? locals.get(f).r);
 					} else {
+						/**
+						 * A member of the compiled base with no runtime form, so nothing bound it as a
+						 * super member. Being `extern inline`, it is not one a subclass could override,
+						 * so `super.f(...)` and `this.f(...)` are the same call, and its shim is asked
+						 * with the instance.
+						 */
+						var shimmed:Dynamic = shimClosure(variables.get('this'), f);
+						if (shimmed != null)
+							return shimmed;
+
 						error(EUnknownVariable(f));
 					}
 				default:
