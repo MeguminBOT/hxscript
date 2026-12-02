@@ -203,6 +203,11 @@ class ShapeEntry {
 		check('tables compiled, the rest interpreted', ['w.Tables'], false);
 		check('worker compiled without the class it reads', ['w.Worker'], false);
 
+		imports();
+		borrowedImport();
+		declared();
+		borrowedDeclared();
+
 		shapes('shapes: nothing compiled', [], false);
 		shapes('shapes: everything compiled', ['w.Colour', 'w.ShapeEntry'], true);
 		shapes('shapes: entry compiled, types interpreted falls back', ['w.ShapeEntry'], false);
@@ -404,6 +409,141 @@ class ShapeEntry {
 
 		env.substituting = env.compiled.keys().hasNext();
 		#end
+	}
+
+	/**
+	 * An import names a type in the module that wrote it, and in no other.
+	 *
+	 * The names of a batch are one table, and every module's imports went into it for good: after a
+	 * module importing a host class named `Map`, `Map` was that class in every module written after
+	 * it, and one that builds a standard map built the host's class, then failed with `Null Function`
+	 * at its first `set`. One mod importing a game's own `Map` did that to every other mod.
+	 *
+	 * And in the module that imports it, the name is that class: interpreted, `new Map()` there
+	 * built a standard map, the name being taken for the standard one before the import was looked at.
+	 */
+	static function imports():Void {
+		// Compiled in, since nothing else names it.
+		var kept:Class<Dynamic> = hostnames.Map;
+
+		// The work is in instance methods: a static called from outside stays interpreted.
+		var user = (pack:String) -> 'package ' + pack + ';\nclass User {\n\tvar seen:Map<String, Int> = new Map();\n\tpublic function new() {}\n'
+			+ '\tpublic function run():Int {\n\t\tvar local:Map<String, Int> = new Map();\n\t\tseen.set("a", 1);\n\t\tlocal.set("b", 2);\n'
+			+ '\t\treturn seen.exists("a") ? seen.get("a") + local.get("b") : -1;\n\t}\n'
+			+ '\tpublic static function go():Int {\n\t\treturn new User().run();\n\t}\n}\n';
+
+		var env:Environment = new Environment();
+		// A user declared before the module with the import, and one after.
+		env.addModule(new Module(user('before'), 'User', ['before'], 'before/User.hx'));
+		env.addModule(new Module('package host;\nimport hostnames.Map;\nclass Holder {\n\tpublic function new() {}\n'
+			+ '\tpublic function run():Int {\n\t\tvar held = new Map();\n\t\theld.add("a");\n\t\theld.add("b");\n\t\treturn held.size();\n\t}\n'
+			+ '\tpublic static function go():Int {\n\t\treturn new Holder().run();\n\t}\n}\n', 'Holder', ['host'], 'host/Holder.hx'));
+		env.addModule(new Module(user('after'), 'User', ['after'], 'after/User.hx'));
+		env.start();
+
+		var paths:Array<String> = ['before.User', 'host.Holder', 'after.User'];
+		var answers = () -> [for (path in paths)
+			try Reflect.callMethod(null, (cast env.resolve(path) : ScriptedClass).reflectGetField('go'), []) catch (e:Dynamic) 'threw: ' + e].join(',');
+		TestCase.eq('imports: interpreted', answers(), '3,2,3');
+
+		var report = hxscript.compile.Compiler.compile(env);
+		TestCase.ok('imports: every module compiled', paths.filter(path -> report.compiled.indexOf(path) < 0).length == 0);
+		TestCase.eq('imports: compiled', answers(), '3,2,3');
+	}
+
+	/**
+	 * A bare name another module imported, which means nothing in the module using it, still names
+	 * what that module imported, compiled, as it did when the batch's names were one table.
+	 *
+	 * It is not valid Haxe, and the interpreter refuses it, but on an hxcpp host it compiled and ran,
+	 * and taking imports back out of the table must not refuse a module that compiles today. The
+	 * module using it is read before the one importing it.
+	 */
+	static function borrowedImport():Void {
+		var kept:Class<Dynamic> = hostnames.Map;
+
+		var env:Environment = new Environment();
+		env.addModule(new Module('package borrow;\nclass Borrower {\n\tpublic function new() {}\n'
+			+ '\tpublic function run():Int {\n\t\tvar bag = new Bag();\n\t\tbag.add("a");\n\t\treturn bag.size();\n\t}\n'
+			+ '\tpublic static function go():Int {\n\t\treturn new Borrower().run();\n\t}\n}\n', 'Borrower', ['borrow'], 'borrow/Borrower.hx'));
+		env.addModule(new Module('package lend;\nimport hostnames.Map as Bag;\nclass Lender {\n\tpublic function new() {}\n'
+			+ '\tpublic function run():Int {\n\t\tvar bag = new Bag();\n\t\tbag.add("a");\n\t\tbag.add("b");\n\t\treturn bag.size();\n\t}\n'
+			+ '\tpublic static function go():Int {\n\t\treturn new Lender().run();\n\t}\n}\n', 'Lender', ['lend'], 'lend/Lender.hx'));
+		env.start();
+
+		var report = hxscript.compile.Compiler.compile(env);
+		TestCase.ok('borrowed import: the module using it compiled', report.compiled.indexOf('borrow.Borrower') >= 0);
+
+		var answer:Dynamic = try Reflect.callMethod(null, (cast env.resolve('borrow.Borrower') : ScriptedClass).reflectGetField('go'), [])
+			catch (e:Dynamic) 'threw: ' + e;
+		TestCase.eq('borrowed import: compiled', Std.string(answer), '1');
+	}
+
+	/**
+	 * A type a module declares is named bare in its package, and in no other.
+	 *
+	 * Every type of a batch was in the one table under its bare name, for every module: after a
+	 * module declaring a class named `Map`, `Map` was that class in the modules of other packages,
+	 * which built it where they wrote a standard map. One mod with a `Map` of its own did that to
+	 * every other mod.
+	 */
+	static function declared():Void {
+		// The work is in instance methods: a static called from outside stays interpreted.
+		var user = (pack:String) -> 'package ' + pack + ';\nclass User {\n\tvar seen:Map<String, Int> = new Map();\n\tpublic function new() {}\n'
+			+ '\tpublic function run():Int {\n\t\tvar local:Map<String, Int> = new Map();\n\t\tseen.set("a", 1);\n\t\tlocal.set("b", 2);\n'
+			+ '\t\treturn seen.exists("a") ? seen.get("a") + local.get("b") : -1;\n\t}\n'
+			+ '\tpublic static function go():Int {\n\t\treturn new User().run();\n\t}\n}\n';
+		var holder = (pack:String) -> 'package ' + pack + ';\nclass Holder {\n\tpublic function new() {}\n'
+			+ '\tpublic function run():Int {\n\t\tvar held = new Map();\n\t\theld.add("a");\n\t\theld.add("b");\n\t\treturn held.size() + Rooted.one();\n\t}\n'
+			+ '\tpublic static function go():Int {\n\t\treturn new Holder().run();\n\t}\n}\n';
+
+		var env:Environment = new Environment();
+		var add = (pack:String, name:String, code:String) -> env.addModule(new Module(code, name, pack.length == 0 ? [] : pack.split('.'),
+			(pack.length == 0 ? '' : pack.split('.').join('/') + '/') + name + '.hx'));
+		// A user declared before the module with the class, and one after.
+		add('first', 'User', user('first'));
+		add('own', 'Map', 'package own;\nclass Map {\n\tvar keys:Array<String> = [];\n\tpublic function new() {}\n'
+			+ '\tpublic function add(key:String):Void { keys.push(key); }\n\tpublic function size():Int { return keys.length; }\n}\n');
+		// Its package names it bare, and a package under it, as a type of the root package is everywhere.
+		add('own', 'Holder', holder('own'));
+		add('own.deep', 'Holder', holder('own.deep'));
+		add('', 'Rooted', 'class Rooted {\n\tpublic static function one():Int { return 1; }\n}\n');
+		add('last', 'User', user('last'));
+		env.start();
+
+		var answers = (paths:Array<String>) -> [for (path in paths)
+			try Reflect.callMethod(null, (cast env.resolve(path) : ScriptedClass).reflectGetField('go'), []) catch (e:Dynamic) 'threw: ' + e].join(',');
+		// Interpreted, a module does not look in the packages above its own.
+		TestCase.eq('declared: interpreted', answers(['first.User', 'own.Holder', 'last.User']), '3,3,3');
+
+		var paths:Array<String> = ['first.User', 'own.Holder', 'own.deep.Holder', 'last.User'];
+		var report = hxscript.compile.Compiler.compile(env);
+		TestCase.ok('declared: every module compiled', paths.concat(['own.Map', 'Rooted']).filter(path -> report.compiled.indexOf(path) < 0).length == 0);
+		TestCase.eq('declared: compiled', answers(paths), '3,3,3,3');
+	}
+
+	/**
+	 * A bare name another package declared, which means nothing in the module using it, still names
+	 * that type, compiled, as it did when the batch's names were one table.
+	 *
+	 * It is not valid Haxe, and the interpreter refuses it, but on an hxcpp host it compiled and ran,
+	 * and keeping a declared name to its package must not refuse a module that compiles today.
+	 */
+	static function borrowedDeclared():Void {
+		var env:Environment = new Environment();
+		env.addModule(new Module('package mods.a;\nclass User {\n\tpublic function new() {}\n'
+			+ '\tpublic function run():String {\n\t\treturn new Helper().hi();\n\t}\n'
+			+ '\tpublic static function go():String {\n\t\treturn new User().run();\n\t}\n}\n', 'User', ['mods', 'a'], 'mods/a/User.hx'));
+		env.addModule(new Module('package mods.b;\nclass Helper {\n\tpublic function new() {}\n'
+			+ '\tpublic function hi():String {\n\t\treturn "helper";\n\t}\n}\n', 'Helper', ['mods', 'b'], 'mods/b/Helper.hx'));
+		env.start();
+
+		var report = hxscript.compile.Compiler.compile(env);
+		TestCase.ok('borrowed declaration: the module using it compiled', report.compiled.indexOf('mods.a.User') >= 0);
+
+		var answer:Dynamic = try Reflect.callMethod(null, (cast env.resolve('mods.a.User') : ScriptedClass).reflectGetField('go'), [])
+			catch (e:Dynamic) 'threw: ' + e;
+		TestCase.eq('borrowed declaration: compiled', Std.string(answer), 'helper');
 	}
 
 	static function main():Void {
