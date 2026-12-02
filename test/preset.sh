@@ -47,6 +47,20 @@ class Late {
 			abstractExclude: [],
 			globals: []
 		});
+
+		hxscript.setup.Presets.custom.push({
+			define: 'standaside',
+			requires: 'latelib,!latelib_rival',
+			title: 'negated record',
+			roots: [],
+			ignore: [],
+			types: [],
+			bases: [],
+			abstractPackages: [],
+			abstracts: [],
+			abstractExclude: [],
+			globals: []
+		});
 	}
 }
 EOF
@@ -107,10 +121,37 @@ ask() { # label, flags in order
   return 1
 }
 
+# A `!` in `requires` asks for a define to be unset, which is how the OpenFL record stands aside when
+# NME's build tool defines `openfl`. Both answers are asked for: a `!` read as part of the name would
+# never be on, and a `!` dropped would never be off, and each of those passes one of the two.
+negation() { # label, wanted (on/off), flags
+  label=$1
+  want=$2
+  shift 2
+
+  out=$(cd "$WORK" && haxe -cp . -D hxscript_no_banner -D latelib "$@" -lib hxscript --macro "macros.Late.init()" -main Subject --interp 2>&1) || true
+
+  got=off
+  printf '%s' "$out" | grep -q 'negated record' && got=on
+
+  if [ "$got" = "$want" ]; then
+    echo "  ok    $label"
+    return 0
+  fi
+
+  echo "  FAIL  $label (wired: $got, wanted: $want)"
+  printf '%s\n' "$out" | sed 's/^/        /' | head -12
+  return 1
+}
+
 echo "custom preset record, both macro orders"
 failed=0
 ask "host macro after the setup macro " -lib hxscript --macro "macros.Late.init()" || failed=1
 ask "host macro before the setup macro" --macro "macros.Late.init()" -lib hxscript || failed=1
+
+echo "a define after ! in requires, set and unset"
+negation "on while the define is unset " on || failed=1
+negation "off once the define is set   " off -D latelib_rival || failed=1
 
 [ "$failed" = "0" ] || { echo "== FAILED =="; exit 1; }
 echo "== ok =="

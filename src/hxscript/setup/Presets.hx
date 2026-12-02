@@ -50,9 +50,15 @@ class Presets {
 		globals: []
 	};
 
-	/** OpenFL, with the two constraints its display list imposes. */
+	/**
+	 * OpenFL, with the two constraints its display list imposes.
+	 *
+	 * Off under NME, whose build tool defines `openfl` by default and remaps every `openfl` name onto
+	 * `nme`: the classes this record would wire are the NME record's under a second name.
+	 */
 	public static final OPENFL:Library = {
 		define: 'openfl',
+		requires: 'openfl,!nme',
 		title: 'openfl',
 		roots: [
 			'openfl.display',
@@ -419,6 +425,55 @@ class Presets {
 		globals: []
 	};
 
+	/**
+	 * NME, the Flash display list on a native backend of its own. Its build tool remaps `flash` and
+	 * `lime` onto `nme` for every target but Flash, so a project written against those names
+	 * compiles against these classes, but a script names them as they are: `nme.display.Sprite`.
+	 */
+	public static final NME:Library = {
+		define: 'nme',
+		title: 'nme',
+		roots: [
+			'nme.app',
+			'nme.desktop',
+			'nme.display',
+			'nme.errors',
+			'nme.events',
+			'nme.feedback',
+			'nme.filesystem',
+			'nme.filters',
+			'nme.geom',
+			'nme.media',
+			'nme.net',
+			'nme.sensors',
+			'nme.system',
+			'nme.text',
+			'nme.ui',
+			'nme.utils'
+		],
+		/**
+		 * `Camera` stops the build with `#error` unless the project asked for the camera with
+		 * `nme_camera_api`. `nme.net.http` is the development server NME's tool serves a web build
+		 * with: it needs sockets and threads, so a JavaScript build cannot compile it at all, and a
+		 * game script has no use for it.
+		 *
+		 * On JavaScript, which is NME's `jsprime` target, `nme.gl.GL` is a stub of two members, so
+		 * `Stage3D` and `OpenGLView`, the two classes here built on it, do not compile there.
+		 */
+		ignore: ['nme.media.Camera', 'nme.net.http'].concat(only('js', [
+			'nme.display.Stage3D',
+			'nme.display.OpenGLView'
+		])),
+		/** Both sit at the package root, which no root above reaches. */
+		types: ['nme.Lib', 'nme.Assets'],
+		bases: ['nme.display.Sprite'],
+		abstractPackages: ['nme.net', 'nme.text'],
+		abstracts: [],
+		/** Its values are implicit (`var NONE;`), and a wrapper is generated from values written out. */
+		abstractExclude: ['nme.text.GridFitType'],
+		globals: []
+	};
+
 	/** Every library shipped here, whether or not this build has it. */
 	public static final SHIPPED:Array<Library> = [
 		CORE,
@@ -434,7 +489,8 @@ class Presets {
 		HAXEUI_FLIXEL,
 		HEAPS,
 		HEAPS_3D,
-		SMIDR
+		SMIDR,
+		NME
 	];
 
 	/**
@@ -467,15 +523,22 @@ class Presets {
 	}
 
 	/**
-	 * Whether a record's switch is on, which is every define it names being set.
+	 * Whether a record's switch is on, which is every define it names being set, and every one it
+	 * names after a `!` being unset.
 	 *
-	 * @param define One define, or several separated by commas.
-	 * @return Whether the build defines all of them.
+	 * @param define One define, or several separated by commas, any of them negated by a leading `!`.
+	 * @return Whether the build agrees with all of them.
 	 */
 	public static function enabled(define:String):Bool {
-		for (one in define.split(','))
-			if (!defined(StringTools.trim(one)))
+		for (one in define.split(',')) {
+			var name:String = StringTools.trim(one);
+			var negated:Bool = StringTools.startsWith(name, '!');
+			if (negated)
+				name = StringTools.trim(name.substr(1));
+
+			if (defined(name) == negated)
 				return false;
+		}
 
 		return true;
 	}
@@ -492,6 +555,17 @@ class Presets {
 		#else
 		return hxscript.setup.Defines.compilerDefines.exists(define);
 		#end
+	}
+
+	/**
+	 * Entries of a record that apply to one target only.
+	 *
+	 * @param define The define that has to be set.
+	 * @param names The entries.
+	 * @return The entries when the define is set, and none when it is not.
+	 */
+	static function only(define:String, names:Array<String>):Array<String> {
+		return defined(define) ? names : [];
 	}
 
 	/**

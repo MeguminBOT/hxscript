@@ -130,9 +130,9 @@ only is a trap.
 ## 4. Adding a game library
 
 **Read this only if the library you want is one hxScript does not already know.** lime, openfl,
-flixel, flixel-addons, flixel-ui and heaps are shipped as presets: `-lib hxscript` beside `-lib
-flixel` does all four steps below and there is nothing to write. `-D hxscript_verbose` prints what
-was done, which is worth reading once.
+flixel, flixel-addons, flixel-ui, heaps and nme are shipped as presets: `-lib hxscript` beside
+`-lib flixel` does all four steps below and there is nothing to write. `-D hxscript_verbose` prints
+what was done, which is worth reading once.
 
 The rest of this section is what those presets contain, and what to write for a library that has no
 preset. A script that says `class Boss extends FlxSprite` needs four separate things to be true, and
@@ -223,6 +223,12 @@ builds into.
 Nothing forces the split to be even. `h3d.Vector`, `h3d.Matrix` and `h3d.mat.Texture` stay in the 2D
 record, because `h2d.Drawable` declares `colorAdd` and `colorMatrix` as the first two and `h2d.Tile`
 is a region of the third. The cut follows what one half names, not what the packages are called.
+
+**`requires` can also ask for a define to be unset**, by writing it after a `!`. That is for a
+library another one stands in for. NME's build tool defines `openfl` by default and remaps every
+`openfl` name onto `nme`, so without a way to say otherwise the openfl preset switches on in an NME
+build and wires NME a second time under OpenFL's names: `openfl.display.Sprite` arrives as a second
+bridge of `nme.display.Sprite`. The openfl preset asks for `openfl,!nme` and stands aside.
 
 The four subsections below are what each field means and how to work out its contents.
 

@@ -28,8 +28,8 @@ script.call("greet", ["world"]);   // "hello, world"
 script.variables.get("greeted");   // 1
 ```
 
-That is a working embed. If the build also has lime, openfl, flixel, flixel-addons, flixel-ui or
-heaps in it, that same line wires the library for scripting as well.
+That is a working embed. If the build also has lime, openfl, flixel, flixel-addons, flixel-ui,
+heaps or nme in it, that same line wires the library for scripting as well.
 
 The build says so, once, in one block:
 

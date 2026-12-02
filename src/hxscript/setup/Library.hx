@@ -28,6 +28,10 @@ typedef Library = {
 	 * the library must not have its packages force-compiled in. Requiring `extension-androidtools` and
 	 * `android` together is what keeps the record off that build, and asking for the library alone
 	 * would turn a working desktop build into one that does not compile.
+	 *
+	 * **A define written after a `!` must be unset instead.** That is for a library another one passes
+	 * itself off as: NME's build tool defines `openfl` and remaps every `openfl` name onto `nme`, so the
+	 * OpenFL record asks for `openfl,!nme` and stands aside rather than wire NME a second time.
 	 */
 	var ?requires:String;
 

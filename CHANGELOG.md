@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **A preset for NME.** An NME build wires `nme.app`, `display`, `events`, `filters`, `geom`,
+  `media`, `net`, `system`, `text`, `ui`, `utils` and the smaller runtime packages, plus `nme.Lib`
+  and `nme.Assets`, bridges `nme.display.Sprite`, and gives the enum abstracts of `nme.text` and
+  `nme.net` a runtime form. It does so on JavaScript too, NME's `jsprime` target, leaving out
+  `Stage3D` and `OpenGLView` there, since `nme.gl.GL` is a stub on that target. `nme.net.http`, the
+  server NME's tool serves a web build with, is left out everywhere. `-D hxscript_setup_skip=nme`
+  turns it off.
+- **`requires` can name a define that must be unset**, written after a `!`.
+
+### Changed
+
+- **The openfl preset is off in an NME build.** NME's build tool defines `openfl` and remaps
+  `openfl` onto `nme` by default, so the preset switched on and wired NME a second time under
+  OpenFL's names, `openfl.display.Sprite` arriving as a second bridge of `nme.display.Sprite`. It
+  now asks for `openfl,!nme`. A build without NME is not affected.
+
 ## 2.1.0
 
 Fifty-six pull requests from Tutez64 and a handful of follow-ups. Almost all of it is compiled
