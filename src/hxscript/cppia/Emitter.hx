@@ -1762,7 +1762,7 @@ class Emitter {
 				if (staticSetters.exists(setter))
 					w.type(owner);
 				else
-					useType(owner);
+					useType(nativePath(owner));
 				w.str('set_' + setter.substr(setter.lastIndexOf('.') + 1));
 				w.int(1);
 				expr(e2);
@@ -2540,10 +2540,20 @@ class Emitter {
 			return;
 		}
 
-		if (staticGetters.exists(asType + '.' + name) || hostStaticAccessor(asType, name, 'get_')) {
+		if (staticGetters.exists(asType + '.' + name)) {
 			w.pos(line);
 			w.token('CALLSTATIC');
 			useType(asType);
+			w.str('get_' + name);
+			w.int(0);
+			return;
+		}
+
+		if (hostStaticAccessor(asType, name, 'get_')) {
+			w.pos(line);
+			w.token('CALLSTATIC');
+			// The class itself: an alias of it, `flash.Lib` for `openfl.Lib`, is no class to the loader
+			useType(nativePath(asType));
 			w.str('get_' + name);
 			w.int(0);
 			return;

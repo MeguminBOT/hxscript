@@ -15,6 +15,7 @@ import hxscript.types.ScriptedClass;
 class StaticPropTest {
 	static var SRC:String = 'package p;
 import HostStaticProp;
+import HostStaticAlias;
 class T {
 	public static function readOnly():Dynamic {
 		return HostStaticProp.answer;
@@ -28,6 +29,11 @@ class T {
 	public static function plain():Dynamic {
 		return HostStaticProp.plain;
 	}
+
+	public static function throughAlias():Dynamic {
+		HostStaticAlias.scaled = 4;
+		return HostStaticAlias.scaled + HostStaticAlias.answer;
+	}
 }
 ';
 
@@ -35,7 +41,9 @@ class T {
 		{name: 'readOnly', expected: 42},
 		// The setter doubles: 21 means the write skipped it, null that nothing was read
 		{name: 'written', expected: 42},
-		{name: 'plain', expected: 5}
+		{name: 'plain', expected: 5},
+		// Through a typedef of the class: 8 from the setter, 42 from the getter
+		{name: 'throughAlias', expected: 50}
 	];
 
 	public static function run():Void {
