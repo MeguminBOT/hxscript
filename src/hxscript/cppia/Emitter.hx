@@ -159,6 +159,9 @@ class Emitter {
 	/** What `resolvable` has answered, so a repeated reference costs a map read. */
 	var resolvedTypes:StringMap<Bool> = new StringMap();
 
+	/** What `hostStaticAccessor` has answered, by `accessor class.field`, so a repeat costs a map read. */
+	var hostAccessors:StringMap<Bool> = new StringMap();
+
 	/** What `worldType` has answered, misses written as the empty string, so a repeat costs a map read. */
 	var worldTypes:StringMap<String> = new StringMap();
 
@@ -1752,9 +1755,14 @@ class Emitter {
 
 			var setter:Null<String> = staticSetterFor(e1);
 			if (setter != null) {
+				var owner:String = setter.substr(0, setter.lastIndexOf('.'));
 				w.pos(line);
 				w.token('CALLSTATIC');
-				w.type(setter.substr(0, setter.lastIndexOf('.')));
+				// A host class's, through the checks every reference to one gets
+				if (staticSetters.exists(setter))
+					w.type(owner);
+				else
+					useType(owner);
 				w.str('set_' + setter.substr(setter.lastIndexOf('.') + 1));
 				w.int(1);
 				expr(e2);
@@ -2532,7 +2540,7 @@ class Emitter {
 			return;
 		}
 
-		if (staticGetters.exists(asType + '.' + name)) {
+		if (staticGetters.exists(asType + '.' + name) || hostStaticAccessor(asType, name, 'get_')) {
 			w.pos(line);
 			w.token('CALLSTATIC');
 			useType(asType);
@@ -3516,7 +3524,7 @@ class Emitter {
 				if (owner == null)
 					return null;
 				var key:String = owner + '.' + name;
-				return staticSetters.exists(key) ? key : null;
+				return (staticSetters.exists(key) || hostStaticAccessor(owner, name, 'set_')) ? key : null;
 
 			case EIdent(name):
 				if (lookupVar(name) != null || !statics.exists(name))
@@ -4563,6 +4571,40 @@ class Emitter {
 
 		var name:Null<String> = Type.getClassName(stand);
 		return name == null ? path : name;
+	}
+
+	/**
+	 * Whether a host class's static is a property with no storage, reached only through `accessor`.
+	 *
+	 * The class lists the accessor among its statics and not the property itself, which is how hxcpp
+	 * builds a property without `@:isVar`. Haxe calls the accessor and so does the interpreter, but a
+	 * static read by name is a read of the storage, which such a property does not have: it gave null
+	 * on hxcpp, and libhxcpp's loader refuses it as a static the host lacks, taking the module with it.
+	 *
+	 * A property with storage is listed itself, and is left to the direct read and write it had.
+	 *
+	 * @param owner The class, as `typeOf` names it.
+	 * @param name The static.
+	 * @param accessor `get_` for a read, `set_` for a write.
+	 * @return True when the static has to go through `accessor + name`.
+	 */
+	function hostStaticAccessor(owner:String, name:String, accessor:String):Bool {
+		var key:String = accessor + owner + '.' + name;
+		var known:Null<Bool> = hostAccessors.get(key);
+		if (known != null)
+			return known;
+
+		var through:Bool = false;
+		if (!moduleClasses.exists(owner) && !external.exists(owner) && resolvable(owner)) {
+			var cls:Class<Dynamic> = Type.resolveClass(nativePath(owner));
+			if (cls != null) {
+				var statics:Array<String> = Type.getClassFields(cls);
+				through = statics.indexOf(name) < 0 && statics.indexOf(accessor + name) >= 0;
+			}
+		}
+
+		hostAccessors.set(key, through);
+		return through;
 	}
 
 	/**
