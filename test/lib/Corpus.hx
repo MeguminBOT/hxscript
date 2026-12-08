@@ -441,6 +441,19 @@ class Corpus {
 			'static function names():Array<String> { var d = []; d.push("x"); return d; }');
 		check('returned literal held as Array<Dynamic>', 'var d:Array<Dynamic> = make(); d.push("x"); return d[0];', 'x',
 			'static function make():Array<Float> return [];');
+		// An array of objects too, which libhxcpp's JIT reads in place: a Dynamic array is not laid out
+		// as one, and reading its elements so ended the process.
+		var box:String = 'public var n:Int; public function new(n:Int) { this.n = n; } ';
+		check('object array: returned literal into a local', 'var a = make(); return a[1].n;', '2',
+			box + 'static function make():Array<T> return [new T(1), new T(2)];');
+		check('object array: returned untyped local into a local', 'var a = make(); return a[1].n;', '2',
+			box + 'static function make():Array<T> { var a = [new T(1), new T(2)]; return a; }');
+		check('object array: Dynamic array argument', 'var d:Dynamic = [new T(1), new T(2)]; return second(d);', '2',
+			box + 'static function second(a:Array<T>):Int return a[1].n;');
+		check('object array: Dynamic array into a static', 'var d = [new T(3)]; boxes = d; return boxes[0].n;', '3',
+			box + 'static var boxes:Array<T> = [];');
+		check('object array: returned array into a local, shared', 'var a = make(); a.push(new T(5)); return kept.length;', '2',
+			box + 'static var kept:Dynamic; static function make():Array<T> { var a = [new T(1)]; kept = a; return a; }');
 
 		at('modules');
 		check('static property', 'return T.only;', '42', '

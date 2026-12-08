@@ -211,8 +211,11 @@ class Emitter {
 	 */
 	var methodArgs:StringMap<Array<Null<CType>>> = new StringMap();
 
-	/** The array spellings whose elements are stored unboxed, which an array of anything else is not. */
-	static final SCALAR_ARRAYS:Array<String> = ['Array.int', 'Array.Float', 'Array.bool', 'Array.String'];
+	/**
+	 * The array spellings whose builtins read and write the array's storage as their own: the unboxed
+	 * arrays, and `Array.Object`, which libhxcpp's JIT reads in place. A `Dynamic` array is none of them.
+	 */
+	static final TYPED_ARRAYS:Array<String> = ['Array.int', 'Array.Float', 'Array.bool', 'Array.String', 'Array.Object'];
 
 	/** Each batch class's superclass path, empty for none, for walking a constructor chain. */
 	var batchSupers:StringMap<String> = new StringMap();
@@ -4212,9 +4215,10 @@ class Emitter {
 	/**
 	 * Converts a value stored where a typed array is declared to that array, as Haxe's own cppia does
 	 * with `TODATAARRAY`: a local, an assignment, a static's initialiser or an argument whose type is
-	 * `Array<Float>`, `Array<Int>`, `Array<Bool>` or `Array<String>`. The loader stores the object as
-	 * it is, and a `Dynamic` array kept there was then read and written as the typed array, with
-	 * elements of another size, and the process ended.
+	 * `Array<Float>`, `Array<Int>`, `Array<Bool>`, `Array<String>` or an array of objects. The loader
+	 * stores the object as it is, and a `Dynamic` array kept there was then read and written as the
+	 * typed array, with elements of another size or, for an array of objects, as storage it does not
+	 * have, and the process ended.
 	 *
 	 * An array literal is built as the array expected of it, and is left alone. Anything else is
 	 * converted, since a declared type is no proof of what a value holds: a method's return and a
@@ -4227,7 +4231,7 @@ class Emitter {
 	 * @param line The line to attribute the conversion to.
 	 */
 	function storedAs(value:Null<Expr>, array:Null<String>, line:Int):Void {
-		if (value == null || array == null || SCALAR_ARRAYS.indexOf(array) < 0 || isArrayLiteral(value))
+		if (value == null || array == null || TYPED_ARRAYS.indexOf(array) < 0 || isArrayLiteral(value))
 			return;
 		w.pos(line);
 		w.token('TODATAARRAY');
@@ -4237,8 +4241,8 @@ class Emitter {
 	/**
 	 * Writes a call's arguments, then a null for each optional the call left off.
 	 *
-	 * An argument whose parameter declares `Array<Float>`, `Array<Int>`, `Array<Bool>` or
-	 * `Array<String>` is handed over as that array, as `storedAs` says: the loader passes the object
+	 * An argument whose parameter declares `Array<Float>`, `Array<Int>`, `Array<Bool>`, `Array<String>`
+	 * or an array of objects is handed over as that array, as `storedAs` says: the loader passes the object
 	 * as it is, and a `Dynamic` array was then read and written by the method's typed builtins, which
 	 * took its elements for the declared ones and ended the process.
 	 *
@@ -4256,7 +4260,7 @@ class Emitter {
 			var t:Null<CType> = (types == null || i + leading >= types.length) ? null : types[i + leading];
 			var array:Null<String> = t == null ? null : elementArray(typeName(t));
 
-			if (array != null && SCALAR_ARRAYS.indexOf(array) >= 0 && isArrayLiteral(params[i])) {
+			if (array != null && TYPED_ARRAYS.indexOf(array) >= 0 && isArrayLiteral(params[i])) {
 				expectedArray = array;
 				expectedElem = arrayElemOf(t);
 			}
