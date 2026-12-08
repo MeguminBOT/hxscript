@@ -378,6 +378,16 @@ class Corpus {
 		check('nested float array', 'var d:Array<Array<Float>> = [[1.5], [2.5]]; return d[1][0];', '2.5');
 		check('nested string array', 'var d:Array<Array<String>> = [["a"], ["b"]]; return d[1][0];', 'b');
 
+		// An element read straight off a call is read as the array the function declares, which an
+		// untyped literal it returns is not: it is converted first, and the process ended before.
+		check('read of a returned int literal', 'return ints()[1] + 1;', '21', 'static function ints():Array<Int> return [10, 20];');
+		check('read of a returned float literal', 'return floats()[1];', '2.5', 'static function floats():Array<Float> return [1.5, 2.5];');
+		check('read of a returned string literal', 'return names()[0];', 'x', 'static function names():Array<String> return ["x"];');
+		check('read of a returned object literal', 'return make()[1].n;', '2',
+			'public var n:Int; public function new(n:Int) { this.n = n; } static function make():Array<T> return [new T(1), new T(2)];');
+		check('read of a returned typed array', 'return ints()[1];', '2',
+			'static function ints():Array<Int> { var a:Array<Int> = [1, 2]; return a; }');
+
 		at('modules');
 		check('static property', 'return T.only;', '42', '
 			public static var only(get, never):Int;
