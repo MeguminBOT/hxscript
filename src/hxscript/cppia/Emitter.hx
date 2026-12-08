@@ -1424,9 +1424,22 @@ class Emitter {
 					return;
 				}
 
+				var typed:Bool = known != null && known.substr(0, 5) == 'Array';
 				w.pos(line);
 				w.token('ARRAYI');
-				w.type(known != null && known.substr(0, 5) == 'Array' ? known : 'Dynamic');
+				w.type(typed ? known : 'Dynamic');
+				/**
+				 * A call's result is read through the typed builtins of the array its function declares,
+				 * which nothing made it be: a function returning `[10, 20]` hands back a `Dynamic` array,
+				 * whose elements the builtins read as their own, and the process ended. It is converted
+				 * first, as Haxe's own cppia converts a value to the typed array it is used as, which hands
+				 * back an array that already is the typed one as it is, with one type check.
+				 */
+				if (typed && known != 'Array' && isCall(arr)) {
+					w.pos(line);
+					w.token('TODATAARRAY');
+					w.type(known);
+				}
 				expr(arr);
 				expr(index);
 
@@ -4099,6 +4112,18 @@ class Emitter {
 					case _:
 				}
 			case _:
+		}
+	}
+
+	/**
+	 * @param e The expression.
+	 * @return Whether it is a call, in parentheses or not.
+	 */
+	static function isCall(e:Expr):Bool {
+		return switch (e.e) {
+			case ECall(_, _): true;
+			case EParent(inner): isCall(inner);
+			case _: false;
 		}
 	}
 
