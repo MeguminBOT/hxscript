@@ -1196,7 +1196,10 @@ class Emitter {
 			// reads the null a padded call passes as 0, which is a value the argument never had: the
 			// omitted case then looks supplied, and the prologue that applies the default never fires
 			// because 0 is not null.
-			var loose:Bool = box || a.t == null || a.opt == true || a.value != null;
+			// A `String` slot reads that null as null, so a `String` keeps its type, as the header
+			// declares it: a typed call writes a `String` there, which an untyped slot read as an object.
+			var optional:Bool = a.opt == true || a.value != null;
+			var loose:Bool = box || a.t == null || (optional && typeName(a.t) != 'String');
 			var spelling:String = loose ? '' : typeName(a.t);
 
 			noteArrayElement(a.name, a.t);
