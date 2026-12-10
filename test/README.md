@@ -136,7 +136,7 @@ In `cpp/`, not in the suite, because none of them asserts anything a runner coul
 
 | file | is |
 | --- | --- |
-| `CppiaBench`, `CppiaHostBench`, `CppiaGlobalsBench`, `SwitchProbe` | timings |
+| `CppiaBench`, `CppiaHostBench`, `CppiaGlobalsBench`, `CppiaCompileBench`, `SwitchProbe` | timings |
 | `CppiaDump`, `CppiaOne` | print bytecode for a human to read |
 | `FieldFormProbe` | walks a directory named on the command line and counts the field forms emitted |
 
