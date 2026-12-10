@@ -26,6 +26,7 @@ class LoadFailureTest {
 	public static function run():Void {
 		guarded();
 		skipping();
+		refusedUser();
 		bootThrow();
 		clean();
 	}
@@ -102,6 +103,50 @@ class LoadFailureTest {
 			TestCase.bad('interpreted fallback', 'gave ' + answer + ', expected 1');
 		else
 			TestCase.ok('the refused module still runs interpreted   ' + answer, true);
+	}
+
+	/**
+	 * A module that names a refused one is left interpreted with it, and the rest still compiles.
+	 *
+	 * The batch is written whole first, and only a refusal sends it through the module-by-module
+	 * trials. What those owe the host is the same answer as before: the refused module out, the one
+	 * leaning on it out with it because it could not link, and the module beside them compiled.
+	 */
+	static function refusedUser():Void {
+		var good:String = 'package r;\nclass Good {\n\tpublic static function go():Int { return 42; }\n}\n';
+
+		var bad:String = 'package r;\n'
+			+ 'class Bad {\n'
+			+ '\tpublic var v(nonesuch, never):Int = 1;\n'
+			+ '\tpublic function new() {}\n'
+			+ '\tpublic static function one():Int { return 1; }\n'
+			+ '\tpublic static function go():Int { return 1; }\n'
+			+ '}\n';
+
+		var user:String = 'package r;\nclass User {\n\tpublic static function go():Int { return Bad.one() + 2; }\n}\n';
+
+		var env:Environment = new Environment();
+		env.addModule(new Module(good, 'Good', ['r'], 'Good.hx'));
+		env.addModule(new Module(bad, 'Bad', ['r'], 'Bad.hx'));
+		env.addModule(new Module(user, 'User', ['r'], 'User.hx'));
+		env.start();
+
+		var report:Report = Compiler.compile(env);
+
+		var reasons:Map<String, String> = [for (entry in report.skipped) entry.name => entry.reason];
+
+		TestCase.ok('the refused module is reported', reasons.exists('Bad'));
+		TestCase.ok('the module naming it is left interpreted, and says why',
+			reasons.exists('User') && reasons.get('User').indexOf('r.Bad') >= 0);
+		TestCase.ok('the module beside them still compiled', report.compiled.indexOf('r.Good') >= 0);
+		TestCase.ok('neither of them did', report.compiled.indexOf('r.Bad') < 0 && report.compiled.indexOf('r.User') < 0);
+		TestCase.ok('the loader refused nothing', report.failed.length == 0);
+
+		var answer:Dynamic = call(env, 'r.User');
+		if (answer != 3)
+			TestCase.bad('interpreted user', 'gave ' + answer + ', expected 3');
+		else
+			TestCase.ok('the module naming it still runs interpreted   ' + answer, true);
 	}
 
 	/**
