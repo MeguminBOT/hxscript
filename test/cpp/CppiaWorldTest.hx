@@ -193,9 +193,36 @@ class ShapeEntry {
 		TestCase.eq('same package: compiled', answers(), 'p,q,p');
 	}
 
+	/**
+	 * A compiled base whose method calls by bare name a hook a subclass left interpreted overrides: a
+	 * host whose mods extend a base class of its API, whose `onInit` calls the mod's `init`.
+	 *
+	 * The base's method ran on the table it was bound with, before the subclass bound its override, and
+	 * called the base's empty hook: a mod left interpreted loaded and never ran its `init`.
+	 */
+	static function overrideAcrossModes():Void {
+		var env:Environment = new Environment();
+		var add = (pack:String, name:String, code:String) -> env.addModule(new Module('package ' + pack + ';\n' + code, name,
+			pack.split('.'), pack.split('.').join('/') + '/' + name + '.hx'));
+		add('api', 'Mod', 'class Mod {\n\tpublic function new() {}\n\tpublic function onInit():String { return init(); }\n'
+			+ '\tpublic function init():String { return "base"; }\n}\n');
+		add('game', 'Main', 'class Main extends api.Mod {\n\tpublic function new() { super(); }\n'
+			+ '\toverride public function init():String { return "main"; }\n'
+			+ '\tpublic static function go():String { return new Main().onInit(); }\n}\n');
+		env.start();
+
+		var report = Compiler.compile(env, [for (module in env.modules) if (module.pack[0] != 'game') module]);
+		TestCase.ok('override across modes: the base compiled', report.compiled.indexOf('api.Mod') >= 0);
+		TestCase.ok('override across modes: the subclass did not', report.compiled.indexOf('game.Main') < 0);
+
+		var got:Dynamic = try Reflect.callMethod(null, (cast env.resolve('game.Main') : ScriptedClass).reflectGetField('go'), []) catch (e:Dynamic) 'threw: ' + e;
+		TestCase.eq('override across modes: the base\'s method calls the interpreted override', got, 'main');
+	}
+
 	public static function run():Void {
 		cpp.cppia.Host.enableJit(true);
 		samePackage();
+		overrideAcrossModes();
 
 		check('nothing compiled', [], false);
 		check('everything compiled', ['w.Tables', 'w.Worker', 'w.Entry'], true);

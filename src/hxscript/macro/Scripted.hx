@@ -2331,6 +2331,53 @@ class Scripted {
 			setSuperFields(base.extending);
 			setFields(base);
 
+			/**
+			 * Points an ancestor's methods at the overrides of its subclasses.
+			 *
+			 * In Haxe, a method calling `init()` calls `this.init()`, the most derived override. A
+			 * class's methods run on the table of names it was bound with, taken before its subclasses
+			 * bound theirs, so a bare call from an ancestor's method reached the ancestor's own: a base
+			 * whose hook does nothing and whose subclass fills it in never ran the subclass's.
+			 * `this.init()` reached the override, through the instance.
+			 *
+			 * Each class with a scripted parent holds the `super` that parent made, which reads the
+			 * parent's table: that is how the table is found again. A name whose slot there is not the
+			 * instance's is a method a subclass overrides, and is pointed at the instance's. A field
+			 * is the same slot all down the chain, and an ancestor's statics have no slot on the
+			 * instance, so both are left alone. The `super` is handed a copy of the table first, since it
+			 * has to keep reaching the parent's method. Only an instance of a class with a scripted
+			 * parent does any of this.
+			 */
+			var __chain:hxscript.types.ScriptedClass = base;
+			while (__chain.extending is hxscript.types.ScriptedClass) {
+				var superRef:hxscript.runtime.Variable = __vars.get('super@' + __chain.path);
+
+				if (superRef != null) {
+					switch ((superRef.ref : hxscript.runtime.Reference)) {
+						case hxscript.runtime.Reference.RSuper(frame, constructor, rebuilt) if (frame != null):
+							var copy:Map<String, hxscript.runtime.Variable> = null;
+
+							for (f => slot in frame) {
+								if (f == 'super' || std.StringTools.startsWith(f, 'super@'))
+									continue;
+
+								var latest:hxscript.runtime.Variable = __vars.get(f);
+								if (latest == null || latest == slot)
+									continue;
+
+								if (copy == null) {
+									copy = frame.copy();
+									superRef.ref = hxscript.runtime.Reference.RSuper(copy, constructor, rebuilt);
+								}
+								frame.set(f, latest);
+							}
+						case _:
+					}
+				}
+
+				__chain = cast __chain.extending;
+			}
+
 			/** Built before the constructor runs, so a compiled constructor body can reach a slot too. */
 			if (hxscript.types.ScriptedTools.wantsSlots)
 				__slots = hxscript.types.ScriptedTools.slotsFor(base, __vars);
