@@ -193,9 +193,38 @@ class ShapeEntry {
 		TestCase.eq('same package: compiled', answers(), 'p,q,p');
 	}
 
+	/**
+	 * A method a subclass inherits from a compiled base in another module, the subclass left
+	 * interpreted: a host whose mods extend a base class of its API, the API compiled, and a mod the
+	 * compiler could not take.
+	 *
+	 * The inherited method ran on the subclass's interpreter, with the imports of the subclass's module,
+	 * and threw `Unknown identifier` on the helper only the base's module imports. So a mod left
+	 * interpreted failed in the base class before running a line of its own, whatever it did.
+	 */
+	static function inheritedAcrossModes():Void {
+		var env:Environment = new Environment();
+		var add = (pack:String, name:String, code:String) -> env.addModule(new Module('package ' + pack + ';\n' + code, name,
+			pack.split('.'), pack.split('.').join('/') + '/' + name + '.hx'));
+		add('api._internal', 'Hub', 'class Hub {\n\tpublic static var known:Int = 0;\n\tpublic static function know():Int { return ++known; }\n}\n');
+		add('api', 'Mod', 'import api._internal.Hub;\nclass Mod {\n\tpublic function new() {}\n\tpublic function onInit():Int { return Hub.know(); }\n}\n');
+		add('game', 'Main',
+			'class Main extends api.Mod {\n\tpublic function new() { super(); }\n\tpublic static function go():Int { return new Main().onInit(); }\n}\n');
+		env.start();
+
+		var report = Compiler.compile(env, [for (module in env.modules) if (module.pack[0] != 'game') module]);
+		TestCase.ok('inherited across modes: the base compiled', report.compiled.indexOf('api.Mod') >= 0
+			&& report.compiled.indexOf('api._internal.Hub') >= 0);
+		TestCase.ok('inherited across modes: the subclass did not', report.compiled.indexOf('game.Main') < 0);
+
+		var got:Dynamic = try Reflect.callMethod(null, (cast env.resolve('game.Main') : ScriptedClass).reflectGetField('go'), []) catch (e:Dynamic) 'threw: ' + e;
+		TestCase.eq('inherited across modes: the base\'s method runs for the interpreted subclass', got, 1);
+	}
+
 	public static function run():Void {
 		cpp.cppia.Host.enableJit(true);
 		samePackage();
+		inheritedAcrossModes();
 
 		check('nothing compiled', [], false);
 		check('everything compiled', ['w.Tables', 'w.Worker', 'w.Entry'], true);
