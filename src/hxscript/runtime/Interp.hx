@@ -2174,7 +2174,7 @@ class Interp {
 
 				if (types != null && types.length > 0) {
 					for (type in types) {
-						var t = type.resolve();
+						var t = type.resolve(environment);
 						if ((t is Class || t is ScriptedClass) && !usings.contains(t))
 							usings.push(t);
 						imports.set(type.name, t);
