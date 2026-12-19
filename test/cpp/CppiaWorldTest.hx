@@ -193,9 +193,41 @@ class ShapeEntry {
 		TestCase.eq('same package: compiled', answers(), 'p,q,p');
 	}
 
+	/**
+	 * A static of one module written and read by another through `Type.resolveClass`, both compiled: a
+	 * mod asking another one, which it does not depend on, to hide something.
+	 *
+	 * `Type.resolveClass` answered with the scripted class, whose statics compiled code never reads. The
+	 * write read back where it was made and the owner kept its own value, and a value the owner set was
+	 * not the one reflection read.
+	 */
+	static function resolvedClassStatics():Void {
+		var env:Environment = new Environment();
+		var add = (pack:String, name:String, code:String) -> env.addModule(new Module('package ' + pack + ';\n' + code, name,
+			pack.split('.'), pack.split('.').join('/') + '/' + name + '.hx'));
+		add('a', 'Holder', 'class Holder {\n\tpublic static var hidden:Bool = false;\n\tpublic static var count:Int = 0;\n'
+			+ '\tpublic static function read():Bool { return hidden; }\n}\n');
+		add('b', 'Setter', 'class Setter {\n\tpublic static function go():String {\n\t\ta.Holder.hidden = false;\n\t\ta.Holder.count = 0;\n'
+			+ '\t\tvar holder:Dynamic = Type.resolveClass("a.Holder");\n\t\tReflect.setField(holder, "hidden", true);\n'
+			+ '\t\tvar written:Bool = a.Holder.read();\n\t\ta.Holder.count = 7;\n'
+			+ '\t\treturn written + "," + Reflect.field(holder, "count");\n\t}\n}\n');
+		env.start();
+
+		var interpreted:String = try Std.string(Reflect.callMethod(null, (cast env.resolve('b.Setter') : ScriptedClass).reflectGetField('go'), []))
+			catch (e:Dynamic) 'threw: ' + e;
+		TestCase.eq('resolved class statics: interpreted', interpreted, 'true,7');
+
+		var go = (cls:Dynamic) -> try Std.string(Reflect.callMethod(cls, Reflect.field(cls, 'go'), [])) catch (e:Dynamic) 'threw: ' + e;
+
+		var report = Compiler.compile(env);
+		TestCase.ok('resolved class statics: both compiled', ['a.Holder', 'b.Setter'].filter(path -> report.compiled.indexOf(path) < 0).length == 0);
+		TestCase.eq('resolved class statics: compiled', go(Compiler.substitute('b.Setter')), 'true,7');
+	}
+
 	public static function run():Void {
 		cpp.cppia.Host.enableJit(true);
 		samePackage();
+		resolvedClassStatics();
 
 		check('nothing compiled', [], false);
 		check('everything compiled', ['w.Tables', 'w.Worker', 'w.Entry'], true);
