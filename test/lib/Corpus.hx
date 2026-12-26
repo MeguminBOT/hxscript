@@ -237,6 +237,21 @@ class Corpus {
 			'HostStaticProp.on = true; var set:Dynamic = HostStaticProp.on = false; return set + ":" + HostStaticProp.on;', 'false:false',
 			null, 'import HostStaticProp;');
 
+		// A member a script base declares is what its name means in a subclass, before an import and a
+		// function of the module. A static function has no instance, and keeps the import.
+		check('inherited field named as an imported static', 'return new Sub().read();', 'own', null,
+			'import HostStaticProp.plain;\nclass Base { public var plain:String = "own"; public function new() {} public function label():String { return "own"; } }\n'
+			+ 'class Sub extends Base { public function new() { super(); } public function read():String { return plain; } }');
+		check('inherited field named as an imported static, written', 'var s = new Sub(); s.write(); return s.plain;', 'new', null,
+			'import HostStaticProp.plain;\nclass Base { public var plain:String = "own"; public function new() {} public function label():String { return "own"; } }\n'
+			+ 'class Sub extends Base { public function new() { super(); } public function write():Void { plain = "new"; } }');
+		check('inherited method named as a function of the module', 'return new Sub().read();', 'own', null,
+			'function label():String { return "module"; }\nclass Base { public var plain:String = "own"; public function new() {} public function label():String { return "own"; } }\n'
+			+ 'class Sub extends Base { public function new() { super(); } public function read():String { return label(); } }');
+		check('imported static in a static function of a class that inherits the name', 'return Sub.read();', '5', null,
+			'import HostStaticProp.plain;\nclass Base { public var plain:String = "own"; public function new() {} public function label():String { return "own"; } }\n'
+			+ 'class Sub extends Base { public function new() { super(); } public static function read():String { return "" + plain; } }');
+
 		// A variable that holds a function is still a variable, and was taken for a method once it did.
 		check('static variable of a function type, written twice',
 			'seen = function() return 1; seen = function() return 2; return seen();', '2', 'static var seen:Void->Int;');

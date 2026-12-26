@@ -319,6 +319,9 @@ class Emitter {
 	/** The method being emitted, so a property accessor can reach its own field directly. */
 	var currentMethod:String = '';
 
+	/** Whether the field being emitted is a static, whose code reaches no member of an instance. */
+	var inStatic:Bool = false;
+
 	/** `class field` of each member declared as a property, to whether it has a real slot behind it. */
 	var props:StringMap<Bool> = new StringMap();
 
@@ -1183,6 +1186,7 @@ class Emitter {
 	 */
 	function emitField(f:FieldDecl, isInterface:Bool, pos:Position):Void {
 		var isStatic:Bool = hasAccess(f, AStatic);
+		inStatic = isStatic;
 
 		if (!isInterface && restArg(f) != null) {
 			emitVarArgsField(f, isStatic, pos);
@@ -2358,7 +2362,7 @@ class Emitter {
 				w.int(wantedOwn);
 				emitArgs(params, wantedOwn, 0, line);
 
-			case EIdent(name) if (lookupVar(name) == null && moduleFields.exists(name)):
+			case EIdent(name) if (lookupVar(name) == null && moduleFields.exists(name) && !scriptInherits(name)):
 				var owningModule:String = moduleFields.get(name);
 				var wantedModule:Int = padArgs(owningModule, name, params.length);
 				w.pos(line);
@@ -2368,7 +2372,7 @@ class Emitter {
 				w.int(wantedModule);
 				emitArgs(params, wantedModule, 0, line);
 
-			case EIdent(name) if (lookupVar(name) == null && ambientMembers.exists(name)):
+			case EIdent(name) if (lookupVar(name) == null && ambientMembers.exists(name) && !scriptInherits(name)):
 				var target:String = ambientMembers.get(name);
 				var split:Int = target.indexOf('::');
 
@@ -2805,6 +2809,11 @@ class Emitter {
 			return;
 		}
 
+		if (scriptInherits(v)) {
+			emitInherited(v, line);
+			return;
+		}
+
 		if (moduleFields.exists(v)) {
 			var owner:String = moduleFields.get(v);
 			w.pos(line);
@@ -2844,12 +2853,7 @@ class Emitter {
 		}
 
 		if (inheritedMember(v)) {
-			w.pos(line);
-			w.token('FNAME');
-			w.unknownType();
-			w.str(v);
-			w.pos(line);
-			w.token('THIS');
+			emitInherited(v, line);
 			return;
 		}
 
@@ -2902,6 +2906,49 @@ class Emitter {
 			case _:
 				return null;
 		}
+	}
+
+	/**
+	 * Writes an inherited member, read off the instance by name.
+	 *
+	 * @param name The member.
+	 * @param line The line it is written on.
+	 */
+	function emitInherited(name:String, line:Int):Void {
+		w.pos(line);
+		w.token('FNAME');
+		w.unknownType();
+		w.str(name);
+		w.pos(line);
+		w.token('THIS');
+	}
+
+	/**
+	 * Whether a script class up the chain is known to declare the name.
+	 *
+	 * In the code of an instance such a member is what a bare name means, before anything the module
+	 * imports or declares outside its classes and before a name the host offers every script. Looked for
+	 * after them, a base's `log` was the host's `log` function in a subclass, and its `push` was null.
+	 *
+	 * @param name A name the class itself does not declare.
+	 * @return Whether it is a member of a script base.
+	 */
+	function scriptInherits(name:String):Bool {
+		if (inStatic)
+			return false;
+
+		var own:Null<String> = declaredClass(currentSuper);
+		var depth:Int = 0;
+		while (own != null && depth++ < 64) {
+			var declared:Null<StringMap<Bool>> = batchMembers.get(own);
+			if (declared == null)
+				return false;
+			if (declared.exists(name) || declared.exists('get_$name') || declared.exists('set_$name'))
+				return true;
+
+			own = declaredClass(batchSupers.get(own));
+		}
+		return false;
 	}
 
 	/** Whether a script class up the chain declares the name, or might: one whose members are unknown. */
