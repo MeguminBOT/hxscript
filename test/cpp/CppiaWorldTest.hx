@@ -278,12 +278,39 @@ class ShapeEntry {
 		TestCase.eq('resolved class statics: compiled', go(Compiler.substitute('b.Setter')), 'true,7');
 	}
 
+	/**
+	 * The class `Type.resolveClass` answers is the one a module names, whichever of the two runs.
+	 *
+	 * Answered with the compiled class, it was no longer equal to the scripted one an interpreted module
+	 * reaches by name, so `Type.resolveClass("m.Held") == m.Held` turned false there.
+	 */
+	static function resolvedClassNamed():Void {
+		var env:Environment = new Environment();
+		var add = (pack:String, name:String, code:String) -> env.addModule(new Module('package ' + pack + ';\n' + code, name,
+			pack.split('.'), pack.split('.').join('/') + '/' + name + '.hx'));
+		add('m', 'Held', 'class Held {\n\tpublic function new() {}\n}\n');
+		add('m', 'Other', 'class Other {\n\tpublic function new() {}\n}\n');
+		add('n', 'Asker', 'class Asker {\n\tpublic static function go():String {\n\t\tvar held:Dynamic = Type.resolveClass("m.Held");\n'
+			+ '\t\treturn (held == m.Held) + "," + (m.Held == held) + "," + (held != m.Held) + "," + (held == m.Other);\n\t}\n}\n');
+		env.start();
+
+		var ask = () -> try Std.string(Reflect.callMethod(null, (cast env.resolve('n.Asker') : ScriptedClass).reflectGetField('go'), []))
+			catch (e:Dynamic) 'threw: ' + e;
+		TestCase.eq('resolved class named: interpreted', ask(), 'true,true,false,false');
+
+		var report = Compiler.compile(env, [for (module in env.modules) if (module.pack[0] == 'm') module]);
+		TestCase.ok('resolved class named: the class compiled, the asker not', report.compiled.indexOf('m.Held') >= 0
+			&& report.compiled.indexOf('n.Asker') < 0);
+		TestCase.eq('resolved class named: asked by an interpreted module', ask(), 'true,true,false,false');
+	}
+
 	public static function run():Void {
 		cpp.cppia.Host.enableJit(true);
 		samePackage();
 		inheritedAcrossModes();
 		overrideAcrossModes();
 		resolvedClassStatics();
+		resolvedClassNamed();
 
 		check('nothing compiled', [], false);
 		check('everything compiled', ['w.Tables', 'w.Worker', 'w.Entry'], true);

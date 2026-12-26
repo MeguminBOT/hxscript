@@ -1648,7 +1648,8 @@ class Interp {
 
 	/**
 	 * Value equality for `==`/`!=`. Enum values compare structurally (constructor + arguments), the
-	 * way Haxe does; everything else uses native `==`.
+	 * way Haxe does; everything else uses native `==`. A scripted class named in a script and the
+	 * compiled class `Type.resolveClass` or `Type.getClass` answers for it are the same class.
 	 *
 	 * @param a The first value.
 	 * @param b The second value.
@@ -1660,6 +1661,12 @@ class Interp {
 
 		if (a is AbstractValue || b is AbstractValue)
 			return abstractEq(a, b);
+
+		#if (hxscript_cppia || hxscript_hl)
+		if (environment != null && environment.substituting && (a is ScriptedClass || b is ScriptedClass))
+			return staticHost(a) == staticHost(b);
+		#end
+
 		return a == b;
 	}
 
