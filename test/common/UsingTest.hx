@@ -74,6 +74,72 @@ function run() return " + body + ";
 		trace('-- no candidate still reports cleanly --');
 		ok('unknown method reports', evalWith('(5).notAnExtension()').indexOf('threw') == 0);
 
+		trace('-- a module\'s using on a scripted class --');
+		// The class a module uses was looked up without the module's world, so the lookup fell back to
+		// `TypeProxy.environment`: the world of whatever interpreter last evaluated an expression. Before
+		// anything of its own world had run, the `using` and the import it implies were dropped without
+		// an error; after another world had, it could take that world's class of the same name.
+		for (extensionFirst in [true, false]) {
+			var order:String = extensionFirst ? 'extension module first' : 'using module first';
+			hxscript.proxy.TypeProxy.environment = null;
+			var got:Array<String> = moduleUsing('HUB', extensionFirst);
+			ok('$order: a static method reaches it   ' + got[0], got[0] == 'HUB!');
+			ok('$order: an instance method reaches it   ' + got[1], got[1] == 'HUB!');
+			ok('$order: so does the import it implies   ' + got[2], got[2] == 'HUB!');
+		}
+
+		hxscript.proxy.TypeProxy.environment = null;
+		moduleUsing('OTHER WORLD', true);
+		var got:Array<String> = moduleUsing('THIS WORLD', true);
+		ok('after another world ran: its own world\'s class   ' + got[0], got[0] == 'THIS WORLD!');
+	}
+
+	static var USER:String = 'package base;
+using ext.Shout;
+class User {
+	public function new() {}
+	public static function viaStatic():String { return "hub".shout(); }
+	public function viaInstance():String { return "hub".shout(); }
+	public static function viaImport():String { return Shout.shout("hub"); }
+}';
+
+	/**
+	 * Starts a module using a scripted class and the module declaring it, in the order given rather
+	 * than the world's, and calls what reaches the extension.
+	 *
+	 * @param says What the extension answers, upper-cased, before its `!`: `HUB` for `hub` itself.
+	 * @param extensionFirst Whether the module declaring the extension starts first.
+	 * @return What a static method, an instance method and the implied import answered.
+	 */
+	static function moduleUsing(says:String, extensionFirst:Bool):Array<String> {
+		var env:Environment = new Environment();
+		var answer:String = says == 'HUB' ? 's.toUpperCase()' : '"' + says + '"';
+		var ext:Module = new Module('package ext;
+class Shout {
+	public static function shout(s:String):String { return ' + answer + ' + "!"; }
+}', 'Shout', ['ext']);
+		var user:Module = new Module(USER, 'User', ['base']);
+		env.addModule(ext);
+		env.addModule(user);
+
+		var order:Array<Module> = extensionFirst ? [ext, user] : [user, ext];
+		for (module in order)
+			module.init(env);
+		for (module in order) {
+			module.start(env);
+			module.startTypes(env);
+		}
+
+		var cls:hxscript.types.ScriptedClass = cast env.resolve('base.User');
+		var attempt = (f:() -> Dynamic) -> try Std.string(f()) catch (e:Dynamic) 'threw: ' + Std.string(e);
+		var instance:Dynamic = cls.typeCreateInstance([]);
+		var scripted:hxscript.types.IScriptedInstance = cast instance;
+		var slots:Map<String, hxscript.runtime.Variable> = @:privateAccess scripted.__vars;
+		return [
+			attempt(() -> Reflect.callMethod(null, cls.reflectGetField('viaStatic'), [])),
+			attempt(() -> Reflect.callMethod(instance, slots.get('viaInstance').r, [])),
+			attempt(() -> Reflect.callMethod(null, cls.reflectGetField('viaImport'), []))
+		];
 	}
 
 	static function main():Void {
