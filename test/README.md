@@ -24,9 +24,9 @@ Or one part of it, from the repository root:
 | `sh test/lib/conformance.sh` | collects what every way of running a script answers |
 | `haxe test/lib/table.hxml` | is any of that wrong, and writes [`docs/support-table.md`](../docs/support-table.md) |
 
-Lua, php and java run on GitHub for every push and pull request, see
-[`tests.yml`](../.github/workflows/tests.yml), and so does hxcpp with the compilers of Linux and macOS. Where
-their runtime is installed the same scripts run them.
+hxcpp with the compilers of Linux and macOS runs on GitHub for every push and pull request, see
+[`tests.yml`](../.github/workflows/tests.yml). Lua, php and java have no job there: `sh test/run.sh lua` and the
+like run them where they are installed.
 
 While working on something:
 

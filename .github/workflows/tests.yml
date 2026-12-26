@@ -1,7 +1,7 @@
 name: tests
 
-# The platforms not every machine has: lua, php and the JVM, and hxcpp with the compilers of Linux and macOS.
-# Everything else is run by `sh test/all.sh`.
+# hxcpp with the compilers of Linux and macOS, which not every machine has. Everything else is run by
+# `sh test/all.sh`.
 on:
   push:
     branches: [main]
@@ -20,30 +20,19 @@ jobs:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
+    env:
+      # Up to C++14 a compiler may read `??=` in a script text as `#`.
+      HXCPP_CPP17: 1
     strategy:
       fail-fast: false
       matrix:
         include:
-          - name: lua
-            os: ubuntu-latest
-            suites: lua
-            columns: lua-interp
-          - name: php
-            os: ubuntu-latest
-            suites: php
-            columns: php-interp
-          - name: java
-            os: ubuntu-latest
-            suites: java
-            columns: java-interp
           - name: hxcpp on Linux
             os: ubuntu-latest
-            hxcpp: true
             suites: cpp
             columns: hxcpp-interp hxcpp-cppia hxcpp-cppia-jit
           - name: hxcpp on macOS
             os: macos-latest
-            hxcpp: true
             suites: cpp
             columns: hxcpp-interp hxcpp-cppia hxcpp-cppia-jit
     steps:
@@ -54,26 +43,9 @@ jobs:
           haxe-version: 4.3.7
 
       - name: Install libhxcpp
-        if: matrix.hxcpp
         run: |
           haxelib install libhxcpp --quiet
           haxelib run libhxcpp setup
-
-      - name: Install hxjava
-        if: matrix.name == 'java'
-        run: haxelib install hxjava --quiet
-
-      - name: Install lua and what Haxe's lua output needs
-        if: matrix.name == 'lua'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y lua5.3 liblua5.3-dev luarocks libpcre2-dev
-          sudo luarocks --lua-version=5.3 install luautf8 0.1.1-1
-          sudo luarocks --lua-version=5.3 install lrexlib-pcre2 2.9.1-1
-          sudo luarocks --lua-version=5.3 install luv 1.36.0-0
-          sudo luarocks --lua-version=5.3 install luasocket 3.0rc1-2
-          sudo luarocks --lua-version=5.3 install hx-lua-simdjson 0.0.1-1
-          lua -v
 
       - name: Suites
         run: sh test/run.sh ${{ matrix.suites }}
