@@ -75,6 +75,11 @@ class HostBase {
 		/** An ordinary constructor, which is what a bridge reconstructs. */
 	public function new() {}
 
+	/** A method that throws, so a `super` call can be seen not to return. */
+	public function refuse():Int {
+		throw "refused";
+	}
+
 	/** A plain method, so a subclass can be seen to inherit one. */
 	public function tell():Int {
 		return 7;

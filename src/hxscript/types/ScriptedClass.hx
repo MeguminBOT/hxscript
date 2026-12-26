@@ -84,6 +84,9 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	/** Members declared `private`, or null when the class declares none. */
 	public var privateFields(default, null):Array<String> = null;
 
+	/** The instance methods the class declares, its constructor left out. */
+	public var methods(default, null):Array<String> = [];
+
 	/**
 	 * What `@:allow` names, by the member it sits on, `''` for one on the class itself. Null when the
 	 * class has none.
@@ -151,7 +154,11 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		staticFailure = null;
 
 		privateFields = null;
+		methods = [];
 		for (field in decl.fields) {
+			if (field.name != 'new' && field.kind.match(KFunction(_)) && !field.access.contains(AStatic))
+				methods.push(field.name);
+
 			if (!field.access.contains(APrivate))
 				continue;
 

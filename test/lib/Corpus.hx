@@ -213,6 +213,16 @@ class Corpus {
 			'import HostBase;\nclass Sub extends HostBase { public function add():String { scaled += 2; return scaled + "/" + writes; } }');
 		check('host property setter, bare increment in a subclass', 'return new Sub().bump();', '2/1', null,
 			'import HostBase;\nclass Sub extends HostBase { public function bump():String { scaled++; return scaled + "/" + writes; } }');
+		// Called by its bare name rather than through the instance, an override of a host method ran a
+		// second time before its `super` reached the host.
+		check('override of a host method, called bare', 'return new Sub().ask();', '8/1', null,
+			'import HostBase;\nclass Sub extends HostBase { public var ran:Int = 0; public function new() { super(); } '
+			+ 'override public function tell():Int { ran++; return super.tell() + 1; } public function ask():String { var v = tell(); return v + "/" + ran; } }');
+		check('override of a host method whose super throws, called from outside after',
+			'var s = new Sub(); s.attempt(); var once = s.ran; try s.refuse() catch (e:Dynamic) {} return once + "/" + s.ran;', '1/2', null,
+			'import HostBase;\nclass Sub extends HostBase { public var ran:Int = 0; public function new() { super(); } '
+			+ 'override public function refuse():Int { ran++; return super.refuse(); } '
+			+ 'public function attempt():Void { try refuse() catch (e:Dynamic) {} } }');
 		check('host property without storage, bare in a constructor', 'return new Sub().hidden;', 'true', null,
 			'import HostBase;\nclass Sub extends HostBase { public function new() { super(); hidden = true; } }');
 

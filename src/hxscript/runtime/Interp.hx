@@ -4537,17 +4537,43 @@ class Interp {
 			error(ECustom('Cannot call ' + hxscript.error.Hint.typeName(o) + '.' + f));
 		}
 
-		#if (js || neko)
-		/**
-		 * `super.f()` reads `f` from the base's methods as the instance was built, unbound on these
-		 * targets, and calling it on the `super` mirror ran the base's code against the mirror. The
-		 * instance is the receiver Haxe gives a super call.
-		 */
-		if (o is Reference && (cast o : Reference).match(RSuper(_, _, _)))
-			return boolean(o, f, call(variables.get('this'), fun, args));
-		#end
+		if (o is Reference && parent is IScriptedInstance && (cast o : Reference).match(RSuper(_, _, _)))
+			return boolean(o, f, superCall(cast parent, f, fun, args));
 
 		return boolean(o, f, call(o, fun, args));
+	}
+
+	/**
+	 * Calls the base's version of a method, on the instance.
+	 *
+	 * A method of the compiled base is reached through the instance, whose bridge hands the call to
+	 * the script's override unless that override is noted as the one running. One called by its bare
+	 * name is not, so `super.update()` inside it ran the override a second time before it reached the
+	 * base. It is noted here for the length of the call.
+	 *
+	 * The instance is also the receiver, since on JavaScript and neko a method read off it is unbound,
+	 * and calling it on the `super` mirror ran the base's code against the mirror.
+	 *
+	 * @param instance The instance.
+	 * @param f The method's name.
+	 * @param fun The base's version of it.
+	 * @param args The call arguments.
+	 * @return The call result.
+	 */
+	function superCall(instance:IScriptedInstance, f:String, fun:Dynamic, args:Array<Dynamic>):Dynamic {
+		var running:String = @:privateAccess instance.__func;
+		@:privateAccess instance.__func = f;
+
+		var result:Dynamic = null;
+		try {
+			result = call(instance, fun, args);
+		} catch (e:Dynamic) {
+			@:privateAccess instance.__func = running;
+			#if neko neko.Lib.rethrow(e); #else throw e; #end
+		}
+
+		@:privateAccess instance.__func = running;
+		return result;
 	}
 
 	/**

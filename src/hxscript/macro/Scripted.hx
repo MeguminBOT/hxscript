@@ -2340,41 +2340,43 @@ class Scripted {
 			 * `this.init()` reached the override, through the instance.
 			 *
 			 * Each class with a scripted parent holds the `super` that parent made, which reads the
-			 * parent's table: that is how the table is found again. A name whose slot there is not the
-			 * instance's is a method a subclass overrides, and is pointed at the instance's. A field
-			 * is the same slot all down the chain, and an ancestor's statics have no slot on the
-			 * instance, so both are left alone. The `super` is handed a copy of the table first, since it
-			 * has to keep reaching the parent's method. Only an instance of a class with a scripted
-			 * parent does any of this.
+			 * parent's table: that is how the table is found again. A method declared below the parent
+			 * whose slot there is not the instance's is pointed at the instance's. A static of the parent
+			 * is left alone, since a subclass may have a method of the same name. The `super` is handed a
+			 * copy of the table first, since it has to keep reaching the parent's method. Only an instance
+			 * of a class with a scripted parent does any of this.
 			 */
 			var __chain:hxscript.types.ScriptedClass = base;
 			while (__chain.extending is hxscript.types.ScriptedClass) {
 				var superRef:hxscript.runtime.Variable = __vars.get('super@' + __chain.path);
+				var __parent:hxscript.types.ScriptedClass = cast __chain.extending;
 
 				if (superRef != null) {
 					switch ((superRef.ref : hxscript.runtime.Reference)) {
 						case hxscript.runtime.Reference.RSuper(frame, constructor, rebuilt) if (frame != null):
 							var copy:Map<String, hxscript.runtime.Variable> = null;
+							var __below:hxscript.types.ScriptedClass = base;
 
-							for (f => slot in frame) {
-								if (f == 'super' || std.StringTools.startsWith(f, 'super@'))
-									continue;
+							while (__below != __parent) {
+								for (f in __below.methods) {
+									var slot:hxscript.runtime.Variable = frame.get(f);
+									var latest:hxscript.runtime.Variable = __vars.get(f);
+									if (slot == null || latest == null || latest == slot || __parent.__vars.get(f) == slot)
+										continue;
 
-								var latest:hxscript.runtime.Variable = __vars.get(f);
-								if (latest == null || latest == slot)
-									continue;
-
-								if (copy == null) {
-									copy = frame.copy();
-									superRef.ref = hxscript.runtime.Reference.RSuper(copy, constructor, rebuilt);
+									if (copy == null) {
+										copy = frame.copy();
+										superRef.ref = hxscript.runtime.Reference.RSuper(copy, constructor, rebuilt);
+									}
+									frame.set(f, latest);
 								}
-								frame.set(f, latest);
+								__below = cast __below.extending;
 							}
 						case _:
 					}
 				}
 
-				__chain = cast __chain.extending;
+				__chain = __parent;
 			}
 
 			/** Built before the constructor runs, so a compiled constructor body can reach a slot too. */

@@ -50,6 +50,19 @@ class Leaf extends mid.Mid {
 	override public function init():String { return "leaf>" + super.init(); }
 }';
 
+	static var COUNTED:String = 'package base;
+class Counted {
+	static function label():String { return "static"; }
+	public function new() {}
+	public function read():String { return label(); }
+}';
+
+	static var LABELLED:String = 'package game;
+class Labelled extends base.Counted {
+	public function new() { super(); }
+	public function label():String { return "member"; }
+}';
+
 	public static function run():Void {
 		var env:Environment = new Environment();
 		env.addModule(new Module(BASE, 'Base', ['base']));
@@ -57,6 +70,8 @@ class Leaf extends mid.Mid {
 		env.addModule(new Module(FAR, 'Far', ['game']));
 		env.addModule(new Module(MID, 'Mid', ['mid']));
 		env.addModule(new Module(LEAF, 'Leaf', ['leaf']));
+		env.addModule(new Module(COUNTED, 'Counted', ['base']));
+		env.addModule(new Module(LABELLED, 'Labelled', ['game']));
 		env.start();
 
 		TestCase.section('a base method calling an override by bare name');
@@ -81,6 +96,10 @@ class Leaf extends mid.Mid {
 		TestCase.section('and through super');
 
 		TestCase.eq('a base method reached through super still calls the override', call(far, 'viaSuper'), 'far>base');
+
+		TestCase.section('while a static of the base is no hook');
+
+		TestCase.eq('one a subclass has a method of the same name as: the static', call(make(env, 'game.Labelled'), 'read'), 'static');
 	}
 
 	/** @return A new instance of the scripted class at `path`. */
