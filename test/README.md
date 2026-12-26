@@ -1,175 +1,122 @@
 # Tests
 
-Standalone programs that embed scripts as strings, run them through the library and check the
-results, so they exercise the interpreter the way a host application does.
-
-The suite is organized by **target**, because that is where the failures were hiding: six of the nine
-Haxe targets it builds for are currently broken, and five of those were found by running this matrix
-rather than by anyone reporting them.
-
-hxcpp is the target this library is built for and the only one held to a working suite. See
-[which targets are actually supported](#which-targets-are-actually-supported) before reading the
-matrix as a support promise.
+One idea runs through all of this: **a script gives the same answer on every platform and in every mode, and it
+is the answer Haxe gives.** So a script construct is tested once, in one list, and every platform and every way
+of running a script is asked the whole list.
 
 ## Running
 
-Everything, on every target:
+Everything that can run on this machine:
 
 ```sh
-sh test/run.sh
+sh test/all.sh                 # --quick for the script cases alone, --no-sandbox without the heaps app
 ```
 
-A subset:
+Or one part of it, from the repository root:
+
+| command | asks |
+| --- | --- |
+| `sh test/run.sh` | does the library build and pass its suites on each Haxe target |
+| `sh test/run.sh cpp js` | the same for some of them |
+| `sh test/run.sh variants` | the suite built other ways: full dead code elimination, null checks, modern js |
+| `sh test/steps.sh` | does what the library does to a host's build come out right |
+| `haxe test/lib/judge.hxml` | are the answers written beside the cases Haxe's own |
+| `sh test/lib/conformance.sh` | collects what every way of running a script answers |
+| `haxe test/lib/table.hxml` | is any of that wrong, and writes [`docs/support-table.md`](../docs/support-table.md) |
+
+Lua, php and java run on GitHub for every push and pull request, see
+[`tests.yml`](../.github/workflows/tests.yml), and so does hxcpp with the compilers of Linux and macOS. Where
+their runtime is installed the same scripts run them.
+
+While working on something:
 
 ```sh
-sh test/run.sh cpp js
-```
+# one suite, during compilation
+haxe test/eval/build.hxml
 
-One target on its own, which is what the per-target `build.hxml` is for. Run these from the
-repository root:
-
-```sh
-haxe test/eval/build.hxml                       # fastest, runs during compilation
-haxe test/cpp/build.hxml && ./bin_test/cpp/common/AllCommon.exe
-```
-
-Completion, which no other suite here covers because it is not about running a script at all:
-
-```sh
-sh test/completion.sh              # against flixel, which is where it broke
-GAME=openfl sh test/completion.sh  # another game library
-GAME= sh test/completion.sh        # no game library, which passes either way
-```
-
-It asks an editor's question twice, once without the library and once with it, and both have to
-answer with the documentation above the function. A game library has to be in the build for it to
-mean anything: without one there are no scriptable bases, so no bridges are generated and the macro
-that could not run in display mode never runs.
-
-Whether a host's own `Presets.custom` record reaches the build, which is also not about running a
-script:
-
-```sh
-sh test/preset.sh
-```
-
-It pushes a record from an init macro and asks whether the setup acted on it, in both macro orders.
-The order that matters is the one where the host's macro runs second, since that is the only one a
-lime project can produce and the only one that was ever broken.
-
-Whether two bases whose names differ only in case get bridges whose names differ in more than case,
-which Windows and macOS need since hxcpp names a file after each class:
-
-```sh
-sh test/bridge-names.sh
-```
-
-One test on its own, which is often what you want while fixing it:
-
-```sh
+# one test
 haxe -cp src -cp test/common -cp test/common/fixtures -cp test/lib -main ReturnTest --interp
+
+# one column, and only the cases whose name starts with something
+sh test/lib/conformance.sh hxcpp-cppia
+cd bin_test/conformance/hxcpp-cppia && ./ConformanceProbe.exe --nojit --only enums/
+
+# the same without a build
+HXS_CONFORMANCE="--only enums/" haxe test/lib/host.hxml -main ConformanceProbe --interp
 ```
 
-`run.sh` exits non-zero only on an **unexpected** failure. A target in
-[`known-failing.txt`](known-failing.txt) is reported as `known-fail` and does not fail the run, so
-the matrix is usable as a gate while those six are open. Delete a line from that file when its cause
-is fixed; if the target still fails, the runner will say so.
+`sh test/lib/pinned.sh <command>` keeps a command and everything it starts on some of the cores (Windows).
 
-## Layout
+## The cases
+
+`lib/cases` holds the programs, by part of the language, and `lib/Corpus.hx` and `lib/Frontier.hx` the older ones.
+A case is a name, the body of a function, and what that function returns, as text:
+
+```haxe
+check('split without separator', "return 'abc'.split('');", '[a,b,c]');
+```
+
+A third text holds other members of the class around it, a fourth what stands before that class. A case of
+several modules gives their sources instead, the one with `answer()` among them.
+
+Write what **Haxe** answers. `lib/Judge.hx` compiles every case as the ordinary Haxe program it also is, on eval
+and on hxcpp, and fails when neither gives the written answer.
+
+What is made of a case, by [`Conformance.hx`](lib/Conformance.hx):
+
+- once as a class, which the interpreted columns interpret and the compiled ones compile,
+- once as a loose script, when it needs nothing around its body,
+- a world of several modules once for every mix of compiled and interpreted modules.
+
+A column is one way of running a script on one target, see [`Columns.hx`](lib/Columns.hx). In a compiled column a
+case also has to have been compiled: a module the compiler refuses is interpreted without a word, which answers
+right and is not what that column is about.
+
+Two lists stand beside the cases:
+
+- [`lib/differences.txt`](lib/differences.txt): where a script answers differently from Haxe on purpose, and why.
+  These hold for every column alike.
+- [`known-failing.txt`](known-failing.txt): what is wrong today, one case per line. A failure it does not name fails
+  the run, and so does a line whose case answers right, so it only gets shorter. After a fix,
+  `HXS_RECORD=1 haxe test/lib/table.hxml` takes the lines out.
+
+## The suites
+
+What is not a question with one answer: errors and their text, what the host sees, options of the library, the
+steps of a build. Each test has a `run()`, called by the list its suite runs, and a `main()` to run it alone.
 
 | path | holds |
 | --- | --- |
-| `lib/TestCase.hx` | shared assertions, portable output, the exit code |
-| `common/` | the 15 portable tests, run on all nine targets, plus `AllCommon` |
-| `common/fixtures/` | `OpVec`, `OpBare`, `OpColor`, `OpName`, which `AbstractTest` asserts against |
-| `cpp/` | the 8 hxcpp-only tests plus `AllCpp`, and the manual tools |
-| `eval/ js/ java/ neko/ python/ lua/ php/ hl/` | a `build.hxml` each; target-specific tests land here as they appear |
-| `xbench/` `mbench/` | the benchmarks, not tests: see [benchmarks.md](../docs/benchmarks.md) and [mode-benchmarks.md](../docs/mode-benchmarks.md) |
-| `Bench.hx` | the micro-benchmark, see [performance.md](../docs/performance.md) |
+| `common/` | what every target runs, listed in `AllCommon` |
+| `common/fixtures/` | the host classes scripts name, extend and call |
+| `cpp/` | scripts compiled on hxcpp, listed in `AllCpp`, and a few tools for a person to run |
+| `hl/` | scripts compiled on HashLink, listed in `AllHlc` |
+| `js/` `neko/` `python/` | what goes wrong on that target alone |
+| `lib/` | the cases, what runs and judges them, `host.hxml`, which every suite and column is built with |
+| `bench/` | timings, not tests: see [benchmarks.md](../docs/benchmarks.md) |
 
-Each test exposes `run()` and a `main()` that reports once, so it works standalone and inside an
-aggregate. The aggregate matters for cost: fifteen separate builds per target would be 135
-compilations across the matrix, most of it the library recompiled, against 10 this way.
+A new fixture that a script names or extends goes into the lists of [`lib/host.hxml`](lib/host.hxml).
 
-`TestCase` counts three things, and the difference between the last two is the point:
+`common/ParserTest.hx` needs no written answers: Haxe's own parser reads the same expressions while the test is
+compiled, and the two trees are compared. New syntax only has to be added to its lists.
 
-- **pass** / **fail** is an assertion. A failure fails the build.
-- **gap** means a probe found something missing. Reported, counted, does **not** fail the build. The
-  probes sweep a broad surface looking for holes; `SweepProbe`'s `regex replace` gap is DCE in the
-  probe's own build rather than a defect, and `DceProbe`'s `List (bare)` gap is there because these
-  builds use `-cp src`, so `extraParams.hxml` and its `Keep` never run.
+A check that is known to fail is listed in `known-failing.txt` by its name, under `suite-` and the target.
 
-## What each test covers
+### Checks of a build
 
-| file | covers |
+Scripts of their own, because each builds something:
+
+| script | checks |
 | --- | --- |
-| `ReturnTest` | `return` from loops, `switch`, `try`/`catch`, nested blocks, recursion, early and bare return |
-| `LoopTest` | `break` / `continue` scoping to the innermost loop, comprehensions, `return` unwinding past a loop |
-| `RangeTest` | `a...b` integer ranges, including with `break`, `continue`, `return` and comprehensions |
-| `ArgsTest` | argument binding: exact, optional, default and rest parameters |
-| `TypedTest` | typed mode: enforcement, coercion, and that dynamic mode disables it |
-| `StructTest` | structural typedefs via `is`, `cast` and annotations: field presence, field types, optional fields |
-| `ClassProbe` | scripted classes: inheritance, `super`, statics, properties, interfaces, enums, closures |
-| `AbstractTest` | native abstracts: construction, fields, statics, and `@:op` operator dispatch |
-| `ScriptedAbstractTest` | script-declared abstracts: construction, members, implicit boxing, operators, conversions |
-| `UsingTest` | static extensions on scripted classes: registration, selection by receiver type, errors inside an extension |
-| `AccessTest` | `private` on scripted members: the enforcement gate, unmarked members staying public, and `@:privateAccess` |
-| `PrinterTest` | `Printer` on module declarations, checked by print-reparse-print stability |
-| `FieldBindTest` | that a typed class or static field binds as the identical local does, and that field errors carry a stack |
-| `SweepProbe` | numeric edges, the `#if` preprocessor, string and regex handling, error handling, imports and `using` |
-| `GapProbe` | a broad sweep of everyday script constructs, used to hunt for gaps rather than assert one thing |
-| `cpp/CppiaTest` | the differential test: every case run interpreted and compiled, and the two must agree |
-| `cpp/CppiaWorldTest` | compiling part of a world, and that the compiled half is what actually runs |
-| `cpp/SweepTest` | the constructs the emitter accepts, both ways, with refusals reported |
-| `cpp/CompilerTest` | the `Compiler` facade: compile, bind, reload, and what `substituting` means |
-| `cpp/ExposeTest` | `Expose` filling the ambient types and static bindings from build marks |
-| `cpp/PropTest` | host properties reached from compiled code through their accessors |
-| `cpp/CatchNative` | catching a native exception in compiled script code |
-| `cpp/DceProbe` | which standard-library members a script can still reach after DCE |
-| `cpp/GlobalsTest` | names the host bound rather than the script, reached from compiled code |
+| `completion.sh` | an editor's completion still answers with the library in the build |
+| `preset.sh` | a host's own preset is applied, whichever macro runs first |
+| `warm-server.sh` | a compilation server gives the same program every time |
+| `closed-output.sh` | a script's error does not end a program that has no console |
+| `bridge-*.sh` | the bridges of classes that are awkward to extend |
 
-Map key order is unspecified in Haxe, so an ordering difference in `GapProbe` is not a defect.
+`completion.sh` needs a game library to mean anything, flixel unless `GAME` names another.
 
-### Manual tools
+## Results
 
-In `cpp/`, not in the suite, because none of them asserts anything a runner could check:
-
-| file | is |
-| --- | --- |
-| `CppiaBench`, `CppiaHostBench`, `CppiaGlobalsBench`, `SwitchProbe` | timings |
-| `CppiaDump`, `CppiaOne` | print bytecode for a human to read |
-| `FieldFormProbe` | walks a directory named on the command line and counts the field forms emitted |
-
-## Which targets are actually supported
-
-**hxcpp is the target this library is built for.** MeguminBOT develops and uses it on cpp, that is
-where the design decisions get made, and it is the one held to a working suite.
-
-The other targets are tested here because knowing they are broken is better than not knowing, and
-because a fix is usually small once the matrix has pointed at the line. They are not held to the same
-bar: a bug that only shows up off cpp is lower priority, and may sit for a while or not be fixed at
-all. Nothing here is a promise that the library works on your target.
-
-If you need one of them, the matrix is the fastest way to find out where you stand, and a pull
-request fixing a line in [`known-failing.txt`](known-failing.txt) is very welcome. PR #2 is exactly
-that, for js and hl.
-
-## Target status
-
-Run `sh test/run.sh` for the current answer. As of writing:
-
-| target | status |
-| --- | --- |
-| eval | ok |
-| cpp | ok, and the reference: hxcpp is what ships |
-| cppia | ok |
-| java | generates; javac is not exercised here |
-| js, lua, neko, php, hl | do not compile |
-| python | compiles, then evaluates to null |
-| cs | not covered, hxcs is not installed |
-
-The causes are in [`known-failing.txt`](known-failing.txt). Two of them are what PR #2 reports.
-
-**A target that only generates is still worth building.** Generation must be real output rather than
-`--no-output`: the js and lua failures are generator-stage errors that `--no-output` never reaches,
-so a matrix that skipped generation would report those two green while they cannot build at all.
+Every run leaves its outcome in `bin_test/results`, with the exact source it was made from, so that a release can
+tell whether what it is about to publish has been tested.

@@ -1,0 +1,19 @@
+# The host every suite and every conformance column is built as: the library, the shared tests, and what
+# `-lib hxscript` would apply from extraParams.hxml. The suites use `-cp src`, which does not read it,
+# and without these lines they would test a configuration nobody builds.
+#
+# Named by each `test/<target>/build.hxml` and by `test/lib/conformance.sh`, so that a fixture is added in
+# one place. Run from the repository root.
+-cp src
+-cp test/common
+-cp test/common/fixtures
+-cp test/lib
+--macro hxscript.macro.Keep.run()
+--macro hxscript.setup.Autowire.run()
+
+# The host classes a script may extend. Fixtures rather than classes of the standard library, most of
+# which no bridge can be generated for.
+-D hxscript_bridge_types=HostBase,HostQuirk,HostShaped,HostOpenReturn,HostFinalField,app.HostShadow,HostPrivateInit,HostEnumSwitch,HostNamedType,HostNamedReflect,HostPrivateType,HostIndexOf,HostMarked,HostKinded,HostKeptNull,HostOptionalBool,HostUIntString,hostalias.Input,HostBagUser,HostTwinNew,HostPrivateStatic,HostStaticRead,HostImportStatic,HostSwitchField,HostSwitchMethod,HostSwitchStatic,HostSwitchRoot,HostCatchName,HostSwitchPattern,HostInlinedReceiver,HostShimmed,HostActor,HostLoader
+
+# The host types a script names without extending them.
+-D hxscript_keep=haxe.Json,haxe.ds.Option,HostVec,HostVecImpl,HostFlag,HostDial,HostTint,HostAxes,HostNullAccess,HostKeys,OpColor,OpVec,OpBlend,HostBare,HostStaticProp,HostStaticAlias,HostCounts,HostItem,HostLists,HostAccessors,HostAccessorsAlias,HostConstants,hostnames.Map,hostnames.Util

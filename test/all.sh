@@ -2,25 +2,21 @@
 # Every suite, in one command, reported by part rather than by file.
 #
 #   sh test/all.sh                  everything that can run here
-#   sh test/all.sh --quick          skip the cross-target matrix, which is most of the time
+#   sh test/all.sh --quick          only `modes` and `host`
 #   sh test/all.sh --no-sandbox     skip the heaps app, which needs HashLink and a checkout
 #
-# The host suite drives the sandbox's conformance projects, which an ordinary build of that app does
-# not carry: build it with `./build.sh --with-tests` or this part reports itself skipped.
+# There are five parts, and each answers a question of its own:
 #
-# There are three suites and they answer three different questions, which is why one command that
-# only ran one of them was never enough:
-#
-#   targets   does the library BUILD and pass its own tests on each Haxe target
-#   modes     does a SCRIPT get the same answer interpreted and compiled, per part of the language
+#   targets   does the library build and pass its tests on each Haxe target, and built other ways
+#   steps     does what the library does to a host's build come out right
+#   answers   are the answers written beside the cases Haxe's own
+#   modes     does a script give them, interpreted and compiled, on each target
 #   host      does a real project's interop hold up, interpreted against compiled
 #
-# The middle one is the interesting matrix and it is not per target: `hxcpp-cppia` and `hl-bytecode` are two
-# ways of running a script, and a part of the language can work in one and not the other on the same
-# target. That is what `Table` prints by part at the end.
+# `host` drives the sandbox's conformance projects, which an ordinary build of that app does not carry: build
+# it with `./build.sh --with-tests` or this part reports itself skipped.
 #
-# Exit is non-zero only on an unexpected failure. A target listed in known-failing.txt reports as
-# `known-fail` and does not fail the run.
+# Exit is non-zero only on an unexpected failure. What known-failing.txt lists does not fail the run.
 set -eu
 
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -49,19 +45,35 @@ note() {
 $(printf '  %-22s %s' "$1" "$2")"
 }
 
-printf '\n=== targets: the library on each Haxe target ===\n\n'
+# Runs one part, shows the lines of it that say how each thing did, and keeps the rest in a log.
+#
+#   $1  its name    $2  what those lines look like    $3...  the command
+part() {
+	name=$1
+	lines=$2
+	shift 2
+	log="$BIN/all-$name.log"
 
-if [ "$QUICK" = "1" ]; then
-	note "targets" "skipped (--quick)"
-else
-	if sh "$HERE/run.sh" > "$BIN/all-targets.log" 2>&1; then
-		note "targets" "$(grep -cE '^\S+ +(ok|built)' "$BIN/all-targets.log" || echo 0) of 9 ok"
+	if "$@" > "$log" 2>&1; then
+		note "$name" "ok"
 	else
-		note "targets" "FAILED, see bin_test/all-targets.log"
+		note "$name" "FAILED, see bin_test/all-$name.log"
 		failures=$((failures + 1))
 	fi
 
-	grep -E '^\S+ +(ok|built|FAIL|known-fail|skipped)' "$BIN/all-targets.log" || true
+	grep -E "$lines" "$log" || true
+}
+
+if [ "$QUICK" = "0" ]; then
+	printf '\n=== targets: the library on each Haxe target ===\n\n'
+	part targets '^[a-z0-9-]+ +(ok|built|FAIL|known-fail|skipped)' sh "$HERE/run.sh"
+	part variants '^[a-z0-9-]+ +(ok|built|FAIL|known-fail|skipped)' sh "$HERE/run.sh" variants
+
+	printf '\n=== steps: what the library does to a build ===\n\n'
+	part steps '^[a-z-]+: ' sh "$HERE/steps.sh"
+
+	printf '\n=== answers: the written ones against Haxe ===\n\n'
+	part answers '^(  [a-z]|==)' haxe "$HERE/lib/judge.hxml"
 fi
 
 printf '\n=== modes: one script, every way of running it ===\n\n'
@@ -69,24 +81,8 @@ printf '\n=== modes: one script, every way of running it ===\n\n'
 # Collected first, then judged. `conformance.sh` writes one column per mode and decides nothing;
 # `Table` is where every judgement lives, so that two columns cannot disagree about what agreement
 # means. It prints the by-part grid and writes the page.
-if sh "$HERE/lib/conformance.sh" > "$BIN/all-modes.log" 2>&1; then
-	grep -E 'rows$' "$BIN/all-modes.log" || true
-else
-	note "modes" "collection FAILED, see bin_test/all-modes.log"
-	failures=$((failures + 1))
-fi
-
-# The exit code is `Table`'s and not `grep`'s, which is the whole point of running it separately:
-# piping it into a filter would report the filter's success and a table full of misses would read
-# as a pass.
-if haxe "$HERE/lib/table.hxml" > "$BIN/all-table.log" 2>&1; then
-	grep -v '^-- constructs' "$BIN/all-table.log" || true
-	note "modes" "no part is wrong"
-else
-	grep -v '^-- constructs' "$BIN/all-table.log" || true
-	note "modes" "SOMETHING IS WRONG, see docs/support-table.md"
-	failures=$((failures + 1))
-fi
+part collecting 'rows$|: (does not|resuming)' sh "$HERE/lib/conformance.sh"
+part modes '' haxe "$HERE/lib/table.hxml"
 
 if [ "$SANDBOX" = "1" ]; then
 	printf '\n=== host: a real project, interpreted against compiled ===\n\n'
@@ -103,20 +99,24 @@ if [ "$SANDBOX" = "1" ]; then
 		note "host" "skipped, built without the conformance projects"
 		echo "  rebuild with: cd apps/sandbox-heaps && ./build.sh --with-tests"
 	else
+		differing=0
+
 		for project in conform widgets heaps3d; do
 			line=$(cd "$(dirname "$app")" && ./Sandbox.exe --conform "$project" 2>/dev/null | grep -E '^== ' || true)
 			printf '  %-10s %s\n' "$project" "${line:-did not report}"
 
 			case "$line" in
 				*' 0 differ'*) ;;
-				'') note "host/$project" "did not report"; failures=$((failures + 1)) ;;
-				*) note "host/$project" "DIFFERS"; failures=$((failures + 1)) ;;
+				'') note "host/$project" "did not report"; differing=$((differing + 1)) ;;
+				*) note "host/$project" "DIFFERS"; differing=$((differing + 1)) ;;
 			esac
 		done
 
+		failures=$((failures + differing))
+
 		# Written out rather than as `[ ... ] && note ...`, which under `set -e` ends the run as soon
 		# as the test is false, so a single differing project would take the summary with it.
-		if [ "$failures" -eq 0 ]; then
+		if [ "$differing" -eq 0 ]; then
 			note "host" "nothing differs"
 		fi
 	fi

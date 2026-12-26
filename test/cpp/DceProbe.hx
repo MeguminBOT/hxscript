@@ -34,7 +34,6 @@ class DceProbe {
 		p("Sys", "Sys.systemName() != null", "true");
 
 		Sys.println("");
-		TestCase.log(TestCase.gaps == 0 ? "  all reachable" : "  " + TestCase.gaps + " unreachable");
 	}
 
 	static function main():Void {

@@ -178,9 +178,9 @@ class CppiaTest {
 		check('a catch variable named like a static', 'var h = new Sub(); return h.got;', 'static|thrown', '',
 			'import HostCatchName;\nclass Sub extends HostCatchName {\n\tpublic function new() { super(); }\n}');
 
-		check('a dotted script class as a value', 'return Type.getClassName(p.Sub) + "," + Std.isOfType(new Sub(), p.Sub);',
-			'p.Sub,true', '', 'class Sub {\n\tpublic function new() {}\n}');
-		check('a local named like the package of a dotted script class', 'var p:Dynamic = {Sub: 5}; return p.Sub;', '5', '',
+		check('a dotted script class as a value', 'return Type.getClassName(world.Sub) + "," + Std.isOfType(new Sub(), world.Sub);',
+			'world.Sub,true', '', 'class Sub {\n\tpublic function new() {}\n}');
+		check('a local named like the package of a dotted script class', 'var world:Dynamic = {Sub: 5}; return world.Sub;', '5', '',
 			'class Sub {\n\tpublic function new() {}\n}');
 
 		TestCase.log('  refused by the emitter: ' + refused);
@@ -201,7 +201,7 @@ class CppiaTest {
 	 * @param before Declarations preceding the class.
 	 */
 	static function check(label:String, body:String, want:String, extra:String = '', before:String = ''):Void {
-		var source:String = 'package p;\n' + before + '\n' + 'class T {\n' + extra + '\n' + '\tpublic static function run():Dynamic {\n' + '\t\t' + body
+		var source:String = 'package world;\n' + before + '\n' + 'class T {\n' + extra + '\n' + '\tpublic static function run():Dynamic {\n' + '\t\t' + body
 			+ '\n' + '\t}\n' + '}\n';
 
 		var interpreted:String = runInterpreted(source);
@@ -216,7 +216,7 @@ class CppiaTest {
 			return;
 		}
 
-		var result:Result = Backend.compile([{name: 'p.T', decls: decls}]);
+		var result:Result = Backend.compile([{name: 'world.T', decls: decls}]);
 
 		if (result.bytes == null) {
 			refused++;
@@ -247,7 +247,7 @@ class CppiaTest {
 	 * @param before Declarations preceding the class.
 	 */
 	static function refuses(label:String, body:String, mentions:String, before:String = ''):Void {
-		var source:String = 'package p;\n' + before + '\nclass T {\n\tpublic static function run():Dynamic {\n\t\t' + body + '\n\t}\n}\n';
+		var source:String = 'package world;\n' + before + '\nclass T {\n\tpublic static function run():Dynamic {\n\t\t' + body + '\n\t}\n}\n';
 
 		var decls = parse(source);
 		if (decls == null) {
@@ -255,7 +255,7 @@ class CppiaTest {
 			return;
 		}
 
-		var result:Result = Backend.compile([{name: 'p.T', decls: decls}]);
+		var result:Result = Backend.compile([{name: 'world.T', decls: decls}]);
 
 		if (result.bytes != null) {
 			TestCase.bad(label, 'the emitter accepted it');
@@ -275,7 +275,7 @@ class CppiaTest {
 	static function parse(source:String):Array<hxscript.syntax.Expr.ModuleDecl> {
 		try {
 			var parser = new hxscript.syntax.Parser();
-			return parser.parseModule(source, 'test', 0, ['p']);
+			return parser.parseModule(source, 'test', 0, ['world']);
 		} catch (e:Dynamic) {
 			Sys.println('parse error: ' + e);
 			return null;
@@ -285,7 +285,7 @@ class CppiaTest {
 	static function runInterpreted(source:String):String {
 		try {
 			var env:Environment = new Environment();
-			var module:Module = new Module('', 'T', ['p'], 'test');
+			var module:Module = new Module('', 'T', ['world'], 'test');
 			var problem:String = null;
 			module.onParsingError = function(e:haxe.Exception):Void {
 				if (problem == null)
@@ -304,7 +304,7 @@ class CppiaTest {
 			if (problem != null)
 				return problem;
 
-			var cls:ScriptedClass = cast env.resolve('p.T');
+			var cls:ScriptedClass = cast env.resolve('world.T');
 			return Std.string(Reflect.callMethod(null, cls.reflectGetField('run'), []));
 		} catch (e:Dynamic) {
 			return 'threw: ' + e;
@@ -315,7 +315,7 @@ class CppiaTest {
 		try {
 			var module = cpp.cppia.Module.fromData(bytes.getData());
 			module.boot();
-			var cls:Class<Dynamic> = module.resolveClass('p.T');
+			var cls:Class<Dynamic> = module.resolveClass('world.T');
 			if (cls == null)
 				return 'class did not resolve';
 			return Std.string(Reflect.callMethod(cls, Reflect.field(cls, 'run'), []));

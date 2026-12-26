@@ -20,8 +20,10 @@ class AllCpp {
 		{name: 'CppiaWorldTest', run: CppiaWorldTest.run},
 		{name: 'LoadFailureTest', run: LoadFailureTest.run},
 		{name: 'StaticInitTest', run: StaticInitTest.run},
+		{name: 'StressTest', run: StressTest.run},
 		{name: 'SweepTest', run: SweepTest.run},
 		{name: 'CompilerTest', run: CompilerTest.run},
+		{name: 'CompiledTest', run: CompiledTest.run},
 		{name: 'ExposeTest', run: ExposeTest.run},
 		{name: 'PropTest', run: PropTest.run},
 		{name: 'StaticPropTest', run: StaticPropTest.run},
@@ -42,6 +44,6 @@ class AllCpp {
 			}
 		}
 
-		TestCase.exit();
+		TestCase.finish();
 	}
 }

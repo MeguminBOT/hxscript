@@ -1,24 +1,14 @@
-# The portable suite on the eval target. Run from the repository root.
+# The portable suite on Haxe eval, which runs while it compiles. Run from the repository root.
 #
 #   haxe test/eval/build.hxml
 #
-# Fastest of the nine and the one to reach for while changing the interpreter, but it is not the one
-# that decides anything: eval boxes differently from a static target, so a coercion bug can pass here
-# and fail on cpp.
--cp src
--cp test/common
--cp test/common/fixtures
--cp test/lib
-# The library ships with this applied via extraParams.hxml (`-lib hxscript`). The suite uses
-# `-cp src`, which does not read extraParams, so without this line the suite tests a
-# configuration no consumer builds: under the default -dce std the standard-library members a
-# script reaches by reflection are stripped, and EReg loses its methods.
---macro hxscript.macro.Keep.run()
-# The abstract scanner reads source text before typing, so what it recognises cannot be checked
-# from a compiled test. `enum abstract` went unmatched once and took forty of flixel's abstracts
-# with it, silently.
---macro AbstractScan.run()
+# The fastest one, and not the one that decides anything: eval boxes numbers differently from a static
+# target, so a coercion bug can pass here and fail on cpp.
+test/lib/host.hxml
 
+# The abstract scanner reads source text before typing, so what it recognises cannot be checked from a
+# compiled test.
+--macro AbstractScan.run()
 
 -main AllCommon
 --interp

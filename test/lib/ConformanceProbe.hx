@@ -1,67 +1,79 @@
 import hxscript.Environment;
 import hxscript.Module;
+import hxscript.Script;
 import hxscript.compile.Compiler;
 import hxscript.compile.Report;
+import hxscript.error.Diagnostic;
+import hxscript.error.Sink;
 import hxscript.types.ScriptedClass;
 
 /**
- * Answers the whole conformance list in one mode, and says nothing about whether that was right.
+ * Answers every question of the conformance list in one mode, and says nothing about whether that was
+ * right.
  *
- * One program for every mode, which is the point of it. It is built six ways, changing only the
- * target and the defines, so a difference between two columns cannot be a difference between two
- * runners. Comparing is `Table`'s job, and it is deliberately somewhere else: a runner that decided
- * what counted as agreement would have to be built into every column, and then a column could
- * disagree about what disagreement means.
+ * One program for every column: it is built once per target and mode, changing only the target and the
+ * defines, so a difference between two columns cannot be a difference between two runners. Judging is
+ * `Table`'s, in one place, because a runner that decided what counts as agreement would have to be
+ * built into every column.
  *
- * Each row is one case, tab separated:
+ * Each row is one question, tab separated:
  *
- *     index  label  status  via  value
+ *     index  id  status  via  value  note
  *
- * `status` is `ok` when it ran, `threw` when it did not, `refused` when the compiler would not take
- * the module, and `parse` when the source would not parse at all. `via` says what actually ran:
- * `interp` for the tree-walking interpreter, `method` for a compiled function bound onto the scripted
- * class, `class` for a compiled class standing in for it.
+ * `status` is `ok`, `threw`, or `refused` when a module given to the compiler has no compiled form.
+ * `via` is what answered: `interp` for the interpreter, `class` for a compiled class standing in for the
+ * scripted one, `method` for a compiled function bound onto the scripted class. `value` is always the
+ * answer the script gave, for a refused module the interpreter's, and `note` the first thing the library
+ * reported.
  *
- * **`via` exists because a refused module falls back to the interpreter silently.** That has cost
- * real time before: a harness that resolves the entry the ordinary way and calls it will compare the
- * interpreter with itself and report a compiled column that is entirely green. A row that says
- * `interp` in a compiled column is not a passing row, whatever value it carries.
+ * A line `#ask` with the index comes before each, so that a case that ends the process has a name.
  *
- * A refusal deliberately produces no value. Running the case anyway would measure the interpreter
- * and file it under the compiler, which is the same mistake wearing a reason.
+ * **A refused module falls back to the interpreter without a word**, so a harness that only looks at the
+ * answer compares the interpreter with itself and reports a compiled column that is entirely right.
+ * That is what `status` and `via` are for.
  */
 class ConformanceProbe {
-	/** Whether to print tab-separated rows rather than a readable listing. */
+	static final TARGET:String = haxe.macro.Compiler.getDefine('target.name');
+
+	/** Whether to print tab separated rows rather than a readable listing. */
 	static var rows:Bool = false;
 
-	/** Whether to skip compiling, which is what makes this the interpreted column. */
-	static var interpretOnly:Bool = false;
+	/** Whether nothing is compiled, which is what makes a column an interpreted one. */
+	static var interpretOnly:Bool = !Compiler.available;
 
-	/** The case being offered, counted whether or not it is run. */
-	static var at:Int = 0;
-
-	/** The index to start at, so the driver can resume past a case that ended the process. */
+	/** The index to start at, so that a run can be resumed past a case that ended the process. */
 	static var from:Int = 0;
 
-	/** Run only the case with this label, when one was named. */
+	/** Run only the questions whose id starts with this, when given. */
 	static var only:Null<String> = null;
 
+	/** What the library reported while the current question ran. */
+	static var said:Array<Diagnostic> = [];
+
 	public static function main():Void {
-		var args:Array<String> = Sys.args();
+		options(Shell.args());
 
-		/**
-		 * The same options again, for a column that cannot be given arguments.
-		 *
-		 * The eval column is run by the compiler itself, which rejects an option it does not know and
-		 * hands its own through to `Sys.args`, so there is no way to pass `--from` on that command
-		 * line. Every other column takes them normally; this is what makes one driver able to drive
-		 * all six.
-		 */
-		var passed:Null<String> = Sys.getEnv('HXS_CONFORMANCE');
+		// The eval column is run by the compiler, which takes no arguments for the program it runs.
+		var passed:Null<String> = Shell.env('HXS_CONFORMANCE');
 		if (passed != null)
-			args = args.concat(passed.split(' '));
+			options(passed.split(' '));
 
-		for (i in 0...args.length) {
+		Sink.listen(function(d:Diagnostic):Void said.push(d));
+
+		var list:Array<Question> = Conformance.questions();
+
+		for (i in from...list.length) {
+			if (Conformance.asks(list[i], TARGET, !interpretOnly) && (only == null || StringTools.startsWith(list[i].id, only)))
+				ask(i, list[i]);
+		}
+
+		Shell.line('#done\t' + list.length);
+	}
+
+	static function options(args:Array<String>):Void {
+		var i:Int = 0;
+
+		while (i < args.length) {
 			switch (args[i]) {
 				case '--rows':
 					rows = true;
@@ -71,226 +83,123 @@ class ConformanceProbe {
 					#if (hxscript_cppia || hxscript_hl)
 					Compiler.jit = false;
 					#end
-				case '--from' if (i + 1 < args.length):
-					from = Std.parseInt(args[i + 1]);
-				case '--only' if (i + 1 < args.length):
-					only = args[i + 1];
+				case '--from':
+					from = Std.parseInt(args[++i]);
+				case '--only':
+					only = args.slice(++i).join(' ');
+					return;
 				case _:
 			}
-		}
 
-		/**
-		 * A build with no compiler in it is the interpreted column, and saying so is not the same as
-		 * refusing every case. `Compiler.compile` on such a build answers with an empty report, which
-		 * is indistinguishable from a refusal unless this is asked first.
-		 */
-		if (!Compiler.available)
-			interpretOnly = true;
-
-		if (!rows) {
-			Sys.println('-- the conformance list, ' + (interpretOnly ? 'interpreted' : 'compiled where it can be') + ' --');
-			Sys.println('');
-		}
-
-		Conformance.run(one);
-
-		if (rows) {
-			Sys.println('#done\t' + at);
-			Sys.stdout().flush();
+			i++;
 		}
 	}
 
-	/**
-	 * Runs one case and reports what happened to it.
-	 *
-	 * @param label How to name it.
-	 * @param body The method body.
-	 * @param want What it should produce, unused here: this reports, it does not judge.
-	 * @param extra Extra members of the class the body sits in.
-	 * @param before Declarations preceding that class.
-	 */
-	static function one(label:String, body:String, want:Null<String>, ?extra:String, ?before:String):Void {
-		var here:Int = at++;
+	static function ask(index:Int, question:Question):Void {
+		if (rows)
+			Shell.line('#ask\t' + index);
 
-		if (here < from || (only != null && label != only))
-			return;
+		said = [];
+		Fixtures.reset();
 
-		var source:String = Conformance.source(here, body, extra, before);
+		if (question.entry == null)
+			loose(index, question);
+		else
+			world(index, question);
+	}
+
+	/** Runs a loose script, whose answer is the value of the script itself. */
+	static function loose(index:Int, question:Question):Void {
+		var script:Script = new Script(question.modules[0].code, 'loose' + index);
+		var value:Dynamic = script.start();
+
+		if (script.program == null || script.failed)
+			say(index, question, 'threw', 'interp', 'threw ' + (said.length > 0 ? said[said.length - 1].message : 'and nothing said why'));
+		else
+			say(index, question, 'ok', 'interp', Std.string(value));
+	}
+
+	/** Loads a world, compiles what the question gives to the compiler, and calls the entry. */
+	static function world(index:Int, question:Question):Void {
 		var env:Environment = new Environment();
-		var module:Null<Module> = load(env, here, source);
+		env.variables.set('hostBound', 'bound');
 
-		if (module == null) {
-			say(here, label, 'parse', 'interp', 'would not parse');
-			return;
+		var offered:Array<Module> = [];
+
+		for (source in question.modules) {
+			var pack:Array<String> = Conformance.named(source.path, index).split('.');
+			var name:String = pack.pop();
+			var module:Module = new Module(Conformance.named(source.code, index), name, pack, source.path);
+
+			env.addModule(module);
+
+			if (question.interpreted.indexOf(source.path) < 0)
+				offered.push(module);
 		}
+
+		env.start();
+
+		var path:String = Conformance.named(question.entry, index);
+		var status:String = 'ok';
+		var via:String = 'interp';
+		var fn:Null<Dynamic> = null;
 
 		if (!interpretOnly) {
-			var report:Report = Compiler.compile(env, [module]);
-			var why:Null<String> = refusal(report);
+			var report:Report = Compiler.compile(env, offered);
 
-			if (why != null) {
-				say(here, label, 'refused', 'interp', why);
-				return;
+			if (report.skipped.length + report.failed.length > 0) {
+				status = 'refused';
+				said.insert(0, {phase: PEmit, message: (report.skipped.concat(report.failed))[0].reason, fatal: false});
 			}
 
-			var found:Entry = entry(env, report, here);
-			run(here, label, found.fn, found.via);
-			return;
+			#if (hxscript_cppia || hxscript_hl)
+			var native:Null<Dynamic> = Compiler.substitute(path);
+			if (native != null)
+				fn = Reflect.field(native, question.method);
+			#end
+
+			if (fn != null)
+				via = 'class';
+			else if (report.compiled.indexOf(path + '.' + question.method) >= 0)
+				via = 'method';
+			else if (status == 'ok' && question.interpreted.indexOf(question.entry) < 0)
+				status = 'refused';
 		}
 
-		run(here, label, scripted(env, here), 'interp');
-	}
-
-	/**
-	 * Calls a case's entry point and records what came back.
-	 *
-	 * @param index The case's index.
-	 * @param label Its label.
-	 * @param fn The entry, or null when nothing answered to it.
-	 * @param via What kind of entry it is.
-	 */
-	static function run(index:Int, label:String, fn:Null<Dynamic>, via:String):Void {
 		if (fn == null) {
-			say(index, label, 'threw', via, 'no run()');
+			var owner:Dynamic = env.resolve(path);
+			if (owner is ScriptedClass)
+				fn = (cast owner : ScriptedClass).reflectGetField(question.method);
+		}
+
+		if (fn == null) {
+			say(index, question, 'threw', via, 'no ' + question.method + '()');
 			return;
 		}
 
+		var value:String;
+
 		try {
-			say(index, label, 'ok', via, Std.string(Reflect.callMethod(null, fn, [])));
+			value = Std.string(Reflect.callMethod(null, fn, []));
 		} catch (e:Dynamic) {
-			say(index, label, 'threw', via, Std.string(e));
-		}
-	}
+			value = 'threw ' + Std.string(e);
 
-	/**
-	 * Puts a source into a world and gets it ready to run.
-	 *
-	 * @param env The world.
-	 * @param index The case's index, which decides its package.
-	 * @param source The script.
-	 * @return The module, or null when it would not parse.
-	 */
-	static function load(env:Environment, index:Int, source:String):Null<Module> {
-		try {
-			var module:Module = new Module('', 'T', [Conformance.pack(index)], 'conformance');
-			module.parse(source);
-			env.addModule(module);
-			module.init(env);
-			module.start(env);
-			module.startTypes(env);
-			return module;
-		} catch (e:Dynamic) {
-			return null;
-		}
-	}
-
-	/**
-	 * @param report What the compiler said.
-	 * @return Why nothing was compiled, or null when something was.
-	 */
-	static function refusal(report:Report):Null<String> {
-		if (report.compiled.length > 0)
-			return null;
-
-		if (report.skipped.length > 0)
-			return report.skipped[0].reason;
-
-		if (report.failed.length > 0)
-			return report.failed[0].reason;
-
-		return 'nothing compiled, and nothing said why';
-	}
-
-	/**
-	 * Finds the entry that will actually run, preferring a compiled one and saying which it found.
-	 *
-	 * The two backends bind what they compiled in different places, so both are asked. A compiled
-	 * class stands in for the scripted one whole, and its static is an ordinary field of it; a
-	 * compiled method is put back on the scripted class, replacing the interpreted closure that was
-	 * there. Neither is reachable the other's way.
-	 *
-	 * @param env The world.
-	 * @param report What the compiler said.
-	 * @param index The case's index.
-	 * @return The entry and what kind it is.
-	 */
-	static function entry(env:Environment, report:Report, index:Int):Entry {
-		var path:String = Conformance.path(index);
-
-		#if hxscript_cppia
-		var native:Null<Class<Dynamic>> = env.compiled.get(path);
-
-		if (native != null) {
-			var substituted:Dynamic = Reflect.field(native, 'run');
-			if (substituted != null)
-				return {fn: substituted, via: 'class'};
-		}
-		#end
-
-		var fn:Null<Dynamic> = scripted(env, index);
-
-		if (fn != null && report.compiled.indexOf(path + '.run') >= 0)
-			return {fn: fn, via: 'method'};
-
-		return {fn: fn, via: 'interp'};
-	}
-
-	/**
-	 * @param env The world.
-	 * @param index The case's index.
-	 * @return The entry as the scripted class holds it, compiled or not.
-	 */
-	static function scripted(env:Environment, index:Int):Null<Dynamic> {
-		var owner:Dynamic = env.resolve(Conformance.path(index));
-
-		if (!(owner is ScriptedClass))
-			return null;
-
-		return (cast owner : ScriptedClass).reflectGetField('run');
-	}
-
-	/**
-	 * Writes one row.
-	 *
-	 * Flushed per row on purpose: a compiled module may print on its own account, and an unflushed
-	 * row interleaved with that loses a field and then reads as a finding rather than an accident.
-	 * The driver also reads the last row it got to work out which case ended the process, so a row
-	 * still sitting in a buffer when that happens blames the wrong case.
-	 */
-	static function say(index:Int, label:String, status:String, via:String, value:String):Void {
-		var flat:String = flatten(value);
-
-		if (rows) {
-			Sys.println(index + '\t' + label + '\t' + status + '\t' + via + '\t' + flat);
-			Sys.stdout().flush();
-			return;
+			if (status == 'ok')
+				status = 'threw';
 		}
 
-		Sys.println(pad(Std.string(index), 5) + pad(label, 44) + pad(status, 9) + pad(via, 8) + flat);
-		Sys.stdout().flush();
+		say(index, question, status, via, value);
 	}
 
-	/** @return A value on one line and short enough that a row stays a row. */
-	static function flatten(v:String):String {
-		var flat:String = StringTools.replace(v, '\r', ' ');
-		flat = StringTools.replace(flat, '\n', ' ');
-		flat = StringTools.replace(flat, '\t', ' ');
-		return flat.length > 70 ? flat.substr(0, 67) + '...' : flat;
+	static function say(index:Int, question:Question, status:String, via:String, value:String):Void {
+		var answer:String = Conformance.flat(Conformance.plain(value, index));
+		var note:String = said.length == 0 ? '' : Conformance.flat(Conformance.plain(said[0].message, index));
+
+		if (rows)
+			Shell.line([Std.string(index), question.id, status, via, answer, note].join('\t'));
+		else if (status == 'ok' && answer == Conformance.flat(question.want))
+			Shell.line('  ok    ${question.id}');
+		else
+			Shell.line('  $status  ${question.id}\n        answers $answer\n        wanted  ${question.want}' + (note == '' ? '' : '\n        says    $note'));
 	}
-
-	static function pad(v:String, width:Int):String {
-		var out:String = v;
-		while (out.length < width)
-			out += ' ';
-		return out + ' ';
-	}
-}
-
-/** An entry point and what kind of one it turned out to be. */
-typedef Entry = {
-	/** The callable, or null when nothing answered to it. */
-	var fn:Null<Dynamic>;
-
-	/** `interp`, `method` or `class`. */
-	var via:String;
 }

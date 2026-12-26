@@ -1,21 +1,7 @@
-# The portable suite on the hl target. Run from the repository root.
+# The portable suite on the HashLink VM. Run from the repository root.
 #
-#   haxe test/hl/build.hxml
-#
-#   hl bin_test/hl/all.hl
-#
-# `test/run.sh hl` does both when the HashLink VM is on PATH, and falls back to generation only when
-# it is not. Running it matters: the target generated cleanly the whole time it could not construct
-# a scripted class at all.
--cp src
--cp test/common
--cp test/common/fixtures
--cp test/lib
-# The library ships with this applied via extraParams.hxml (`-lib hxscript`). The suite uses
-# `-cp src`, which does not read extraParams, so without this line the suite tests a
-# configuration no consumer builds: under the default -dce std the standard-library members a
-# script reaches by reflection are stripped, and EReg loses its methods.
---macro hxscript.macro.Keep.run()
+#   haxe test/hl/build.hxml && hl bin_test/hl/all.hl
+test/lib/host.hxml
 
 -main AllCommon
 -hl bin_test/hl/all.hl

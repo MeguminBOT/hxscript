@@ -1,17 +1,8 @@
-# The portable suite on the neko target. Run from the repository root.
+# The portable suite on neko. Run from the repository root.
 #
-#   haxe test/neko/build.hxml
-#
-# neko is installed, so run.sh runs the output.
--cp src
--cp test/common
--cp test/common/fixtures
--cp test/lib
-# The library ships with this applied via extraParams.hxml (`-lib hxscript`). The suite uses
-# `-cp src`, which does not read extraParams, so without this line the suite tests a
-# configuration no consumer builds: under the default -dce std the standard-library members a
-# script reaches by reflection are stripped, and EReg loses its methods.
---macro hxscript.macro.Keep.run()
+#   haxe test/neko/build.hxml && neko bin_test/neko/all.n
+test/lib/host.hxml
+-cp test/neko
 
 -main AllCommon
 -neko bin_test/neko/all.n

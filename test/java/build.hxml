@@ -1,19 +1,7 @@
-# The portable suite on the java target. Run from the repository root.
+# The portable suite on the JVM. Run from the repository root.
 #
-#   haxe test/java/build.hxml
-#
-# Generation only. javac stalls on this machine, producing the .java files and no .class,
-# so `-D no-compilation` stops at the part that tests the library rather than the toolchain.
--cp src
--cp test/common
--cp test/common/fixtures
--cp test/lib
-# The library ships with this applied via extraParams.hxml (`-lib hxscript`). The suite uses
-# `-cp src`, which does not read extraParams, so without this line the suite tests a
-# configuration no consumer builds: under the default -dce std the standard-library members a
-# script reaches by reflection are stripped, and EReg loses its methods.
---macro hxscript.macro.Keep.run()
+#   haxe test/java/build.hxml && java -jar bin_test/java/all.jar
+test/lib/host.hxml
 
 -main AllCommon
--java bin_test/java
--D no-compilation
+--jvm bin_test/java/all.jar

@@ -704,7 +704,6 @@ class Corpus {
 		check('string interpolation, expr', "var a = 2; var b = 3; return 'sum ${a + b}';", 'sum 5');
 		check('string interpolation, escaped', "var n = 1; return 'cost $$5 for $n';", "cost $5 for 1");
 		check('double quotes do not interpolate', "var n = 5; return \"n is $n\";", "n is $n");
-		TestCase.log('-- constructs the emitter is expected to express --');
 
 		check('key-value for', 'var m = ["a" => 1]; var t = ""; for (k => v in m) t += k + v; return t;', 'a1');
 		check('map value for', 'var m = ["a" => 2]; var t = 0; for (v in m) t += v; return t;', '2');
@@ -772,11 +771,13 @@ class Corpus {
 		// does at one access. Neither was read: a private member stayed refused to the class the meta
 		// names, and a `null` setter refused every other class whatever the access carried.
 		check('a private static reached through a class @:allow', 'Box.secret = 5; return Box.secret;', '5', null,
-			'@:allow(T) class Box { private static var secret:Int = 0; }');
+			'@:allow(world.T) class Box { private static var secret:Int = 0; }');
 		check('a private static reached through a member @:allow', 'return Box.secret;', '3', null,
+			'class Box { @:allow(world.T) private static var secret:Int = 3; }');
+		check('a private static reached through an @:allow without the package', 'return Box.secret;', '3', null,
 			'class Box { @:allow(T) private static var secret:Int = 3; }');
 		check('a null setter written through @:allow', 'var b = new Box(); b.shown = 4; return b.shown;', '4', null,
-			'@:allow(T) class Box { public function new() {} public var shown(default, null):Int = 0; }');
+			'@:allow(world.T) class Box { public function new() {} public var shown(default, null):Int = 0; }');
 		check('untyped passthrough', 'return untyped 5;', '5');
 
 		// A meta written without parentheses has no argument list at all, and the compiler's closure
@@ -805,7 +806,7 @@ class Corpus {
 
 		at('closures');
 		check('sibling closures share a name',
-			'var out = [];'
+			'var out:Array<Dynamic> = [];'
 			+ ' var a = function() return [for (i in 0...3) i].join(",");'
 			+ ' var b = function() { var i = 0; while (i < 3) i++; return i; };'
 			+ ' out.push(a()); out.push(b()); return out.join("/");',

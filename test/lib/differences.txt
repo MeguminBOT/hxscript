@@ -1,0 +1,104 @@
+# Where a script does not answer what Haxe does, on purpose: <case>|<why>|<what Haxe says>
+#
+# A case is named as in known-failing.txt, a group of them by how they start and `*`. What Haxe says is
+# `does not compile`, or its answer. `haxe test/lib/judge.hxml` fails when that is not what it says, and when a
+# line here is not needed.
+
+host/a local named trace wins|a call as the value of a function that has none is null, which Haxe does not accept|does not compile
+host/a static named trace wins|a call as the value of a function that has none is null, which Haxe does not accept|does not compile
+fields/host field of a null object reads null|a field of null reads null|threw field access on null on eval, ended the process on hxcpp
+fields/host property of a null object reads null|a field of null reads null|threw field access on null on eval, ended the process on hxcpp
+fields/strict: host field of a null object raises|the same error, in the words of the interpreter|field access on null on eval, ended the process on hxcpp
+fields/strict: host property of a null object raises|the same error, in the words of the interpreter|field access on null on eval, ended the process on hxcpp
+fields/strict: host field write on a null object raises|the same error, in the words of the interpreter|Null Access on eval, ended the process on hxcpp
+collections/untyped map entry*|a map without a type takes a key of any kind|does not compile
+syntax/a private static reached through an @:allow without the package|@:allow is read without the package|does not compile
+inheritance/super field read|a field of the base read through super|does not compile
+nulls/field of an object read|a field of null reads null|threw field access on null on eval, ended the process on hxcpp
+nulls/field of a field read|a field of null reads null|threw field access on null on eval, ended the process on hxcpp
+nulls/property of an object read|a field of null reads null|threw Null Access on eval, ended the process on hxcpp
+nulls/field of a structure read|a field of null reads null|threw field access on null on eval, ended the process on hxcpp
+host arrays/ints as Array<Float>*|an array is taken for one of another number type, which Haxe wants a cast for|does not compile
+host arrays/floats as Array<Int>*|an array is taken for one of another number type, which Haxe wants a cast for|does not compile
+host arrays/dynInts as Array<Int>*|an array is taken for one of another number type, which Haxe wants a cast for|does not compile
+host arrays/singles as Array<Float>*|an array is taken for one of another number type, which Haxe wants a cast for|does not compile
+host arrays/bytes as Array<Int>*|an array is taken for one of another number type, which Haxe wants a cast for|does not compile
+script arrays/Array<Dynamic>, untyped local as an argument, put in|an array takes a value of another type than its elements have|does not compile
+script arrays/Array<Any>, untyped local as an argument, put in|an array takes a value of another type than its elements have|does not compile
+script arrays/Array<IItem>, untyped local as an argument, put in|an array takes a value of another type than its elements have|does not compile
+script arrays/floats given as Array<Int>*|an array with elements of another type is taken as it is|does not compile
+script arrays/a mix given as Array<Int>*|an array with elements of another type is taken as it is|does not compile
+script arrays/strings given as Array<Int>*|an array with elements of another type is taken as it is|does not compile
+script arrays/bools given as Array<Int>*|an array with elements of another type is taken as it is|does not compile
+script arrays/ints given as Array<Float>*|an array with elements of another type is taken as it is|does not compile
+script arrays/ints given as Array<String>*|an array with elements of another type is taken as it is|does not compile
+script arrays/a mix given as Array<String>*|an array with elements of another type is taken as it is|does not compile
+script arrays/floats given as Array<String>*|an array with elements of another type is taken as it is|does not compile
+script arrays/ints given as Array<Bool>*|an array with elements of another type is taken as it is|does not compile
+script arrays/empty result, a float put in|an array takes a value of another type than its elements have|does not compile
+script arrays/empty result in a typed local, a float put in|an array takes a value of another type than its elements have|does not compile
+script arrays/empty result, a text put in|an array takes a value of another type than its elements have|does not compile
+script arrays/empty result, null put in|an array takes a value of another type than its elements have|does not compile
+script arrays/Array<Single>, untyped local as an argument, put in|an array takes a value of another type than its elements have|does not compile
+imports/borrowed import, user first|a name no import explains is looked for in what the other modules import and declare|does not compile
+imports/borrowed import, user last|a name no import explains is looked for in what the other modules import and declare|does not compile
+imports/borrowed alias import|a name no import explains is looked for in what the other modules import and declare|does not compile
+imports/borrowed static field import|a name no import explains is looked for in what the other modules import and declare|does not compile
+imports/borrowed enum constructors|a name no import explains is looked for in what the other modules import and declare|does not compile
+imports/borrowed typedef import used as a type and in new|a name no import explains is looked for in what the other modules import and declare|does not compile
+imports/a third module naming the ambiguous one bare|a name no import explains is looked for in what the other modules import and declare|does not compile
+imports/borrowed declaration, user first|a name no import explains is looked for in what the other modules import and declare|does not compile
+imports/borrowed declaration, user last|a name no import explains is looked for in what the other modules import and declare|does not compile
+imports/borrowed declaration as a static owner, a type and a superclass|a name no import explains is looked for in what the other modules import and declare|does not compile
+imports/same bare name in two packages, a third package without import|a name no import explains is looked for in what the other modules import and declare|does not compile
+imports/secondary type of another module of the same package|a name no import explains is looked for in what the other modules import and declare|does not compile
+imports/enum and abstract declared in another package, borrowed bare|a name no import explains is looked for in what the other modules import and declare|does not compile
+imports/a name bound by the host is not taken by another package's class|the host binds the name, Haxe knows nothing of it|does not compile
+imports/borrowed import as field, argument and return type|a name no import explains is looked for in what the other modules import and declare|does not compile
+imports/borrowed declaration as field, argument and return type|a name no import explains is looked for in what the other modules import and declare|does not compile
+imports/borrowed declaration as an array element and a map value|a name no import explains is looked for in what the other modules import and declare|does not compile
+imports/borrowed enum declaration, constructors through it|a name no import explains is looked for in what the other modules import and declare|does not compile
+inheritance/base method uses a name only the subclass's module imports|a base falls back on the names of its subclass's module|does not compile
+inheritance/base method uses a host type only the subclass's module imports|a base falls back on the names of its subclass's module|does not compile
+inheritance/base method names a type of the subclass's package|a base falls back on the names of its subclass's module|does not compile
+inheritance/field initialiser reads a sibling field, base in another module|a field may be initialised from another one|does not compile
+inheritance/field initialiser calls a method, base in another module|a field may be initialised from another one|does not compile
+inheritance/variable set through interp in the base, read in the subclass|interp is the interpreter of a script|does not compile
+inheritance/variable set through interp in the subclass, read in the base|interp is the interpreter of a script|does not compile
+inheritance/a bound name written in the base, read in the subclass|the host binds the name, Haxe knows nothing of it|does not compile
+inheritance/a bound name written in the subclass, read in the base|the host binds the name, Haxe knows nothing of it|does not compile
+inheritance/rebinding a base method from the subclass|a method can be given another function|does not compile
+inheritance/rebinding a base method, same module|a method can be given another function|does not compile
+inheritance/trace position and stack of an error raised in a base method|an unknown name is an error when it is reached, not before|does not compile
+inheritance/same name without override in the subclass|a method without override replaces the inherited one|does not compile
+inheritance/private base helper, subclass helper with other arguments|a method without override replaces the inherited one|does not compile
+inheritance/field redeclared in the subclass, read bare in the base|the error Haxe gives when it compiles, given when the class starts|does not compile
+inheritance/base function shadowed by a subclass variable holding a function|the error Haxe gives when it compiles, given when the class starts|does not compile
+inheritance/super call inside a closure|super can be called inside a function|does not compile
+inheritance/inherited static used bare in the subclass|an unknown name is an error when it is reached, not before|does not compile
+inheritance/module using only in the subclass's module, used in a base method|a base falls back on the names of its subclass's module|does not compile
+inheritance/variable declared by the host read and written in a base method only|the host binds the name, Haxe knows nothing of it|does not compile
+inheritance/overload by optional argument in the override|an override may have more optional arguments|does not compile
+inheritance/private static of the subclass read by the base through its name|a member without public is reachable|does not compile
+inheritance/interp named in a base method|interp is the interpreter of a script|does not compile
+host statics/unknown static of a host class|a member that does not exist reads null|does not compile
+host statics/assigning to an inline constant|an inline constant can be assigned, for scripts only|does not compile
+statics/static of a class whose module threw at start is still found|a module that fails to start leaves its class usable|does not compile
+statics/static method rebound and called at once|a method can be given another function|does not compile
+statics/plain static method rebound|a method can be given another function|does not compile
+statics/plain instance method rebound|a method can be given another function|does not compile
+statics/method rebound from outside|a method can be given another function|does not compile
+statics/static method called, then rebound|a method can be given another function|does not compile
+statics/static method read as a value, then rebound|a method can be given another function|does not compile
+statics/instance method called, then rebound|a method can be given another function|does not compile
+statics/instance method read as a value, then rebound|a method can be given another function|does not compile
+statics/method rebound twice from outside after a call|a method can be given another function|does not compile
+statics/final variable holding a function, written again|the error Haxe gives when it compiles, given when it is reached|does not compile
+statics/read only property holding a function, written from outside|the error Haxe gives when it compiles, given when it is reached|does not compile
+refusals/local property*|a local variable may be a property|does not compile
+refusals/an argument shadowing a local property|a local variable may be a property|does not compile
+refusals/a loop variable shadowing a local property|a local variable may be a property|does not compile
+refusals/a catch variable shadowing a local property|a local variable may be a property|does not compile
+refusals/mixed array and map literal|the error Haxe gives when it compiles, given when it is reached|does not compile
+refusals/super as a value, not a call|super can be read as a value|does not compile
+refusals/a static extension on an unknown receiver|an extension is found whatever the type of the value is|threw Cannot call null on eval, threw Null Function Pointer on hxcpp

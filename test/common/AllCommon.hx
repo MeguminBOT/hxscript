@@ -3,9 +3,8 @@ import TestCase;
 /**
  * Every portable test, in one program, for one target.
  *
- * The suite is run across nine targets. Building each test separately would be 15 compilations per
- * target and 135 across the matrix, most of the cost being the library itself recompiled every time.
- * Aggregating makes it one per target.
+ * Building each test separately would be one compilation per test and target, most of the cost being the
+ * library itself compiled every time. Aggregating makes it one per target.
  *
  * It also gives the matrix a single exit code per target, which is what `run.sh` reads. Each test
  * remains runnable on its own; `main` here does what each test's own `main` does, once, at the end.
@@ -19,6 +18,7 @@ class AllCommon {
 		{name: 'BitwiseTest', run: BitwiseTest.run},
 		{name: 'ClassProbe', run: ClassProbe.run},
 		{name: 'DiagnosticTest', run: DiagnosticTest.run},
+		{name: 'ErrorTest', run: ErrorTest.run},
 		{name: 'FieldBindTest', run: FieldBindTest.run},
 		{name: 'GapProbe', run: GapProbe.run},
 		{name: 'ImportTest', run: ImportTest.run},
@@ -29,26 +29,35 @@ class AllCommon {
 		{name: 'StdProbe', run: StdProbe.run},
 		{name: 'InterpStringTest', run: InterpStringTest.run},
 		{name: 'LoopTest', run: LoopTest.run},
+		{name: 'LooseTest', run: LooseTest.run},
 		{name: 'ParentTest', run: ParentTest.run},
+		{name: 'ParserTest', run: ParserTest.run},
 		{name: 'PrinterTest', run: PrinterTest.run},
 		{name: 'RangeTest', run: RangeTest.run},
 		{name: 'RegexTest', run: RegexTest.run},
 		{name: 'ReturnTest', run: ReturnTest.run},
 		{name: 'ScriptedAbstractTest', run: ScriptedAbstractTest.run},
 		{name: 'ShimTest', run: ShimTest.run},
+		{name: 'StressTest', run: StressTest.run},
 		{name: 'StructTest', run: StructTest.run},
 		{name: 'SweepProbe', run: SweepProbe.run},
 		{name: 'TypedTest', run: TypedTest.run},
-		{name: 'UsingTest', run: UsingTest.run}
+		{name: 'UsingTest', run: UsingTest.run},
+		#if js
+		{name: 'JsTest', run: JsTest.run},
+		#elseif neko
+		{name: 'NekoTest', run: NekoTest.run},
+		#elseif python
+		{name: 'PythonTest', run: PythonTest.run},
+		#end
 	];
 
 	public static function main():Void {
 		for (test in tests) {
 			TestCase.section(test.name);
 
-			// One test throwing must not take the other fourteen with it, or a single regression hides
-			// the state of everything after it and the target reports one failure instead of its real
-			// condition.
+			// One test throwing must not take the others with it, or a single regression hides the state
+			// of everything after it.
 			try {
 				test.run();
 			} catch (e:Dynamic) {
@@ -56,6 +65,6 @@ class AllCommon {
 			}
 		}
 
-		TestCase.exit();
+		TestCase.finish();
 	}
 }

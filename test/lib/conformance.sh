@@ -1,44 +1,34 @@
 #!/bin/sh
-# Collects one conformance column per execution mode, surviving cases that end the process.
+# Collects one conformance column per way of running a script, surviving cases that end the process.
 #
-#   sh test/lib/conformance.sh                   every mode
+#   sh test/lib/conformance.sh                               every column that can run on this machine
 #   sh test/lib/conformance.sh hxcpp-cppia hxcpp-cppia-jit   just those
-#   NOBUILD=1 sh test/lib/conformance.sh hxcpp-cppia   run what is already built
+#   NOBUILD=1 sh test/lib/conformance.sh hxcpp-cppia         run what is already built
 #
-# The modes, and what each one actually is:
+# The columns are named in Columns.hx. `-interp` is the tree-walking interpreter on that target; the others
+# compile scripts:
 #
-#   eval-interp  the tree-walking interpreter on eval, for iterating on the interpreter
-#   hxcpp-interp   the tree-walking interpreter on hxcpp, which is what hxcpp-cppia is compared against
-#   hxcpp-cppia        hxcpp bytecode, the JIT off
-#   hxcpp-cppia-jit    the same bytecode with the JIT on
-#   hl-interp   the tree-walking interpreter inside an HL/C binary, with no loader linked
-#   hl-bytecode      HashLink bytecode inside an HL/C binary, loaded and jitted
+#   hxcpp-cppia, hxcpp-cppia-jit   one binary, the JIT off and on
+#   hl-interp, hl-bytecode         HashLink compiled through C, without and with the bytecode loader
 #
-# A column is a file of tab-separated rows under bin_test/conformance. Nothing here compares them:
-# `Table` does that, because a runner that decided what agreement meant would have to be built into
-# every column, and then a column could disagree about the definition.
+# A column is a file of tab separated rows under bin_test/conformance. Nothing here compares them: `Table` does.
 #
-# **A case can abort rather than throw.** hxcpp's cppia has taken the process down more than once, so
-# a run that stops early is resumed past whatever killed it and that case is recorded as `killed`,
-# which is the most important reading about it rather than one to lose.
+# **A case can end the process rather than throw.** A run that stops early is resumed past whatever stopped
+# it, and that case is recorded as `killed`. A column that does not build or does not start is one row, `-1`,
+# which says so.
 set -eu
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=${OUT:-$ROOT/bin_test/conformance}
-LIMIT=${LIMIT:-1000}
 NOBUILD=${NOBUILD:-0}
 HL=${HLPATH:-/c/hashlink/hashlink-1.16.0-win}
 
-CP="-cp $ROOT/src -cp $ROOT/test/common -cp $ROOT/test/common/fixtures -cp $ROOT/test/lib"
+# How long one run of a column may take, in seconds, before the case it hangs on is given up.
+LIMIT=${LIMIT:-600}
 
-# What `-lib hxscript` applies for a real host, plus one bridged base. Without the autowire step no
-# bridge is generated at all, and the case that extends a host class then cannot work interpreted
-# however correct the interpreter is, which reads as the compiler disagreeing with it. Naming the
-# base is what a host does; the harness has to do it too or it is testing a configuration nobody
-# ships. The base is a fixture rather than a standard-library class because a bridge has to be
-# generatable at all and most of the library is not: `StringBuf` and `haxe.io.BytesBuffer` inline an
-# abstract's constructor, and `haxe.Timer` starts a real timer and ended the run.
-KEEP="--macro hxscript.macro.Keep.run() --macro hxscript.setup.Autowire.run() -D hxscript_bridge_types=HostBase,HostQuirk,HostShaped,HostOpenReturn,HostFinalField,app.HostShadow,HostPrivateInit,HostEnumSwitch,HostNamedType,HostNamedReflect,HostPrivateType,HostIndexOf,HostMarked,HostKinded,HostKeptNull,HostOptionalBool,HostUIntString,hostalias.Input,HostBagUser,HostTwinNew,HostPrivateStatic,HostStaticRead,HostImportStatic,HostSwitchField,HostSwitchMethod,HostSwitchStatic,HostSwitchRoot,HostCatchName,HostSwitchPattern,HostInlinedReceiver,HostShimmed -D hxscript_keep=haxe.Json,haxe.ds.Option,HostVec,HostVecImpl,HostFlag,HostDial,HostTint,HostAxes,HostNullAccess,HostKeys,OpColor,OpVec,OpBlend,HostStaticProp,HostStaticAlias,HostCounts"
+# `-dce no` on hxcpp is for the compiled columns: cppia resolves host classes by name while it loads. The
+# interpreted column is built the same way, so that what the two can reach is the same.
+CPP="-D scriptable -dce no"
 
 cd "$ROOT"
 mkdir -p "$OUT"
@@ -46,157 +36,191 @@ mkdir -p "$OUT"
 # Whether this run has already built the binary hxcpp-cppia and hxcpp-cppia-jit share.
 CPPIA_BUILT=0
 
-ALL="eval-interp hxcpp-interp hxcpp-cppia hxcpp-cppia-jit hl-interp hl-bytecode"
-MODES=${*:-$ALL}
-
-# Builds a mode, unless it shares a binary with one already built.
-build() {
-	[ "$NOBUILD" = "1" ] && return 0
-
-	case "$1" in
-		eval-interp)
-			return 0
-			;;
-		hxcpp-interp)
-			# The same build as `hxcpp-cppia` apart from the emitter, and that matters more than it looks.
-			# Built without `-dce no` this column loses the standard-library members a script reaches
-			# by reflection, and then every row where compiled code linked one directly reads as the
-			# compiler disagreeing with the interpreter. Three rows were that and nothing else.
-			haxe $CP $KEEP -D scriptable -dce no -main ConformanceProbe -cpp "$OUT/hxcpp-interp"
-			;;
-		hxcpp-cppia|hxcpp-cppia-jit)
-			# Built once for the two modes that share it, and once per RUN rather than once ever.
-			# Testing for the binary alone skipped the build whenever a previous run had left one,
-			# so both columns were collected from whatever the branch looked like then: the first
-			# reading taken this way was 38 rows out, every one of them a case shifted by one
-			# because the stale binary had a shorter list.
-			[ "$CPPIA_BUILT" = "1" ] && return 0
-			rm -rf "$OUT/hxcpp-cppia"
-			haxe $CP $KEEP -D scriptable -D hxscript_cppia -dce no -main ConformanceProbe -cpp "$OUT/hxcpp-cppia"
-			CPPIA_BUILT=1
-			;;
-		hl-interp)
-			# One argument, split on the way in. Passed as two it arrives as `-D` alone, the define
-			# is dropped, and what builds is a program with no main that prints nothing.
-			hlc "$1" "-D hxscript_no_jit"
-			;;
-		hl-bytecode)
-			hlc "$1"
-			;;
-		*)
-			echo "conformance.sh: no mode called '$1'" >&2
-			exit 2
-			;;
-	esac
+have() {
+	command -v "$1" >/dev/null 2>&1
 }
 
-# Generates C for the probe and links it natively.
-#
-# Through the setup a host gets from `-lib hxscript` rather than through the build script beside the
-# sources, so that what is tested is the route a host actually takes: one haxe command, and the
-# native module compiled into the binary by the same macro that wired everything else in.
-hlc() {
-	dir="$OUT/$1"
-	rm -rf "$dir"
-
-	HLPATH="$HL" haxe $CP $KEEP -D hxscript_hl -D hl-ver=1.16.0 -D no-compilation \
-		${2:-} -main ConformanceProbe -hl "$dir/main.c"
-
-	# Nothing here names the binary. `-D hxscript_hl` is the whole of what a host writes, and what it
-	# leaves is the C file's own name, so this checks for that rather than for a name it asked for.
-	[ -f "$dir/main.exe" ] || { echo "no binary was linked for $1" >&2; exit 1; }
-
-	# The binary links libhl by path and then has to find it again when it runs. The `|| true` is not
-	# decoration: the last name in the list is absent on every platform but one, so without it the
-	# loop leaves a failure behind and `set -e` ends the run after a successful build.
-	for lib in libhl.dll libhl.so libhl.dylib; do
-		[ -f "$HL/$lib" ] && cp "$HL/$lib" "$dir/" || true
-	done
-}
-
-# hxcpp appends .exe on Windows only. Prefer the file that was actually linked in directory $1.
-cpp_bin() {
-	if [ -x "$1/$2.exe" ]; then
-		echo "./$2.exe"
+hl_vm() {
+	if have hl; then
+		echo hl
 	else
-		echo "./$2"
+		echo "$HL/hl.exe"
 	fi
 }
 
-# The command that runs a mode, and the directory to run it from. Run from beside the binary,
-# because that is where each looks for what it needs.
-where() {
+# Every column whose runtime is installed.
+present() {
+	echo "eval-interp hxcpp-interp hxcpp-cppia hxcpp-cppia-jit"
+	[ -d "$HL" ] && echo "hl-interp hl-bytecode"
+	[ -x "$HL/hl.exe" ] || have hl && echo "hlvm-interp"
+	have node && echo "js-interp"
+	have neko && echo "neko-interp"
+	have python && echo "python-interp"
+	have java && echo "java-interp"
+	have lua && echo "lua-interp"
+	have php && echo "php-interp"
+	return 0
+}
+
+MODES=${*:-$(present)}
+
+probe() {
+	haxe test/lib/host.hxml -main ConformanceProbe "$@"
+}
+
+# Builds a column, unless it shares a binary with one already built.
+build() {
+	[ "$NOBUILD" = "1" ] && return 0
+
+	haxe -cp test/lib --run Results source > "$OUT/$1.source" || return 1
+
 	case "$1" in
-		eval-interp) echo "$ROOT" ;;
-		hxcpp-interp) echo "$OUT/hxcpp-interp" ;;
-		hxcpp-cppia|hxcpp-cppia-jit) echo "$OUT/hxcpp-cppia" ;;
-		hl-interp|hl-bytecode) echo "$OUT/$1" ;;
+		eval-interp) ;;
+		hxcpp-interp) probe $CPP -cpp "$OUT/hxcpp-interp" ;;
+		hxcpp-cppia|hxcpp-cppia-jit)
+			[ "$CPPIA_BUILT" = "1" ] && return 0
+			probe $CPP -D hxscript_cppia -cpp "$OUT/hxcpp-cppia" || return 1
+			CPPIA_BUILT=1
+			;;
+		hl-interp) hlc "$1" -D hxscript_no_jit ;;
+		hl-bytecode) hlc "$1" ;;
+		hlvm-interp) probe -hl "$OUT/$1/probe.hl" ;;
+		js-interp) probe -js "$OUT/$1/probe.js" ;;
+		neko-interp) probe -neko "$OUT/$1/probe.n" ;;
+		python-interp) probe -python "$OUT/$1/probe.py" ;;
+		java-interp) probe --jvm "$OUT/$1/probe.jar" ;;
+		lua-interp) probe -lua "$OUT/$1/probe.lua" ;;
+		php-interp) probe -php "$OUT/$1" ;;
 	esac
 }
 
+# Generates C for the probe and links it, through the setup a host gets from `-lib hxscript`: one haxe
+# command, and the native module compiled into the binary by the macro that wires everything else in.
+hlc() {
+	dir="$OUT/$1"
+	shift
+	rm -rf "$dir"
+
+	HLPATH="$HL" probe -D hxscript_hl -D hl-ver=1.16.0 -D no-compilation "$@" -hl "$dir/main.c" || return 1
+	[ -f "$dir/main.exe" ] || { echo "no binary was linked in $dir" >&2; return 1; }
+
+	# The binary links libhl by path and has to find it again when it runs.
+	for lib in libhl.dll libhl.so libhl.dylib; do
+		if [ -f "$HL/$lib" ]; then cp "$HL/$lib" "$dir/" || return 1; fi
+	done
+}
+
+# hxcpp appends .exe on Windows only.
+cpp_bin() {
+	if [ -x "$1/ConformanceProbe.exe" ]; then
+		echo ./ConformanceProbe.exe
+	else
+		echo ./ConformanceProbe
+	fi
+}
+
+# The directory a column runs in, which is where its binary looks for what it needs.
+where() {
+	case "$1" in
+		eval-interp) echo "$ROOT" ;;
+		hxcpp-cppia-jit) echo "$OUT/hxcpp-cppia" ;;
+		*) echo "$OUT/$1" ;;
+	esac
+}
+
+# The command that runs it there.
 runner() {
 	case "$1" in
-		eval-interp) echo "haxe $CP $KEEP -main ConformanceProbe --interp" ;;
-		hxcpp-interp) echo "$(cpp_bin "$(where "$1")" ConformanceProbe)" ;;
-		hxcpp-cppia) echo "$(cpp_bin "$(where "$1")" ConformanceProbe) --nojit" ;;
-		hxcpp-cppia-jit) echo "$(cpp_bin "$(where "$1")" ConformanceProbe)" ;;
+		eval-interp) echo "haxe test/lib/host.hxml -main ConformanceProbe --interp" ;;
+		hxcpp-interp|hxcpp-cppia-jit) cpp_bin "$(where "$1")" ;;
+		hxcpp-cppia) echo "$(cpp_bin "$(where "$1")") --nojit" ;;
 		hl-interp|hl-bytecode) echo "./main.exe" ;;
+		hlvm-interp) echo "$(hl_vm) probe.hl" ;;
+		js-interp) echo "node probe.js" ;;
+		neko-interp) echo "neko probe.n" ;;
+		python-interp) echo "python -X utf8 probe.py" ;;
+		java-interp) echo "java -jar probe.jar" ;;
+		lua-interp) echo "lua probe.lua" ;;
+		php-interp) echo "php index.php" ;;
 	esac
+}
+
+limited() {
+	if have timeout; then
+		timeout -k 5 "$LIMIT" "$@"
+	else
+		"$@"
+	fi
+}
+
+# Leaves the one row of a column that has no answers.
+#
+#   $1  the column    $2  what it cannot do    $3...  the files that say why
+unable() {
+	name=$1
+	what=$2
+	shift 2
+	said=$(cat "$@" | tr -d '\r' | grep -v '^ *$' | grep -v Warning | tail -1 | tr '\t' ' ' | cut -c1-200)
+	printf -- '-1\t*\tstopped\t-\t%s: %s\t\n' "$what" "$said" > "$OUT/$name.tsv"
+	printf '  %s: %s: %s\n' "$name" "$what" "$said" >&2
 }
 
 # One column, resuming past anything that ends the process.
 collect() {
 	mode=$1
 	file="$OUT/$mode.tsv"
-	: > "$file"
-
+	log="$OUT/$mode.log"
 	dir=$(where "$mode")
 	run=$(runner "$mode")
-	log="$OUT/$mode.log"
-	: > "$log"
 	at=0
+	: > "$file"
+	: > "$log"
 
-	# **Stderr goes to a file and never to /dev/null.** On Windows a shell's /dev/null is NUL, and an
-	# hxcpp binary writing its first report to it ends there and then: nine cases read as having
-	# killed the process, every one of them a refusal that had simply printed its reason. Keeping the
-	# stream also keeps the reasons, which is what a refusal is worth reading for.
-	while [ "$at" -lt "$LIMIT" ]; do
-		out=$(cd "$dir" && HXS_CONFORMANCE="--rows --from $at" $run 2>>"$log" || true)
+	# **The error stream goes to a file and never to the null device.** An hxcpp program writing to a closed
+	# error stream ends there and then, see HXCPP-ISSUES.md. The file also keeps what was said.
+	while :; do
+		(cd "$dir" && HXS_CONFORMANCE="--rows --from $at" limited $run) > "$OUT/$mode.out" 2>> "$log" || true
 
-		# Only well-formed rows. A dying runtime prints its own complaint on the way out, so anything
-		# not `<number><tab>` is noise here.
-		got=$(printf '%s\n' "$out" | grep -E '^[0-9]+	' || true)
-		[ -n "$got" ] && printf '%s\n' "$got" >> "$file"
+		# A dying runtime prints a complaint of its own, so only whole rows count.
+		grep -E '^[0-9]+	' "$OUT/$mode.out" > "$OUT/$mode.rows" || true
+		cat "$OUT/$mode.rows" >> "$file"
 
-		printf '%s' "$out" | grep -q '^#done' && break
-
-		if [ -z "$got" ]; then
-			# Nothing came back before it died, so the case being resumed at is the one that aborts.
-			culprit=$at
-		else
-			# It died after the last row it printed, so the next one is the culprit.
-			culprit=$(( $(printf '%s\n' "$got" | tail -1 | cut -f1) + 1 ))
+		if grep -q '^#done' "$OUT/$mode.out"; then
+			break
 		fi
 
-		printf '%s\tcase %s\tkilled\tinterp\tended the process\n' "$culprit" "$culprit" >> "$file"
+		culprit=$(grep '^#ask' "$OUT/$mode.out" | tail -1 | tr -d '\r' | cut -f2 || true)
+
+		if [ -z "$culprit" ]; then
+			unable "$mode" 'does not start' "$OUT/$mode.out" "$log"
+			break
+		fi
+
+		printf '%s\tcase %s\tkilled\t-\tended the process\t\n' "$culprit" "$culprit" >> "$file"
 		at=$((culprit + 1))
 		printf '  %s: resuming at %s\n' "$mode" "$at" >&2
 	done
 
-	printf '%-12s %s rows\n' "$mode" "$(wc -l < "$file" | tr -d ' ')" >&2
+	rm -f "$OUT/$mode.out" "$OUT/$mode.rows"
+	printf '%-16s %s rows\n' "$mode" "$(wc -l < "$file" | tr -d ' ')" >&2
 }
 
 for mode in $MODES; do
+	if [ -z "$(runner "$mode")" ]; then
+		echo "conformance.sh: no column called '$mode'" >&2
+		exit 2
+	fi
+
 	printf '\n=== %s ===\n' "$mode" >&2
 
-	# The old column goes before the build does, so a build that fails cannot leave one behind. It
-	# has: two rounds of results were read off a column whose build had been failing since the round
-	# before, and a stale column is worse than a missing one because the table reports it as
-	# collected.
+	# The old column goes before the build does, so that a build that fails cannot leave one behind.
 	rm -f "$OUT/$mode.tsv"
 
-	build "$mode"
-	collect "$mode"
+	if build "$mode" > "$OUT/$mode.build" 2>&1; then
+		collect "$mode"
+	else
+		unable "$mode" 'does not build' "$OUT/$mode.build"
+	fi
 done
 
 printf '\ncolumns are in %s\n' "$OUT" >&2

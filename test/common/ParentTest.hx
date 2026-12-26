@@ -3,6 +3,8 @@ import TestCase.eq;
 import TestCase.gap;
 import TestCase.ok;
 
+/** Kept, as a host has to keep what only its scripts use when it builds with `-dce full`. */
+@:keep
 private class Host {
 	public var hp:Int = 10;
 	public var name:String = 'host';
