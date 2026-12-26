@@ -517,6 +517,14 @@ class Corpus {
 			'static function names():Array<String> { var d = []; d.push("x"); return d; }');
 		check('returned literal held as Array<Dynamic>', 'var d:Array<Dynamic> = make(); d.push("x"); return d[0];', 'x',
 			'static function make():Array<Float> return [];');
+		// A declared type is a script's word for what it was handed. An array of the host's that is of
+		// another kind stays the host's, and one that holds more than the type says keeps what it holds.
+		check('host array of another kind into a typed local, shared',
+			'var a:Array<Int> = cast HostCounts.fresh(); a.push(3); return HostCounts.held.length;', '3', null, 'import HostCounts;');
+		check('host array of another kind as an argument, shared', 'add(cast HostCounts.fresh()); return HostCounts.held.length;', '3',
+			'static function add(a:Array<Int>):Void { a.push(3); }', 'import HostCounts;');
+		check('Dynamic array holding more than the typed local says', 'var d:Dynamic = [1, 2.5]; var a:Array<Int> = d; return d[a.length - 1];',
+			'2.5');
 		// An array of objects too, which libhxcpp's JIT reads in place: a Dynamic array is not laid out
 		// as one, and reading its elements so ended the process.
 		var box:String = 'public var n:Int; public function new(n:Int) { this.n = n; } ';

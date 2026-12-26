@@ -236,6 +236,9 @@ class Emitter {
 	 */
 	static final TYPED_ARRAYS:Array<String> = ['Array.int', 'Array.Float', 'Array.bool', 'Array.String', 'Array.Object'];
 
+	/** What `Arrays` calls the conversion to each of `TYPED_ARRAYS`. */
+	static final ARRAY_CONVERSIONS:Array<String> = ['ints', 'floats', 'bools', 'strings', 'objects'];
+
 	/** Each batch class's superclass path, empty for none, for walking a constructor chain. */
 	var batchSupers:StringMap<String> = new StringMap();
 
@@ -4415,18 +4418,18 @@ class Emitter {
 	}
 
 	/**
-	 * Converts a value stored where a typed array is declared to that array, as Haxe's own cppia does
-	 * with `TODATAARRAY`: a local, an assignment, a static's initialiser or an argument whose type is
-	 * `Array<Float>`, `Array<Int>`, `Array<Bool>`, `Array<String>` or an array of objects. The loader
-	 * stores the object as it is, and a `Dynamic` array kept there was then read and written as the
-	 * typed array, with elements of another size or, for an array of objects, as storage it does not
-	 * have, and the process ended.
+	 * Converts a `Dynamic` array stored where a typed array is declared to that array: a local, an
+	 * assignment, a static's initialiser or an argument whose type is `Array<Float>`, `Array<Int>`,
+	 * `Array<Bool>`, `Array<String>` or an array of objects. The loader stores the object as it is,
+	 * and a `Dynamic` array kept there was then read and written as the typed array, with elements of
+	 * another size or, for an array of objects, as storage it does not have, and the process ended.
 	 *
 	 * An array literal is built as the array expected of it, and is left alone. Anything else is
-	 * converted, since a declared type is no proof of what a value holds: a method's return and a
-	 * field may hold a `Dynamic` array an untyped literal left there. `TODATAARRAY` hands back an
-	 * array that already is the typed one, and a null, as they are, with one type check, and keeps a
-	 * `Dynamic` array shared.
+	 * handed to `Arrays`, since a declared type is no proof of what a value holds: a method's return
+	 * and a field may hold a `Dynamic` array an untyped literal left there. Haxe's own cppia writes
+	 * `TODATAARRAY`, which also copies an array of another concrete kind. A script's spelling of an
+	 * element is no proof either, a host's `Array<Single>` or `Array<FlxColor>` being such an array,
+	 * and what was then added to the copy never reached the host.
 	 *
 	 * @param value The value stored.
 	 * @param array The cppia array spelling declared there, or null when it is not an array.
@@ -4436,8 +4439,10 @@ class Emitter {
 		if (value == null || array == null || TYPED_ARRAYS.indexOf(array) < 0 || isArrayLiteral(value))
 			return;
 		w.pos(line);
-		w.token('TODATAARRAY');
-		w.type(array);
+		w.token('CALLSTATIC');
+		w.type('hxscript.cppia.Arrays');
+		w.str(ARRAY_CONVERSIONS[TYPED_ARRAYS.indexOf(array)]);
+		w.int(1);
 	}
 
 	/**

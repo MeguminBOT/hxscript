@@ -39,6 +39,7 @@ import hxscript.syntax.Expr;
 class Backend {
 	/** Names the helper compiled bodies call, so it is in the build. A name in bytecode is not a reference. */
 	@:keep static var indexing:Class<Dynamic> = hxscript.runtime.Indexing;
+	@:keep static var arrays:Class<Dynamic> = hxscript.cppia.Arrays;
 
 	/** Names the static-extension helper for the same reason. */
 	@:keep static var extensions:Class<Dynamic> = hxscript.runtime.Using;
