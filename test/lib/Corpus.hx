@@ -398,6 +398,10 @@ class Corpus {
 			'public var n:Int; public function new(n:Int) { this.n = n; } static function make():Array<T> return [new T(1), new T(2)];');
 		check('read of a returned typed array', 'return ints()[1];', '2',
 			'static function ints():Array<Int> { var a:Array<Int> = [1, 2]; return a; }');
+		check('read of a returned array holding more than it declares', 'return ints()[1];', '2.5',
+			'static function ints():Array<Int> { var a:Array<Dynamic> = [1, 2.5]; return cast a; }');
+		check('read of a returned array holding a null', 'return "" + ints()[1];', 'null',
+			'static function ints():Array<Int> { var a:Array<Dynamic> = [1, null]; return cast a; }');
 
 		at('modules');
 		check('static property', 'return T.only;', '42', '
