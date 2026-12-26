@@ -50,6 +50,14 @@ typedef TypeInfo = {
 	 * Everything else pads on the right, which every target already does.
 	 */
 	var ?ctorSkip:String;
+
+	/**
+	 * The `static inline` constants of a class, by name, in an hxcpp build.
+	 *
+	 * hxcpp keeps each as a static and lists it among the class's fields, but a read by name answers
+	 * null for it, where every other target answers the value.
+	 */
+	var ?constants:Map<String, Dynamic>;
 }
 
 /** The type index, keyed several ways so lookups by path, module, package, or compile path are direct. */
@@ -141,6 +149,19 @@ class TypeCollection {
 	 */
 	public inline function fromCompilePath(path:String):Array<TypeInfo> {
 		return types.byCompilePath.get(path);
+	}
+
+	/**
+	 * The value of a `static inline` constant of a host class, which hxcpp does not read by name.
+	 *
+	 * @param owner The class.
+	 * @param name The static.
+	 * @return Its value, or null when it is not such a constant.
+	 */
+	public static function constant(owner:Class<Dynamic>, name:String):Dynamic {
+		var infos:Array<TypeInfo> = main.fromCompilePath(Type.getClassName(owner));
+		var constants:Map<String, Dynamic> = (infos == null ? null : infos[0].constants);
+		return constants == null ? null : constants.get(name);
 	}
 
 	/**

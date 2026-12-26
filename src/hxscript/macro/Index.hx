@@ -51,6 +51,47 @@ class Index {
 	}
 
 	/**
+	 * Records the `static inline` constants of a class, for hxcpp, where a read of one by name is null.
+	 *
+	 * The class behind an abstract is left out: a script reaches its constants through the wrapper.
+	 *
+	 * @param info The entry being filled.
+	 * @param d The class being described.
+	 */
+	static function recordConstants(info:TypeInfo, d:Dynamic):Void {
+		var cls:haxe.macro.Type.ClassType = d;
+		if (cls.kind.match(KAbstractImpl(_)))
+			return;
+
+		for (field in cls.statics.get()) {
+			if (!field.kind.match(FVar(AccInline, _)))
+				continue;
+
+			var value:Dynamic = constantOf(field.expr());
+			if (value == null)
+				continue;
+
+			info.constants ??= new Map();
+			info.constants.set(field.name, value);
+		}
+	}
+
+	/** @return The value of an expression that is one constant, or null for anything else. */
+	static function constantOf(e:Null<haxe.macro.Type.TypedExpr>):Dynamic {
+		if (e == null)
+			return null;
+
+		return switch (e.expr) {
+			case TConst(TInt(i)): i;
+			case TConst(TFloat(f)): Std.parseFloat(f);
+			case TConst(TString(s)): s;
+			case TConst(TBool(b)): b;
+			case TParenthesis(inner) | TMeta(_, inner) | TCast(inner, null): constantOf(inner);
+			case _: null;
+		}
+	}
+
+	/**
 	 * The constructor's parameters, written down only when a call can be short in the middle.
 	 *
 	 * Haxe fits a short call to a longer signature by dropping an optional parameter whose type the
@@ -185,6 +226,8 @@ class Index {
 					}
 					if (k == 'class') {
 						recordConstructor(info, d);
+						if (Context.defined('cpp'))
+							recordConstants(info, d);
 					}
 					_c['${d.module}.${d.name}'] = info;
 					return info;

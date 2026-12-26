@@ -1777,11 +1777,12 @@ class Interp {
 				default:
 					return v;
 				case RProperty(t, f):
-					if (curAccess == f) {
-						return Reflect.field(t, f);
-					} else {
-						return Reflect.getProperty(t, f);
-					}
+					var held:Dynamic = (curAccess == f ? Reflect.field(t, f) : Reflect.getProperty(t, f));
+					#if cpp
+					if (held == null && t is Class)
+						return TypeCollection.constant(t, f);
+					#end
+					return held;
 				case REnumValue(t, i):
 					return resolveEnumValue(t, i);
 				case RAbstractEnumValue(t, i):
@@ -4216,6 +4217,11 @@ class Interp {
 			Reflect.getProperty(o, f);
 			#end
 		});
+
+		#if cpp
+		if (prop == null && o is Class)
+			prop = TypeCollection.constant(o, f);
+		#end
 
 		if (prop == null && o is AbstractValue && AbstractTools.forwards(o, f)) {
 			var boxed:Dynamic = AbstractTools.underlying(o);

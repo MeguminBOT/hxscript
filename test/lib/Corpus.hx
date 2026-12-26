@@ -246,6 +246,16 @@ class Corpus {
 			'var t = new T(); t.seen = function() return 1; t.set(); return t.seen();', '2',
 			'public var seen:Void->Int = null; public function new() {} public function set():Void { seen = function() return 2; }');
 
+		// hxcpp leaves a `static inline` constant out of what a read by name finds, so an interpreted
+		// script got null for a key code of the host's.
+		var keys:String = 'import HostKeys;';
+		check('host inline constants', 'return "" + HostKeys.U + HostKeys.LABEL + HostKeys.RATE + HostKeys.HELD;', '85keys1.5true',
+			null, keys);
+		check('host inline constant in arithmetic', 'var n:Int = HostKeys.U + 1; return n;', '86', null, keys);
+		check('host inline constant as a case', 'return switch (85) { case HostKeys.U: "u"; case _: "other"; }', 'u', null, keys);
+		check('host inline constant imported by name', 'return U + 1;', '86', null, 'import HostKeys.U;');
+		check('host static that holds null beside inline constants', 'return HostKeys.unset == null;', 'true', null, keys);
+
 		check('trace', 'trace("t"); return 1;', '1');
 		check('trace of several values', 'trace("a", 1, true); return 2;', '2');
 		check('trace in a loop', 'var n = 0; for (i in 0...2) { trace(i); n += i; } return n;', '1');

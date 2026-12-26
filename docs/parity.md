@@ -243,11 +243,13 @@ Two things about it are routinely got wrong.
 keeps `trim` and loses `isSpace`, so scripts see a `StringTools` that resolves fine and is missing
 exactly the members nobody happened to use.
 
-**`inline` is not a second cause of it.** On hxcpp a `static inline` or `inline` member still has a
+**`inline` is not a second cause of it.** On hxcpp a `static inline` or `inline` function still has a
 runtime form and reflects fine, verified by declaring one and reading it back with `Reflect.field`
 under both settings. What removes it is DCE noticing that every call site inlined it, so nothing
 references it. Only `extern inline` genuinely has no body to emit, and that is the case
-`Config.callShims` exists for.
+`Config.callShims` exists for. A `static inline` variable is different: hxcpp lists it among the
+class's statics and answers null when it is read by name, so the type index keeps the constants of a
+host's classes there, and a script reads them from it.
 
 [`embedding.md`](embedding.md#dead-code-elimination) has what to do about it, and what the library
 already keeps for you.
