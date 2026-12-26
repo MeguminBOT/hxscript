@@ -98,8 +98,8 @@ class Functions {
 		check('position argument handed on', 'return outer();', 'run,outer',
 			'static function where(?p:haxe.PosInfos):String return p == null ? "nowhere" : p.methodName;\n\tstatic function outer(?p:haxe.PosInfos):String return where(p) + "," + where();');
 		check('position argument of a host function',
-			'return HostActor.where() + "," + HostActor.where({fileName: "f", lineNumber: 1, className: "c", methodName: "m"});',
-			'run,m');
+			'return at() + "," + HostActor.where({fileName: "f", lineNumber: 1, className: "c", methodName: "m"});',
+			'at,m', 'static function at():String return HostActor.where();');
 		check('deep recursion', 'function d(n:Int):Int return n == 0 ? 0 : 1 + d(n - 1); return d(500);', '500');
 		check('local function before its use',
 			'var f:Int->Int = null; f = function(n:Int):Int return n <= 1 ? 1 : n * f(n - 1); return f(5);', '120');

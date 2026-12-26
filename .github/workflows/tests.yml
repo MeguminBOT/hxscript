@@ -113,7 +113,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/hashlink" && cd "$RUNNER_TEMP/hashlink"
           if [ "$RUNNER_OS" = Windows ]; then
             gh release download 1.16 --repo HaxeFoundation/hashlink -p hashlink-1.16.0-win.zip
-            unzip -q hashlink-1.16.0-win.zip
+            7z x -y hashlink-1.16.0-win.zip > /dev/null
             echo "CC=gcc" >> "$GITHUB_ENV"
           else
             gh release download 1.16 --repo HaxeFoundation/hashlink -p hashlink-1.16.0-linux-amd64.tar.gz

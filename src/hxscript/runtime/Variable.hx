@@ -88,9 +88,13 @@ class Variable {
 	 * **One field, packed, because a `Variable` is allocated per local per frame.** Three fields
 	 * measured as a 2 to 5% loss across the whole interpreter, on cases that never write a typed
 	 * variable at all, which is the shape of an object that grew past what it was fitting in. The low
-	 * three bits are the plan and the rest is the stamp; -1 is "never worked out".
+	 * three bits are the plan and the rest is the stamp; -1 is "never worked out". A slot without a declared
+	 * type has nothing to enforce, and `FLOATING` here says that its first value was written as a `Float`.
 	 */
 	public var castState:Int = -1;
+
+	/** The `castState` of a variable without a declared type that Haxe would type as `Float`. */
+	public static inline var FLOATING:Int = -2;
 
 	/** Whether the binding is `final`. */
 	public var isFinal:Bool = false;

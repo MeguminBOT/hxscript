@@ -43,6 +43,9 @@ class Judge {
 			FileSystem.createDirectory('$DIR/src');
 
 		for (question in Conformance.questions()) {
+			if (question.haxe != null)
+				continue;
+
 			if (question.asked != Everywhere
 				|| (question.targets.length > 0 && !(both && question.targets.contains('cpp')))) {
 				unasked.push(question.id);

@@ -102,7 +102,7 @@ hlc() {
 	rm -rf "$dir"
 
 	HLPATH="$HL" probe -D hxscript_hl -D hl-ver=1.16.0 -D no-compilation "$@" -hl "$dir/main.c" || return 1
-	[ -f "$dir/main.exe" ] || { echo "no binary was linked in $dir" >&2; return 1; }
+	[ -f "$dir/main.exe" ] || [ -f "$dir/main" ] || { echo "no binary was linked in $dir" >&2; return 1; }
 
 	# The binary links libhl by path and has to find it again when it runs.
 	for lib in libhl.dll libhl.so libhl.dylib; do
@@ -110,12 +110,12 @@ hlc() {
 	done
 }
 
-# hxcpp appends .exe on Windows only.
-cpp_bin() {
-	if [ -x "$1/ConformanceProbe.exe" ]; then
-		echo ./ConformanceProbe.exe
+# How a program is started in its directory: $1 the directory, $2 its name. It ends in .exe on Windows only.
+binary() {
+	if [ -x "$1/$2.exe" ]; then
+		echo "./$2.exe"
 	else
-		echo ./ConformanceProbe
+		echo "./$2"
 	fi
 }
 
@@ -132,9 +132,9 @@ where() {
 runner() {
 	case "$1" in
 		eval-interp) echo "haxe test/lib/host.hxml -main ConformanceProbe --interp" ;;
-		hxcpp-interp|hxcpp-cppia-jit) cpp_bin "$(where "$1")" ;;
-		hxcpp-cppia) echo "$(cpp_bin "$(where "$1")") --nojit" ;;
-		hl-interp|hl-bytecode) echo "./main.exe" ;;
+		hxcpp-interp|hxcpp-cppia-jit) binary "$(where "$1")" ConformanceProbe ;;
+		hxcpp-cppia) echo "$(binary "$(where "$1")" ConformanceProbe) --nojit" ;;
+		hl-interp|hl-bytecode) binary "$(where "$1")" main ;;
 		hlvm-interp) echo "$(hl_vm) probe.hl" ;;
 		js-interp) echo "node probe.js" ;;
 		neko-interp) echo "neko probe.n" ;;

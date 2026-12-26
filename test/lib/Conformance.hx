@@ -123,6 +123,11 @@ class Conformance {
 
 		Frontier.run(single, section);
 
+		section('twins');
+		for (twin in Twins.all())
+			for (test in twin.tests)
+				twinned(twin, test);
+
 		return list;
 	}
 
@@ -230,6 +235,22 @@ class Conformance {
 		if (modules.length > 1)
 			for (mask in 1...(1 << modules.length) - 1)
 				put([for (i in 0...modules.length) if (mask & (1 << i) != 0) modules[i].path]);
+	}
+
+	/** Adds one function of a file that is a script and a part of this program both. */
+	static function twinned(twin:Twins.Twin, test:Twins.TwinTest):Void {
+		add({
+			id: '$part/${twin.name}.${test.name}',
+			part: part,
+			want: 'as Haxe',
+			modules: [{path: 'world.${twin.name}', code: StringTools.replace(twin.code, 'package twins;', 'package world;')}],
+			entry: 'world.${twin.name}',
+			method: test.name,
+			interpreted: [],
+			asked: Everywhere,
+			targets: test.targets,
+			haxe: test.run
+		});
 	}
 
 	static function add(question:Question):Void {

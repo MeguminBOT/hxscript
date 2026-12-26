@@ -779,7 +779,7 @@ class Interp {
 		var raw:Dynamic = switch (op) {
 			case "u!": u != true;
 			case "u~": ~(u : Int);
-			default: (u is Int) ? -(u : Int) : -(u : Float);
+			default: Numbers.kind(u) == Numbers.INT ? (-(u : Int) : Dynamic) : (-(u : Float) : Dynamic);
 		}
 
 		return made == null ? raw : made.boxOf(raw);
@@ -863,36 +863,25 @@ class Interp {
 	 * @param b The right operand.
 	 * @return The concatenated string or the promoted numeric sum.
 	 */
-	inline function numAdd(a:Dynamic, b:Dynamic, widen:Bool = false):Dynamic {
-		if (a is Int && b is Int) {
-			/**
-			 * `Std.int` rather than a cast, because `v is Int` is true of a whole `Float` on every
-			 * dynamic target and a cast then leaves it a `Float` in an `Int` local. `+` does not mind;
-			 * the bitwise test below does, and eval refuses it outright.
-			 */
-			var x:Int = Std.int(a);
-			var y:Int = Std.int(b);
-			var sum:Int = x + y;
-			return (widen && overflowed(x, y, sum)) ? x * 1.0 + y * 1.0 : sum;
+	function numAdd(a:Dynamic, b:Dynamic):Dynamic {
+		var left:Int = Numbers.kind(a);
+		var right:Int = Numbers.kind(b);
+		if (left == Numbers.INT && right == Numbers.INT)
+			return (a : Int) + (b : Int);
+		if (left == Numbers.NONE || right == Numbers.NONE) {
+			if (a is AbstractValue || b is AbstractValue)
+				return abstractArith("+", a, b);
+			if (a is String || b is String)
+				return Std.string(a) + Std.string(b);
 		}
-		if (a is AbstractValue || b is AbstractValue)
-			return abstractArith("+", a, b);
-		if (a is String || b is String)
-			return Std.string(a) + Std.string(b);
 		return (a : Float) + (b : Float);
 	}
 
 	/**
-	 * Whether adding or subtracting two `Int`s carried past the width.
-	 *
-	 * The sign test rather than a comparison against the same sum computed as a `Float`. The float
-	 * form was what the widening used to turn on, and it does not mean the same thing on every
-	 * target: eval keeps a `Float` apart from an `Int` and hxcpp reads a whole one back as an `Int`,
-	 * so the interpreter wrapped on one and widened on the other for the same expression. This is
-	 * three integer operations and reads the same everywhere.
+	 * Whether adding two `Int`s carried past the width.
 	 *
 	 * @param x The left operand.
-	 * @param y The right operand, negated already when this was a subtraction.
+	 * @param y The right operand.
 	 * @param sum What the wrapped operation produced.
 	 * @return Whether the true result is outside `Int`.
 	 */
@@ -907,19 +896,12 @@ class Interp {
 	 * @param b The right operand.
 	 * @return `Int` when both operands are `Int`, otherwise `Float`.
 	 */
-	inline function numSub(a:Dynamic, b:Dynamic, widen:Bool = false):Dynamic {
-		if (a is Int && b is Int) {
-			/**
-			 * `Std.int` rather than a cast, because `v is Int` is true of a whole `Float` on every
-			 * dynamic target and a cast then leaves it a `Float` in an `Int` local. `+` does not mind;
-			 * the bitwise test below does, and eval refuses it outright.
-			 */
-			var x:Int = Std.int(a);
-			var y:Int = Std.int(b);
-			var diff:Int = x - y;
-			return (widen && overflowed(x, -y, diff)) ? x * 1.0 - y * 1.0 : diff;
-		}
-		if (a is AbstractValue || b is AbstractValue)
+	function numSub(a:Dynamic, b:Dynamic):Dynamic {
+		var left:Int = Numbers.kind(a);
+		var right:Int = Numbers.kind(b);
+		if (left == Numbers.INT && right == Numbers.INT)
+			return (a : Int) - (b : Int);
+		if ((left == Numbers.NONE || right == Numbers.NONE) && (a is AbstractValue || b is AbstractValue))
 			return abstractArith("-", a, b);
 		return (a : Float) - (b : Float);
 	}
@@ -950,20 +932,15 @@ class Interp {
 	 * @return The sum.
 	 */
 	function addValues(a:Dynamic, b:Dynamic, e1:Expr, e2:Expr):Dynamic {
-		if (a is Int && b is Int) {
-			/**
-			 * `Std.int` rather than a cast, because `v is Int` is true of a whole `Float` on every
-			 * dynamic target and a cast then leaves it a `Float` in an `Int` local. `+` does not mind;
-			 * the bitwise test below does, and eval refuses it outright.
-			 */
-			var x:Int = Std.int(a);
-			var y:Int = Std.int(b);
+		if (Numbers.kind(a) == Numbers.INT && Numbers.kind(b) == Numbers.INT) {
+			var x:Int = a;
+			var y:Int = b;
 			var sum:Int = x + y;
 
-			if (!overflowed(x, y, sum))
-				return sum;
+			if (overflowed(x, y, sum) && isEitherFloat(e1, e2, x, y))
+				return x * 1.0 + y * 1.0;
 
-			return (widensNumbers(e1) || widensNumbers(e2)) ? x * 1.0 + y * 1.0 : sum;
+			return sum;
 		}
 
 		if ((a == null || b == null) && !(a is String) && !(b is String) && (isText(e1) || isText(e2)))
@@ -993,46 +970,135 @@ class Interp {
 	 * @return The difference.
 	 */
 	function subValues(a:Dynamic, b:Dynamic, e1:Expr, e2:Expr):Dynamic {
-		if (a is Int && b is Int) {
-			/**
-			 * `Std.int` rather than a cast, because `v is Int` is true of a whole `Float` on every
-			 * dynamic target and a cast then leaves it a `Float` in an `Int` local. `+` does not mind;
-			 * the bitwise test below does, and eval refuses it outright.
-			 */
-			var x:Int = Std.int(a);
-			var y:Int = Std.int(b);
+		if (Numbers.kind(a) == Numbers.INT && Numbers.kind(b) == Numbers.INT) {
+			var x:Int = a;
+			var y:Int = b;
 			var diff:Int = x - y;
 
-			if (!overflowed(x, -y, diff))
-				return diff;
+			if (((x ^ y) & (x ^ diff)) < 0 && isEitherFloat(e1, e2, x, y))
+				return x * 1.0 - y * 1.0;
 
-			return (widensNumbers(e1) || widensNumbers(e2)) ? x * 1.0 - y * 1.0 : diff;
+			return diff;
 		}
 
 		return numSub(a, b);
 	}
 
 	/**
-	 * Whether `Int` arithmetic on this expression's value should widen rather than wrap.
+	 * Multiplies two values already in hand, on the same terms `addValues` gives.
 	 *
-	 * Wrapping is what Haxe does and is therefore the default, but only for values that really are
-	 * `Int`. **On hxcpp and HashLink a whole `Float` in a `Dynamic` reads back as an `Int`**, so a
-	 * `var t:Float` accumulating past the width is indistinguishable from an `Int` overflowing, and
-	 * wrapping it would quietly destroy a total. Nothing about the value can tell the two apart, so
-	 * the annotation is asked instead, and only when an operation has actually carried: the common
-	 * path never reaches this.
-	 *
-	 * An unannotated local wraps, because Haxe infers `Int` for one initialised from an `Int`, and so does a
-	 * `Dynamic` one.
-	 *
-	 * @param e The operand's expression.
-	 * @return Whether it was written with a type that promotes.
+	 * @param a The left value.
+	 * @param b The right value.
+	 * @param e1 The expression `a` came from, asked only on a carry.
+	 * @param e2 The expression `b` came from, asked only on a carry.
+	 * @return The product.
 	 */
-	function widensNumbers(e:Expr):Bool {
-		return switch (ExprTools.expr(e)) {
-			case EParent(inner) | ECheckType(inner, _): widensNumbers(inner);
-			case EIdent(id): promoting(slot(id));
-			case EField(owner, f, _): fieldWidens(owner, f);
+	function multiplyValues(a:Dynamic, b:Dynamic, e1:Expr, e2:Expr):Dynamic {
+		if (Numbers.kind(a) == Numbers.INT && Numbers.kind(b) == Numbers.INT) {
+			var x:Int = a;
+			var y:Int = b;
+			var product:Int = x * y;
+			var whole:Float = x * 1.0 * y;
+
+			if (whole != product && isEitherFloat(e1, e2, x, y))
+				return whole;
+
+			return product;
+		}
+
+		return numMul(a, b);
+	}
+
+	/**
+	 * Whether one of two numbers stored as an `Int` is a `Float` to Haxe, so that their result does not wrap.
+	 *
+	 * Asked only when an operation carried past `Int`: the values do not tell on every target, see `Numbers.isUnsure`,
+	 * and what the operands were written as costs a look at the variables they name.
+	 *
+	 * @param e1 The left operand's expression.
+	 * @param e2 The right operand's expression.
+	 * @param x The left value.
+	 * @param y The right value.
+	 * @return Whether to compute in `Float`.
+	 */
+	function isEitherFloat(e1:Expr, e2:Expr, x:Int, y:Int):Bool {
+		return isFloat(e1, Numbers.isUnsure(x)) || isFloat(e2, Numbers.isUnsure(y));
+	}
+
+	/**
+	 * Whether Haxe types an expression as `Float`, as far as that shows without evaluating it.
+	 *
+	 * @param e The expression.
+	 * @param unknown What to answer for a field nothing here knows the type of.
+	 * @return Whether it does.
+	 */
+	function isFloat(e:Expr, unknown:Bool):Bool {
+		return switch (e.e) {
+			case EConst(CFloat(_)) | EBinop('/', _, _): true;
+			case EParent(inner) | EMeta(_, _, inner) | EUnop(_, _, inner): isFloat(inner, unknown);
+			case ECheckType(_, t): isFloatType(t);
+			case ECast(inner, t): t == null ? isFloat(inner, unknown) : isFloatType(t);
+			case EBinop('+' | '-' | '*' | '%' | '=' | '??', left, right): isFloat(left, unknown) || isFloat(right, unknown);
+			case ETernary(_, left, right): isFloat(left, unknown) || isFloat(right, unknown);
+			case EIf(_, left, right): isFloat(left, unknown) || (right != null && isFloat(right, unknown));
+			case EBlock(list): list.length > 0 && isFloat(list[list.length - 1], unknown);
+			case EIdent(id): isFloatName(id, unknown);
+			case EField(owner, f, _): fieldWidens(owner, f, unknown);
+			case EArray(owner, _): isFloatType(elementType(declaredType(owner)));
+			case ECall(callee, _): isFloatResult(callee);
+			case _: false;
+		}
+	}
+
+	/**
+	 * @param id A bare name.
+	 * @param unknown What to answer for a field of the compiled base, whose type nothing here knows.
+	 * @return Whether Haxe types it as `Float`.
+	 */
+	function isFloatName(id:String, unknown:Bool):Bool {
+		var l:Null<Variable> = slot(id);
+		if (l != null)
+			return promoting(l);
+
+		return unknown && hosted != null && hosted.exists(id);
+	}
+
+	/**
+	 * @param callee What is called.
+	 * @return Whether it is declared to answer a `Float`.
+	 */
+	function isFloatResult(callee:Expr):Bool {
+		switch (ExprTools.expr(callee)) {
+			case EIdent(id):
+				var l:Null<Variable> = slot(id);
+				switch (l == null ? null : l.t) {
+					case CTFun(_, ret): return isFloatType(ret);
+					case _: return isFloatType((viewed ?? ownerClass)?.returnType(id));
+				}
+
+			case EField({e: EIdent('Math')}, f):
+				return switch (f) {
+					case 'floor' | 'ceil' | 'round' | 'isNaN' | 'isFinite': false;
+					case _: true;
+				}
+
+			case EField({e: EIdent(id)}, f):
+				var l:Null<Variable> = slot(id);
+				var owner:Dynamic = l != null ? l.r : imports.get(id) ?? packageType(id);
+				if (owner is IScriptedInstance)
+					return isFloatType(@:privateAccess (cast owner : IScriptedInstance).__base.returnType(f));
+				return (owner is ScriptedClass) && isFloatType((cast owner : ScriptedClass).returnType(f));
+
+			case _:
+				return false;
+		}
+	}
+
+	/** @return Whether a type is `Float`, one that may be null included. */
+	static function isFloatType(t:Null<CType>):Bool {
+		return switch (t) {
+			case CTPath(['Float'], _): true;
+			case CTPath(['Null'], [inner]) | CTParent(inner) | CTOpt(inner): isFloatType(inner);
 			case _: false;
 		}
 	}
@@ -1211,30 +1277,18 @@ class Interp {
 	}
 
 	/**
-	 * Whether a field read should promote an addition that carried past `Int`.
+	 * Whether a field is a `Float`, for an operation that carried past `Int`.
 	 *
-	 * **A whole `Float` is an `Int` as far as hxcpp is concerned.** `2.0` held as `Dynamic` answers
-	 * true to `is Int` and `TInt` to `Type.typeof`, and so does the same value read straight out of a
-	 * field declared `Float`. So nothing about the value says which it is, and the declared type is
-	 * the only thing that can.
-	 *
-	 * The interpreter has that type for its own slots and does not have it for a field of a class the
-	 * host compiled: Haxe keeps no field types at runtime, and the build's type index records what a
-	 * type is rather than what its fields hold. So a field of a host object is genuinely unknown, and
-	 * the question is what to assume about one.
-	 *
-	 * **Unknown promotes.** `sink.total = sink.total + i` against a `Float` field is what a script
-	 * accumulating a total looks like, and wrapping it produced `-1455759936` where every compiled
-	 * mode produced `1999999000000`: a wrong number, silently, in the shape this is most used in.
-	 * Assuming the other way costs a host field really declared `Int` its wraparound at 2^31, which is
-	 * a shape scripts reach for deliberately and almost always through bitwise operators, and those
-	 * never come here.
+	 * The interpreter has the type of its own slots and not that of a field of a class the host compiled: Haxe keeps no
+	 * field types at runtime. Where the value cannot tell either, `unknown` is true and the field counts as a `Float`:
+	 * a total kept in a host's field is what scripts write, and wrapping it is a wrong number without a word.
 	 *
 	 * @param owner The receiver expression.
 	 * @param f The field being read.
+	 * @param unknown What to answer when nothing says.
 	 * @return Whether to compute in `Float`.
 	 */
-	function fieldWidens(owner:Expr, f:String):Bool {
+	function fieldWidens(owner:Expr, f:String, unknown:Bool):Bool {
 		var held:Null<Variable> = null;
 
 		switch (ExprTools.expr(owner)) {
@@ -1249,16 +1303,15 @@ class Interp {
 				 */
 				var l:Variable = slot(id);
 				if (l == null)
-					return true;
+					return unknown;
 
 				held = slotOf(l.r, f);
 
 			case _:
-				return true;
+				return unknown;
 		}
 
-		/** Nothing declared it, so nothing says it is an `Int`, so it promotes. */
-		return held == null ? true : promoting(held);
+		return held == null ? unknown : promoting(held);
 	}
 
 	/**
@@ -1276,17 +1329,24 @@ class Interp {
 	}
 
 	/**
-	 * @param l The slot, or null when the name is not one.
-	 * @return Whether its declared type is one that promotes `Int` arithmetic.
+	 * @param l A slot.
+	 * @return Whether it is declared as a `Float`, or without a type and with a `Float` in it.
 	 */
-	function promoting(l:Null<Variable>):Bool {
-		if (l == null || l.t == null)
-			return false;
+	static function promoting(l:Variable):Bool {
+		return l.t == null ? l.castState == Variable.FLOATING : isFloatType(l.t);
+	}
 
-		return switch (l.t) {
-			case CTPath(path, _): path.length == 1 && path[0] == 'Float';
-			case _: false;
-		}
+	/**
+	 * Notes on a variable declared without a type that it is a `Float`, when its first value does not say so.
+	 *
+	 * @param l The variable.
+	 * @param init What the value was read from.
+	 */
+	inline function noteFloat(l:Variable, init:Expr):Void {
+		#if (cpp || js)
+		if (Numbers.kind(l.ref) == Numbers.INT && Numbers.isUnsure(l.ref) && isFloat(init, false))
+			l.castState = Variable.FLOATING;
+		#end
 	}
 
 	/**
@@ -1296,10 +1356,12 @@ class Interp {
 	 * @param b The right operand.
 	 * @return `Int` when both operands are `Int`, otherwise `Float`.
 	 */
-	inline function numMul(a:Dynamic, b:Dynamic):Dynamic {
-		if (a is Int && b is Int)
+	function numMul(a:Dynamic, b:Dynamic):Dynamic {
+		var left:Int = Numbers.kind(a);
+		var right:Int = Numbers.kind(b);
+		if (left == Numbers.INT && right == Numbers.INT)
 			return (a : Int) * (b : Int);
-		if (a is AbstractValue || b is AbstractValue)
+		if ((left == Numbers.NONE || right == Numbers.NONE) && (a is AbstractValue || b is AbstractValue))
 			return abstractArith("*", a, b);
 		return (a : Float) * (b : Float);
 	}
@@ -1311,10 +1373,12 @@ class Interp {
 	 * @param b The right operand.
 	 * @return `Int` when both operands are `Int`, otherwise `Float`.
 	 */
-	inline function numMod(a:Dynamic, b:Dynamic):Dynamic {
-		if (a is Int && b is Int)
+	function numMod(a:Dynamic, b:Dynamic):Dynamic {
+		var left:Int = Numbers.kind(a);
+		var right:Int = Numbers.kind(b);
+		if (left == Numbers.INT && right == Numbers.INT)
 			return (a : Int) % (b : Int);
-		if (a is AbstractValue || b is AbstractValue)
+		if ((left == Numbers.NONE || right == Numbers.NONE) && (a is AbstractValue || b is AbstractValue))
 			return abstractArith("%", a, b);
 		return (a : Float) % (b : Float);
 	}
@@ -1368,7 +1432,8 @@ class Interp {
 					case '-'.code:
 						return subExpr(e1, e2);
 					case '*'.code:
-						return numMul(expr(e1), expr(e2));
+						var a:Dynamic = expr(e1);
+						return multiplyValues(a, expr(e2), e1, e2);
 					case '/'.code:
 						return numDiv(expr(e1), expr(e2));
 					case '%'.code:
@@ -1494,7 +1559,7 @@ class Interp {
 			case "-=":
 				return subValues(v1, v2, e1, e2);
 			case "*=":
-				return numMul(v1, v2);
+				return multiplyValues(v1, v2, e1, e2);
 			case "/=":
 				return numDiv(v1, v2);
 			case "%=":
@@ -1965,6 +2030,8 @@ class Interp {
 		l.a = bound.a;
 		if (bound.t != null)
 			l.t = bound.t;
+		else if (v.expr != null)
+			noteFloat(l, v.expr);
 	}
 
 	/**
@@ -4286,6 +4353,8 @@ class Interp {
 		converting = init;
 		var l:Variable = (t == null && (v is Float || v is String)) ? bindInferred(v, init) : bindDeclared(v, t);
 		converting = null;
+		if (t == null && init != null)
+			noteFloat(l, init);
 
 		if (get != null) {
 			l.get = get;
@@ -4332,9 +4401,17 @@ class Interp {
 				return (v is AbstractValue) ? abstractUnop("u!", v) : v != true;
 			case "-":
 				var v:Dynamic = expr(e);
-				if (v is Int)
-					return -(v : Int);
-				return (v is AbstractValue) ? abstractUnop("u-", v) : -(v : Float);
+				switch (Numbers.kind(v)) {
+					case Numbers.INT:
+						var n:Int = v;
+						if (n == 0 && Numbers.isUnsure(n) && isFloat(e, false))
+							return -0.0;
+						return -n;
+					case Numbers.FLOAT:
+						return -(v : Float);
+					case _:
+						return (v is AbstractValue) ? abstractUnop("u-", v) : -(v : Float);
+				}
 			case "++":
 				return increment(e, prefix, 1);
 			case "--":
@@ -4997,10 +5074,14 @@ class Interp {
 	function castCoreType(e:Dynamic, path:String):Dynamic {
 		switch (path) {
 			case 'Int':
-				if (Std.isOfType(e, Int))
+				if (Numbers.kind(e) == Numbers.INT)
 					return e;
+				if (Std.isOfType(e, Int))
+					return Std.int(e);
 				return error(ECustom('${AbstractTools.resolveName(e)} should be Int'));
 			case 'Float':
+				if (Numbers.kind(e) == Numbers.FLOAT)
+					return e;
 				if (Std.isOfType(e, Int))
 					return (e : Int) + 0.0;
 				if (Std.isOfType(e, Float))
@@ -5139,13 +5220,14 @@ class Interp {
 				 */
 				switch (plan) {
 					case CAST_INT:
-						if (v is Int)
+						if (Numbers.kind(v) == Numbers.INT)
 							return v;
 					case CAST_FLOAT:
-						if (v is Int)
-							return (v : Int) + 0.0;
-						if (v is Float)
+						var kind:Int = Numbers.kind(v);
+						if (kind == Numbers.FLOAT)
 							return v;
+						if (kind == Numbers.INT)
+							return (v : Int) + 0.0;
 					case CAST_BOOL:
 						if (v is Bool)
 							return v;
@@ -5460,11 +5542,16 @@ class Interp {
 	function forLoop(n:String, it:Expr, e:Expr, ?into:Comprehension):Void {
 		var items:Iterator<Dynamic> = makeIterator(expr(it));
 		var old:Int = declaredNames.length;
-		var t:Null<CType> = abstractElement(it);
+		var held:Null<CType> = elementType(declaredType(it));
+		var t:Null<CType> = isAbstractType(held) ? held : null;
+		var floats:Bool = isFloatType(held);
 		declare(n, {ref: null});
 
 		while (items.hasNext()) {
-			locals.set(n, bindDeclared(items.next(), t));
+			var l:Variable = bindDeclared(items.next(), t);
+			if (floats)
+				l.castState = Variable.FLOATING;
+			locals.set(n, l);
 
 			if (!loopRun(e, into))
 				break;
@@ -5503,14 +5590,19 @@ class Interp {
 	function forKeyValueLoop(vk:String, vv:String, it:Expr, e:Expr, ?into:Comprehension):Void {
 		var items:KeyValueIterator<Dynamic, Dynamic> = makeKeyValueIterator(expr(it));
 		var old:Int = declaredNames.length;
-		var t:Null<CType> = abstractElement(it);
+		var held:Null<CType> = elementType(declaredType(it));
+		var t:Null<CType> = isAbstractType(held) ? held : null;
+		var floats:Bool = isFloatType(held);
 		declare(vk, {ref: null});
 		declare(vv, {ref: null});
 
 		while (items.hasNext()) {
 			var item:Dynamic = items.next();
+			var l:Variable = bindDeclared(item.value, t);
+			if (floats)
+				l.castState = Variable.FLOATING;
 			locals.set(vk, bindDeclared(item.key));
-			locals.set(vv, bindDeclared(item.value, t));
+			locals.set(vv, l);
 
 			if (!loopRun(e, into))
 				break;

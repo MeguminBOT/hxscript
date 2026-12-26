@@ -179,6 +179,12 @@ class ConformanceProbe {
 			return;
 		}
 
+		if (question.haxe != null) {
+			var haxe:Array<String> = heard(question.haxe, index);
+			say(index, question, status, via, Say.compare(heard(() -> Reflect.callMethod(null, fn, []), index), haxe));
+			return;
+		}
+
 		var value:String;
 
 		try {
@@ -191,6 +197,19 @@ class ConformanceProbe {
 		}
 
 		say(index, question, status, via, value);
+	}
+
+	/** @return What a twin says when it runs, the error that ends it included. */
+	static function heard(run:Void->Void, index:Int):Array<String> {
+		Say.all();
+
+		try {
+			run();
+		} catch (e:Dynamic) {
+			Say.that('threw ' + Std.string(e));
+		}
+
+		return [for (line in Say.all()) StringTools.replace(Conformance.plain(line, index), 'twins.', 'world.')];
 	}
 
 	static function say(index:Int, question:Question, status:String, via:String, value:String):Void {
