@@ -24,6 +24,7 @@ class AllCommon {
 		{name: 'ImportTest', run: ImportTest.run},
 		{name: 'InstanceScopeTest', run: InstanceScopeTest.run},
 		{name: 'InheritedScopeTest', run: InheritedScopeTest.run},
+		{name: 'OverrideCallTest', run: OverrideCallTest.run},
 		{name: 'NullShadowTest', run: NullShadowTest.run},
 		{name: 'StdProbe', run: StdProbe.run},
 		{name: 'InterpStringTest', run: InterpStringTest.run},
