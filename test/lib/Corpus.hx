@@ -772,6 +772,20 @@ class Corpus {
 		check('an optional method argument', 'return new T().grow(2);', '12',
 			'public function new() {} public function grow(n:Int, ?by:Int):Int { return n + (by == null ? 10 : by); }');
 
+		// A call on `this` is typed by the method's header, which declares an optional `String` as a
+		// `String`: the call writes one there, and the body has to read it as one.
+		check('an optional String method argument given, called on this', 'return new T().g();', '(given)',
+			'public function new() {} public function g():String return f("given"); '
+			+ 'function f(?why:String):String return "(" + why + ")";');
+
+		check('a default String method argument given, called on this', 'return new T().g();', 'given:(given) 5',
+			'var kept = ""; public function new() {} public function g():String return f("given"); '
+			+ 'function f(why:String = "pressed"):String { if (kept == "") kept = why; return kept + ":(" + why + ") " + why.length; }');
+
+		check('a default String method argument left out, called on this', 'return new T().g();', '(pressed)',
+			'public function new() {} public function g():String return f(); '
+			+ 'function f(why:String = "pressed"):String return "(" + why + ")";');
+
 		// Which optional a short call leaves out is decided by type, not by position, and the ones
 		// above never show it because their optionals are all at the end. A constructor of the shape
 		// every scene graph is built on, `(thing, ?options, ?parent)`, is where it shows: the call
