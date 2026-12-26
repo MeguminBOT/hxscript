@@ -134,14 +134,41 @@ class ScriptedTypedef implements IScriptedType {
 				if (alias == null)
 					throw hxscript.error.Printer.errorToString(EUnknownType(fullPath));
 
-			case CTAnon(fields):
+			case CTAnon(_) | CTIntersect(_):
 				structural = true;
-				structFields = [for (f in fields) f.name];
-				structFieldTypes = fields;
+				structFieldTypes = fieldsOf(decl.t, env, baseInterp);
+				structFields = [for (f in structFieldTypes) f.name];
 				checker = baseInterp;
 
 			default:
 				structural = true;
+		}
+	}
+
+	/**
+	 * The fields a structure requires, those of the structures it extends included.
+	 *
+	 * @param t The structure as written.
+	 * @param env The world its names are looked up in, if any.
+	 * @param baseInterp The interpreter whose imports it sees.
+	 * @return The fields. Those of a structure of the host are not known at runtime and left out.
+	 */
+	static function fieldsOf(t:CType, env:Environment,
+			baseInterp:Interp):Array<{name:String, t:CType, ?meta:Metadata}> {
+		return switch (t) {
+			case CTAnon(fields): fields;
+			case CTParent(inner): fieldsOf(inner, env, baseInterp);
+			case CTIntersect(types):
+				var all:Array<{name:String, t:CType, ?meta:Metadata}> = [];
+				for (part in types)
+					all = all.concat(fieldsOf(part, env, baseInterp));
+				all;
+			case CTPath(path, _):
+				var named:String = path.join('.');
+				var found:Dynamic = baseInterp?.imports.get(named) ?? TypeTools.resolve(named, env);
+				var other:ScriptedTypedef = (found is ScriptedTypedef) ? cast found : null;
+				(other == null || other.structFieldTypes == null) ? [] : other.structFieldTypes;
+			case _: [];
 		}
 	}
 

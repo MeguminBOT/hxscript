@@ -241,10 +241,10 @@ class Capture {
 					return e;
 				return {e: EArray(e, {e: EConst(CInt(0)), pos: e.pos}), pos: e.pos};
 
-			case EVar(n, t, init, get, set, isFinal):
+			case EVar(n, t, init, get, set, isFinal, isStatic):
 				var value:Expr = rewrite(init);
 				if (!boxed.exists(n))
-					return {e: EVar(n, t, value, get, set, isFinal), pos: e.pos};
+					return {e: EVar(n, t, value, get, set, isFinal, isStatic), pos: e.pos};
 
 				var cell:Expr = {e: EArrayDecl(value == null ? [] : [value]), pos: e.pos};
 				return {e: EVar(n, null, cell, get, set, isFinal), pos: e.pos};
@@ -459,7 +459,7 @@ class Capture {
 			case EForGen(it, body): EForGen(rewrite(it), rewrite(body));
 			case EArray(arr, index): EArray(rewrite(arr), rewrite(index));
 			case EObject(fields): EObject([for (fl in fields) {name: fl.name, e: rewrite(fl.e)}]);
-			case EVar(n, t, init, get, set, isFinal): EVar(n, t, rewrite(init), get, set, isFinal);
+			case EVar(n, t, init, get, set, isFinal, isStatic): EVar(n, t, rewrite(init), get, set, isFinal, isStatic);
 			case EFunction(fargs, body, n, ret, id): EFunction(fargs, rewrite(body), n, ret, id);
 			case ETry(body, v, t, ecatch, extra):
 				ETry(rewrite(body), v, t, rewrite(ecatch),

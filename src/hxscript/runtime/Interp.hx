@@ -3014,6 +3014,7 @@ class Interp {
 			Type.environment = environment;
 
 		position = e.pos;
+		var root:Expr = e;
 		var e = e.e;
 
 		if (frameLocals == null)
@@ -3040,9 +3041,14 @@ class Interp {
 				if (l != null)
 					return readLocal(l, id);
 				return resolve(id);
-			case EVar(n, t, e, get, set, isFinal):
+			case EVar(n, t, e, get, set, isFinal, isStatic):
 				declaredNames.push(n);
 				declaredOld.push(locals.get(n));
+
+				if (isStatic) {
+					locals.set(n, staticLocal(root, e, t));
+					return (void ? Interp.void : null);
+				}
 
 				var v:Dynamic = (e == null ? null : expr(e, t));
 				var l:Variable = bindDeclared(v, t);
@@ -3098,9 +3104,7 @@ class Interp {
 						error(EInvalidOp(op));
 				}
 			case ECall(e, params):
-				var args = new Array();
-				for (p in params)
-					args.push(expr(p));
+				var args:Array<Dynamic> = evalArguments(params);
 
 				switch (ExprTools.expr(e)) {
 					case EField(e, f, m):
@@ -3184,10 +3188,7 @@ class Interp {
 					return abstractGetIndex(arr, index);
 				return arr[index];
 			case ENew(cl, params):
-				var a = new Array();
-				for (e in params)
-					a.push(expr(e));
-				return cnew(cl, a);
+				return cnew(cl, evalArguments(params));
 			case EThrow(e):
 				throw expr(e);
 			case ETry(e, n, t, ecatch, extra):
@@ -3210,6 +3211,52 @@ class Interp {
 		}
 		return (void ? Interp.void : null);
 	}
+
+	/**
+	 * Evaluates the arguments of a call. An array behind `...` stands for as many of them as it holds.
+	 *
+	 * @param params The arguments as written.
+	 * @return Their values.
+	 */
+	function evalArguments(params:Array<Expr>):Array<Dynamic> {
+		var args:Array<Dynamic> = [];
+
+		for (p in params) {
+			switch (p.e) {
+				case EUnop('...', true, spread):
+					var values:Iterator<Dynamic> = makeIterator(expr(spread));
+					while (values.hasNext())
+						args.push(values.next());
+				default:
+					args.push(expr(p));
+			}
+		}
+
+		return args;
+	}
+
+	/**
+	 * The slot of a `static var`, which every run of its declaration shares.
+	 *
+	 * @param declaration The declaration.
+	 * @param init Its first value, evaluated the first time only.
+	 * @param t Its type.
+	 * @return The slot.
+	 */
+	@:noinline function staticLocal(declaration:Expr, init:Null<Expr>, t:Null<CType>):Variable {
+		staticLocals ??= new haxe.ds.ObjectMap();
+
+		var slot:Variable = staticLocals.get(declaration);
+		if (slot == null) {
+			slot = bindDeclared(init == null ? null : expr(init, t), t);
+			staticLocals.set(declaration, slot);
+		}
+
+		return slot;
+	}
+
+	/** The slots of the `static var`s that were reached, by declaration; null until there is one. */
+	var staticLocals:haxe.ds.ObjectMap<Expr, Variable> = null;
 
 	/**
 	 * Resolves a field-access chain (`a.b.c`) as a whole, so a leading run of names can name a type
@@ -3460,6 +3507,11 @@ class Interp {
 				return v == null || matchesType(v, inner);
 			case CTPath(['Null'], params) if (params != null && params.length > 0):
 				return v == null || matchesType(v, params[0]);
+			case CTIntersect(types):
+				for (part in types)
+					if (!matchesType(v, part))
+						return false;
+				return true;
 			case CTAnon(fields):
 				if (!Config.typedMode || v == null)
 					return true;
@@ -3754,6 +3806,10 @@ class Interp {
 				return (e == null) ? e : tryCast(e, inner);
 			case CTPath(['Null'], params) if (params != null && params.length > 0):
 				return (e == null) ? e : tryCast(e, params[0]);
+			case CTIntersect(types):
+				for (part in types)
+					e = tryCast(e, part);
+				return e;
 			case CTPath(p, _):
 				var path = (p.length == 1 ? p[0] : p.join('.'));
 				var t = imports.get(path);

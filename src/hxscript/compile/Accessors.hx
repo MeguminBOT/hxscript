@@ -65,8 +65,8 @@ class Accessors {
 				scopes.pop();
 				return {e: EBlock(out), pos: e.pos};
 
-			case EVar(n, t, init, get, set, isFinal):
-				var rewritten:Expr = {e: EVar(n, t, walk(init), null, null, isFinal), pos: e.pos};
+			case EVar(n, t, init, get, set, isFinal, isStatic):
+				var rewritten:Expr = {e: EVar(n, t, walk(init), null, null, isFinal, isStatic), pos: e.pos};
 				declare(n, get, set);
 				return rewritten;
 

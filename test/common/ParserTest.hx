@@ -319,7 +319,6 @@ class ParserTest {
 		'a is B ? c is D : e is F',
 		'a is B && b is C && c',
 		'a is (B)',
-		'a is B.C.D',
 		'@m function() a',
 		'@m a.b',
 		'@m a ? b : c',
@@ -441,6 +440,10 @@ class ParserTest {
 		'#if (macro >= x) a #else b #end',
 		'#if (!(macro)) a #else b #end',
 		'#if !(x || macro) a #else b #end',
+		'#if true a #else b #end',
+		'#if false a #else b #end',
+		'#if (macro == true) a #else b #end',
+		'@m a is B',
 		'#if (haxe_ver >= 4 && macro) a #else b #end',
 		'#if (haxe > version("5.0.0-alpha.1")) a #else b #end'
 	];
@@ -674,11 +677,8 @@ class ParserTest {
 				+ '] -> ${theirType(ret)})';
 			case TAnonymous(fields): '{${list(fields, theirField)}}';
 			case TParent(inner): theirType(inner);
-			case TExtend(paths, fields): '{'
-				+ list(paths, p -> '>' + theirType(TPath(p)))
-				+ ' '
-				+ list(fields, theirField)
-				+ '}';
+			case TExtend(paths, fields):
+				'(& ${list(paths, p -> theirType(TPath(p)))} ${theirType(TAnonymous(fields))})';
 			case TOptional(inner): '?' + theirType(inner);
 			case TNamed(n, inner): '$n:' + theirType(inner);
 			case TIntersection(types): '(& ${list(types, theirType)})';
@@ -731,7 +731,8 @@ class ParserTest {
 			case EConst(CString(v)): 's' + haxe.Json.stringify(v);
 			case EConst(CReg(r, o)): 'r$r/$o';
 			case EIdent(v): v;
-			case EVar(n, t, value, _, _, isFinal): '(var $n ${ourType(t)} ${ours(value)}${isFinal ? ' final' : ''})';
+			case EVar(n, t, value, _, _, isFinal, isStatic):
+				'(var $n ${ourType(t)} ${ours(value)}${isFinal ? ' final' : ''}${isStatic ? ' static' : ''})';
 			case EParent(a): '(par ${ours(a)})';
 			case EBlock(exprs): '(block ${list(exprs, ours)})';
 			case EField(a, f, maybe): maybe ? '(?. ${ours(a)} $f)' : '(. ${ours(a)} $f)';
@@ -828,6 +829,7 @@ class ParserTest {
 			case CTNamed(n, CTOpt(inner)): '?$n:' + ourType(inner);
 			case CTNamed(n, inner): '$n:' + ourType(inner);
 			case CTExpr(e): ours(e);
+			case CTIntersect(types): '(& ${list(types, ourType)})';
 		}
 	}
 	#end

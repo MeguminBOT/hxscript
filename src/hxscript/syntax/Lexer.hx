@@ -47,17 +47,14 @@ class Lexer {
 	/** Whether to accept Haxe metadata. */
 	public var allowMetadata:Bool;
 
-	/** The current 1-based line number. */
-	public var line:Int;
+	/** The 1-based line being read. */
+	public var line(get, never):Int;
 
 	/** Characters that may appear in operators. */
 	public var opChars:String;
 
 	/** Characters that may appear in identifiers. */
 	public var identChars:String;
-
-	/** Column offset applied to positions (for embedded sources). */
-	public var columnOffset:Int;
 
 	/** Preprocessor values used to evaluate `#if`/`#else`. */
 	public var preprocessorValues:Map<String, Dynamic> = new Map();
@@ -79,6 +76,12 @@ class Lexer {
 
 	/** The absolute current position (`readPos + offset`). */
 	var currentPos(get, never):Int;
+
+	/** Where in `input` each line begins. */
+	var lineStarts:Array<Int>;
+
+	/** The line `lineAt` answered last, counted from 0. Positions are asked for near one another. */
+	var lineFound:Int;
 
 	/** The most recently read character code. */
 	var char:Int;
@@ -110,6 +113,41 @@ class Lexer {
 	inline function get_currentPos()
 		return readPos + offset;
 
+	function get_line():Int {
+		return lineStarts == null ? 1 : lineAt(currentPos);
+	}
+
+	/**
+	 * Notes where the lines of the source begin.
+	 */
+	function countLines():Void {
+		lineStarts = [0];
+		lineFound = 0;
+
+		var at:Int = input.indexOf('\n');
+		while (at >= 0) {
+			lineStarts.push(at + 1);
+			at = input.indexOf('\n', at + 1);
+		}
+	}
+
+	/**
+	 * @param at An absolute position.
+	 * @return The 1-based line it is on.
+	 */
+	function lineAt(at:Int):Int {
+		var pos:Int = at - offset;
+		var found:Int = lineFound;
+
+		while (found > 0 && lineStarts[found] > pos)
+			found--;
+		while (found + 1 < lineStarts.length && lineStarts[found + 1] <= pos)
+			found++;
+
+		lineFound = found;
+		return found + 1;
+	}
+
 	/**
 	 * Raises a parse error (unless in resume-errors mode).
 	 *
@@ -119,7 +157,7 @@ class Lexer {
 	 */
 	public inline function error(err, pmin, pmax) {
 		if (!resumeErrors)
-			throw new ParserException(err, pmin, pmax, origin, line);
+			throw new ParserException(err, pmin, pmax, origin, lineAt(pmin));
 	}
 
 	/**
@@ -128,7 +166,7 @@ class Lexer {
 	 * @param c The offending character code.
 	 */
 	public function invalidChar(c) {
-		error(EInvalidChar(c), readPos - 1, readPos - 1);
+		error(EInvalidChar(c), currentPos - 1, currentPos - 1);
 	}
 
 	/**
@@ -242,6 +280,50 @@ class Lexer {
 	}
 
 	/**
+	 * Wraps what is done with an earlier expression, such as a call of it. Its line and column are those of
+	 * `at` and not of where the expression starts, which in a chain over several lines is another line.
+	 *
+	 * @param e The expression definition.
+	 * @param pmin Start offset of the earlier expression.
+	 * @param at The position a failure of this is reported at.
+	 * @return The positioned expression.
+	 */
+	function mkAt(e, pmin:Int, at:Int):Expr {
+		var line:Int = lineAt(at);
+
+		return {
+			e: e,
+			pos: {
+				pmin: pmin,
+				pmax: tokenMax,
+				origin: origin,
+				line: line,
+				column: at - offset - lineStarts[line - 1] + 1
+			}
+		};
+	}
+
+	/**
+	 * Wraps a call of an expression, or an access to an element of it, with that expression's line and column.
+	 *
+	 * @param e The expression definition.
+	 * @param of The expression it is done with.
+	 * @return The positioned expression.
+	 */
+	function mkAfter(e, of:Expr):Expr {
+		return {
+			e: e,
+			pos: {
+				pmin: of.pos.pmin,
+				pmax: tokenMax,
+				origin: origin,
+				line: of.pos.line,
+				column: of.pos.column
+			}
+		};
+	}
+
+	/**
 	 * Wraps a declaration definition with a position.
 	 *
 	 * @param d The declaration definition.
@@ -254,26 +336,26 @@ class Lexer {
 	}
 
 	/**
-	 * Builds a position from offsets, computing the column.
+	 * Builds a position from offsets, with the line and column it starts at.
 	 *
 	 * @param pmin Start offset, or -1 for the current token's.
 	 * @param pmax End offset, or -1 for the current token's.
 	 * @return The position.
 	 */
-	inline function getPos(pmin:Int = -1, pmax:Int = -1):Position {
+	function getPos(pmin:Int = -1, pmax:Int = -1):Position {
 		if (pmin < 0)
 			pmin = tokenMin;
 		if (pmax < 0)
 			pmax = tokenMax;
 
-		var column:Int = ((pmin < columnOffset ? pmax : pmin) - columnOffset + 1);
+		var line:Int = lineAt(pmin);
 
 		return {
 			pmin: pmin,
 			pmax: pmax,
 			origin: origin,
 			line: line,
-			column: column
+			column: pmin - offset - lineStarts[line - 1] + 1
 		};
 	}
 
@@ -283,14 +365,46 @@ class Lexer {
 	}
 
 	/**
-	 * Decodes a string escape sequence (`\n`, `\t`, `\uXXXX`, `\xXX`, etc.) into the output buffer.
+	 * @param ahead How many characters to look past the next one.
+	 * @return A character code without reading it.
+	 */
+	inline function peekChar(ahead:Int = 0):Int {
+		var at:Int = readPos + ahead;
+		return at < input.length ? StringTools.fastCodeAt(input, at) : -1;
+	}
+
+	/** @return Whether a character is a decimal digit. */
+	static inline function isDigit(c:Int):Bool {
+		return c >= '0'.code && c <= '9'.code;
+	}
+
+	/** @return Whether a character can be part of a name. The end of the source, which is -1, cannot. */
+	inline function isIdent(c:Int):Bool {
+		return c >= 0 && idents[c] == true;
+	}
+
+	/** @return What a character is worth as a digit of any base up to 16, or 16 where it is none. */
+	static function digitOf(c:Int):Int {
+		if (StringTools.isEof(c))
+			return 16;
+		if (c >= '0'.code && c <= '9'.code)
+			return c - '0'.code;
+		if (c >= 'a'.code && c <= 'f'.code)
+			return c - 'a'.code + 10;
+		if (c >= 'A'.code && c <= 'F'.code)
+			return c - 'A'.code + 10;
+		return 16;
+	}
+
+	/**
+	 * Decodes an escape sequence into the output buffer, as Haxe does: `\n`, `\r`, `\t`, the quotes, the
+	 * backslash, `\xHH`, three octal digits, `\uHHHH` and `\u{H...}`.
 	 *
 	 * @param c The character following the backslash.
 	 * @param b The buffer to append the decoded character to.
-	 * @param old The start offset of the string, for error reporting.
+	 * @param start Where the literal started, for error reporting.
 	 */
-	inline function parseEscape(c:Int, b:StringBuf, old:Int) {
-		var p1 = (currentPos - 1);
+	function parseEscape(c:Int, b:StringBuf, start:Int):Void {
 		switch (c) {
 			case 'n'.code:
 				b.addChar('\n'.code);
@@ -300,37 +414,123 @@ class Lexer {
 				b.addChar('\t'.code);
 			case "'".code, '"'.code, '\\'.code:
 				b.addChar(c);
-			case '/'.code:
-				if (allowJSON)
-					b.addChar(c)
-				else
-					invalidChar(c);
-			case "u".code:
-				if (!allowJSON)
-					invalidChar(c);
-				var k = 0;
-				for (i in 0...4) {
-					k <<= 4;
-					var char = readChar();
-					switch (char) {
-						case 48, 49, 50, 51, 52, 53, 54, 55, 56, 57:
-							k += char - 48;
-						case 65, 66, 67, 68, 69, 70:
-							k += char - 55;
-						case 97, 98, 99, 100, 101, 102:
-							k += char - 87;
-						default:
-							if (StringTools.isEof(char)) {
-								line = old;
-								error(EUnterminatedString, p1, p1);
-							}
-							invalidChar(char);
-					}
-				}
-				b.addChar(k);
+			case '/'.code if (allowJSON):
+				b.addChar(c);
+			case 'x'.code:
+				addCode(b, parseDigits(16, 2, start));
+			case 48, 49, 50, 51:
+				readPos--;
+				addCode(b, parseDigits(8, 3, start));
+			case 'u'.code:
+				parseUnicode(b, start);
 			default:
 				invalidChar(c);
 		}
+	}
+
+	/**
+	 * Reads the digits of an escape.
+	 *
+	 * @param base What they are written in.
+	 * @param count How many there are.
+	 * @param start Where the literal started, for error reporting.
+	 * @return Their value.
+	 */
+	function parseDigits(base:Int, count:Int, start:Int):Int {
+		var out:Int = 0;
+
+		for (_ in 0...count) {
+			var c:Int = readChar();
+			var digit:Int = digitOf(c);
+
+			if (digit >= base) {
+				if (StringTools.isEof(c))
+					error(EUnterminatedString, start, start);
+				else
+					invalidChar(c);
+				break;
+			}
+
+			out = out * base + digit;
+		}
+
+		return out;
+	}
+
+	/**
+	 * Reads what follows `\u`: four digits, or as many as it takes in braces.
+	 *
+	 * @param b The buffer to append the character to.
+	 * @param start Where the literal started, for error reporting.
+	 */
+	function parseUnicode(b:StringBuf, start:Int):Void {
+		var code:Int = 0;
+
+		if (peekChar() == '{'.code) {
+			readPos++;
+
+			while (true) {
+				var c:Int = readChar();
+				if (c == '}'.code)
+					break;
+
+				var digit:Int = digitOf(c);
+				code = code * 16 + digit;
+
+				if (digit == 16 || code > 0x10FFFF) {
+					if (StringTools.isEof(c))
+						error(EUnterminatedString, start, start);
+					else
+						invalidChar(c);
+					return;
+				}
+			}
+		} else {
+			code = parseDigits(16, 4, start);
+
+			// JSON writes a character past 0xFFFF as two of these.
+			if (code >= 0xD800 && code < 0xDC00 && peekChar() == '\\'.code && peekChar(1) == 'u'.code) {
+				readPos += 2;
+				var low:Int = parseDigits(16, 4, start);
+
+				if (low >= 0xDC00 && low < 0xE000)
+					code = 0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00);
+				else {
+					addCode(b, code);
+					code = low;
+				}
+			}
+		}
+
+		addCode(b, code);
+	}
+
+	/**
+	 * Adds a character to a text by its Unicode number.
+	 *
+	 * @param b The text.
+	 * @param code The number.
+	 */
+	static function addCode(b:StringBuf, code:Int):Void {
+		#if neko
+		if (code < 0x80)
+			b.addChar(code);
+		else if (code < 0x800) {
+			b.addChar(0xC0 | (code >> 6));
+			b.addChar(0x80 | (code & 63));
+		} else if (code < 0x10000) {
+			b.addChar(0xE0 | (code >> 12));
+			b.addChar(0x80 | ((code >> 6) & 63));
+			b.addChar(0x80 | (code & 63));
+		} else {
+			b.addChar(0xF0 | (code >> 18));
+			b.addChar(0x80 | ((code >> 12) & 63));
+			b.addChar(0x80 | ((code >> 6) & 63));
+			b.addChar(0x80 | (code & 63));
+		}
+		#else
+		b.addChar(code);
+		#end
 	}
 
 	/**
@@ -341,23 +541,19 @@ class Lexer {
 	 * @return The literal's contents.
 	 */
 	function parseString(until:Int, interpolate:Bool = false) {
-		var c = 0;
 		var b = new StringBuf();
 		var esc = false;
-		var old = line;
-		var s = input;
 		var p1 = currentPos - 1;
 
 		while (true) {
 			var c = readChar();
 			if (StringTools.isEof(c)) {
-				line = old;
 				error(EUnterminatedString, p1, p1);
 				break;
 			}
 			if (esc) {
 				esc = false;
-				parseEscape(c, b, old);
+				parseEscape(c, b, p1);
 			} else if (c == 92) {
 				esc = true;
 			} else if (c == until) {
@@ -374,13 +570,8 @@ class Lexer {
 					b.addChar(c);
 					readPos--;
 				}
-			} else {
-				if (c == 10) {
-					columnOffset = p1;
-					line++;
-				}
+			} else
 				b.addChar(c);
-			}
 		}
 		return TConst(CString(b.toString()));
 	}
@@ -396,14 +587,14 @@ class Lexer {
 	 *
 	 * @param c The character following the backslash.
 	 * @param p The buffer holding the pattern.
-	 * @param old The line the literal started on, for an unterminated `\u`.
+	 * @param start Where the literal started, for an unterminated `\u`.
 	 */
-	inline function parseRegexEscape(c:Int, p:StringBuf, old:Int) {
+	inline function parseRegexEscape(c:Int, p:StringBuf, start:Int) {
 		switch (c) {
 			case 'n'.code, 'r'.code, 't'.code, '\\'.code, '"'.code, "'".code:
-				parseEscape(c, p, old);
+				parseEscape(c, p, start);
 			case 'u'.code if (allowJSON):
-				parseEscape(c, p, old);
+				parseEscape(c, p, start);
 			case '/'.code:
 				p.addChar(c);
 			case '$'.code, '.'.code, '*'.code, '+'.code, '^'.code, '|'.code, '{'.code, '}'.code, '['.code,
@@ -431,8 +622,6 @@ class Lexer {
 	 * @return The regex token.
 	 */
 	function parseRegex() {
-		var c = 0;
-		var old = line;
 		var p1 = currentPos - 1;
 		var esc = false;
 
@@ -443,20 +632,19 @@ class Lexer {
 			var c = readChar();
 
 			if (StringTools.isEof(c) || c == 10) {
-				line = old;
 				error(EUnterminatedRegex, p1, p1);
 				break;
 			}
 
 			if (esc) {
 				esc = false;
-				parseRegexEscape(c, p, old);
+				parseRegexEscape(c, p, p1);
 			} else if (c == '\\'.code) {
 				esc = true;
 			} else if (c == '/'.code) {
 				while (true) {
 					var c = readChar();
-					if (c < 97 || c > 122)
+					if (StringTools.isEof(c) || c < 97 || c > 122)
 						break;
 
 					switch (c) {
@@ -506,7 +694,6 @@ class Lexer {
 	 */
 	function _token(interpolateStrings:Bool = true) {
 		var char;
-		var colOffset:Int = this.columnOffset;
 		if (this.char < 0)
 			char = readChar();
 		else {
@@ -524,89 +711,9 @@ class Lexer {
 				case 32, 9, 13:
 					tokenMin++;
 				case 10:
-					columnOffset = currentPos;
-					line++;
 					tokenMin++;
 				case 48, 49, 50, 51, 52, 53, 54, 55, 56, 57:
-					var n = (char - 48) * 1.0;
-					var exp = 0.;
-					while (true) {
-						char = readChar();
-						exp *= 10;
-						switch (char) {
-							case 48, 49, 50, 51, 52, 53, 54, 55, 56, 57:
-								n = n * 10 + (char - 48);
-							case "_".code:
-							case "e".code, "E".code:
-								var tk = token();
-								var pow:Null<Int> = null;
-								switch (tk) {
-									case TConst(CInt(e)): pow = e;
-									case TOp("-"):
-										tk = token();
-										switch (tk) {
-											case TConst(CInt(e)): pow = -e;
-											default: push(tk);
-										}
-									default:
-										push(tk);
-								}
-								if (pow == null)
-									invalidChar(char);
-								var mantissa:Float = (exp > 0) ? n * 10 / exp : n;
-								return TConst(CFloat(pow < 0 ? mantissa / Math.pow(10,
-									-pow) : mantissa * Math.pow(10, pow)));
-							case ".".code:
-								if (exp > 0) {
-									if (exp == 10 && readChar() == ".".code) {
-										push(TOp("..."));
-										var i = Std.int(n);
-										return TConst((i == n) ? CInt(i) : CFloat(n));
-									}
-									invalidChar(char);
-								}
-								exp = 1.;
-							case "x".code:
-								if (n > 0 || exp > 0)
-									invalidChar(char);
-								var n = 0;
-								while (true) {
-									char = readChar();
-									switch (char) {
-										case 48, 49, 50, 51, 52, 53, 54, 55, 56, 57:
-											n = (n << 4) + char - 48;
-										case 65, 66, 67, 68, 69, 70:
-											n = (n << 4) + (char - 55);
-										case 97, 98, 99, 100, 101, 102:
-											n = (n << 4) + (char - 87);
-										case "_".code:
-										default:
-											this.char = char;
-											return TConst(CInt(n));
-									}
-								}
-							case "b".code:
-								if (n > 0 || exp > 0)
-									invalidChar(char);
-								var n = 0;
-								while (true) {
-									char = readChar();
-									switch (char) {
-										case 48, 49:
-											n = (n << 1) + (char - 48);
-										case "_".code:
-										default:
-											this.char = char;
-											return TConst(CInt(n));
-									}
-								}
-							default:
-								this.char = char;
-								this.columnOffset = colOffset;
-								var i = Std.int(n);
-								return TConst((exp > 0) ? CFloat(n * 10 / exp) : ((i == n) ? CInt(i) : CFloat(n)));
-						}
-					}
+					return parseNumber(char);
 				case ";".code:
 					return TSemicolon;
 				case "(".code:
@@ -619,20 +726,8 @@ class Lexer {
 					char = readChar();
 					switch (char) {
 						case 48, 49, 50, 51, 52, 53, 54, 55, 56, 57:
-							var n = char - 48;
-							var exp = 1;
-							while (true) {
-								char = readChar();
-								exp *= 10;
-								switch (char) {
-									case 48, 49, 50, 51, 52, 53, 54, 55, 56, 57:
-										n = n * 10 + (char - 48);
-									default:
-										this.char = char;
-										this.columnOffset = colOffset;
-										return TConst(CFloat(n / exp));
-								}
-							}
+							readPos--;
+							return parseNumber(".".code);
 						case ".".code:
 							char = readChar();
 							if (char != ".".code)
@@ -640,7 +735,6 @@ class Lexer {
 							return TOp("...");
 						default:
 							this.char = char;
-							this.columnOffset = colOffset;
 							return TDot;
 					}
 				case "~".code:
@@ -648,7 +742,6 @@ class Lexer {
 					if (char == "/".code)
 						return parseRegex();
 					this.char = char;
-					this.columnOffset = colOffset;
 					return TOp("~");
 				case "{".code:
 					return TBrOpen;
@@ -666,14 +759,12 @@ class Lexer {
 						return TQuestionDot;
 					} else if (char == '?'.code) {
 						char = readChar();
-						if (char == "=".code) {
+						if (char == "=".code)
 							return TOp('??=');
-						} else {
-							return TOp('??');
-						}
+						this.char = char;
+						return TOp('??');
 					}
 					this.char = char;
-					this.columnOffset = colOffset;
 					return TQuestion;
 				case ":".code:
 					return TDoubleDot;
@@ -684,7 +775,6 @@ class Lexer {
 					else if (char == '>'.code)
 						return TOp("=>");
 					this.char = char;
-					this.columnOffset = colOffset;
 					return TOp("=");
 				case '@'.code:
 					char = readChar();
@@ -696,8 +786,7 @@ class Lexer {
 								char = 0;
 							if (idents[char] != true) {
 								this.char = char;
-								this.columnOffset = colOffset;
-								return TMeta(input.substr(start, readPos - 1 - start));
+								return TMeta(input.substr(start, readPos - 1 - start), char == '('.code);
 							}
 						}
 					}
@@ -712,8 +801,8 @@ class Lexer {
 								char = 0;
 							if (idents[char] != true) {
 								this.char = char;
-								this.columnOffset = colOffset;
-								return preprocess(input.substr(start, readPos - 1 - start));
+								var id:String = input.substr(start, readPos - 1 - start);
+								return skipping ? TPrepro(id) : preprocess(id);
 							}
 						}
 					}
@@ -735,7 +824,6 @@ class Lexer {
 								if (op == "//" || op == "/*")
 									return tokenComment(op, char);
 								this.char = char;
-								this.columnOffset = colOffset;
 								return TOp(pop);
 							}
 						}
@@ -760,144 +848,341 @@ class Lexer {
 	}
 
 	/**
-	 * Looks up a preprocessor define's value.
+	 * Reads a number whose first character, a digit or the dot before one, has been read.
 	 *
-	 * @param id The define name.
-	 * @return Its value, or null if undefined.
+	 * @param first That character.
+	 * @return The number's token.
 	 */
-	function preprocValue(id:String):Dynamic {
-		return (preprocessorValues.get(id) ?? Config.preprocessorValues.get(id));
+	function parseNumber(first:Int):Token {
+		var start:Int = readPos - 1;
+		var whole:Bool = first != '.'.code;
+
+		if (first == '0'.code) {
+			switch (peekChar()) {
+				case 'x'.code:
+					return parseBits(4);
+				case 'b'.code:
+					return parseBits(1);
+				case _:
+			}
+		}
+
+		skipDigits();
+
+		if (whole && peekChar() == '.'.code) {
+			var after:Int = peekChar(1);
+
+			// The dot of `1...5` and of `1.max(2)` is not the number's.
+			if (after != '.'.code && (isDigit(after) || !isIdent(after) || isExponent(1))) {
+				readPos++;
+				skipDigits();
+				whole = false;
+			}
+		}
+
+		if (isExponent(0)) {
+			readPos += 2;
+			skipDigits();
+			whole = false;
+		}
+
+		var text:String = StringTools.replace(input.substring(start, readPos), '_', '');
+		var suffix:String = parseSuffix();
+
+		if (whole && suffix == 'i64') {
+			var value:haxe.Int64 = haxe.Int64.parseString(text);
+			return typed(value.high, value.low);
+		}
+
+		var value:Float = Std.parseFloat(text);
+
+		if (!whole || suffix == 'f64' || value > 2147483647)
+			return TConst(CFloat(value));
+
+		return suffix == 'u32' ? unsigned(Std.int(value)) : TConst(CInt(Std.int(value)));
 	}
 
-	/** The stack of open `#if` branches, each recording whether it is currently active. */
-	var preprocStack:Array<{r:Bool}>;
+	/**
+	 * Reads the digits of a number written `0x` or `0b`, whose letter is the next character.
+	 *
+	 * @param bits How many bits a digit stands for.
+	 * @return The number's token.
+	 */
+	function parseBits(bits:Int):Token {
+		var high:haxe.Int32 = 0;
+		var low:haxe.Int32 = 0;
 
-	/** Comparison/logic operators available inside `#if` conditions. */
-	var preprocessorBinops:Map<String, Dynamic->Dynamic->Bool>;
+		readPos++;
+
+		while (true) {
+			var c:Int = peekChar();
+
+			if (c != '_'.code) {
+				var digit:Int = digitOf(c);
+				if (digit >= 1 << bits)
+					break;
+
+				high = (high << bits) | (low >>> (32 - bits));
+				low = (low << bits) | digit;
+			}
+
+			readPos++;
+		}
+
+		return switch (parseSuffix()) {
+			case 'i64': typed(high, low);
+			case 'u32': unsigned(low);
+			case _: TConst(CInt(low));
+		}
+	}
+
+	/** Reads the digits that follow, and the `_` between them. */
+	function skipDigits():Void {
+		while (isDigit(peekChar()) || peekChar() == '_'.code)
+			readPos++;
+	}
+
+	/** @return Whether an exponent such as `e3` or `E-3` stands a number of characters ahead. */
+	function isExponent(ahead:Int):Bool {
+		var letter:Int = peekChar(ahead);
+		if (letter != 'e'.code && letter != 'E'.code)
+			return false;
+
+		var sign:Int = peekChar(ahead + 1);
+		return isDigit(sign) || ((sign == '-'.code || sign == '+'.code) && isDigit(peekChar(ahead + 2)));
+	}
+
+	/** @return The type a number names behind its digits, as `1i64` does, or an empty text. */
+	function parseSuffix():String {
+		var c:Int = peekChar();
+		if (c != 'i'.code && c != 'u'.code && c != 'f'.code)
+			return '';
+
+		var suffix:String = input.substr(readPos, 3);
+		if ((suffix != 'i32' && suffix != 'u32' && suffix != 'i64' && suffix != 'f64') || isIdent(peekChar(3)))
+			return '';
+
+		readPos += 3;
+		return suffix;
+	}
 
 	/**
-	 * Parses the condition expression of a `#if`/`#elseif`.
+	 * Gives a 64-bit number as the call that makes one.
 	 *
-	 * @return The condition expression.
+	 * @param high Its upper half.
+	 * @param low Its lower half.
+	 * @return The call's first token, the others being pushed back.
 	 */
-	function parsePreproCond() {
-		var tk = token();
-		return switch (tk) {
+	function typed(high:Int, low:Int):Token {
+		return instead([
+			TId('haxe'), TDot, TId('Int64'), TDot, TId('make'), TPOpen, TConst(CInt(high)), TComma, TConst(CInt(low)), TPClose
+		]);
+	}
+
+	/**
+	 * Gives an unsigned number as `(value : UInt)`.
+	 *
+	 * @param value Its 32 bits.
+	 * @return The first token of that, the others being pushed back.
+	 */
+	function unsigned(value:Int):Token {
+		return instead([TPOpen, TConst(CInt(value)), TDoubleDot, TId('UInt'), TPClose]);
+	}
+
+	/**
+	 * Lets several tokens stand for the one being read.
+	 *
+	 * @param with The tokens.
+	 * @return The first of them.
+	 */
+	function instead(with:Array<Token>):Token {
+		while (with.length > 1)
+			tokens.push({t: with.pop(), min: tokenMin, max: currentPos});
+
+		return with[0];
+	}
+
+	/** How many `#if` are open whose `#end` has not been read. */
+	var conditions:Int;
+
+	/** Whether what is being read lies in a branch that is not taken, where directives are only counted. */
+	var skipping:Bool;
+
+	/**
+	 * Looks up what a build defines.
+	 *
+	 * @param id The name.
+	 * @return Its text, a `Bool` where the host gave one, or null where it is not defined.
+	 */
+	function preprocValue(id:String):Dynamic {
+		var value:Dynamic = preprocessorValues.get(id) ?? Config.preprocessorValues.get(id);
+		return value == null || value is Bool ? value : Std.string(value);
+	}
+
+	/**
+	 * Parses the condition of a `#if` or `#elseif`: one name, or anything in brackets.
+	 *
+	 * @return The condition.
+	 */
+	function parsePreproCond():Expr {
+		var tk = token(false);
+
+		switch (tk) {
 			case TPOpen:
-				var e = preproExpr();
+				var e:Expr = preproExpr();
 				ensure(TPClose);
-				e;
+				return e;
 			case TId(id):
-				mk(EIdent(id), tokenMin, tokenMax);
-			case TOp("!"):
-				mk(EUnop("!", true, parsePreproCond()), tokenMin, tokenMax);
-			default:
-				unexpected(tk);
+				var min:Int = tokenMin;
+
+				// `target.sys` is one name, and only where nothing stands between its parts.
+				while (this.char == '.'.code) {
+					token();
+					id += '.' + getIdent();
+				}
+
+				return mk(EIdent(id), min, tokenMax);
+			case TConst(c):
+				return mk(EConst(c));
+			case TOp('!'):
+				return mk(EUnop('!', true, parsePreproCond()));
+			case _:
+				return unexpected(tk);
 		}
 	}
 
 	/**
-	 * Evaluates a `#if`/`#elseif` condition against the preprocessor defines.
+	 * Evaluates a condition the way Haxe does.
 	 *
-	 * @param e The condition expression.
-	 * @return The condition's value.
+	 * @param e The condition.
+	 * @return A `Bool`, a number, a text, a `version(...)`, or null for a name that is not defined.
 	 */
 	function evalPreproCond(e:Expr):Dynamic {
 		switch (expr(e)) {
 			case EIdent(id):
 				return preprocValue(id);
+			case EField(_, _):
+				return preprocValue(dotted(e));
 			case EConst(CInt(v)):
 				return v;
 			case EConst(CFloat(v)):
 				return v;
 			case EConst(CString(v)):
 				return v;
-			case EUnop("!", _, e):
-				var v:Dynamic = evalPreproCond(e);
-				return (v is Bool ? !v : v == null);
 			case EParent(e):
 				return evalPreproCond(e);
-			case EBinop(op, e1, e2) if (preprocessorBinops.exists(op)):
-				return preprocessorBinops.get(op)(evalPreproCond(e1), evalPreproCond(e2));
-			case EBinop(op, _, _):
-				error(EInvalidPreprocessor('Unsupported operation $op'), currentPos, currentPos);
-				return null;
-			default:
-				error(EInvalidPreprocessor(expr(e).getName()), currentPos, currentPos);
+			case EUnop('!', _, e):
+				return !isTrue(evalPreproCond(e));
+			case EBinop('&&', a, b):
+				return isTrue(evalPreproCond(a)) && isTrue(evalPreproCond(b));
+			case EBinop('||', a, b):
+				return isTrue(evalPreproCond(a)) || isTrue(evalPreproCond(b));
+			case EBinop(op, a, b):
+				var by:Null<Int> = Version.compare(evalPreproCond(a), evalPreproCond(b));
+
+				return switch (op) {
+					case '==': by != null && by == 0;
+					case '!=': by == null || by != 0;
+					case '>': by != null && by > 0;
+					case '>=': by != null && by >= 0;
+					case '<': by != null && by < 0;
+					case '<=': by != null && by <= 0;
+					case _:
+						error(EInvalidPreprocessor('Unsupported operation $op'), currentPos, currentPos);
+						null;
+				}
+			case ECall({e: EIdent('version')}, [{e: EConst(CString(v))}]):
+				return new Version(v);
+			case other:
+				error(EInvalidPreprocessor(other.getName()), currentPos, currentPos);
 				return null;
 		}
 	}
 
+	/** @return The text of a dotted name. */
+	function dotted(e:Expr):String {
+		return switch (expr(e)) {
+			case EIdent(v): v;
+			case EField(of, f): dotted(of) + '.' + f;
+			case _: '';
+		}
+	}
+
+	/** @return Whether a condition of this value lets its branch in. */
+	static function isTrue(value:Dynamic):Bool {
+		if (value == null)
+			return false;
+		if (value is Bool)
+			return value;
+		return !(value is Float) || (value : Float) != 0;
+	}
+
 	/**
-	 * Handles a preprocessor directive (`#if`/`#elseif`/`#else`/`#end`/`#error`), skipping the
-	 * inactive branches, and returns the next real token.
+	 * Applies a directive (`#if`, `#elseif`, `#else`, `#end`, `#error`), skipping the branches that are not
+	 * taken.
 	 *
-	 * @param id The directive name.
-	 * @return The next token after the directive is applied.
+	 * @param id The directive's name.
+	 * @return The next token after it.
 	 */
 	function preprocess(id:String):Token {
 		switch (id) {
-			case "if":
-				var e = parsePreproCond();
-				var v:Dynamic = evalPreproCond(e);
-
-				if (v != null && (!(v is Bool) || v != false)) {
-					preprocStack.push({r: true});
-					return token();
-				}
-
-				preprocStack.push({r: false});
-				skipTokens();
-
-				return token();
-			case "else", "elseif" if (preprocStack.length > 0):
-				if (preprocStack[preprocStack.length - 1].r) {
-					preprocStack[preprocStack.length - 1].r = false;
-					skipTokens();
-					return token();
-				} else if (id == "else") {
-					preprocStack.pop();
-					preprocStack.push({r: true});
-					return token();
-				} else {
-					preprocStack.pop();
-					return preprocess("if");
-				}
-			case "end" if (preprocStack.length > 0):
-				preprocStack.pop();
-				return token();
+			case 'if':
+				conditions++;
+				if (!isTrue(evalPreproCond(parsePreproCond())))
+					skipBranch(true);
+			case 'else', 'elseif' if (conditions > 0):
+				skipBranch(false);
+			case 'end' if (conditions > 0):
+				conditions--;
 			case 'error':
-				if (preprocStack.length < 1 || preprocStack[preprocStack.length - 1].r) {
-					var string:String = switch (expr(preproExpr())) {
-						case EConst(CString(v)): v;
-						default: 'Not implemented';
-					};
-					error(ECustom(string), currentPos, currentPos);
-				}
+				var said:Token = token(false);
 
-				return token();
-			default:
+				switch (said) {
+					case TConst(CString(text)):
+						error(ECustom(text), tokenMin, tokenMax);
+					case _:
+						push(said);
+						error(ECustom('Not implemented'), tokenMin, tokenMax);
+				}
+			case _:
 				return TPrepro(id);
 		}
+
+		return token();
 	}
 
 	/**
-	 * Skips tokens of an inactive preprocessor branch until its matching `#else`/`#elseif`/`#end`.
+	 * Skips a branch that is not taken, and those after it that are not either.
 	 *
-	 * @return The directive token that ended the skipped region.
+	 * @param open Whether no branch of the condition has been taken yet, so that a later one may be.
 	 */
-	function skipTokens() {
-		var spos = preprocStack.length - 1;
-		var obj = preprocStack[spos];
-		var pos = currentPos;
+	function skipBranch(open:Bool):Void {
+		var start:Int = currentPos;
+		var depth:Int = 0;
+
 		while (true) {
-			var tk = token();
-			if (preprocStack[spos] != obj) {
-				push(tk);
-				break;
+			skipping = true;
+			var tk:Token = token(false);
+			skipping = false;
+
+			switch (tk) {
+				case TPrepro('if'):
+					depth++;
+				case TPrepro('end'):
+					if (depth-- == 0) {
+						conditions--;
+						return;
+					}
+				case TPrepro('else') if (open && depth == 0):
+					return;
+				case TPrepro('elseif') if (open && depth == 0):
+					if (isTrue(evalPreproCond(parsePreproCond())))
+						return;
+				case TEof:
+					error(EInvalidPreprocessor('Unclosed'), start, start);
+					return;
+				case _:
 			}
-			if (tk == TEof)
-				error(EInvalidPreprocessor("Unclosed"), pos, pos);
 		}
 	}
 
@@ -921,27 +1206,20 @@ class Lexer {
 			return token();
 		}
 		if (c == '*'.code) {/* comment */
-			var old = line;
 			if (op == "/**/") {
 				this.char = char;
 				return token();
 			}
 			while (true) {
 				while (char != '*'.code) {
-					if (char == '\n'.code) {
-						columnOffset = currentPos;
-						line++;
-					}
 					char = readChar();
 					if (StringTools.isEof(char)) {
-						line = old;
 						error(EUnterminatedComment, tokenMin, tokenMin);
 						break;
 					}
 				}
 				char = readChar();
 				if (StringTools.isEof(char)) {
-					line = old;
 					error(EUnterminatedComment, tokenMin, tokenMin);
 					break;
 				}
@@ -993,16 +1271,15 @@ class Lexer {
 			case TBkClose: "]";
 			case TQuestion: "?";
 			case TDoubleDot: ":";
-			case TMeta(id): "@" + id;
+			case TMeta(id, _): "@" + id;
 			case TPrepro(id): "#" + id;
 		}
 	}
 
 	/**
-	 * Sets up the character tables and the operators usable inside `#if` conditions.
+	 * Sets up the character tables and the order of the operators.
 	 */
 	public function new() {
-		line = 1;
 		opChars = "+*/-=!><&|^%~";
 		identChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_";
 
@@ -1026,7 +1303,7 @@ class Lexer {
 			/*  9 */ ["||"],
 			/* 10 */ ["=", "+=", "-=", "*=", "/=", "%=", "<<=", ">>=", ">>>=", "|=", "&=", "^=", "=>", "??="],
 			/* 11 */ ["->"],
-			/* 12 */ ["in", "is"]
+			/* 12 */ ["in"]
 		];
 		// @formatter:on
 		opPriority = new Map();
@@ -1041,17 +1318,6 @@ class Lexer {
 
 		for (x in ["!", "++", "--", "~"])
 			opPriority.set(x, x == "++" || x == "--" ? -1 : -2);
-
-		preprocessorBinops = [
-			'&&' => function(a:Dynamic, b:Dynamic) return (a && b),
-			'||' => function(a:Dynamic, b:Dynamic) return (a || b),
-			'==' => function(a:Dynamic, b:Dynamic) return (a == b),
-			'!=' => function(a:Dynamic, b:Dynamic) return (a != b),
-			'>=' => function(a:Dynamic, b:Dynamic) return (a >= b),
-			'<=' => function(a:Dynamic, b:Dynamic) return (a <= b),
-			'>' => function(a:Dynamic, b:Dynamic) return (a > b),
-			'<' => function(a:Dynamic, b:Dynamic) return (a < b)
-		];
 	}
 
 	/**
@@ -1061,9 +1327,9 @@ class Lexer {
 	 * @param pos The starting byte offset.
 	 */
 	function initLexer(origin, pos) {
-		columnOffset = 0;
-		line = 1;
-		preprocStack = [];
+		countLines();
+		conditions = 0;
+		skipping = false;
 		this.origin = origin;
 		readPos = 0;
 		tokenMin = oldTokenMin = pos;

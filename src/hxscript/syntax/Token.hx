@@ -67,8 +67,8 @@ enum Token {
 	/** `:`. */
 	TDoubleDot;
 
-	/** A metadata token `@name`. */
-	TMeta(s:String);
+	/** A metadata token `@name`; `called` where a `(` follows it at once. */
+	TMeta(s:String, called:Bool);
 
 	/** A preprocessor token `#name`. */
 	TPrepro(s:String);

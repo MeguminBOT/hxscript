@@ -106,6 +106,8 @@ class ExprTools {
 				for (c in cases) {
 					for (v in c.values)
 						f(v);
+					if (c.guard != null)
+						f(c.guard);
 					f(c.expr);
 				}
 				if (def != null)
@@ -130,13 +132,14 @@ class ExprTools {
 	 * @param f The mapping applied to every direct child expression.
 	 * @return A new expression with the mapped children.
 	 */
-	public static function map(e:Expr, f:Expr->Expr) {
+	public static function map(e:Expr, f:Expr->Expr):Expr {
 		var edef = switch (expr(e)) {
 			case EConst(_), EIdent(_), EBreak, EContinue, EImport(_, _), EUsing(_), EDecl(_): expr(e);
-			case EVar(n, t, e): EVar(n, t, if (e != null) f(e) else null);
+			case EVar(n, t, e, get, set, isFinal, isStatic):
+				EVar(n, t, if (e != null) f(e) else null, get, set, isFinal, isStatic);
 			case EParent(e): EParent(f(e));
 			case EBlock(el): EBlock([for (e in el) f(e)]);
-			case EField(e, fi): EField(f(e), fi);
+			case EField(e, fi, maybe): EField(f(e), fi, maybe);
 			case EBinop(op, e1, e2): EBinop(op, f(e1), f(e2));
 			case EUnop(op, pre, e): EUnop(op, pre, f(e));
 			case ECall(e, args): ECall(f(e), [for (a in args) f(a)]);
@@ -145,7 +148,7 @@ class ExprTools {
 			case EDoWhile(c, e): EDoWhile(f(c), f(e));
 			case EFor(v, it, e): EFor(v, f(it), f(e));
 			case EForGen(it, e): EForGen(f(it), f(e));
-			case EFunction(args, e, name, t): EFunction(args, f(e), name, t);
+			case EFunction(args, e, name, t, id): EFunction(args, f(e), name, t, id);
 			case EReturn(e): EReturn(if (e != null) f(e) else null);
 			case EArray(e, i): EArray(f(e), f(i));
 			case EArrayDecl(el): EArrayDecl([for (e in el) f(e)]);
@@ -157,8 +160,14 @@ class ExprTools {
 			case EObject(fl): EObject([for (fi in fl) {name: fi.name, e: f(fi.e)}]);
 			case ETernary(c, e1, e2): ETernary(f(c), f(e1), f(e2));
 			case ESwitch(e, cases,
-				def): ESwitch(f(e), [for (c in cases) {values: [for (v in c.values) f(v)], expr: f(c.expr)}],
-					def == null ? null : f(def));
+				def): ESwitch(f(e), [
+					for (c in cases)
+						{
+							values: [for (v in c.values) f(v)],
+							expr: f(c.expr),
+							guard: c.guard == null ? null : f(c.guard)
+						}
+				], def == null ? null : f(def));
 			case EMeta(name, args, e): EMeta(name, args == null ? null : [for (a in args) f(a)], f(e));
 			case ECheckType(e, t): ECheckType(f(e), t);
 			case ECast(e, t): ECast(f(e), t);
@@ -183,7 +192,7 @@ class ExprTools {
 	 * @param pos The position to attach (copied).
 	 * @return The positioned expression.
 	 */
-	public static inline function mk(e:ExprDef, pos:Position) {
+	public static inline function mk(e:ExprDef, pos:Position):Expr {
 		return {
 			e: e,
 			pos: {

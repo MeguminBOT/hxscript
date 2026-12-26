@@ -77,8 +77,11 @@ enum ExprDef {
 	/** An identifier reference. */
 	EIdent(v:String);
 
-	/** A variable/`final` binding with optional type, initializer, accessors, and finality. */
-	EVar(n:String, ?t:CType, ?e:Expr, ?get:String, ?set:String, ?isFinal:Bool);
+	/**
+	 * A variable/`final` binding with optional type, initializer, accessors, and finality; `isStatic` marks one
+	 * that keeps its value from one call of its function to the next.
+	 */
+	EVar(n:String, ?t:CType, ?e:Expr, ?get:String, ?set:String, ?isFinal:Bool, ?isStatic:Bool);
 
 	/** A parenthesized expression. */
 	EParent(e:Expr);
@@ -92,7 +95,7 @@ enum ExprDef {
 	/** A binary operation. */
 	EBinop(op:String, e1:Expr, e2:Expr);
 
-	/** A unary operation; `prefix` distinguishes `++x` from `x++`. */
+	/** A unary operation; `prefix` distinguishes `++x` from `x++`. `...` spreads an array over arguments. */
 	EUnop(op:String, prefix:Bool, e:Expr);
 
 	/** A call of `e` with the given arguments. */
@@ -196,6 +199,9 @@ enum CType {
 
 	/** An expression used where a type is expected (type parameters only). */
 	CTExpr(e:Expr);
+
+	/** Several types at once, `A & B`, which is also what a structure extending others is. */
+	CTIntersect(types:Array<CType>);
 }
 
 /** A module-level declaration: its definition plus source position. */

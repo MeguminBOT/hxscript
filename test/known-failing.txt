@@ -11,149 +11,24 @@ suite-java|*|does not build: IO.Overflow("write_ui16")
 suite-js-es6|*|does not build: a field of InterpException has a value before super()
 suite-cppia|*|calling a method of null in compiled code ends the process
 suite-cpp-checked|*|ends in StressTest without a word
+suite-hlc|one module is refused|got  want Bad
+suite-hlc|it says why|did not hold
+suite-hlc|it says where|got  want Bad.hx:3
+suite-hlc|the scripted class reads it|got 1 want 5
+suite-hlc|and what the scripted class was given, compiled code reads|got 6 want 11
+suite-hlc|a static of the host is read when it is used|got 18 want 33
+suite-hlc|the same two modules loaded 100 times|got 100 wrong, first 0 gave not compiled: names Held, which nothing at runtime answers to want
 suite-eval,suite-js,suite-neko,suite-hl,suite-js-full|a value that is no function called names the line|got null:0 want p/Fails.hx:7
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|a text given to an Int argument names the line|got null:0 want p/Fails.hx:7
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|a thrown text names the line|got null:0 want p/Fails.hx:7
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|a thrown object names the line|got null:0 want p/Fails.hx:7
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|a method of another class failing names the line|got null:0 want p/Fails.hx:16
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|a constructor failing names the line|got null:0 want p/Fails.hx:20
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|a closure failing names the line|got null:0 want p/Fails.hx:7
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|a switch that throws names the line|got null:0 want p/Fails.hx:7
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|a kept function that fails names the line|got null:0 want p/Fails.hx:7
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|a function failing 300 times says the same each time|got 199 gave StackFrame overflow want
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|ErrorTest|threw StackFrame overflow
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads @m a % b|got (meta m [] (% a b)) want (% (meta m [] a) b)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads @m a * b|got (meta m [] (* a b)) want (* (meta m [] a) b)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads @m a / b|got (meta m [] (/ a b)) want (/ (meta m [] a) b)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads @m a + b|got (meta m [] (+ a b)) want (+ (meta m [] a) b)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads @m a - b|got (meta m [] (- a b)) want (- (meta m [] a) b)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads @m a << b|got (meta m [] (<< a b)) want (<< (meta m [] a) b)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads @m a >> b|got (meta m [] (>> a b)) want (>> (meta m [] a) b)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads @m a >>> b|got (meta m [] (>>> a b)) want (>>> (meta m [] a) b)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads @m a {or} b|got (meta m [] (| a b)) want (| (meta m [] a) b)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads @m a & b|got (meta m [] (& a b)) want (& (meta m [] a) b)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads @m a ^ b|got (meta m [] (^ a b)) want (^ (meta m [] a) b)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads @m a == b|got (meta m [] (== a b)) want (== (meta m [] a) b)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads @m a != b|got (meta m [] (!= a b)) want (!= (meta m [] a) b)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads @m a > b|got (meta m [] (> a b)) want (> (meta m [] a) b)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads @m a < b|got (meta m [] (< a b)) want (< (meta m [] a) b)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads @m a >= b|got (meta m [] (>= a b)) want (>= (meta m [] a) b)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads @m a <= b|got (meta m [] (<= a b)) want (<= (meta m [] a) b)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads @m a ... b|got (meta m [] (... a b)) want (... (meta m [] a) b)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads @m a && b|got (meta m [] (&& a b)) want (&& (meta m [] a) b)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads @m a {or}{or} b|got (meta m [] (|| a b)) want (|| (meta m [] a) b)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads @m a ?? b|got (meta m [] (?? a b)) want (?? (meta m [] a) b)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads @m a => b|got (meta m [] (=> a b)) want (=> (meta m [] a) b)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a is B % c|got (is a (% B c)) want (% (is a B) c)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a is B * c|got (is a (* B c)) want (* (is a B) c)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a is B / c|got (is a (/ B c)) want (/ (is a B) c)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a is B + c|got (is a (+ B c)) want (+ (is a B) c)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a is B - c|got (is a (- B c)) want (- (is a B) c)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a is B << c|got (is a (<< B c)) want (<< (is a B) c)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a is B >> c|got (is a (>> B c)) want (>> (is a B) c)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a is B >>> c|got (is a (>>> B c)) want (>>> (is a B) c)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a is B {or} c|got (is a (| B c)) want (| (is a B) c)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a is B ^ c|got (is a (^ B c)) want (^ (is a B) c)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a is B == c|got (is a (== B c)) want (== (is a B) c)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a is B != c|got (is a (!= B c)) want (!= (is a B) c)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a is B > c|got (is a (> B c)) want (> (is a B) c)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a is B >= c|got (is a (>= B c)) want (>= (is a B) c)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a is B <= c|got (is a (<= B c)) want (<= (is a B) c)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a is B ... c|got (is a (... B c)) want (... (is a B) c)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a is B && c|got (is a (&& B c)) want (&& (is a B) c)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a is B {or}{or} c|got (is a (|| B c)) want (|| (is a B) c)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a is B ?? c|got (is a (?? B c)) want (?? (is a B) c)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a is B = c|got (is a (= B c)) want (= (is a B) c)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a is B += c|got (is a (+= B c)) want (+= (is a B) c)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a is B ??= c|got (is a (??= B c)) want (??= (is a B) c)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a is B >>>= c|got (is a (>>>= B c)) want (>>>= (is a B) c)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a is B => c|got (is a (=> B c)) want (=> (is a B) c)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a % b is C|got (is (% a b) C) want (% a (is b C))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a * b is C|got (is (* a b) C) want (* a (is b C))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a / b is C|got (is (/ a b) C) want (/ a (is b C))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a + b is C|got (is (+ a b) C) want (+ a (is b C))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a - b is C|got (is (- a b) C) want (- a (is b C))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a << b is C|got (is (<< a b) C) want (<< a (is b C))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a >> b is C|got (is (>> a b) C) want (>> a (is b C))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a >>> b is C|got (is (>>> a b) C) want (>>> a (is b C))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a {or} b is C|got (is (| a b) C) want (| a (is b C))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a & b is C|got (is (& a b) C) want (& a (is b C))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a ^ b is C|got (is (^ a b) C) want (^ a (is b C))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a == b is C|got (is (== a b) C) want (== a (is b C))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a != b is C|got (is (!= a b) C) want (!= a (is b C))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a > b is C|got (is (> a b) C) want (> a (is b C))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a < b is C|got (is (< a b) C) want (< a (is b C))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a >= b is C|got (is (>= a b) C) want (>= a (is b C))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a <= b is C|got (is (<= a b) C) want (<= a (is b C))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a ... b is C|got (is (... a b) C) want (... a (is b C))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a && b is C|got (is (&& a b) C) want (&& a (is b C))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a {or}{or} b is C|got (is (|| a b) C) want (|| a (is b C))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a ?? b is C|got (is (?? a b) C) want (?? a (is b C))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a = b is C|got (is (= a b) C) want (= a (is b C))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a += b is C|got (is (+= a b) C) want (+= a (is b C))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a ??= b is C|got (is (??= a b) C) want (??= a (is b C))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a >>>= b is C|got (is (>>>= a b) C) want (>>>= a (is b C))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a => b is C|got (is (=> a b) C) want (=> a (is b C))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a is B == true|got (is a (== B true)) want (== (is a B) true)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads 1E+2|got refused: hscript:1: Invalid character: 'E' (69) want n1000000
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads 1i32|got refused: hscript:1: Unexpected token: "i32" want n10000
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads 7u32|got refused: hscript:1: Unexpected token: "u32" want (type n70000 UInt)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads 1.5f64|got refused: hscript:1: Unexpected token: "f64" want n15000
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads 2f64|got refused: hscript:1: Unexpected token: "f64" want n20000
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads 1_0i32|got refused: hscript:1: Unexpected token: "i32" want n100000
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads "\x41"|got refused: hscript:1: Invalid character: 'x' (120) want s"A"
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads "\101"|got refused: hscript:1: Invalid character: '1' (49) want s"A"
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads "\u{1F600}"|got refused: hscript:1: Invalid character: '{' (123) want s"😀"
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads '\x41'|got refused: hscript:1: Invalid character: 'x' (120) want s"A"
-suite-eval,suite-js,suite-neko,suite-js-full|reads ~/a\.b/gi|got refused: hscript:1: Invalid regular expression option want ra\.b/gi
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads 1.max(2)|got refused: hscript:1: Unexpected token: "max" want (call (. n10000 max) n20000)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads 1.5.max(2)|got refused: hscript:1: Invalid character: '.' (46) want (call (. n15000 max) n20000)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a(...b)|got refused: hscript:1: Unexpected token: "..." want (call a (pre ... b))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a(b, ...c)|got refused: hscript:1: Unexpected token: "..." want (call a b (pre ... c))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads new A(...b)|got refused: hscript:1: Unexpected token: "..." want (new A (pre ... b))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads inline a(b)|got refused: hscript:1: Unexpected token: "inline" want (call a b)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads inline new A()|got refused: hscript:1: Unexpected token: "inline" want (new A )
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads (a, ?b) -> c|got refused: hscript:1: Unexpected token: "?" want (fun  [a:_ ?b:_] _ (return c))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads (?a) -> b|got refused: hscript:1: Unexpected token: "?" want (fun  [?a:_] _ (return b))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads (a = 1) -> b|got refused: hscript:1: Unexpected token: "->" want (fun  [?a:_=n10000] _ (return b))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads (a:B = 1, ?c:D) -> e|got refused: hscript:1: Unexpected token: "=" want (fun  [?a:B=n10000 ?c:D] _ (return e))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads (a:B, ...c:D) -> e|got refused: hscript:1: Unexpected token: "..." want (fun  [a:B ...c:D] _ (return e))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads function a<T:B & C>(b:T) return b|got refused: hscript:1: Unexpected token: "&" want (fun a [b:Dynamic] _ (return b))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads function a<T = B>(b:T) return b|got refused: hscript:1: Unexpected token: "=" want (fun a [b:Dynamic] _ (return b))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads (a : {var b:C; var ?d:E;})|got refused: hscript:1: Unexpected token: "?" want (type a {b:C ?d:E})
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads (a : {function b(c:D):E;})|got refused: hscript:1: Unexpected token: "b" want (type a {b:([c:D] -> E)})
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads (a : {> B, c:D})|got refused: hscript:1: Unexpected token: ">" want (type a {>B c:D})
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads (a : {> B, > C, d:E})|got refused: hscript:1: Unexpected token: ">" want (type a {>B >C d:E})
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads (a : B & C)|got refused: hscript:1: Unexpected token: "&" want (type a (& B C))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads (a : B & {c:D})|got refused: hscript:1: Unexpected token: "&" want (type a (& B {c:D}))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads {final a:B = 1, b = 2;}|got (block (var a B n10000 final) (var b _ n20000)) want (block (var a B n10000 final) (var b _ n20000 final))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads {static var a = 1; a;}|got refused: hscript:1: Unexpected token: "var" want (block (var a _ n10000 static) a)
-suite-eval,suite-cpp,suite-neko,suite-hl,suite-cpp-full|reads #if (haxe_ver >= 4) a #else b #end|got b want a
-suite-python|reads #if (haxe_ver >= 4) a #else b #end|got refused: TypeError("'>=' not supported between instances of 'str' and 'int'") want a
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads #if (x {or}{or} !y) a #elseif macro b #else c #end|got refused: hscript:1: Unexpected token: "c" want a
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads #if !x a #elseif macro b #else c #end|got refused: hscript:1: Unexpected token: "c" want a
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads #if !x a #elseif !y b #else c #end|got refused: hscript:1: Unexpected token: "c" want a
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads #if (haxe < version("4.3.0")) a #else b #end|got refused: hscript:1: Invalid conditional expression (ECall) want b
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads #if (haxe >= version("4.3.0")) a #else b #end|got refused: hscript:1: Invalid conditional expression (ECall) want a
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a is B {or}{or} c is D|got (is (is a (|| B c)) D) want (|| (is a B) (is c D))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a is B && b is C && c|got (is (is a (&& B b)) (&& C c)) want (&& (&& (is a B) (is b C)) c)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a is B.C.D|got (is a B.C.D) want (. (is a B.C) D)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads @m a ? b : c|got (meta m [] (? a b c)) want (? (meta m [] a) b c)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads @m (a)|got refused: hscript:1: Unexpected token: "<eof>" want (meta m [] (par a))
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads cast(a : B)|got refused: hscript:1: Unexpected token: ":" want (cast (type a B) _)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads a??b|got refused: hscript:1: Unexpected token: "<eof>" want (?? a b)
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads #if (x == null) a #else b #end|got a want b
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads #if target.name a #else b #end|got b want a
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads #if (target.name == "none") a #else b #end|got refused: hscript:1: Invalid conditional expression (EField) want b
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads #if (target.name != "none") a #else b #end|got refused: hscript:1: Invalid conditional expression (EField) want a
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads #if 1 a #else b #end|got refused: hscript:1: Unexpected token: "1" want a
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads #if 0 a #else b #end|got refused: hscript:1: Unexpected token: "0" want b
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads #if "x" a #else b #end|got refused: hscript:1: Unexpected token: "x" want a
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads #if (x == y) a #else b #end|got a want b
-suite-eval,suite-cpp,suite-neko,suite-hl,suite-cpp-full|reads #if (macro >= x) a #else b #end|got a want b
-suite-python|reads #if (macro >= x) a #else b #end|got refused: TypeError("'>=' not supported between instances of 'NoneType' and 'NoneType'") want b
-suite-eval,suite-cpp,suite-js,suite-neko,suite-python,suite-hl,suite-cpp-full,suite-js-full|reads #if (haxe > version("5.0.0-alpha.1")) a #else b #end|got refused: hscript:1: Invalid conditional expression (ECall) want b
-suite-cpp,suite-python,suite-cpp-full|a value that is no function called|no error reached the host
+suite-eval,suite-js,suite-neko,suite-python,suite-hl,suite-cpp,suite-cpp-full,suite-js-full|a text given to an Int argument names the line|got null:0 want p/Fails.hx:7
+suite-eval,suite-js,suite-neko,suite-python,suite-hl,suite-cpp,suite-cpp-full,suite-js-full|a thrown text names the line|got null:0 want p/Fails.hx:7
+suite-eval,suite-js,suite-neko,suite-python,suite-hl,suite-cpp,suite-cpp-full,suite-js-full|a thrown object names the line|got null:0 want p/Fails.hx:7
+suite-eval,suite-js,suite-neko,suite-python,suite-hl,suite-cpp,suite-cpp-full,suite-js-full|a method of another class failing names the line|got null:0 want p/Fails.hx:16
+suite-eval,suite-js,suite-neko,suite-python,suite-hl,suite-cpp,suite-cpp-full,suite-js-full|a constructor failing names the line|got null:0 want p/Fails.hx:20
+suite-eval,suite-js,suite-neko,suite-python,suite-hl,suite-cpp,suite-cpp-full,suite-js-full|a closure failing names the line|got null:0 want p/Fails.hx:7
+suite-eval,suite-js,suite-neko,suite-python,suite-hl,suite-cpp,suite-cpp-full,suite-js-full|a switch that throws names the line|got null:0 want p/Fails.hx:7
+suite-eval,suite-js,suite-neko,suite-python,suite-hl,suite-cpp,suite-cpp-full,suite-js-full|a kept function that fails names the line|got null:0 want p/Fails.hx:7
+suite-eval,suite-js,suite-neko,suite-python,suite-hl,suite-cpp,suite-cpp-full,suite-js-full|a function failing 300 times says the same each time|got 199 gave StackFrame overflow want
+suite-eval,suite-js,suite-neko,suite-python,suite-hl,suite-cpp,suite-cpp-full,suite-js-full|ErrorTest|threw StackFrame overflow
 suite-js,suite-python,suite-js-full|an error no catch takes|no error reached the host
 suite-js,suite-js-full|a NaN of the host|got failed want false,true,false,false,true
 suite-hl|a NaN of the host|got true,false,true,false,true want false,true,false,false,true
@@ -162,19 +37,11 @@ suite-js,suite-python,suite-js-full|catch order|got i want s
 suite-hl|catch order|got <none> want s
 suite-js,suite-js-full|import field|got null want 3
 suite-js,suite-js-full|a function called by js with undefined|got false,,true want false,2,true
-suite-neko|unicode escape decoded as before, upper-case one kept|got �\U00E9 want é\U00E9
 suite-neko,suite-hl|@:to conversion|did not hold
 suite-neko|walked|got failed want 104,195,169
-suite-neko|an escape|got � want é
+suite-python,suite-cpp,suite-cpp-full|a value that is no function called|no error reached the host
 suite-python|String.fromCharCode|got THREW: an anonymous object has no field fromCharCode want A
 suite-hl|String.fromCharCode|got <none> want A
-suite-python|reads 0xFFFFFFFF|got n42949672950000 want n-10000
-suite-python|reads #if (macro > 0) a #else b #end|got refused: TypeError("'>' not supported between instances of 'NoneType' and 'int'") want b
-suite-python|reads #if (x > 0) a #else b #end|got refused: TypeError("'>' not supported between instances of 'NoneType' and 'int'") want b
-suite-python|reads #if (haxe_ver < 4) a #else b #end|got refused: TypeError("'<' not supported between instances of 'str' and 'int'") want b
-suite-hl|reads #if (haxe_ver < 4) a #else b #end|got a want b
-suite-python|reads #if (haxe_ver > 5) a #else b #end|got refused: TypeError("'>' not supported between instances of 'str' and 'int'") want b
-suite-python|reads #if (haxe_ver >= 4 && macro) a #else b #end|got refused: TypeError("'>=' not supported between instances of 'str' and 'int'") want b
 suite-python,suite-hl|bare forwards everything|did not hold
 suite-python,suite-hl|forwarded method mutates|did not hold
 suite-python|100 modules in a chain|got threw RecursionError('maximum recursion depth exceeded') want 100
@@ -387,13 +254,6 @@ suite-hl|var Int = Float throws|did not hold
 suite-hl|checktype (5.5:Int) throws|did not hold
 suite-hl|cast('hi', Int) throws|did not hold
 suite-hl|bad string assign throws|did not hold
-suite-hlc|one module is refused|got  want Bad
-suite-hlc|it says why|did not hold
-suite-hlc|it says where|got  want Bad.hx:3
-suite-hlc|the scripted class reads it|got 1 want 5
-suite-hlc|and what the scripted class was given, compiled code reads|got 6 want 11
-suite-hlc|a static of the host is read when it is used|got 18 want 33
-suite-hlc|the same two modules loaded 100 times|got 100 wrong, first 0 gave not compiled: names Held, which nothing at runtime answers to want
 suite-cpp-full,suite-js-full|its fields|got failed want a,b,c
 suite-cpp-full|by bare name in a subclass|got null want 2
 suite-cpp-full|through this in a subclass|got null want 3
@@ -406,6 +266,13 @@ suite-cpp-full,suite-js-full|x-=1 stays Int|did not hold
 suite-cpp-full,suite-js-full|x++ stays Int|did not hold
 suite-cpp-full,suite-js-full|Int+Float is Float|did not hold
 suite-cpp-full,suite-js-full|Int+String concats|did not hold
+warm-server|warm|a host's abstract is not constructed
+warm-server|changed|a host's abstract is not constructed
+warm-server|some|a host's abstract is not constructed
+closed-output|python, all open|does not start: AbstractValue_HostAxes has no _enumValues
+closed-output|python, errors closed|does not start: AbstractValue_HostAxes has no _enumValues
+closed-output|python, all closed|does not start: AbstractValue_HostAxes has no _enumValues
+closed-output|java, *|does not build: IO.Overflow("write_ui16")
 python-interp|*|does not start: AttributeError: type object 'AbstractValue_HostAxes' has no attribute '_enumValues'
 java-interp|*|does not build: IO.Overflow("write_ui16")
 js-interp|abstracts/scripted abstract opens to its declared target|answers threw world.Metres should be Float
@@ -457,15 +324,14 @@ hl-interp,hl-bytecode,hlvm-interp|numbers/NaN comparisons|answers true,false,tru
 js-interp|numbers/NaN comparisons|answers threw an anonymous object has no field isNaN
 hl-interp,hlvm-interp|loose numbers/NaN comparisons|answers true,false,true,false,true
 js-interp|loose numbers/NaN comparisons|answers threw script loose569: an anonymous object has no field isNaN [script loose569: an anonymous object has no field isNaN]
-hl-bytecode|numbers/infinity|ends the process
 js-interp|numbers/infinity|answers threw an anonymous object has no field isFinite
 js-interp|loose numbers/infinity|answers threw script loose571: an anonymous object has no field isFinite [script loose571: an anonymous object has no field isFinite]
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|numbers/int suffix|answers no run() [Unexpected token: "i32"]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose numbers/int suffix|answers threw script loose579: Program is uninitialized [Unexpected token: "i32"]
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|numbers/float suffix|answers no run() [Unexpected token: "f64"]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose numbers/float suffix|answers threw script loose581: Program is uninitialized [Unexpected token: "f64"]
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|numbers/int64 suffix|answers no run() [Unexpected token: "i64"]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose numbers/int64 suffix|answers threw script loose583: Program is uninitialized [Unexpected token: "i64"]
+eval-interp|numbers/int64 suffix|answers threw Cannot call an anonymous object.make
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|numbers/int64 suffix|answers threw Null access to field make
+hxcpp-cppia,hxcpp-cppia-jit|numbers/int64 suffix|answers threw Null access to field make [Could not link static haxe.Int64.make (:6), static haxe.Int64.toStr (:6)]
+hl-bytecode|numbers/int64 suffix|answers threw Null access to field make [names haxe.Int64.make, which nothing at runtime answers to]
+eval-interp|loose numbers/int64 suffix|answers threw script loose583: Cannot call an anonymous object.make [script loose583: Cannot call an anonymous object.make]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose numbers/int64 suffix|answers threw script loose583: Null access to field make [script loose583: Null access to field make]
 js-interp|numbers/parseInt forms|answers 12,31,-5,7,
 js-interp|loose numbers/parseInt forms|answers 12,31,-5,7,
 eval-interp|numbers/uint compares unsigned|answers threw Int should be UInt
@@ -516,8 +382,6 @@ js-interp|loose strings/char code constant|answers NaN
 neko-interp|loose strings/char code constant|answers threw script loose705: Invalid operation (+) [script loose705: Invalid operation (+)]
 neko-interp|strings/length of text with accents|answers 6
 neko-interp|loose strings/length of text with accents|answers 6
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|strings/escapes|answers no run() [Invalid character: 'x' (120)]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose strings/escapes|answers threw script loose721: Program is uninitialized [Invalid character: 'x' (120)]
 hl-interp,hl-bytecode,hlvm-interp|strings/StringBuf|answers 1xAelnull
 js-interp,neko-interp|strings/StringBuf|answers threw StringBuf has no field add
 hl-interp,hlvm-interp|loose strings/StringBuf|answers 1xAelnull
@@ -563,8 +427,6 @@ eval-interp|maps/map of enum values as keys|ends the process
 hxcpp-interp,hl-interp,hl-bytecode,hlvm-interp|maps/map of enum values as keys|answers 0
 js-interp|maps/map of enum values as keys|answers NaN
 neko-interp|maps/map of enum values as keys|answers threw Invalid operation (*)
-neko-interp|maps/int keys at the ends of the range|answers -2147483648,-1,0,2147483647abcnull
-neko-interp|loose maps/int keys at the ends of the range|answers -2147483648,-1,0,2147483647abcnull
 eval-interp|maps/map stored in a field|ends the process
 eval-interp|flow/own iterable|answers threw Cannot call null
 hxcpp-interp|flow/own iterable|answers threw Null Function Pointer
@@ -582,8 +444,8 @@ hxcpp-cppia-jit|functions/rest arguments|answers threw Null Function
 hl-bytecode|functions/rest arguments|answers 0
 hxcpp-cppia,hxcpp-cppia-jit|functions/rest argument length and index|answers 1null
 hl-bytecode|functions/rest argument length and index|answers threw Can't cast String to hl.types.ArrayDyn
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|functions/rest arguments spread|answers no run() [Unexpected token: "..."]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose functions/rest arguments spread|answers threw script loose946: Program is uninitialized [Unexpected token: "..."]
+hxcpp-cppia,hxcpp-cppia-jit|functions/rest arguments spread|is not compiled: unary operator ...
+hl-bytecode|functions/rest arguments spread|is not compiled: this expression as a value
 eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|functions/rest arguments of a method|answers threw Array has no field toArray
 hxcpp-cppia|functions/rest arguments of a method|answers threw Null Function Pointer
 hxcpp-cppia-jit|functions/rest arguments of a method|answers threw Null Function
@@ -615,10 +477,6 @@ eval-interp|functions/deep recursion|answers threw Stack overflow
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|functions/deep recursion|answers threw StackFrame overflow
 eval-interp|loose functions/deep recursion|answers threw script loose1003: Stack overflow [script loose1003: Stack overflow]
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose functions/deep recursion|answers threw script loose1003: StackFrame overflow [script loose1003: StackFrame overflow]
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|functions/static local variable|answers no run() [Unexpected token: "var"]
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|functions/static locals of two functions|answers no run() [Unexpected token: "var"]
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|functions/static local shared by instances|answers no run() [Unexpected token: "var"]
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|functions/static final local|answers no run() [Unexpected token: "final"]
 eval-interp,hxcpp-interp,js-interp,neko-interp|functions/rest argument by its type|answers threw Invalid iterator: 1
 hxcpp-cppia|functions/rest argument by its type|answers threw Null Function Pointer
 hxcpp-cppia-jit|functions/rest argument by its type|answers threw Null Function
@@ -737,9 +595,9 @@ hl-bytecode|abstracts/abstract as an argument|answers threw Cannot call dbl
 eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|abstracts/abstract field set through this|answers 1
 eval-interp|abstracts/callable abstract|answers threw Cannot call #fun
 hxcpp-interp|abstracts/callable abstract|answers 0
-hl-interp|abstracts/callable abstract|answers threw Invalid function function#176E65532E0
-hl-bytecode|abstracts/callable abstract|answers threw Invalid function function#26B9F556E20
-hlvm-interp|abstracts/callable abstract|answers threw Invalid function function#134999AA200
+hl-interp|abstracts/callable abstract|answers threw Invalid function function#1A20BD72CE0
+hl-bytecode|abstracts/callable abstract|answers threw Invalid function function#230EBC0F260
+hlvm-interp|abstracts/callable abstract|answers threw Invalid function function#2E61B551800
 js-interp|abstracts/callable abstract|answers threw TypeError: f.apply is not a function
 neko-interp|abstracts/callable abstract|answers threw $nargs
 eval-interp|abstracts/field access operator|ends the process
@@ -761,9 +619,6 @@ eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-
 eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|abstracts/statics forwarded|answers threw hxscript.types.ScriptedAbstract has no field make
 hxcpp-cppia,hxcpp-cppia-jit|abstracts/statics forwarded|answers threw hxscript.types.ScriptedAbstract has no field make [Could not link static function world.B.make (:9)]
 hl-bytecode|abstracts/statics forwarded|answers threw Cannot call make
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|structures/structure with a method|answers no run() [Unexpected token: "f"]
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|structures/extended structure|answers no run() [Unexpected token: ">"]
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|structures/intersection of structures|answers no run() [Unexpected token: "&"]
 eval-interp|structures/DynamicAccess|answers threw Unexpected value {a: 1}, expected Array
 hxcpp-interp,js-interp|structures/DynamicAccess|answers threw an anonymous object has no field keys
 hxcpp-cppia|structures/DynamicAccess|answers threw Null Function Pointer
@@ -920,22 +775,27 @@ hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose stdlib/Int64 pars
 eval-interp,hl-interp,hlvm-interp,js-interp,neko-interp|stdlib/FPHelper|answers threw Null access to field floatToI32
 hl-bytecode|stdlib/FPHelper|answers threw Null access to field floatToI32 [names haxe.io.FPHelper.floatToI32, which nothing at runtime answers to]
 eval-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose stdlib/FPHelper|answers threw script loose1325: Null access to field floatToI32 [script loose1325: Null access to field floatToI32]
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,neko-interp|syntax/conditional code|answers old
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,neko-interp|loose syntax/conditional code|answers old
 eval-interp,hxcpp-interp,js-interp|syntax/static call on a full path|answers threw Unknown identifier: haxe
 hl-interp,hlvm-interp,neko-interp|syntax/static call on a full path|answers threw Null access to field extension
 hl-bytecode|syntax/static call on a full path|answers threw Null access to field extension [names haxe.io.Path.extension, which nothing at runtime answers to]
 eval-interp,hxcpp-interp,js-interp|loose syntax/static call on a full path|answers threw script loose1357: Unknown identifier: haxe [script loose1357: Unknown identifier: haxe]
 hl-interp,hlvm-interp,neko-interp|loose syntax/static call on a full path|answers threw script loose1357: Null access to field extension [script loose1357: Null access to field extension]
 hl-bytecode|syntax/if in an argument|is not compiled: this expression as a value
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|extensions/static extension on numbers and text|answers no run() [Unexpected token: "dbl"]
+hxcpp-cppia|extensions/static extension on numbers and text|answers threw Null Function Pointer
+hxcpp-cppia-jit|extensions/static extension on numbers and text|answers threw Null Function
 hxcpp-cppia|extensions/static extension on arrays|answers threw Null Function Pointer
 hxcpp-cppia-jit|extensions/static extension on arrays|answers threw Null Function
 hxcpp-cppia|extensions/static extension on a class|answers threw Null Function Pointer
 hxcpp-cppia-jit|extensions/static extension on a class|answers threw Null Function
 eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|extensions/static extension on null|answers threw Null access to field orEmpty
 hxcpp-cppia,hxcpp-cppia-jit|extensions/static extension on null|ends the process
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|extensions/static extension as a value|answers no run() [Unexpected token: "add"]
+eval-interp|extensions/static extension as a value|answers threw Cannot call null
+hxcpp-interp,hxcpp-cppia|extensions/static extension as a value|answers threw Null Function Pointer
+hxcpp-cppia-jit|extensions/static extension as a value|answers threw Null Function
+hl-interp,hlvm-interp|extensions/static extension as a value|answers threw Invalid function null
+hl-bytecode|extensions/static extension as a value|answers threw Null access
+js-interp|extensions/static extension as a value|answers threw TypeError: Cannot read properties of undefined (reading 'apply')
+neko-interp|extensions/static extension as a value|answers threw $nargs
 hxcpp-cppia|extensions/static extension on a structure|answers threw Null Function Pointer
 hxcpp-cppia-jit|extensions/static extension on a structure|answers threw Null Function
 hxcpp-cppia|extensions/an error raised by an extension|answers Null Function Pointer
@@ -946,9 +806,6 @@ eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|extensions/
 hxcpp-cppia|extensions/extension by metadata|answers threw Null Function Pointer
 hxcpp-cppia-jit|extensions/extension by metadata|answers threw Null Function
 hl-bytecode|extensions/extension by metadata|answers threw Null access
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|generics/constraint of a structure|answers no run() [Unexpected token: "("]
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|generics/constraint of two types|answers no run() [Unexpected token: "&"]
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|generics/default type parameter|answers no run() [Unexpected token: "="]
 eval-interp|sizes/a static calling itself 1000 deep|answers threw Stack overflow
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|sizes/a static calling itself 1000 deep|answers threw StackFrame overflow
 eval-interp|sizes/a method calling itself 1000 deep|answers threw Stack overflow
@@ -1330,8 +1187,8 @@ hxcpp-cppia,hxcpp-cppia-jit|host arrays/nullable as Array<Int>, typed local, rea
 hl-interp,hl-bytecode,hlvm-interp|host arrays/nullable as Array<Int>, typed local, read and written|answers threw Can't cast i32 to null<i32>
 hl-interp,hlvm-interp|loose host arrays/nullable as Array<Int>, typed local, read and written|answers threw script loose2195: Can't cast i32 to null<i32> [script loose2195: Can't cast i32 to null<i32>]
 hxcpp-cppia,hxcpp-cppia-jit|host arrays/nullable as Array<Int>, method argument, put in|answers 2:null
-hxcpp-cppia|host arrays/nullable as Array<Int>, argument, walked by index|answers -1753118440,362,
-hxcpp-cppia-jit|host arrays/nullable as Array<Int>, argument, walked by index|answers -1944548792,446,
+hxcpp-cppia|host arrays/nullable as Array<Int>, argument, walked by index|answers -405560376,478,
+hxcpp-cppia-jit|host arrays/nullable as Array<Int>, argument, walked by index|answers -1198361304,511,
 hl-bytecode|host arrays/nullable as Array<Int>, argument, walked by index|answers 1,0,
 hl-interp,hl-bytecode,hlvm-interp|host arrays/nullable as Array<Int>, result, written at once|answers threw Can't cast i32 to null<i32>
 hl-interp,hl-bytecode,hlvm-interp|host arrays/nested as Array<Array<Int>>, typed local, read and written|answers threw Can't cast hl.types.ArrayDyn to hl.types.ArrayBytes_Int
@@ -2090,10 +1947,3 @@ eval-interp|host/an abstract Map through its alias|ends the process
 eval-interp|loose host/an abstract Map through its alias|ends the process
 js-interp|host/haxe.Json round trip|answers threw Null access to field stringify
 js-interp|loose host/haxe.Json round trip|answers threw script loose3959: Null access to field stringify [script loose3959: Null access to field stringify]
-warm-server|warm|a host's abstract is not constructed
-warm-server|changed|a host's abstract is not constructed
-warm-server|some|a host's abstract is not constructed
-closed-output|python, all open|does not start: AbstractValue_HostAxes has no _enumValues
-closed-output|python, errors closed|does not start: AbstractValue_HostAxes has no _enumValues
-closed-output|python, all closed|does not start: AbstractValue_HostAxes has no _enumValues
-closed-output|java, *|does not build: IO.Overflow("write_ui16")

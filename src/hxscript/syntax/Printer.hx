@@ -137,6 +137,12 @@ class Printer {
 				add(")");
 			case CTExpr(e):
 				expr(e);
+			case CTIntersect(types):
+				for (i => t in types) {
+					if (i > 0)
+						add(" & ");
+					type(t);
+				}
 		}
 	}
 
@@ -400,7 +406,9 @@ class Printer {
 				addConst(c);
 			case EIdent(v):
 				add(v);
-			case EVar(n, t, e, get, set, isFinal):
+			case EVar(n, t, e, get, set, isFinal, isStatic):
+				if (isStatic)
+					add('static ');
 				add((isFinal ? 'final ' : 'var ') + n);
 				if (get != null) {
 					add('(');
@@ -661,7 +669,7 @@ class Printer {
 							first = false
 						else
 							add(", ");
-						expr(e);
+						expr(a);
 					}
 					add(")");
 				}

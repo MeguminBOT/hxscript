@@ -49,6 +49,9 @@ class Parser extends Lexer {
 	/** Counter for unique ids. */
 	var uid:Int = 0;
 
+	/** Whether the declaration being parsed has a function with a `static var`, see `StaticLocals`. */
+	var hasStaticLocals:Bool = false;
+
 	/**
 	 * Parses a full script into a single expression (a block if it has several statements).
 	 *
@@ -58,9 +61,8 @@ class Parser extends Lexer {
 	 * @return The parsed program expression.
 	 */
 	public function parseScript(s:String, ?origin:String = "hscript", ?position:Int = 0) {
-		initParser(origin, position);
 		input = s;
-		readPos = 0;
+		initParser(origin, position);
 		var a = new Array();
 		while (true) {
 			var tk = token();
@@ -109,8 +111,14 @@ class Parser extends Lexer {
 		exprs.push(e);
 
 		var tk = token();
-		while (tk == TComma && e != null && expr(e).match(EVar(_))) {
-			e = parseStructure("var");
+		while (tk == TComma && e != null) {
+			switch (expr(e)) {
+				case EVar(_, _, _, _, _, isFinal, isStatic):
+					e = parseVar(isFinal, isStatic, tokenMin);
+				case _:
+					break;
+			}
+
 			exprs.push(e);
 			tk = token();
 		}
@@ -233,35 +241,41 @@ class Parser extends Lexer {
 				return parseExprNext(mk(EConst(c)));
 			case TPOpen:
 				tk = token();
-				if (tk == TPClose) {
-					ensureToken(TOp("->"));
-					var eret = parseExpr();
-					return mkLambda([], eret, p1);
-				}
 				push(tk);
+
+				if (tk.match(TPClose | TQuestion | TOp("...")))
+					return parseLambda([], p1);
+
 				var e = parseExpr();
 				tk = token();
+
 				switch (tk) {
 					case TPClose:
 						return parseExprNext(mk(EParent(e), p1, tokenMax));
 					case TDoubleDot:
 						var t = parseType();
 						tk = token();
-						switch (tk) {
-							case TPClose:
-								return parseExprNext(mk(ECheckType(e, t), p1, tokenMax));
-							case TComma:
-								switch (expr(e)) {
-									case EIdent(v): return parseLambda([{name: v, t: t}], pmin(e));
-									default:
-								}
+
+						if (tk == TPClose)
+							return parseExprNext(mk(ECheckType(e, t), p1, tokenMax));
+
+						switch [tk, expr(e)] {
+							case [TComma, EIdent(v)]:
+								return parseLambda([{name: v, t: t}], pmin(e));
+							case [TOp("="), EIdent(v)]:
+								var args:Array<Argument> = [{name: v, t: t, opt: true, value: parseExpr()}];
+
+								tk = token();
+								if (tk != TComma)
+									push(tk);
+
+								return parseLambda(args, pmin(e));
 							default:
 						}
 					case TComma:
-						switch (expr(e)) {
-							case EIdent(v): return parseLambda([{name: v}], pmin(e));
-							default:
-						}
+						var arg:Null<Argument> = argumentOf(e);
+						if (arg != null)
+							return parseLambda([arg], pmin(e));
 					case TEof if (resumeErrors):
 						return e;
 					default:
@@ -312,33 +326,8 @@ class Parser extends Lexer {
 				}
 				return mk(EBlock(a), p1);
 			case TOp(op):
-				if (op == "-") {
-					var start = tokenMin;
-					var e = parseExpr();
-					if (e == null)
-						return makeUnop(op, e);
-					switch (expr(e)) {
-						case EConst(CInt(i)):
-							return mk(EConst(CInt(-i)), start, pmax(e));
-						/**
-						 * The one whole number whose negation is an `Int` and whose own value is not.
-						 * `2147483648` is a `Float` coming out of the lexer because that is the only
-						 * thing it can be, so `-2147483648` was a `Float` too, and then the lowest
-						 * `Int` there is was the one value a script could not write. Left as a
-						 * `Float` it subtracts to -2147483649 on a target that keeps floats apart
-						 * from ints and wraps to 2147483647 on one that does not, which is two
-						 * answers to `Int` arithmetic that Haxe gives one answer to.
-						 */
-						case EConst(CFloat(f)) if (-f == -2147483648.0):
-							return mk(EConst(CInt(-2147483648)), start, pmax(e));
-						case EConst(CFloat(f)):
-							return mk(EConst(CFloat(-f)), start, pmax(e));
-						default:
-							return makeUnop(op, e);
-					}
-				}
-				if (opPriority.get(op) < 0)
-					return makeUnop(op, parseExpr());
+				if (opPriority.get(op) < 0 || op == "-")
+					return makeUnop(op, parseExpr(), p1);
 				if (op == "<") {
 					var start = readPos - 1;
 					var ident = getIdent();
@@ -384,39 +373,41 @@ class Parser extends Lexer {
 					tk = token();
 				}
 				return parseExprNext(mk(EArrayDecl(a), p1));
-			case TMeta(id) if (allowMetadata):
-				var args = parseMetaArgs();
-				return mk(EMeta(id, args, parseExpr()), p1);
+			case TMeta(id, called) if (allowMetadata):
+				var args = called ? parseMetaArgs() : null;
+				return makeMeta(id, args, parseExpr(), p1);
 			default:
 				return unexpected(tk);
 		}
 	}
 
 	/**
-	 * Parses the remaining parameters of an arrow lambda `(a, b) -> expr` and its body.
+	 * Parses the rest of an arrow function, `b, ?c:Int, d = 1) -> expr`.
 	 *
 	 * @param args The already-parsed leading arguments.
-	 * @param pmin The lambda's start offset.
+	 * @param pmin The function's start offset.
 	 * @return The function expression.
 	 */
-	function parseLambda(args:Array<Argument>, pmin) {
-		while (true) {
-			var id = getIdent();
-			var t = maybe(TDoubleDot) ? parseType() : null;
-			args.push({name: id, t: t});
-			var tk = token();
-			switch (tk) {
-				case TComma:
-				case TPClose:
-					break;
-				default:
-					unexpected(tk);
-					break;
-			}
-		}
+	function parseLambda(args:Array<Argument>, pmin:Int):Expr {
+		args = args.concat(parseFunctionArgs());
 		ensureToken(TOp("->"));
-		var eret = parseExpr();
-		return mkLambda(args, eret, pmin);
+		return mkLambda(args, parseExpr(), pmin);
+	}
+
+	/**
+	 * Reads an expression as the argument of an arrow function that it turned out to be.
+	 *
+	 * @param e The expression.
+	 * @return The argument, or null where it cannot be one.
+	 */
+	function argumentOf(e:Expr):Null<Argument> {
+		return switch (expr(e)) {
+			case EIdent(v): {name: v};
+			case EParent(inner): argumentOf(inner);
+			case ECheckType(expr(_) => EIdent(v), t): {name: v, t: t};
+			case EBinop("=", expr(_) => EIdent(v), value): {name: v, opt: true, value: value};
+			case _: null;
+		}
 	}
 
 	/**
@@ -465,15 +456,46 @@ class Parser extends Lexer {
 	 *
 	 * @param op The unary operator.
 	 * @param e The operand expression.
+	 * @param start Where the operator stands.
 	 * @return The resulting expression.
 	 */
-	function makeUnop(op, e) {
+	function makeUnop(op:String, e:Expr, start:Int):Expr {
 		if (e == null && resumeErrors)
 			return null;
 		return switch (expr(e)) {
-			case EBinop(bop, e1, e2): mk(EBinop(bop, makeUnop(op, e1), e2), pmin(e1), pmax(e2));
-			case ETernary(e1, e2, e3): mk(ETernary(makeUnop(op, e1), e2, e3), pmin(e1), pmax(e3));
-			default: mk(EUnop(op, true, e), pmin(e), pmax(e));
+			case EBinop(bop, e1, e2): mk(EBinop(bop, makeUnop(op, e1, start), e2), start, pmax(e2));
+			case ETernary(e1, e2, e3): mk(ETernary(makeUnop(op, e1, start), e2, e3), start, pmax(e3));
+			case EConst(CInt(i)) if (op == "-"): mk(EConst(CInt(-i)), start, pmax(e));
+			/**
+			 * The one whole number whose negation is an `Int` and whose own value is not. `2147483648` is a
+			 * `Float` coming out of the lexer because that is the only thing it can be, so without this the
+			 * lowest `Int` there is was the one value a script could not write.
+			 */
+			case EConst(CFloat(f)) if (op == "-" && -f == -2147483648.0):
+				mk(EConst(CInt(-2147483648)), start, pmax(e));
+			case EConst(CFloat(f)) if (op == "-"): mk(EConst(CFloat(-f)), start, pmax(e));
+			default: mk(EUnop(op, true, e), start, pmax(e));
+		}
+	}
+
+	/**
+	 * Attaches a metadata entry to what it stands before: the first operand of an operation, as in Haxe, but
+	 * an assignment as a whole.
+	 *
+	 * @param name The entry's name.
+	 * @param args Its arguments, or null.
+	 * @param e What was read behind it.
+	 * @param start Where it stands.
+	 * @return The resulting expression.
+	 */
+	function makeMeta(name:String, args:Null<Array<Expr>>, e:Expr, start:Int):Expr {
+		if (e == null && resumeErrors)
+			return null;
+		return switch (expr(e)) {
+			case EBinop(op, e1, e2) if (op != "is" && (op == "=>" || !opRightAssoc.exists(op))):
+				mk(EBinop(op, makeMeta(name, args, e1, start), e2), start, pmax(e2));
+			case ETernary(e1, e2, e3): mk(ETernary(makeMeta(name, args, e1, start), e2, e3), start, pmax(e3));
+			default: mk(EMeta(name, args, e), start, pmax(e));
 		}
 	}
 
@@ -490,7 +512,7 @@ class Parser extends Lexer {
 		if (e == null && resumeErrors)
 			return mk(EBinop(op, e1, e), pmin(e1), pmax(e1));
 		return switch (expr(e)) {
-			case EBinop(op2, e2, e3):
+			case EBinop(op2, e2, e3) if (op2 != "is"):
 				var delta = opPriority.get(op) - opPriority.get(op2);
 				if (delta < 0
 					|| (delta == 0 && !opRightAssoc.exists(op))) mk(EBinop(op2, makeBinop(op, e1, e2), e3), pmin(e1),
@@ -631,31 +653,10 @@ class Parser extends Lexer {
 				}
 				mk(EIf(cond, e1, e2), p1, (e2 == null) ? tokenMax : pmax(e2));
 			case "var", "final":
-				var ident = getIdent();
-				var get = null, set = null;
-				if (id == 'var' && maybe(TPOpen)) {
-					get = getIdent();
-					ensure(TComma);
-					set = getIdent();
-					ensure(TPClose);
-				}
-				var tk = token();
-				var t = null;
-				if (tk == TDoubleDot && allowTypes) {
-					t = parseType();
-					tk = token();
-				}
-				var e = null;
-
-				switch (tk) {
-					case TOp("="): e = parseExpr(t);
-					case TOp(_): unexpected(tk);
-					case TComma | TSemicolon: push(tk);
-					case _ if (t != null): push(tk);
-					default: unexpected(tk);
-				}
-
-				mk(EVar(ident, t, e, get, set, id == 'final'), p1, (e == null) ? tokenMax : pmax(e));
+				parseVar(id == 'final', false, p1);
+			case "static":
+				while (maybe(TId("inline"))) {}
+				parseVar(getIdent() == 'final', true, p1);
 			case "while":
 				var econd = parseExpr();
 				var e = parseExpr();
@@ -689,9 +690,9 @@ class Parser extends Lexer {
 			case "continue": mk(EContinue);
 			case "else": unexpected(TId(id));
 			case "inline":
-				if (!maybe(TId("function")))
-					unexpected(TId("inline"));
-				return parseStructure("function");
+				if (maybe(TId("function")))
+					return parseStructure("function");
+				return parseExpr();
 			case "function":
 				var tk = token();
 				var name = null;
@@ -861,7 +862,12 @@ class Parser extends Lexer {
 				if (tk == TPOpen) {
 					var pp = tokenMin;
 					var e = parseExpr();
-					if (maybe(TPClose)) {
+					if (maybe(TDoubleDot)) {
+						var t = parseType();
+						ensure(TPClose);
+						var checked = parseExprNext(mk(ECheckType(e, t), pp, tokenMax));
+						mk(ECast(checked, type), p1, pmax(checked));
+					} else if (maybe(TPClose)) {
 						// No type: an unsafe cast of the parenthesized expression and what follows it, as
 						// Haxe reads it, so `cast(a) + 1` is `cast ((a) + 1)`.
 						var ep = parseExprNext(mk(EParent(e), pp, tokenMax));
@@ -885,6 +891,78 @@ class Parser extends Lexer {
 	}
 
 	/**
+	 * Parses a variable of a function, behind its `var` or `final`.
+	 *
+	 * @param isFinal Whether it is a `final`.
+	 * @param isStatic Whether it keeps its value from one call to the next.
+	 * @param p1 The start offset of the declaration.
+	 * @return The declaration.
+	 */
+	function parseVar(isFinal:Bool, isStatic:Bool, p1:Int):Expr {
+		if (isStatic)
+			hasStaticLocals = true;
+
+		var ident = getIdent();
+		var get = null, set = null;
+		if (!isFinal && maybe(TPOpen)) {
+			get = getIdent();
+			ensure(TComma);
+			set = getIdent();
+			ensure(TPClose);
+		}
+		var tk = token();
+		var t = null;
+		if (tk == TDoubleDot && allowTypes) {
+			t = parseType();
+			tk = token();
+		}
+		var e = null;
+
+		switch (tk) {
+			case TOp("="): e = parseExpr(t);
+			case TOp(_): unexpected(tk);
+			case TComma | TSemicolon: push(tk);
+			case _ if (t != null): push(tk);
+			default: unexpected(tk);
+		}
+
+		return mk(EVar(ident, t, e, get, set, isFinal, isStatic), p1, (e == null) ? tokenMax : pmax(e));
+	}
+
+	/**
+	 * Parses what stands behind `is`: a type, or anything that gives one, up to the next operator.
+	 *
+	 * @return The operand.
+	 */
+	function parseIsOperand():Expr {
+		var e:Expr;
+
+		if (maybe(TPOpen)) {
+			e = parseExpr();
+			ensure(TPClose);
+		} else
+			e = mk(EIdent(getIdent()));
+
+		while (true) {
+			var tk = token();
+
+			switch (tk) {
+				case TDot:
+					e = mkAt(EField(e, getIdent(), false), pmin(e), tokenMin);
+				case TPOpen:
+					e = mkAfter(ECall(e, parseExprList(TPClose)), e);
+				case TBkOpen:
+					var index:Expr = parseExpr();
+					ensure(TBkClose);
+					e = mkAfter(EArray(e, index), e);
+				default:
+					push(tk);
+					return e;
+			}
+		}
+	}
+
+	/**
 	 * Parses whatever can follow an expression (field access, calls, indexing, binary operators,
 	 * ternary, etc.), extending `e1` until the expression ends.
 	 *
@@ -896,16 +974,11 @@ class Parser extends Lexer {
 		switch (tk) {
 			case TOp(op):
 				if (op == "->") {
-					switch (expr(e1)) {
-						case EIdent(i), EParent(expr(_) => EIdent(i)):
-							var eret = parseExpr();
-							return mkLambda([{name: i}], eret, pmin(e1));
-						case ECheckType(expr(_) => EIdent(i), t):
-							var eret = parseExpr();
-							return mkLambda([{name: i, t: t}], eret, pmin(e1));
-						default:
-					}
-					unexpected(tk);
+					var arg:Null<Argument> = argumentOf(e1);
+					if (arg == null)
+						unexpected(tk);
+
+					return mkLambda([arg], parseExpr(), pmin(e1));
 				}
 
 				if (opPriority.get(op) == -1) {
@@ -919,17 +992,20 @@ class Parser extends Lexer {
 					return parseExprNext(mk(EUnop(op, false, e1), pmin(e1)));
 				}
 				return makeBinop(op, e1, parseExpr());
+			case TId("is"):
+				var type = parseIsOperand();
+				return parseExprNext(mk(EBinop("is", e1, type), pmin(e1), pmax(type)));
 			case TId(op) if (opPriority.exists(op)):
 				return parseExprNext(makeBinop(op, e1, parseExpr()));
 			case TDot | TQuestionDot:
 				var field = getIdent();
-				return parseExprNext(mk(EField(e1, field, tk == TQuestionDot), pmin(e1)));
+				return parseExprNext(mkAt(EField(e1, field, tk == TQuestionDot), pmin(e1), tokenMin));
 			case TPOpen:
-				return parseExprNext(mk(ECall(e1, parseExprList(TPClose)), pmin(e1)));
+				return parseExprNext(mkAfter(ECall(e1, parseExprList(TPClose)), e1));
 			case TBkOpen:
 				var e2 = parseExpr();
 				ensure(TBkClose);
-				return parseExprNext(mk(EArray(e1, e2), pmin(e1)));
+				return parseExprNext(mkAfter(EArray(e1, e2), e1));
 			case TQuestion:
 				var e2 = parseExpr();
 				ensure(TDoubleDot);
@@ -1167,20 +1243,7 @@ class Parser extends Lexer {
 
 				switch [a, b] {
 					case [TPClose, _] | [TId(_), TDoubleDot]:
-						var args = [
-							for (arg in parseFunctionArgs()) {
-								switch arg.value {
-									case null:
-									case v:
-										error(ECustom('Default values not allowed in function types'), v.pos.pmin,
-											v.pos.pmax);
-								}
-
-								CTNamed(arg.name, if (arg.opt) CTOpt(arg.t) else arg.t);
-							}
-						];
-
-						return withReturn(args);
+						return withReturn(argumentTypes(parseFunctionArgs()));
 					default:
 						var t = parseType();
 						return switch token() {
@@ -1200,49 +1263,109 @@ class Parser extends Lexer {
 						}
 				}
 			case TBrOpen:
-				var fields = [];
-				var meta = null;
-				while (true) {
-					t = token();
-					switch (t) {
-						case TBrClose: break;
-						case TQuestion:
-							if (meta == null)
-								meta = [];
-							meta.push({name: ":optional", params: []});
-						case TId("var"), TId("final"):
-							var name = getIdent();
-							ensure(TDoubleDot);
-							if (t.match(TId("final"))) {
-								if (meta == null)
-									meta = [];
-								meta.push({name: ":final", params: []});
-							}
-							fields.push({name: name, t: parseType(), meta: meta});
-							meta = null;
-							ensure(TSemicolon);
-						case TId(name):
-							ensure(TDoubleDot);
-							fields.push({name: name, t: parseType(), meta: meta});
-							t = token();
-							switch (t) {
-								case TComma:
-								case TBrClose: break;
-								default: unexpected(t);
-							}
-						case TMeta(name):
-							if (meta == null)
-								meta = [];
-							meta.push({name: name, params: parseMetaArgs()});
-						default:
-							unexpected(t);
-							break;
-					}
-				}
-				return parseTypeNext(CTAnon(fields));
+				return parseTypeNext(parseAnonymous());
 			default:
 				return unexpected(t);
 		}
+	}
+
+	/**
+	 * Parses a structure type, its opening brace already read, in either of the ways to write one:
+	 * `{a:Int, ?b:Int}` or `{var a:Int; function f():Void;}`.
+	 *
+	 * @return The structure, together with those it extends.
+	 */
+	function parseAnonymous():CType {
+		var extended:Array<CType> = [];
+		var fields:Array<{name:String, t:CType, ?meta:Metadata}> = [];
+		var meta:Metadata = null;
+
+		function mark(name:String, params:Array<Expr>):Void {
+			if (meta == null)
+				meta = [];
+			meta.push({name: name, params: params});
+		}
+
+		function add(name:String, t:CType):Void {
+			fields.push({name: name, t: t, meta: meta});
+			meta = null;
+		}
+
+		while (true) {
+			var t = token();
+			switch (t) {
+				case TBrClose:
+					break;
+				case TOp(">"):
+					extended.push(parseType());
+					maybe(TComma);
+				case TQuestion:
+					mark(":optional", []);
+				case TMeta(name, _):
+					mark(name, parseMetaArgs());
+				case TId("public"), TId("private"):
+				case TId(kind) if (kind == "var" || kind == "final"):
+					if (maybe(TQuestion))
+						mark(":optional", []);
+					if (kind == "final")
+						mark(":final", []);
+
+					var name:String = getIdent();
+
+					if (maybe(TPOpen)) {
+						getIdent();
+						ensure(TComma);
+						getIdent();
+						ensure(TPClose);
+					}
+
+					ensure(TDoubleDot);
+					add(name, parseType());
+					ensure(TSemicolon);
+				case TId("function"):
+					var name:String = getIdent();
+					var outer:Int = openParams(parseParams());
+
+					ensure(TPOpen);
+					var args:Array<CType> = argumentTypes(parseFunctionArgs());
+					add(name, CTFun(args, maybe(TDoubleDot) ? parseType() : CTPath(["Void"])));
+
+					closeParams(outer);
+					ensure(TSemicolon);
+				case TId(name):
+					ensure(TDoubleDot);
+					add(name, parseType());
+
+					t = token();
+					switch (t) {
+						case TComma:
+						case TBrClose: break;
+						default: unexpected(t);
+					}
+				default:
+					unexpected(t);
+					break;
+			}
+		}
+
+		return extended.length == 0 ? CTAnon(fields) : CTIntersect(extended.concat([CTAnon(fields)]));
+	}
+
+	/**
+	 * @param args The arguments of a function type.
+	 * @return Their types, with their names.
+	 */
+	function argumentTypes(args:Array<Argument>):Array<CType> {
+		return [
+			for (arg in args) {
+				if (arg.value != null)
+					error(ECustom('Default values not allowed in function types'), arg.value.pos.pmin,
+						arg.value.pos.pmax);
+
+				var t:CType = arg.t ?? CTPath(["Dynamic"]);
+				CTNamed(arg.name, arg.opt ? CTOpt(t) : t);
+			}
+		];
 	}
 
 	/**
@@ -1312,7 +1435,7 @@ class Parser extends Lexer {
 	}
 
 	/**
-	 * Parses whatever can follow a type, notably the `->` that turns it into a function type.
+	 * Parses whatever can follow a type: the `->` that turns it into a function type, or `&` and another.
 	 *
 	 * @param t The type parsed so far.
 	 * @return The (possibly extended) type.
@@ -1320,10 +1443,11 @@ class Parser extends Lexer {
 	function parseTypeNext(t:CType) {
 		var tk = token();
 		switch (tk) {
-			case TOp(op):
-				if (op != "->") {
-					push(tk);
-					return t;
+			case TOp("->"):
+			case TOp("&"):
+				return switch (parseType()) {
+					case CTIntersect(types): CTIntersect([t].concat(types));
+					case other: CTIntersect([t, other]);
 				}
 			default:
 				push(tk);
@@ -1352,7 +1476,12 @@ class Parser extends Lexer {
 			return args;
 		push(tk);
 		while (true) {
-			args.push(parseExpr());
+			if (maybe(TOp("..."))) {
+				var start:Int = tokenMin;
+				args.push(makeUnop("...", parseExpr(), start));
+			} else
+				args.push(parseExpr());
+
 			tk = token();
 			switch (tk) {
 				case TComma:
@@ -1379,9 +1508,8 @@ class Parser extends Lexer {
 	public function parseModule(content:String, ?origin:String = "hscript", position:Int = 0, ?pack:Array<String>,
 			importModule:Bool = false) {
 		this.pack = pack;
-		initParser(origin, position);
 		input = content;
-		readPos = 0;
+		initParser(origin, position);
 		allowTypes = true;
 		allowMetadata = true;
 
@@ -1422,7 +1550,7 @@ class Parser extends Lexer {
 		while (true) {
 			var tk = token();
 			switch (tk) {
-				case TMeta(name):
+				case TMeta(name, _):
 					meta.push({name: name, params: parseMetaArgs()});
 				default:
 					push(tk);
@@ -1460,6 +1588,9 @@ class Parser extends Lexer {
 					parseType();
 				}
 			}
+
+			if (maybe(TOp("=")))
+				parseType();
 
 			var t = token();
 			switch (t) {
@@ -1523,6 +1654,7 @@ class Parser extends Lexer {
 				f.access.push(AStatic);
 			fields.push(f);
 		}
+		liftStaticLocals(fields);
 
 		if (isEnum) {
 			return mkd(DClass({
@@ -1550,6 +1682,19 @@ class Parser extends Lexer {
 			from: from,
 			to: to,
 		}), tokenMin, tokenMax);
+	}
+
+	/**
+	 * Makes fields of the static locals of a class that was just parsed.
+	 *
+	 * @param fields The fields of the class.
+	 */
+	function liftStaticLocals(fields:Array<FieldDecl>):Void {
+		if (!hasStaticLocals)
+			return;
+
+		hasStaticLocals = false;
+		StaticLocals.lift(fields);
 	}
 
 	/**
@@ -1726,6 +1871,7 @@ class Parser extends Lexer {
 				ensure(TBrOpen);
 				while (!maybe(TBrClose))
 					fields.push(parseField());
+				liftStaticLocals(fields);
 
 				closeParams(outerParams);
 
@@ -1790,7 +1936,12 @@ class Parser extends Lexer {
 					var aName = getIdent();
 					if (!aName.isTypeIdentifier())
 						error(ECustom('Type name should start with an uppercase letter'), tokenMin, tokenMax);
-					return parseAbstractDecl(aName, meta, parseParams(), true, isPrivate);
+
+					var aParams = parseParams();
+					var outerParams = openParams(aParams);
+					var decl = parseAbstractDecl(aName, meta, aParams, true, isPrivate);
+					closeParams(outerParams);
+					return decl;
 				}
 				push(enumPeek);
 
@@ -1799,6 +1950,7 @@ class Parser extends Lexer {
 					error(ECustom('Type name should start with an uppercase letter'), tokenMin, tokenMax);
 
 				var params = parseParams();
+				var outerParams = openParams(params);
 				var names:Array<String> = [];
 				var constructs:Map<String, EnumFieldDecl> = [];
 
@@ -1809,6 +1961,8 @@ class Parser extends Lexer {
 
 					names.push(field.name);
 				}
+
+				closeParams(outerParams);
 
 				return mkd(DEnum({
 					name: name,
@@ -1844,10 +1998,13 @@ class Parser extends Lexer {
 					error(ECustom('Type name should start with an uppercase letter'), tokenMin, tokenMax);
 
 				var params = parseParams();
+				var outerParams = openParams(params);
 
 				ensureToken(TOp("="));
 
 				var t = parseType();
+				closeParams(outerParams);
+
 				switch (t) {
 					case CTPath(_, _):
 						ensure(TSemicolon);
@@ -1867,6 +2024,27 @@ class Parser extends Lexer {
 				push(TId(ident));
 
 				var f = parseField();
+
+				if (hasStaticLocals && decls != null) {
+					hasStaticLocals = false;
+
+					var names:Array<String> = [];
+					for (d in decls) {
+						switch (d.d) {
+							case DField(other): names.push(other.name);
+							case _:
+						}
+					}
+
+					for (made in StaticLocals.liftBeside(f.name, f.kind, names))
+						decls.push(mkd(DField({
+							name: made.name,
+							meta: made.meta,
+							kind: made.kind,
+							params: null,
+							isPrivate: true,
+						}), tokenMin, tokenMax));
+				}
 
 				return mkd(DField({
 					name: f.name,
@@ -2040,6 +2218,11 @@ class Parser extends Lexer {
 	 * @return The condition expression.
 	 */
 	override function preproExpr():Expr {
-		return parseExpr();
+		var was:Bool = decl;
+		var e:Expr = parseExpr();
+
+		// A condition is no declaration: an `import` may still follow it.
+		decl = was;
+		return e;
 	}
 }
