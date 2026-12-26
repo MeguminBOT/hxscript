@@ -4311,6 +4311,12 @@ class Interp {
 			var fields = getFieldsClass((o is Class || o is ScriptedClass) ? Type.getClassName(o) : Type.getEnumName(o));
 			if (fields != null)
 				(bypassAccessor ? Reflect.setField(fields, f, v) : Reflect.setProperty(fields, f, v));
+			else if (!bypassAccessor && o is Class && Type.getClassFields(o).contains('set_' + f))
+				/**
+				 * A host static property with no storage: the class lists its setter and not the
+				 * property, so the write found nowhere to go and was dropped without a word.
+				 */
+				Reflect.setProperty(o, f, v);
 		} else if (bypassAccessor) {
 			Reflect.setField(o, f, v);
 		} else {
