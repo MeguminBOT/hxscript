@@ -260,6 +260,22 @@ class Interp {
 	public var ownerClass:ScriptedClass = null;
 
 	/**
+	 * The scripted class whose names the running code sees, or null when they are this interpreter's own.
+	 *
+	 * An instance runs the methods of every class it extends on this one interpreter, and a method sees
+	 * the names of the module that declares it, as in Haxe: its imports, package and `using`s.
+	 */
+	var viewed:ScriptedClass = null;
+
+	/**
+	 * The interpreter of the instance's own class while an ancestor's names are the ones seen, null otherwise.
+	 *
+	 * A name an ancestor's module does not know used to be answered by the subclass's, so it is still
+	 * asked, last.
+	 */
+	var outer:Interp = null;
+
+	/**
 	 * Creates an interpreter with its operator table but WITHOUT the `Config` defaults.
 	 *
 	 * @param environment The world to resolve types against, if any.
@@ -331,6 +347,20 @@ class Interp {
 	 */
 	public static function clearImportCache():Void {
 		globalImportCache.clear();
+	}
+
+	/**
+	 * Makes the names of a scripted class the ones the running code sees, standing on its tables.
+	 *
+	 * @param t The class an instance is made for, or one of its ancestors.
+	 */
+	public function see(t:ScriptedClass):Void {
+		var names:Interp = t.interp;
+		viewed = t;
+		outer = (t == ownerClass) ? null : ownerClass.interp;
+		usings = names.usings;
+		imports.fallback = names.imports;
+		variables.fallback = names.variables;
 	}
 
 	/** @return A short debug string with the parent and origin. */
@@ -983,8 +1013,8 @@ class Interp {
 			error(ECustom('Invalid assign'));
 		}
 
-		if (variables.exists(name)) {
-			var vv = variables.get(name);
+		if (variables.exists(name) || (outer != null && outer.variables.exists(name))) {
+			var vv = variables.get(name) ?? outer?.variables.get(name);
 			if (vv is Reference) {
 				switch (vv) {
 					case RProperty(t, f):
@@ -1013,6 +1043,9 @@ class Interp {
 				variables.set(name, v);
 				return v;
 			}
+
+			if (outer != null && outer.imports.exists(name))
+				return outer.setVar(name, v);
 
 			error(EUnknownVariable(name));
 		}
@@ -1672,6 +1705,10 @@ class Interp {
 				try {
 					type = ScriptedTools.resolveType(t, null, this);
 				} catch (_:Dynamic) {}
+				if (type == null && outer != null)
+					try {
+						type = ScriptedTools.resolveType(t, null, outer);
+					} catch (_:Dynamic) {}
 				if (type == null)
 					return true;
 				return Std.isOfType(v, type);
@@ -1819,6 +1856,9 @@ class Interp {
 			if (shimmed != null)
 				return shimmed;
 
+			if (outer != null && outer.isResolvable(id))
+				return outer.resolve(id);
+
 			error(EUnknownVariable(id));
 		}
 
@@ -1904,8 +1944,9 @@ class Interp {
 	 * @return The type the package holds under that name, or null when it holds none.
 	 */
 	public function packageType(id:String):Dynamic {
-		if (packagePath.length == 0 && ownerClass != null && ownerClass.interp != this)
-			return ownerClass.interp.packageType(id);
+		var seen:ScriptedClass = viewed ?? ownerClass;
+		if (packagePath.length == 0 && seen != null && seen.interp != this)
+			return seen.interp.packageType(id);
 		if (packagePath.length == 0 || id == null || id.length == 0)
 			return null;
 		if (!id.isTypeIdentifier() || packageMisses.exists(id))
@@ -1930,7 +1971,7 @@ class Interp {
 	 */
 	public function isResolvable(id:String):Bool {
 		return ((imports.exists(id) || variables.exists(id)) || (parent != null && parentFields.exists(id))
-			|| packageType(id) != null);
+			|| packageType(id) != null || (outer != null && outer.isResolvable(id)));
 	}
 
 	/**
@@ -2317,6 +2358,9 @@ class Interp {
 			?functionLocals:Map<String, Variable>, su:Bool = false) {
 		var capturedLocals = (functionLocals == null ? duplicate(locals) : null);
 
+		/** Whose names the body sees: those seen where it is written, whoever calls it. */
+		var names:ScriptedClass = viewed;
+
 		/**
 		 * The frame this closure runs in, built once and reused.
 		 */
@@ -2338,6 +2382,10 @@ class Interp {
 		}
 
 		var f = Reflect.makeVarArgs(function(args:Array<Dynamic>) {
+			var caller:ScriptedClass = viewed;
+			if (names != caller)
+				see(names);
+
 			superConstructorAllowed = su;
 
 			if ((args?.length ?? 0) != params.length) {
@@ -2413,6 +2461,8 @@ class Interp {
 
 					shiftStack(recycle);
 					superConstructorAllowed = false;
+					if (names != caller)
+						see(caller);
 					#if neko
 					neko.Lib.rethrow(e);
 					#else
@@ -2430,6 +2480,8 @@ class Interp {
 
 			shiftStack(recycle);
 			superConstructorAllowed = false;
+			if (names != caller)
+				see(caller);
 
 			return r;
 		});
@@ -2697,8 +2749,12 @@ class Interp {
 					 * A static of the class running, which Haxe matches as a constant when it is inline
 					 * or read-only: compared, not captured, and not an unknown name either.
 					 */
-					if (ownerClass != null && ownerClass.reflectHasField(id) && (id.isTypeIdentifier() || ownerClass.isConstantStatic(id)))
-						return matchValues(ownerClass.reflectGetField(id), match);
+					var holder:ScriptedClass = (viewed != null && viewed.reflectHasField(id)) ? viewed : ownerClass;
+					if (holder != null && holder.reflectHasField(id) && (id.isTypeIdentifier() || holder.isConstantStatic(id)))
+						return matchValues(holder.reflectGetField(id), match);
+
+					if (outer != null && id.isTypeIdentifier() && (outer.imports.exists(id) || outer.variables.exists(id)))
+						return matchValues(outer.resolve(id), match);
 
 					/**
 					 * A constructor of whatever is being matched, which is how Haxe reads a bare
@@ -2853,6 +2909,7 @@ class Interp {
 			extra:Array<{v:String, t:Null<CType>, expr:Expr}>):Dynamic {
 		var old = declaredNames.length;
 		var oldTry = inTry;
+		var names:ScriptedClass = viewed;
 		try {
 			inTry = true;
 			var v:Dynamic = expr(e);
@@ -2865,6 +2922,8 @@ class Interp {
 		} catch (err:Dynamic) {
 			restore(old);
 			inTry = oldTry;
+			if (viewed != names)
+				see(names);
 			var raw:Dynamic = (err is haxe.ValueException) ? (cast(err, haxe.ValueException)).value : err;
 			/**
 			 * Runs one `catch` clause with its exception variable bound, restoring the scope afterwards.
@@ -3429,7 +3488,7 @@ class Interp {
 					default:
 				}
 
-				var rt:Dynamic = imports.get(path);
+				var rt:Dynamic = imports.get(path) ?? outerType(path);
 				if (rt == null) {
 					var info = TypeCollection.main.fromPath(path);
 					if (info != null)
@@ -3664,6 +3723,16 @@ class Interp {
 		}
 	}
 
+	/**
+	 * What the instance's own class imports under a type name an ancestor's module gives no meaning to.
+	 *
+	 * @param path The type as written.
+	 * @return The type, or null when the names seen are the instance's own class's or its module has none.
+	 */
+	inline function outerType(path:String):Dynamic {
+		return (outer == null || packageType(path) != null) ? null : outer.imports.get(path);
+	}
+
 	/** The name each core-type plan stands for, for the complaint when a value is not one. */
 	static var CORE_NAMES:Array<String> = ['', '', 'Int', 'Float', 'Bool', 'String', 'Map'];
 
@@ -3692,9 +3761,12 @@ class Interp {
 						}
 					}
 
-					var info = TypeCollection.main.fromPath(path);
-					if (info != null)
-						t = info[0].compilePath().resolve();
+					t = outerType(path);
+					if (t == null) {
+						var info = TypeCollection.main.fromPath(path);
+						if (info != null)
+							t = info[0].compilePath().resolve();
+					}
 				}
 
 				if (e != null && t is ScriptedAbstract)
@@ -4426,27 +4498,32 @@ class Interp {
 					return Type.createEnum(o, f, args);
 			}
 
-			for (t in usings) {
-				var fun = get(t, f, true);
-				if (!Reflect.isFunction(fun))
-					continue;
-
-				var scripted:ScriptedClass = (t is ScriptedClass) ? cast t : null;
-				if (scripted != null) {
-					var argType:CType = scripted.staticArgType(f);
-					if (argType != null && !typeMatches(o, argType))
+			var extensions:Array<Dynamic> = usings;
+			while (extensions != null) {
+				for (t in extensions) {
+					var fun = get(t, f, true);
+					if (!Reflect.isFunction(fun))
 						continue;
 
-					args.unshift(o);
-					return Reflect.callMethod(t, fun, args);
+					var scripted:ScriptedClass = (t is ScriptedClass) ? cast t : null;
+					if (scripted != null) {
+						var argType:CType = scripted.staticArgType(f);
+						if (argType != null && !typeMatches(o, argType))
+							continue;
+
+						args.unshift(o);
+						return Reflect.callMethod(t, fun, args);
+					}
+
+					try {
+						args.unshift(o);
+						return Reflect.callMethod(t, fun, args);
+					} catch (e:Dynamic) {
+						args.shift();
+					}
 				}
 
-				try {
-					args.unshift(o);
-					return Reflect.callMethod(t, fun, args);
-				} catch (e:Dynamic) {
-					args.shift();
-				}
+				extensions = (outer != null && extensions == usings) ? outer.usings : null;
 			}
 
 			var shim = resolveCallShim(o, f);

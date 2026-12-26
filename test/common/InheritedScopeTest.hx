@@ -64,6 +64,31 @@ class Middle extends Base {
 import middle.Middle;
 class Leaf extends Middle { public function new() { super(); } }';
 
+	static var GUARDED:String = 'package base;
+class Guarded {
+	public var state(default, null):Int = 0;
+	public var first:Int = 5;
+	public var second:Int = first + 1;
+	public var name:String = "guarded";
+	public function new() {}
+	public function bump():Int { this.state = this.state + 1; return state; }
+	public function rename(name:String):Void { if (name == "bad") throw "refused"; this.name = name; }
+	public function named():String { return name; }
+	public function lent():String { return Hub.name(); }
+}';
+
+	static var CAREFUL:String = 'package game;
+import base.Guarded;
+import other.Hub;
+class Careful extends Guarded {
+	public function new() { super(); }
+	public function tried():String {
+		rename("good");
+		try rename("bad") catch (e:Dynamic) {}
+		return named() + "," + Hub.name();
+	}
+}';
+
 	public static function run():Void {
 		var env:Environment = world();
 
@@ -103,6 +128,12 @@ class Leaf extends Middle { public function new() { super(); } }';
 		TestCase.eq('a base method writes a field', call(shadow, 'count'), 1);
 		TestCase.eq('the subclass reads and writes the same one', call(shadow, 'bumped'), 11);
 		TestCase.eq('and the base sees what it wrote', call(shadow, 'count'), 12);
+
+		var careful:Dynamic = make(env, 'game.Careful');
+		TestCase.eq('a field of the base reads the one declared before it', call(careful, 'second'), 6);
+		TestCase.eq('a base method writes a property only its class may write', call(careful, 'bump'), 1);
+		TestCase.eq('a base method that throws takes its argument with it', call(careful, 'tried'), 'good,other.Hub');
+		TestCase.eq('a name only the subclass\'s module knows still answers, last', call(careful, 'lent'), 'other.Hub');
 	}
 
 	/** @return A world holding every module of this test, started. */
@@ -116,6 +147,8 @@ class Leaf extends Middle { public function new() { super(); } }';
 		env.addModule(new Module(SHADOW, 'Shadow', ['game']));
 		env.addModule(new Module(MIDDLE, 'Middle', ['middle']));
 		env.addModule(new Module(LEAF, 'Leaf', ['leaf']));
+		env.addModule(new Module(GUARDED, 'Guarded', ['base']));
+		env.addModule(new Module(CAREFUL, 'Careful', ['game']));
 		env.start();
 		return env;
 	}
