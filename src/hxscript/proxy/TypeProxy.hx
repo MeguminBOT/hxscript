@@ -110,13 +110,30 @@ class TypeProxy {
 	public static inline function resolveClass(name:String):Dynamic {
 		var t:Dynamic = environment?.resolve(name);
 		if (t != null && t is ScriptedClass)
-			return t;
+			return standing(t);
 
 		t = Type.resolveClass(name);
 		if (t == null)
 			return null;
 
 		return (ConfigUtil.assertBlacklisted(Config.typeProxy.get(name) ?? t));
+	}
+
+	/**
+	 * The class that runs for a scripted one: its compiled form, when the world has one in its place.
+	 *
+	 * @param t A scripted class.
+	 * @return The compiled class standing in for it, or `t` when it is interpreted.
+	 */
+	static function standing(t:ScriptedClass):Dynamic {
+		#if (hxscript_cppia || hxscript_hl)
+		if (environment != null && environment.substituting) {
+			var native:Null<Class<Dynamic>> = environment.compiled.get(t.path);
+			if (native != null)
+				return native;
+		}
+		#end
+		return t;
 	}
 
 	/**
