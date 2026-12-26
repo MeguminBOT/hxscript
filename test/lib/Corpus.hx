@@ -216,6 +216,17 @@ class Corpus {
 		check('host property without storage, bare in a constructor', 'return new Sub().hidden;', 'true', null,
 			'import HostBase;\nclass Sub extends HostBase { public function new() { super(); hidden = true; } }');
 
+		// A static property of a host class with no storage goes through its accessors, and a `Bool` they
+		// answer stays one where it is read as an object.
+		check('host static property, Bool in a string', 'HostStaticProp.on = true; return "" + HostStaticProp.on;', 'true', null,
+			'import HostStaticProp;');
+		check('host static property, Bool held as Dynamic',
+			'HostStaticProp.on = true; var d:Dynamic = HostStaticProp.on; return Std.string(d) + (d == true);', 'truetrue', null,
+			'import HostStaticProp;');
+		check('host static property, Bool written and read back',
+			'HostStaticProp.on = true; var set:Dynamic = HostStaticProp.on = false; return set + ":" + HostStaticProp.on;', 'false:false',
+			null, 'import HostStaticProp;');
+
 		check('trace', 'trace("t"); return 1;', '1');
 		check('trace of several values', 'trace("a", 1, true); return 2;', '2');
 		check('trace in a loop', 'var n = 0; for (i in 0...2) { trace(i); n += i; } return n;', '1');

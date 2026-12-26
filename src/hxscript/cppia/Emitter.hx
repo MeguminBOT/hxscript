@@ -1877,15 +1877,16 @@ class Emitter {
 			var setter:Null<String> = staticSetterFor(e1);
 			if (setter != null) {
 				var owner:String = setter.substr(0, setter.lastIndexOf('.'));
+				var accessor:String = 'set_' + setter.substr(setter.lastIndexOf('.') + 1);
 				w.pos(line);
-				w.token('CALLSTATIC');
-				// A host class's, through the checks every reference to one gets
-				if (staticSetters.exists(setter))
+				if (staticSetters.exists(setter)) {
+					w.token('CALLSTATIC');
 					w.type(owner);
-				else
-					useType(nativePath(owner));
-				w.str('set_' + setter.substr(setter.lastIndexOf('.') + 1));
-				w.int(1);
+					w.str(accessor);
+					w.int(1);
+				} else {
+					hostAccessorCall(owner, accessor, 1, line);
+				}
 				expr(e2);
 				return;
 			}
@@ -2672,11 +2673,7 @@ class Emitter {
 
 		if (hostStaticAccessor(asType, name, 'get_')) {
 			w.pos(line);
-			w.token('CALLSTATIC');
-			// The class itself: an alias of it, `flash.Lib` for `openfl.Lib`, is no class to the loader
-			useType(nativePath(asType));
-			w.str('get_' + name);
-			w.int(0);
+			hostAccessorCall(asType, 'get_' + name, 0, line);
 			return;
 		}
 
@@ -4702,6 +4699,27 @@ class Emitter {
 
 		var name:Null<String> = Type.getClassName(stand);
 		return name == null ? path : name;
+	}
+
+	/**
+	 * Opens a call to a host class's static accessor, written as every other call to a host static is.
+	 *
+	 * `CALLSTATIC` binds the accessor's typed entry, which hands a `Bool` back as a number with the JIT
+	 * off: `'' + Host.flag` read `1`.
+	 *
+	 * @param owner The class as written. An alias of it, `flash.Lib` for `openfl.Lib`, is no class to
+	 *        the loader, so the class itself is what is named.
+	 * @param accessor The accessor.
+	 * @param count How many arguments follow.
+	 * @param line The line of the access.
+	 */
+	function hostAccessorCall(owner:String, accessor:String, count:Int, line:Int):Void {
+		w.token('CALL');
+		w.int(count);
+		w.pos(line);
+		w.token('FSTATIC');
+		useType(nativePath(owner));
+		w.str(accessor);
 	}
 
 	/**

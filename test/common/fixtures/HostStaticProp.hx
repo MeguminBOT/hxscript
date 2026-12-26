@@ -10,10 +10,23 @@ class HostStaticProp {
 	/** Read and written through its accessors. The setter doubles what it is given. */
 	public static var scaled(get, set):Int;
 
+	/** A `Bool` through its accessors, which a call of them hands back as a number without the JIT. */
+	public static var on(get, set):Bool;
+
 	/** An ordinary static, which keeps its direct read. */
 	public static var plain:Int = 5;
 
 	static var realScaled:Int = 0;
+
+	static var realOn:Bool = false;
+
+	static function get_on():Bool {
+		return realOn;
+	}
+
+	static function set_on(v:Bool):Bool {
+		return realOn = v;
+	}
 
 	static function get_answer():Int {
 		return 42;
