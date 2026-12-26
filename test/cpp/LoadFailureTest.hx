@@ -29,6 +29,7 @@ class LoadFailureTest {
 		bootThrow();
 		narrowing();
 		twoFaults();
+		narrowingPastThrow();
 		clean();
 	}
 
@@ -222,6 +223,49 @@ class LoadFailureTest {
 			TestCase.bad('two faults', 'a user gave ' + answer + ', expected 2');
 		else
 			TestCase.ok('a user still answers   ' + answer, true);
+	}
+
+	/**
+	 * The module the loader refuses is found with another beside it whose static threw when it started.
+	 *
+	 * That one is never offered to the loader, and the attempts without the culprit must not offer it
+	 * either: its initialiser would throw again as the module boots, and refuse the batch that was
+	 * about to load.
+	 */
+	static function narrowingPastThrow():Void {
+		armed = true;
+
+		var env:Environment = new Environment();
+		env.addModule(new Module('package npast;\nclass Lib {\n\tpublic static function two():Int { return 2; }\n}\n', 'Lib',
+			['npast'], 'Lib.hx'));
+		for (i in 0...6)
+			env.addModule(new Module('package npast;\nimport npast.Lib;\nclass User$i {\n\tpublic static function go():Int { return Lib.two(); }\n}\n',
+				'User$i', ['npast'], 'User$i.hx'));
+		env.addModule(new Module('package npast;\nclass Bad {\n\tpublic static function go():Int { return HostAutoSize.RIGHT; }\n}\n', 'Bad',
+			['npast'], 'Bad.hx'));
+		env.addModule(new Module('package npast;\nclass Threw {\n\tstatic var v:Int = LoadFailureTest.armed ? throw "boot" : 1;\n\tpublic static function go():Int { return 1; }\n}\n',
+			'Threw', ['npast'], 'Threw.hx'));
+
+		env.start();
+
+		var jit:Bool = Backend.jit;
+		Backend.jit = false;
+		var report:Report = Compiler.compile(env);
+		Backend.jit = jit;
+		armed = false;
+
+		var users:Int = 0;
+		for (i in 0...6)
+			if (report.compiled.indexOf('npast.User$i') >= 0)
+				users++;
+
+		var refused:Array<String> = [for (entry in report.failed) entry.name];
+		TestCase.ok('the loader refused the one module, past the one that threw   ' + refused.join(', '),
+			refused.length == 1 && refused[0] == 'Bad');
+		if (users != 6)
+			TestCase.bad('narrowing past a throw', users + ' of 6 users of the library compiled');
+		else
+			TestCase.ok('every user of the library still compiled', true);
 	}
 
 	/** A world with nothing wrong with it reports no failures at all. */

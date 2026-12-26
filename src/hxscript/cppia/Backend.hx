@@ -613,7 +613,8 @@ class Backend {
 						name: module.name,
 						decls: module.decls,
 						scope: module.interp,
-						key: module.path
+						key: module.path,
+						skip: startFailure(module)
 					}
 			];
 
