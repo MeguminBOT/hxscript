@@ -97,7 +97,8 @@ class Sink {
 		} else if (Std.isOfType(e, InterpException)) {
 			(cast e : InterpException).toDiagnostic();
 		} else {
-			{phase: phase, message: e.message, stack: e.details()};
+			var raisedAt:Null<hxscript.runtime.ScriptStack> = Blame.of(e);
+			raisedAt == null ? {phase: phase, message: e.message, stack: e.details()} : InterpException.positioned(e.message, raisedAt);
 		}
 
 		d.phase = phase;

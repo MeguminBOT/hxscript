@@ -54,7 +54,7 @@ class TypeProxy {
 			if (t == null)
 				return null;
 
-			return (ConfigUtil.assertBlacklisted(Config.typeProxy.get(Type.getEnumName(t))));
+			return (ConfigUtil.assertBlacklisted(Config.typeProxy.get(Type.getEnumName(t)) ?? t));
 		}
 	}
 
@@ -64,9 +64,13 @@ class TypeProxy {
 	 * @param c The class to inspect.
 	 * @return The scripted base for a scripted class (its `extending`), else the native super-class.
 	 */
-	public static inline function getSuperClass(c:Dynamic):Dynamic {
-		if (c is ScriptedClass)
-			return cast(c, ScriptedClass).extending;
+	public static function getSuperClass(c:Dynamic):Dynamic {
+		if (c is ScriptedClass) {
+			var above:Dynamic = cast(c, ScriptedClass).extending;
+			if (above == null || above is ScriptedClass)
+				return above;
+			c = above;
+		}
 
 		var c:Class<Dynamic> = Type.getSuperClass(c);
 		if (c == null)
@@ -84,6 +88,8 @@ class TypeProxy {
 	public static inline function getClassName(c:Dynamic):String {
 		if (c is ScriptedClass)
 			return cast(c, ScriptedClass).path;
+		if (c is ScriptedInterface)
+			return cast(c, ScriptedInterface).path;
 
 		return Type.getClassName(c);
 	}
@@ -111,6 +117,8 @@ class TypeProxy {
 		var t:Dynamic = environment?.resolve(name);
 		if (t != null && t is ScriptedClass)
 			return standing(t);
+		if (t != null && t is ScriptedInterface)
+			return t;
 
 		t = Type.resolveClass(name);
 		if (t == null)
@@ -265,12 +273,21 @@ class TypeProxy {
 	}
 
 	/**
-	 * Returns the runtime value-type tag of a value (always via native `Type`).
+	 * Returns the runtime value-type tag of a value.
 	 *
 	 * @param v The value to inspect.
-	 * @return Its `ValueType`.
+	 * @return Its `ValueType`, or what stands for one that names a type of a script.
 	 */
-	public static inline function typeof(v:Dynamic):ValueType {
+	public static function typeof(v:Dynamic):Dynamic {
+		if (v is AbstractValue)
+			return typeof(AbstractTools.underlying(v));
+		if (v is IScriptedType)
+			return ValueType.TObject;
+		if (v is ICustomEnumValueType)
+			return new HostEnumValue(ValueType, 'TEnum', [(cast v : ICustomEnumValueType).typeGetEnum()]);
+		if (v is IScriptedInstance)
+			return new HostEnumValue(ValueType, 'TClass', [(cast v : IScriptedInstance).typeGetClass()]);
+
 		return Type.typeof(v);
 	}
 
@@ -323,7 +340,7 @@ class TypeProxy {
 	 * @param e The enum value.
 	 * @return The constructor index.
 	 */
-	public static inline function enumIndex(e:EnumValue):Int {
+	public static inline function enumIndex(e:Dynamic):Int {
 		if (e is ICustomEnumValueType)
 			return cast(e, ICustomEnumValueType).index;
 

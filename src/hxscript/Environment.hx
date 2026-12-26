@@ -28,6 +28,15 @@ class Environment {
 	 */
 	public var importCache:Map<String, Array<hxscript.runtime.ImportEntry>> = [];
 
+	/** When each module was added, by its path. */
+	var turns:Map<String, {module:Module, at:Int}> = [];
+
+	/** The modules in the order they were added, worked out when a name is borrowed. */
+	var ordered:Null<Array<Module>> = null;
+
+	/** How often the set of modules has changed. */
+	public var revision(default, null):Int = 0;
+
 	/** Callbacks run once `start` finishes; returning false removes the callback. */
 	public var onInitialized:Array<Map<String, IScriptedType>->Bool> = [];
 
@@ -129,6 +138,33 @@ class Environment {
 	}
 
 	/**
+	 * Finds what a bare name means in another module of this world, for one that names it without importing it.
+	 *
+	 * Haxe refuses that. The compiled back ends have always taken it, so every mode does: the module added last answers
+	 * first.
+	 *
+	 * @param name The name.
+	 * @return What it stands for there, or null when no module knows it.
+	 */
+	public function borrow(name:String):Dynamic {
+		if (ordered == null) {
+			ordered = [for (module in modules) module];
+			ordered.sort((a, b) -> turns.get(b.path).at - turns.get(a.path).at);
+		}
+
+		for (module in ordered) {
+			if (!module.started && !module.starting && module.interp.environment == this)
+				module.start(this);
+
+			var found:Dynamic = module.interp.imports.get(name);
+			if (found != null)
+				return found;
+		}
+
+		return null;
+	}
+
+	/**
 	 * Runs the full startup across every module in phases (`init` all, then `start` all, then
 	 * `startTypes` all) so a module can reference another before either has finished, and finally
 	 * fires the `onInitialized` callbacks with the combined type table.
@@ -170,6 +206,14 @@ class Environment {
 	 */
 	public function rebuildTypes():TypeCollection {
 		importCache.clear();
+		ordered = null;
+		revision++;
+
+		for (module in modules) {
+			var turn:Null<{module:Module, at:Int}> = turns.get(module.path);
+			if (turn == null || turn.module != module)
+				turns.set(module.path, {module: module, at: revision});
+		}
 
 		var map:TypeMap = {
 			byPackage: [],

@@ -81,5 +81,69 @@ class Abstracts {
 			class C { public static function make(n:Int):Int return n * 2; }
 			@:forwardStatics(make) abstract B(C) { public static inline var own = 10; }
 		');
+		check('operators chosen by type', 'var a = new D(9); return (a - 7).v() + (a - "x");', '29x', '', '
+			abstract D(Int) { public function new(v:Int) this = v; @:op(A - B) function less(n:Int):D return new D(this - n); @:op(A - B) function cut(s:String):String return this + s; public function v():Int return this; }
+		');
+		check('operator within its own function', 'var a:N = 4; var b:N = 5; return ((a + b) : Int);', '10', '',
+			'abstract N(Int) from Int to Int { @:op(A + B) public function add(o:N):N return this + o + 1; }');
+		check('unequal without an operator of its own', 'var a = new E(1); var b = new E(2); return (a == b) + "," + (a != b);', 'true,true', '',
+			'abstract E(Int) { public function new(v:Int) this = v; @:op(A == B) function same(o:E):Bool return true; }');
+		check('commutative operator', 'var s = new S("ab"); return (s * 2) + "," + (3 * s);', 'abab,ababab', '', '
+			abstract S(String) { public function new(v:String) this = v; @:commutative @:op(A * B) function times(n:Int):String { var r = ""; for (i in 0...n) r += this; return r; } }
+		');
+		check('operand converted for a static operator', 'var a:A = 4; return (a - 7) + ":" + (7 - a);', '33:66', '', '
+			abstract A(Int) from Int { @:op(A - B) static function sub(a:A, b:A):Int return a.v() * 10 - b.v(); public function v():Int return this; }
+		');
+		check('operators without a body', 'var a:B = 1; var b:B = 6; return (a | b).v() + ":" + ((a | b) & 3).v();', '7:3', '', '
+			abstract B(Int) from Int { @:op(A | B) function or(o:B):B; @:op(A & B) static function and(a:B, b:B):B; public function v():Int return this; }
+		');
+		check('compound operator of its own', 'var p = new P(1); p += 2; return p.v();', '21', '', '
+			abstract P(Int) { public function new(v:Int) this = v; @:op(A += B) public inline function plus(n:Int):P { this += n * 10; return new P(this); } public function v():Int return this; }
+		');
+		check('own members named bare', 'var q = new Q(8); q.four(); return q.v() + ":" + q.both();', '32:24', '', '
+			abstract Q(Int) {
+				public var half(get, never):Int;
+				public function new(v:Int) this = v;
+				function get_half():Int return Std.int(this / 2);
+				public function quarter():Int return Std.int(half / 2);
+				public function both():Int return half + quarter();
+				public inline function twice():Void this = this * 2;
+				public inline function four():Void { twice(); twice(); }
+				public function v():Int return this;
+			}
+		');
+		check('text of an abstract',
+			'var t = new X(1); var u = new U(2); var w = new W(3); return "" + t + u + w + ";" + Std.string(t) + Std.string(u) + Std.string(w);',
+			'<1>[2]3;<1>23', '', '
+			abstract X(Int) { public function new(v:Int) this = v; public function toString():String return "<" + this + ">"; }
+			abstract U(Int) { public function new(v:Int) this = v; @:to public function text():String return "[" + this + "]"; }
+			abstract W(Int) { public function new(v:Int) this = v; }
+		');
+		check('argument converted once', 'function f(c:C):Int return c.v(); var c = C.ofInt(5); return f(4) + ":" + f("abc") + ":" + f(c);',
+			'8:3:10', '', '
+			abstract C(Int) { inline function new(v:Int) this = v; @:from public static function ofInt(v:Int):C return new C(v * 2); @:from static function ofText(s:String):C return new C(s.length); public function v():Int return this; }
+		');
+		check('optional argument of an abstract',
+			'function f(n:Int, ?m:M):Int return n + (m == null ? 100 : m.dbl()); return f(1) + f(1, 4);', '110', '',
+			'abstract M(Int) from Int { public function dbl():Int return this * 2; }');
+		check('abstract in a map',
+			'var m:Map<String, M> = ["a" => 4, "b" => 5]; var s = 0; for (v in m) s += v.dbl(); for (k => v in m) s += v.dbl(); return s + m["a"].dbl();',
+			'44', '', 'abstract M(Int) from Int { public function dbl():Int return this * 2; }');
+		check('method changing a field and an element',
+			'var h = new H(); h.c.inc(); h.c.inc(); var a = [new K(5)]; a[0].inc(); return h.c.v() + ":" + a[0].v();', '3:6', '', '
+			class H { public var c:K; public function new() c = new K(1); }
+			abstract K(Int) { public inline function new(v:Int) this = v; public inline function inc():Void this++; public function v():Int return this; }
+		');
+		check('abstract kept as Dynamic', 'var d:Dynamic = new K(5); return (d + 1) + ":" + (d == 5);', '6:true', '',
+			'abstract K(Int) { public function new(v:Int) this = v; }');
+		check('members of an enum abstract', 'var c = Green; return c.next() + c.name + Blue.name + Red.next();', '3c2c32', '', '
+			enum abstract Col(Int) { var Red = 1; var Green; var Blue; public var name(get, never):String; public function next():Int return this + 1; function get_name():String return "c" + this; }
+		');
+		check('values following written ones',
+			'return [(A : Int), (B : Int), (C : Int), (D : Int), (E : Int), (F : Int)].join(",");', '5,6,16,7,-3,-2', '',
+			'enum abstract V(Int) to Int { var A = 5; var B; var C = 1 << 4; var D; var E = -3; var F; }');
+		check('flags of an enum abstract',
+			'var f:Flag = One | Four; return (f & Two) + ":" + (f & Four) + ":" + (f << 1) + ":" + (f ^ One);', '0:4:10:4', '',
+			'enum abstract Flag(Int) from Int to Int { var One = 1; var Two = 2; var Four = 4; }');
 	}
 }

@@ -10,10 +10,11 @@
 -cp test/lib
 --macro hxscript.macro.Keep.run()
 --macro hxscript.setup.Autowire.run()
+--macro hxscript.macro.Stack.deepen()
 
 # The host classes a script may extend. Fixtures rather than classes of the standard library, most of
 # which no bridge can be generated for.
--D hxscript_bridge_types=HostBase,HostQuirk,HostShaped,HostOpenReturn,HostFinalField,app.HostShadow,HostPrivateInit,HostEnumSwitch,HostNamedType,HostNamedReflect,HostPrivateType,HostIndexOf,HostMarked,HostKinded,HostKeptNull,HostOptionalBool,HostUIntString,hostalias.Input,HostBagUser,HostTwinNew,HostPrivateStatic,HostStaticRead,HostImportStatic,HostSwitchField,HostSwitchMethod,HostSwitchStatic,HostSwitchRoot,HostCatchName,HostSwitchPattern,HostInlinedReceiver,HostShimmed,HostActor,HostLoader
+-D hxscript_bridge_types=HostBase,HostQuirk,HostShaped,HostOpenReturn,HostFinalField,app.HostShadow,HostPrivateInit,HostEnumSwitch,HostNamedType,HostNamedReflect,HostPrivateType,HostIndexOf,HostMarked,HostKinded,HostKeptNull,HostOptionalBool,HostUIntString,hostalias.Input,HostBagUser,HostTwinNew,HostPrivateStatic,HostStaticRead,HostImportStatic,HostSwitchField,HostSwitchMethod,HostSwitchStatic,HostSwitchRoot,HostCatchName,HostSwitchPattern,HostInlinedReceiver,HostShimmed,HostActor,HostTold,HostSealed,HostPlaced,HostLoader
 
 # The host types a script names without extending them.
 -D hxscript_keep=haxe.Json,haxe.ds.Option,HostVec,HostVecImpl,HostFlag,HostDial,HostTint,HostAxes,HostNullAccess,HostKeys,OpColor,OpVec,OpBlend,HostBare,HostStaticProp,HostStaticAlias,HostCounts,HostItem,HostLists,HostAccessors,HostAccessorsAlias,HostConstants,hostnames.Map,hostnames.Util

@@ -113,9 +113,11 @@ class ConformanceProbe {
 		var script:Script = new Script(question.modules[0].code, 'loose' + index);
 		var value:Dynamic = script.start();
 
-		if (script.program == null || script.failed)
-			say(index, question, 'threw', 'interp', 'threw ' + (said.length > 0 ? said[said.length - 1].message : 'and nothing said why'));
-		else
+		if (script.program == null || script.failed) {
+			var message:String = said.length > 0 ? said[said.length - 1].message : 'and nothing said why';
+			var named:String = 'script loose$index: ';
+			say(index, question, 'threw', 'interp', 'threw ' + (StringTools.startsWith(message, named) ? message.substr(named.length) : message));
+		} else
 			say(index, question, 'ok', 'interp', Std.string(value));
 	}
 

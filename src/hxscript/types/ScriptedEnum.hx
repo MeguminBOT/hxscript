@@ -38,11 +38,20 @@ class ScriptedEnum implements IScriptedType implements ICustomReflection impleme
 	/** Builder functions for parameterized constructors, keyed by name. */
 	var constructFunctions:Map<String, Array<Dynamic>->ScriptedEnumValue>;
 
+	/** What `@:using` on the declaration names, once asked for. */
+	var bound:Null<Array<Dynamic>> = null;
+
+	/** Whether `bound` has been filled in. */
+	var boundResolved:Bool = false;
+
 	/** The parsed enum declaration. */
 	var decl:EnumDecl;
 
 	/** True if initialization failed. */
 	public var failed:Bool = false;
+
+	/** What initialization failed with, or null. */
+	public var failure:Null<String> = null;
 
 	/** True once initialized. */
 	public var initialized:Bool = false;
@@ -74,6 +83,7 @@ class ScriptedEnum implements IScriptedType implements ICustomReflection impleme
 	 * @param restore Unused; present for interface-uniform signatures.
 	 */
 	public function init(?env:Environment, ?baseInterp:Interp, restore:Bool = true):Void {
+		boundResolved = false;
 		values = decl.names.copy();
 		constructs = decl.constructs.copy();
 		constructFunctions = new Map();
@@ -104,6 +114,19 @@ class ScriptedEnum implements IScriptedType implements ICustomReflection impleme
 				}));
 			}
 		}
+	}
+
+	/**
+	 * @param env The world the enum belongs to.
+	 * @return The types `@:using` names on it, or null for none.
+	 */
+	public function extensions(?env:Environment):Null<Array<Dynamic>> {
+		if (!boundResolved) {
+			boundResolved = true;
+			bound = ScriptedTools.boundTypes(decl.meta, module, env);
+		}
+
+		return bound;
 	}
 
 	/**

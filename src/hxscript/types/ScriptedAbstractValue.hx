@@ -45,6 +45,17 @@ class ScriptedAbstractValue extends AbstractValue {
 		return null;
 	}
 
+	/** @return The text it adds to another one, which a conversion to `String` decides when there is no `toString`. */
+	public function asText():String {
+		if (owner != null && !owner.hasField('toString')) {
+			var converted:Dynamic = resolveTo('String');
+			if (converted != null)
+				return converted;
+		}
+
+		return toString();
+	}
+
 	/** @return The boxed value's own string form, so an abstract prints as what it wraps. */
 	public function toString():String {
 		if (owner != null && owner.hasField('toString'))

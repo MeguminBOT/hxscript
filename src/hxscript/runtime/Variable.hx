@@ -103,4 +103,24 @@ class Variable {
 
 	/** The setter accessor name, when it is a property. */
 	public var set:String = null;
+
+	/**
+	 * @param ref The value.
+	 * @param a The abstract wrapper around it, if it has one.
+	 * @param t The declared type, if it was annotated.
+	 * @param isFinal Whether the binding is `final`.
+	 * @param access The access modifiers, for a method.
+	 * @param get The getter accessor name, for a property.
+	 * @param set The setter accessor name, for a property.
+	 */
+	public function new(ref:Dynamic, ?a:AbstractValue, ?t:CType, isFinal:Bool = false, ?access:Array<FieldAccess>, ?get:String,
+			?set:String) {
+		this.ref = ref;
+		this.a = a;
+		this.t = t;
+		this.isFinal = isFinal;
+		this.access = access;
+		this.get = get;
+		this.set = set;
+	}
 }

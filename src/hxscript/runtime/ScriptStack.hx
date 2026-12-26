@@ -12,8 +12,14 @@ class StackFrame {
 	/** The frame's local variables. */
 	public var locals:Map<String, Variable>;
 
+	/** The names of the class whose method runs in the frame, read where the locals have none; null outside one. */
+	public var members:Null<Map<String, Variable>> = null;
+
 	/** What the frame represents (script, module, method, ...). */
 	public var item:StackItem;
+
+	/** The method the frame's code is written in, for a local function the one around it; null outside a method. */
+	public var within:Null<StackItem> = null;
 }
 
 /** The interpreter's own call stack, used for scoping locals and rendering script traces. */
@@ -88,6 +94,14 @@ class ScriptStack {
 		var copy:ScriptStack = new ScriptStack();
 		copy.stack = stack.copy();
 		return copy;
+	}
+
+	/** @return A copy that keeps saying what this stack says now, whatever is called or left afterwards. */
+	public function snapshot():ScriptStack {
+		var held:ScriptStack = new ScriptStack();
+		for (frame in stack)
+			held.stack.push({locals: frame.locals, members: frame.members, item: frame.item});
+		return held;
 	}
 
 	/**

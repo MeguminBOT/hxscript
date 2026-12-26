@@ -51,8 +51,8 @@ class ScriptedEnumValue implements ICustomEnumValueType {
 	}
 
 	/**
-	 * Structural equality: same constructor and equal arguments, matching values of the same enum
-	 * even across a reload (compared by enum path).
+	 * Structural equality: same constructor and equal arguments, enum values among them compared the
+	 * same way, matching values of the same enum even across a reload (compared by enum path).
 	 *
 	 * @param o The value to compare with.
 	 * @return True if equal.
@@ -71,7 +71,7 @@ class ScriptedEnumValue implements ICustomEnumValueType {
 			if (arguments.length != o.arguments.length)
 				return false;
 			for (i => argument in arguments) {
-				if (argument != o.arguments[i])
+				if (argument != o.arguments[i] && !same(argument, o.arguments[i]))
 					return false;
 			}
 
@@ -79,5 +79,17 @@ class ScriptedEnumValue implements ICustomEnumValueType {
 		}
 
 		return false;
+	}
+
+	/**
+	 * @param a An argument.
+	 * @param b Another.
+	 * @return Whether both are enum values, and equal ones.
+	 */
+	static function same(a:Dynamic, b:Dynamic):Bool {
+		if (a is ScriptedEnumValue)
+			return (b is ScriptedEnumValue) && (cast a : ScriptedEnumValue).eq(b);
+
+		return Reflect.isEnumValue(a) && Reflect.isEnumValue(b) && TypeProxy.enumEq(a, b);
 	}
 }

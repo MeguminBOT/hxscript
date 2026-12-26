@@ -40,7 +40,7 @@ interface IScriptedInstance extends ICustomReflection extends ICustomClassType {
 	 * Runs the scripted constructor on a freshly-allocated instance.
 	 *
 	 * @param base The scripted class being instantiated.
-	 * @param arguments Constructor arguments.
+	 * @param arguments Constructor arguments, or null for an instance whose constructor does not run.
 	 */
 	private function __scriptConstruct(base:ScriptedClass, arguments:Array<Dynamic>):Void;
 }

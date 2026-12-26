@@ -286,7 +286,6 @@ hl-bytecode|fields/strict: host property of a null object raises|answers 0
 hl-bytecode|fields/strict: host field write on a null object raises|answers Null access
 hl-bytecode|fields/strict: ?. on a null object still reads null|answers 0
 js-interp|collections/parsed array argument|answers threw Null access to field parse
-eval-interp|collections/map entry made on first use, argument|ends the process
 hl-bytecode|matching/case on a static inline constant|answers threw Null access
 hl-bytecode|matching/case on a static final|answers threw Null access
 hl-bytecode|matching/case on a static constant, as a value|answers threw Null access
@@ -326,38 +325,38 @@ hl-interp,hlvm-interp|loose numbers/NaN comparisons|answers true,false,true,fals
 js-interp|loose numbers/NaN comparisons|answers threw script loose569: an anonymous object has no field isNaN [script loose569: an anonymous object has no field isNaN]
 js-interp|numbers/infinity|answers threw an anonymous object has no field isFinite
 js-interp|loose numbers/infinity|answers threw script loose571: an anonymous object has no field isFinite [script loose571: an anonymous object has no field isFinite]
-eval-interp|numbers/int64 suffix|answers threw Cannot call an anonymous object.make
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|numbers/int64 suffix|answers threw Null access to field make
 hxcpp-cppia,hxcpp-cppia-jit|numbers/int64 suffix|answers threw Null access to field make [Could not link static haxe.Int64.make (:6), static haxe.Int64.toStr (:6)]
 hl-bytecode|numbers/int64 suffix|answers threw Null access to field make [names haxe.Int64.make, which nothing at runtime answers to]
-eval-interp|loose numbers/int64 suffix|answers threw script loose583: Cannot call an anonymous object.make [script loose583: Cannot call an anonymous object.make]
+eval-interp|numbers/int64 suffix|answers threw Cannot call an anonymous object.make
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose numbers/int64 suffix|answers threw script loose583: Null access to field make [script loose583: Null access to field make]
+eval-interp|loose numbers/int64 suffix|answers threw script loose583: Cannot call an anonymous object.make [script loose583: Cannot call an anonymous object.make]
 js-interp|numbers/parseInt forms|answers 12,31,-5,7,
 js-interp|loose numbers/parseInt forms|answers 12,31,-5,7,
-eval-interp|numbers/uint compares unsigned|answers threw Int should be UInt
 hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|numbers/uint compares unsigned|answers false
-eval-interp|loose numbers/uint compares unsigned|answers threw script loose607: Int should be UInt [script loose607: Int should be UInt]
+eval-interp|numbers/uint compares unsigned|answers threw Int should be UInt
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose numbers/uint compares unsigned|answers false
-eval-interp|numbers/uint as float|answers threw Int should be UInt
+eval-interp|loose numbers/uint compares unsigned|answers threw script loose607: Int should be UInt [script loose607: Int should be UInt]
 hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|numbers/uint as float|answers -1
-eval-interp|loose numbers/uint as float|answers threw script loose609: Int should be UInt [script loose609: Int should be UInt]
+eval-interp|numbers/uint as float|answers threw Int should be UInt
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose numbers/uint as float|answers -1
-eval-interp|numbers/uint to text|answers threw Int should be UInt
+eval-interp|loose numbers/uint as float|answers threw script loose609: Int should be UInt [script loose609: Int should be UInt]
 hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|numbers/uint to text|answers -1
-eval-interp|loose numbers/uint to text|answers threw script loose611: Int should be UInt [script loose611: Int should be UInt]
+eval-interp|numbers/uint to text|answers threw Int should be UInt
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose numbers/uint to text|answers -1
-eval-interp|numbers/int64 add|answers threw Cannot call an anonymous object.make
+eval-interp|loose numbers/uint to text|answers threw script loose611: Int should be UInt [script loose611: Int should be UInt]
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|numbers/int64 add|answers threw Null access to field make
 hxcpp-cppia,hxcpp-cppia-jit|numbers/int64 add|answers threw Null access to field make [Could not link static haxe.Int64.make (:6), static haxe.Int64.ofInt (:6), static haxe.Int64.toStr (:6)]
 hl-bytecode|numbers/int64 add|answers threw Null access to field make [names haxe.Int64.make, which nothing at runtime answers to]
-eval-interp|loose numbers/int64 add|answers threw script loose613: Cannot call an anonymous object.make [script loose613: Cannot call an anonymous object.make]
+eval-interp|numbers/int64 add|answers threw Cannot call an anonymous object.make
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose numbers/int64 add|answers threw script loose613: Null access to field make [script loose613: Null access to field make]
-eval-interp|numbers/int64 multiply and modulo|answers threw Int should be haxe.Int64
+eval-interp|loose numbers/int64 add|answers threw script loose613: Cannot call an anonymous object.make [script loose613: Cannot call an anonymous object.make]
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|numbers/int64 multiply and modulo|answers threw Null access to field toStr
 hxcpp-cppia,hxcpp-cppia-jit|numbers/int64 multiply and modulo|answers threw Null access to field toStr [Could not link static haxe.Int64.toStr (:6), static haxe.Int64.toInt (:6)]
 hl-bytecode|numbers/int64 multiply and modulo|answers threw Null access to field toStr [names haxe.Int64.toStr, which nothing at runtime answers to]
-eval-interp|loose numbers/int64 multiply and modulo|answers threw script loose615: Int should be haxe.Int64 [script loose615: Int should be haxe.Int64]
+eval-interp|numbers/int64 multiply and modulo|answers threw Int should be haxe.Int64
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose numbers/int64 multiply and modulo|answers threw script loose615: Null access to field toStr [script loose615: Null access to field toStr]
+eval-interp|loose numbers/int64 multiply and modulo|answers threw script loose615: Int should be haxe.Int64 [script loose615: Int should be haxe.Int64]
 eval-interp|numbers/int64 compare|answers threw Int should be haxe.Int64
 eval-interp|loose numbers/int64 compare|answers threw script loose617: Int should be haxe.Int64 [script loose617: Int should be haxe.Int64]
 hl-bytecode|numbers/index evaluated once in a compound|answers 12,2,3:2
@@ -371,15 +370,15 @@ hl-bytecode|operators/null coalescing assignment on a field|answers threw Invali
 hl-interp|loose operators/null coalescing assignment on a field|answers threw script loose661: Invalid operator: #
 hl-bytecode|operators/if as a value|is not compiled: this expression as a value
 hxcpp-cppia|operators/try as a value|answers 0
-eval-interp|strings/char code constant|answers threw Invalid operation: null + null
 hxcpp-interp,hl-interp,hl-bytecode,hlvm-interp|strings/char code constant|answers 0
 hxcpp-cppia,hxcpp-cppia-jit|strings/char code constant|answers nullnull
 js-interp|strings/char code constant|answers NaN
 neko-interp|strings/char code constant|answers threw Invalid operation (+)
-eval-interp|loose strings/char code constant|answers threw script loose705: Invalid operation: null + null [script loose705: Invalid operation: null + null]
+eval-interp|strings/char code constant|answers threw Invalid operation: null + null
 hxcpp-interp,hl-interp,hlvm-interp|loose strings/char code constant|answers 0
 js-interp|loose strings/char code constant|answers NaN
 neko-interp|loose strings/char code constant|answers threw script loose705: Invalid operation (+) [script loose705: Invalid operation (+)]
+eval-interp|loose strings/char code constant|answers threw script loose705: Invalid operation: null + null [script loose705: Invalid operation: null + null]
 neko-interp|strings/length of text with accents|answers 6
 neko-interp|loose strings/length of text with accents|answers 6
 hl-interp,hl-bytecode,hlvm-interp|strings/StringBuf|answers 1xAelnull
@@ -389,55 +388,51 @@ js-interp,neko-interp|loose strings/StringBuf|answers threw script loose729: Str
 hl-interp,hlvm-interp,js-interp,neko-interp|strings/url and html escapes|answers threw an anonymous object has no field urlEncode
 hl-bytecode|strings/url and html escapes|answers threw Null access
 hl-interp,hlvm-interp,js-interp,neko-interp|loose strings/url and html escapes|answers threw script loose739: an anonymous object has no field urlEncode [script loose739: an anonymous object has no field urlEncode]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|strings/characters of a text|answers threw Invalid iterator: abc
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|strings/characters of a text|answers threw Invalid iterator: abc
 hl-bytecode|strings/characters of a text|answers 0
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|strings/index and character of a text|answers threw Invalid iterator: abc
-hl-bytecode|strings/index and character of a text|answers 
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|strings/index and character of a text|answers threw Invalid iterator: abc
+hl-bytecode|strings/index and character of a text|answers
 js-interp|strings/text of an enum|answers AB(3)C(x,1)
 neko-interp|strings/unicode text|answers 4?
 neko-interp|loose strings/unicode text|answers 4?
-eval-interp,hxcpp-interp,hxcpp-cppia,hl-interp,hlvm-interp,neko-interp|arrays/while comprehension|answers null
+hxcpp-interp,hxcpp-cppia,hl-interp,hlvm-interp,neko-interp|arrays/while comprehension|answers null
 hxcpp-cppia-jit|arrays/while comprehension|ends the process
-js-interp|arrays/while comprehension|answers 
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,neko-interp|loose arrays/while comprehension|answers null
-js-interp|loose arrays/while comprehension|answers 
+js-interp|arrays/while comprehension|answers
+hxcpp-interp,hl-interp,hlvm-interp,neko-interp|loose arrays/while comprehension|answers null
+js-interp|loose arrays/while comprehension|answers
 hxcpp-cppia,hxcpp-cppia-jit|arrays/array of objects|is not compiled: Bad Set expr
 js-interp|arrays/array ending in null|answers 3:1,,:false,true,true:true2:3:1:2
 js-interp|loose arrays/array ending in null|answers 3:1,,:false,true,true:true2:3:1:2
 js-interp|arrays/array toString of text|answers a,b
 js-interp|loose arrays/array toString of text|answers a,b
-eval-interp|arrays/vector|ends the process
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|arrays/vector|answers threw Unknown identifier: haxe.ds.Vector
 hxcpp-cppia,hxcpp-cppia-jit|arrays/vector|answers threw Unknown identifier: haxe.ds.Vector [new haxe.ds.Vector, an abstract with no class at runtime]
 hl-bytecode|arrays/vector|answers threw Unknown identifier: haxe.ds.Vector [names haxe.ds.Vector, which nothing at runtime answers to]
-eval-interp|loose arrays/vector|ends the process
+eval-interp|arrays/vector|ends the process
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose arrays/vector|answers threw script loose839: Unknown identifier: haxe.ds.Vector [script loose839: Unknown identifier: haxe.ds.Vector]
-eval-interp|arrays/vector from an array|answers threw Cannot call an anonymous object.fromArrayCopy
+eval-interp|loose arrays/vector|ends the process
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|arrays/vector from an array|answers threw Null access to field fromArrayCopy
 hxcpp-cppia,hxcpp-cppia-jit|arrays/vector from an array|answers threw Null access to field fromArrayCopy [Could not link static haxe.ds.Vector.fromArrayCopy (:6)]
 hl-bytecode|arrays/vector from an array|answers threw Null access to field fromArrayCopy [names haxe.ds.Vector.fromArrayCopy, which nothing at runtime answers to]
-eval-interp|loose arrays/vector from an array|answers threw script loose841: Cannot call an anonymous object.fromArrayCopy [script loose841: Cannot call an anonymous object.fromArrayCopy]
+eval-interp|arrays/vector from an array|answers threw Cannot call an anonymous object.fromArrayCopy
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose arrays/vector from an array|answers threw script loose841: Null access to field fromArrayCopy [script loose841: Null access to field fromArrayCopy]
+eval-interp|loose arrays/vector from an array|answers threw script loose841: Cannot call an anonymous object.fromArrayCopy [script loose841: Cannot call an anonymous object.fromArrayCopy]
 hxcpp-cppia,hxcpp-cppia-jit|maps/map comprehension|answers nullnull
 neko-interp|maps/map comprehension|answers threw $hset
 neko-interp|loose maps/map comprehension|answers threw script loose855: $hset [script loose855: $hset]
-eval-interp|maps/map of objects as keys|ends the process
-eval-interp|loose maps/map of objects as keys|ends the process
-eval-interp|maps/map of enum values as keys|ends the process
 hxcpp-interp,hl-interp,hl-bytecode,hlvm-interp|maps/map of enum values as keys|answers 0
 js-interp|maps/map of enum values as keys|answers NaN
 neko-interp|maps/map of enum values as keys|answers threw Invalid operation (*)
-eval-interp|maps/map stored in a field|ends the process
-eval-interp|flow/own iterable|answers threw Cannot call null
 hxcpp-interp|flow/own iterable|answers threw Null Function Pointer
 hl-interp,hlvm-interp|flow/own iterable|answers threw hxscript.types.ScriptedObject has no method iterator
 js-interp|flow/own iterable|answers threw TypeError: o.iterator is not a function
 neko-interp|flow/own iterable|answers threw Invalid call
+eval-interp|flow/own iterable|answers threw Cannot call null
 hl-bytecode|functions/default argument|answers 6
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|functions/default text argument|answers xynull
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|functions/default text argument|answers xynull
 hl-bytecode|functions/default text argument|answers nullynull
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose functions/default text argument|answers xynull
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|functions/optional argument skipped by type|answers threw Bool should be Int
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose functions/default text argument|answers xynull
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|functions/optional argument skipped by type|answers threw Bool should be Int
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|functions/optional argument skipped by type|answers atruenull;a3true;
 hxcpp-cppia|functions/rest arguments|answers threw Null Function Pointer
 hxcpp-cppia-jit|functions/rest arguments|answers threw Null Function
@@ -446,93 +441,93 @@ hxcpp-cppia,hxcpp-cppia-jit|functions/rest argument length and index|answers 1nu
 hl-bytecode|functions/rest argument length and index|answers threw Can't cast String to hl.types.ArrayDyn
 hxcpp-cppia,hxcpp-cppia-jit|functions/rest arguments spread|is not compiled: unary operator ...
 hl-bytecode|functions/rest arguments spread|is not compiled: this expression as a value
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|functions/rest arguments of a method|answers threw Array has no field toArray
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|functions/rest arguments of a method|answers threw Array has no field toArray
 hxcpp-cppia|functions/rest arguments of a method|answers threw Null Function Pointer
 hxcpp-cppia-jit|functions/rest arguments of a method|answers threw Null Function
 hl-bytecode|functions/rest arguments of a method|answers threw Cannot call toArray
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,neko-interp|functions/bind|answers threw Cannot call a function.bind
+hxcpp-interp,hl-interp,hlvm-interp,neko-interp|functions/bind|answers threw Cannot call a function.bind
 hxcpp-cppia,hxcpp-cppia-jit|functions/bind|answers threw Cannot call a function.bind [unresolved identifier _]
 hl-bytecode|functions/bind|answers threw Cannot call a function.bind [_, which is neither a local nor a field here]
 js-interp|functions/bind|answers threw Invalid number of parameters. Got 2, required 3 for function 'f'
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,neko-interp|loose functions/bind|answers threw script loose949: Cannot call a function.bind [script loose949: Cannot call a function.bind]
+hxcpp-interp,hl-interp,hlvm-interp,neko-interp|loose functions/bind|answers threw script loose949: Cannot call a function.bind [script loose949: Cannot call a function.bind]
 js-interp|loose functions/bind|answers threw script loose949: Invalid number of parameters. Got 2, required 3 for function 'f' [script loose949: Invalid number of parameters. Got 2, required 3 for function 'f']
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,neko-interp|functions/bind a method|answers threw Cannot call a function.bind
+hxcpp-interp,hl-interp,hlvm-interp,neko-interp|functions/bind a method|answers threw Cannot call a function.bind
 hxcpp-cppia|functions/bind a method|answers threw Null Function Pointer
 hxcpp-cppia-jit|functions/bind a method|answers threw Null Function
 hl-bytecode|functions/bind a method|answers threw Cannot call bind
 js-interp|functions/bind a method|answers 1
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,neko-interp|loose functions/bind a method|answers threw script loose951: Cannot call a function.bind [script loose951: Cannot call a function.bind]
+hxcpp-interp,hl-interp,hlvm-interp,neko-interp|loose functions/bind a method|answers threw script loose951: Cannot call a function.bind [script loose951: Cannot call a function.bind]
 js-interp|loose functions/bind a method|answers 1
 hl-bytecode|functions/closure keeps its variable|answers 11
 hl-bytecode|functions/dynamic method replaced|answers threw world.C does not have field f
 hxcpp-cppia,hxcpp-cppia-jit|functions/static dynamic function replaced|is not compiled: Could not link static function world.T.f (:6)
 hl-bytecode|functions/static dynamic function replaced|answers oldold
 hl-bytecode|functions/default argument from a constant|answers 1
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|functions/position argument filled in|answers nowhere
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|functions/position argument after an optional one|answers 1:nowhere,5:nowhere
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|functions/position argument handed on|answers nowhere,nowhere
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|functions/position argument of a host function|answers nowhere,m
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose functions/position argument of a host function|answers nowhere,m
-eval-interp|functions/deep recursion|answers threw Stack overflow
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|functions/position argument filled in|answers nowhere
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|functions/position argument after an optional one|answers 1:nowhere,5:nowhere
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|functions/position argument handed on|answers nowhere,nowhere
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|functions/position argument of a host function|answers nowhere,m
+eval-interp|functions/position argument of a host function|answers nowhere,m
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose functions/position argument of a host function|answers nowhere,m
+eval-interp|loose functions/position argument of a host function|answers nowhere,m
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|functions/deep recursion|answers threw StackFrame overflow
-eval-interp|loose functions/deep recursion|answers threw script loose1003: Stack overflow [script loose1003: Stack overflow]
+eval-interp|functions/deep recursion|answers threw Stack overflow
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose functions/deep recursion|answers threw script loose1003: StackFrame overflow [script loose1003: StackFrame overflow]
-eval-interp,hxcpp-interp,js-interp,neko-interp|functions/rest argument by its type|answers threw Invalid iterator: 1
+eval-interp|loose functions/deep recursion|answers threw script loose1003: Stack overflow [script loose1003: Stack overflow]
+hxcpp-interp,js-interp,neko-interp|functions/rest argument by its type|answers threw Invalid iterator: 1
 hxcpp-cppia|functions/rest argument by its type|answers threw Null Function Pointer
 hxcpp-cppia-jit|functions/rest argument by its type|answers threw Null Function
 hl-interp,hlvm-interp|functions/rest argument by its type|answers threw Can't cast i32 to String
 hl-bytecode|functions/rest argument by its type|answers 0
-eval-interp,hxcpp-interp,js-interp,neko-interp|loose functions/rest argument by its type|answers threw script loose1011: Invalid iterator: 1 [script loose1011: Invalid iterator: 1]
+hxcpp-interp,js-interp,neko-interp|loose functions/rest argument by its type|answers threw script loose1011: Invalid iterator: 1 [script loose1011: Invalid iterator: 1]
 hl-interp,hlvm-interp|loose functions/rest argument by its type|answers threw script loose1011: Can't cast i32 to String [script loose1011: Can't cast i32 to String]
-eval-interp|functions/argument of any iterable|answers threw Invalid iterator: haxe.ds._List.ListIterator
 hl-interp,hlvm-interp|functions/argument of any iterable|answers threw Can't cast haxe.ds._List.ListIterator to String
 hl-bytecode|functions/argument of any iterable|answers 9
 js-interp|functions/argument of any iterable|answers threw Invalid iterator: [object Object]
-eval-interp|loose functions/argument of any iterable|answers threw script loose1013: Invalid iterator: haxe.ds._List.ListIterator [script loose1013: Invalid iterator: haxe.ds._List.ListIterator]
 hl-interp,hlvm-interp|loose functions/argument of any iterable|answers threw script loose1013: Can't cast haxe.ds._List.ListIterator to String [script loose1013: Can't cast haxe.ds._List.ListIterator to String]
 js-interp|loose functions/argument of any iterable|answers threw script loose1013: Invalid iterator: [object Object] [script loose1013: Invalid iterator: [object Object]]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|classes/unset number and flag fields|answers null,null,null
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|classes/unset number and flag fields|answers null,null,null
 hxcpp-cppia,hxcpp-cppia-jit|classes/field initial values run before the super call|answers 0
 hxcpp-cppia|classes/safe cast|answers 3null
 hxcpp-cppia-jit,hl-bytecode|classes/safe cast|answers 3no
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|classes/abstract class|answers threw DDefer [type B of module world.T: Field v should be declared with 'override' since it is inherited from superclass A]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|classes/abstract class|answers threw DDefer [type B of module world.T: Field v should be declared with 'override' since it is inherited from superclass A]
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|classes/abstract class|ends the process
+eval-interp|classes/abstract class|answers threw DDefer [type B of module world.T: Field v should be declared with 'override' since it is inherited from superclass A]
 hl-bytecode|properties/stored property with a setter|answers threw Stack overflow
 hxcpp-cppia|properties/static stored property with a setter|ends the process
 hxcpp-cppia-jit|properties/static stored property with a setter|answers threw Stack Overflow
 hl-bytecode|properties/static stored property with a setter|answers 1
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|properties/setter value of an assignment|answers 5,10
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|properties/setter value of an assignment|answers 5,10
 hl-bytecode|properties/setter value of an assignment|ends the process
 hl-bytecode|properties/post increment on a property|answers threw Stack overflow
 hl-bytecode|properties/isVar property|ends the process
 hxcpp-cppia,hxcpp-cppia-jit|properties/bypassAccessor|answers 400
 hl-bytecode|properties/bypassAccessor|answers threw Stack overflow
-eval-interp|properties/a getter that failed once answers the next time|answers threw Invalid operation: null + null
 hxcpp-interp,hl-interp,hlvm-interp,js-interp|properties/a getter that failed once answers the next time|answers 0
 neko-interp|properties/a getter that failed once answers the next time|answers threw Invalid operation (+)
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|properties/a setter that failed once stores the next time|answers 2
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|properties/a setter that failed once stores the next time|answers 2
 hl-bytecode|properties/a setter that failed once stores the next time|ends the process
 hxcpp-cppia,hxcpp-cppia-jit|enums/nested match|is not compiled: pattern matching in switch
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|enums/recursive evaluator|answers threw Unknown identifier: b
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|enums/recursive evaluator|answers threw Unknown identifier: b
 hxcpp-cppia,hxcpp-cppia-jit|enums/or patterns|answers 3311
 hxcpp-cppia,hxcpp-cppia-jit|enums/or pattern that binds|answers 1
 hl-bytecode|enums/or pattern that binds|answers 20
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|enums/equality of enum values|answers threw hxscript.types.ScriptedEnumValue has no field equals
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|enums/equality of enum values|answers threw hxscript.types.ScriptedEnumValue has no field equals
 hxcpp-cppia|enums/equality of enum values|answers threw Null Function Pointer
 hxcpp-cppia-jit|enums/equality of enum values|answers threw Null Function
 hl-bytecode|enums/equality of enum values|answers threw Cannot call equals
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|enums/enum index name and parameters|answers threw hxscript.types.ScriptedEnumValue has no field getIndex
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|enums/enum index name and parameters|answers threw hxscript.types.ScriptedEnumValue has no field getIndex
 hxcpp-cppia|enums/enum index name and parameters|answers threw Null Function Pointer
 hxcpp-cppia-jit|enums/enum index name and parameters|answers threw Null Function
 hl-bytecode|enums/enum index name and parameters|answers threw Cannot call getIndex
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|enums/enum match method|answers threw Unknown identifier: _
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|enums/enum match method|answers threw Unknown identifier: _
 hxcpp-cppia,hxcpp-cppia-jit|enums/enum match method|answers threw Unknown identifier: _ [unresolved identifier _]
 hl-bytecode|enums/enum match method|answers threw Unknown identifier: _ [_, which is neither a local nor a field here]
 hl-bytecode|enums/enum qualified|is not compiled: n, which is neither a local nor a field here
 hxcpp-cppia,hxcpp-cppia-jit|enums/enum with an optional argument|is not compiled: Bad enum arg count
 hl-bytecode|enums/enum constructor as a function|answers threw Can't cast i32 to hl.types.ArrayDyn
 js-interp|enums/enum constructor as a function|answers threw Failed to construct enum of type world.E
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|enums/enum in an array and a map|answers threw Unknown identifier: _
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|enums/enum in an array and a map|answers threw Unknown identifier: _
 hxcpp-cppia,hxcpp-cppia-jit|enums/enum in an array and a map|answers threw Unknown identifier: _ [unresolved identifier _]
 hl-bytecode|enums/enum in an array and a map|answers threw Unknown identifier: _ [_, which is neither a local nor a field here]
 hl-bytecode|enums/switch on several values|answers xxzz
@@ -543,151 +538,164 @@ hl-bytecode|enums/extractor with a function|is not compiled: the operator =>
 hxcpp-cppia|enums/capture variable|answers 100
 hxcpp-cppia-jit|enums/capture variable|ends the process
 hl-bytecode|enums/capture variable|is not compiled: this expression as a value
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|enums/capture of a whole value|answers threw Unrecognized pattern: x = B(n)
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|enums/capture of a whole value|answers threw Unrecognized pattern: x = B(n)
 hxcpp-cppia,hxcpp-cppia-jit|enums/capture of a whole value|answers threw Unrecognized pattern: x = B(n) [unresolved identifier x]
 hl-bytecode|enums/capture of a whole value|answers threw Unrecognized pattern: x = B(n) [n, which is neither a local nor a field here]
 hl-bytecode|enums/null pattern|answers nonenonenone
 hxcpp-cppia|enums/enum static extension|answers threw Null Function Pointer
 hxcpp-cppia-jit|enums/enum static extension|answers threw Null Function
 hl-bytecode|enums/enum static extension|answers threw Null access
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|enums/switch over an enum abstract|answers threw String should be Mode
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|enums/switch over an enum abstract|answers threw String should be Mode
 hxcpp-cppia,hxcpp-cppia-jit|enums/switch over an enum abstract|answers 11
 hl-bytecode|enums/switch over an enum abstract|answers threw String should be Mode [Fast, which is neither a local nor a field here]
+eval-interp|enums/switch over an enum abstract|answers threw String should be Mode
 js-interp|abstracts/implicit from and to|answers threw world.M should be Int
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp|abstracts/from and to functions|answers threw world.C should be Int
+hxcpp-interp,hl-interp,hlvm-interp,js-interp|abstracts/from and to functions|answers threw world.C should be Int
 hxcpp-cppia,hxcpp-cppia-jit|abstracts/from and to functions|answers 77
 hl-bytecode|abstracts/from and to functions|answers threw Cannot call v
 neko-interp|abstracts/from and to functions|answers threw Can't cast null to String
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|abstracts/binary operators|answers threw Cannot call an anonymous object.x
+eval-interp|abstracts/from and to functions|answers threw world.C should be Int
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|abstracts/binary operators|answers threw Cannot call an anonymous object.x
 hxcpp-cppia,hxcpp-cppia-jit|abstracts/binary operators|answers 1/2;3/6;falsefalse
 hl-bytecode|abstracts/binary operators|answers threw world.V should have field x
+eval-interp|abstracts/binary operators|answers threw Cannot call an anonymous object.x
 hl-bytecode|abstracts/static operator functions|answers 108
 js-interp|abstracts/static operator functions|answers threw world.N should be Int
 hxcpp-cppia,hxcpp-cppia-jit|abstracts/unary operators|answers -4
 hl-bytecode|abstracts/unary operators|answers 996
 js-interp|abstracts/unary operators|answers threw world.N should be Int
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,neko-interp|abstracts/increment operator|answers 6
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,neko-interp|abstracts/increment operator|answers 6
 js-interp|abstracts/increment operator|answers threw world.N should be Int
-eval-interp|abstracts/array access|ends the process
+eval-interp|abstracts/increment operator|answers 6
 hxcpp-cppia,hxcpp-cppia-jit|abstracts/array access|answers nullnullnull
 hl-bytecode|abstracts/array access|answers xynull
 hxcpp-cppia,hxcpp-cppia-jit|abstracts/forward|is not compiled: Could not link static function world.A.push (:8)
 hl-bytecode|abstracts/forward|answers 5
-eval-interp|abstracts/enum abstract of ints|answers threw Invalid operation: null * 10
 hxcpp-interp,hl-interp,hlvm-interp,js-interp|abstracts/enum abstract of ints|answers 100
 hxcpp-cppia,hxcpp-cppia-jit|abstracts/enum abstract of ints|answers null0100
 hl-bytecode|abstracts/enum abstract of ints|answers 100 [Green, which is neither a local nor a field here]
 neko-interp|abstracts/enum abstract of ints|answers threw Invalid operation (*)
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|abstracts/enum abstract of text|answers null,dn
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|abstracts/enum abstract from a value|answers threw Int should be Col
+eval-interp|abstracts/enum abstract of ints|answers threw Invalid operation: null * 10
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|abstracts/enum abstract of text|answers null,dn
+eval-interp|abstracts/enum abstract of text|answers null,dn
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|abstracts/enum abstract from a value|answers threw Int should be Col
 hxcpp-cppia,hxcpp-cppia-jit|abstracts/enum abstract from a value|answers false
 hl-bytecode|abstracts/enum abstract from a value|answers threw Int should be Col [Blue, which is neither a local nor a field here]
+eval-interp|abstracts/enum abstract from a value|answers threw Int should be Col
 hl-bytecode|abstracts/abstract static members|answers threw Cannot call make
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|abstracts/abstract property|answers 6
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|abstracts/abstract property|answers 6
 hxcpp-cppia,hxcpp-cppia-jit|abstracts/abstract property|answers threw Invalid field:half
 hl-bytecode|abstracts/abstract property|answers threw hxscript.types.ScriptedAbstractValue does not have field half
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,neko-interp|abstracts/abstract in an array|answers threw Cannot call Int.dbl
+eval-interp|abstracts/abstract property|answers 6
+hxcpp-interp,hl-interp,hlvm-interp,neko-interp|abstracts/abstract in an array|answers threw Cannot call Int.dbl
 hxcpp-cppia|abstracts/abstract in an array|answers threw Null Function Pointer
 hxcpp-cppia-jit|abstracts/abstract in an array|answers threw Null Function
 hl-bytecode|abstracts/abstract in an array|answers threw Cannot call dbl
 js-interp|abstracts/abstract in an array|answers threw Cannot call undefined.dbl
 hl-bytecode|abstracts/abstract as an argument|answers threw Cannot call dbl
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|abstracts/abstract field set through this|answers 1
-eval-interp|abstracts/callable abstract|answers threw Cannot call #fun
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|abstracts/abstract field set through this|answers 1
+eval-interp|abstracts/abstract field set through this|answers 1
 hxcpp-interp|abstracts/callable abstract|answers 0
 hl-interp|abstracts/callable abstract|answers threw Invalid function function#1A20BD72CE0
 hl-bytecode|abstracts/callable abstract|answers threw Invalid function function#230EBC0F260
 hlvm-interp|abstracts/callable abstract|answers threw Invalid function function#2E61B551800
 js-interp|abstracts/callable abstract|answers threw TypeError: f.apply is not a function
 neko-interp|abstracts/callable abstract|answers threw $nargs
-eval-interp|abstracts/field access operator|ends the process
 hxcpp-interp,hl-interp,hlvm-interp,js-interp|abstracts/field access operator|answers 0
 hxcpp-cppia,hxcpp-cppia-jit|abstracts/field access operator|answers threw Invalid field:name
 hl-bytecode|abstracts/field access operator|answers threw hxscript.types.ScriptedAbstractValue does not have field name
 neko-interp|abstracts/field access operator|answers threw Invalid operation (+)
-eval-interp|abstracts/compound writes through array access|answers threw Unexpected value [0,6], expected Array
+eval-interp|abstracts/field access operator|answers threw Invalid operation: null + null
 hxcpp-interp|abstracts/compound writes through array access|answers 6,null,6
 hl-interp,hlvm-interp|abstracts/compound writes through array access|answers threw Can't cast hxscript.types.ScriptedAbstractValue to hl.types.ArrayDyn
 js-interp|abstracts/compound writes through array access|answers 6,NaN,6
 neko-interp|abstracts/compound writes through array access|answers threw Unsupported operation
-eval-interp|abstracts/call operator|answers threw Cannot call 3
 hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit|abstracts/call operator|answers 0:0
 hl-interp,hl-bytecode,hlvm-interp|abstracts/call operator|answers threw Invalid function 3
 js-interp|abstracts/call operator|answers threw TypeError: f.apply is not a function
 neko-interp|abstracts/call operator|answers threw $nargs
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|abstracts/constructor forwarded|answers no run() [Unexpected token: "."]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|abstracts/statics forwarded|answers threw hxscript.types.ScriptedAbstract has no field make
+eval-interp|abstracts/call operator|answers threw Cannot call 3
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|abstracts/constructor forwarded|answers no run() [Unexpected token: "."]
+eval-interp|abstracts/constructor forwarded|answers no run() [Unexpected token: "."]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|abstracts/statics forwarded|answers threw hxscript.types.ScriptedAbstract has no field make
 hxcpp-cppia,hxcpp-cppia-jit|abstracts/statics forwarded|answers threw hxscript.types.ScriptedAbstract has no field make [Could not link static function world.B.make (:9)]
 hl-bytecode|abstracts/statics forwarded|answers threw Cannot call make
-eval-interp|structures/DynamicAccess|answers threw Unexpected value {a: 1}, expected Array
+eval-interp|abstracts/statics forwarded|answers threw hxscript.types.ScriptedAbstract has no field make
 hxcpp-interp,js-interp|structures/DynamicAccess|answers threw an anonymous object has no field keys
 hxcpp-cppia|structures/DynamicAccess|answers threw Null Function Pointer
 hxcpp-cppia-jit|structures/DynamicAccess|answers threw Null Function
 hl-interp,hl-bytecode,hlvm-interp|structures/DynamicAccess|answers threw Can't cast dynobj to hl.types.ArrayDyn
 neko-interp|structures/DynamicAccess|answers threw Unsupported operation
-eval-interp|loose structures/DynamicAccess|answers threw script loose1165: Unexpected value {a: 1}, expected Array [script loose1165: Unexpected value {a: 1}, expected Array]
+eval-interp|structures/DynamicAccess|answers threw Unexpected value {a: 1}, expected Array
 hxcpp-interp,js-interp|loose structures/DynamicAccess|answers threw script loose1165: an anonymous object has no field keys [script loose1165: an anonymous object has no field keys]
 hl-interp,hlvm-interp|loose structures/DynamicAccess|answers threw script loose1165: Can't cast dynobj to hl.types.ArrayDyn [script loose1165: Can't cast dynobj to hl.types.ArrayDyn]
 neko-interp|loose structures/DynamicAccess|answers threw script loose1165: Unsupported operation [script loose1165: Unsupported operation]
-eval-interp|structures/typedef of a class|answers threw Unexpected value VInstance(hxscript.types.ScriptedTypedef), expected Class
+eval-interp|loose structures/DynamicAccess|answers threw script loose1165: Unexpected value {a: 1}, expected Array [script loose1165: Unexpected value {a: 1}, expected Array]
 hxcpp-interp|structures/typedef of a class|answers 0
 hxcpp-cppia,hxcpp-cppia-jit|structures/typedef of a class|answers 0 [unresolved type Alias]
 hl-interp,hl-bytecode,hlvm-interp|structures/typedef of a class|answers threw Can't cast hxscript.types.ScriptedTypedef to hl.Class
 js-interp|structures/typedef of a class|answers threw TypeError: Bind must be called on a function
 neko-interp|structures/typedef of a class|answers threw $nargs
 hxcpp-cppia,hxcpp-cppia-jit|reflection/class name and super class|answers world.B,world.A,false
-eval-interp,hxcpp-interp,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|reflection/instance fields|answers b
+hxcpp-interp,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|reflection/instance fields|answers b
 hl-bytecode|reflection/resolve a class|answers false,true
 hl-bytecode|reflection/resolve an enum|answers threw Null access
-eval-interp|reflection/create an empty instance|answers threw Null Access
 hxcpp-interp|reflection/create an empty instance|ends the process
 hl-interp,hl-bytecode|reflection/create an empty instance|answers threw Null access
 hlvm-interp|reflection/create an empty instance|answers threw Null access .exists
 js-interp|reflection/create an empty instance|answers threw TypeError: Cannot read properties of null (reading 'h')
 neko-interp|reflection/create an empty instance|answers threw Invalid field access : h
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reflection/typeof values|answers n,i,f,b,o,u,c String,c Array,c hxscript.types.ScriptedEnumValue,c hxscript.types.ScriptedObject
+eval-interp|reflection/create an empty instance|answers threw Null Access
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reflection/typeof values|answers n,i,f,b,o,u,c String,c Array,c hxscript.types.ScriptedEnumValue,c hxscript.types.ScriptedObject
 hxcpp-cppia,hxcpp-cppia-jit|reflection/typeof values|answers n,n,n,n,n,n,n,n,n,n
 hl-bytecode|reflection/typeof values|answers n,i,f,b,o,u,c String,c Array,c hxscript.types.ScriptedEnumValue,c world.C
+eval-interp|reflection/typeof values|answers n,i,f,b,o,u,c String,c Array,c hxscript.types.ScriptedEnumValue,c hxscript.types.ScriptedObject
 hxcpp-cppia,hxcpp-cppia-jit|reflection/enum of a value|ends the process
-eval-interp,js-interp,neko-interp|reflection/metadata at runtime|answers threw an anonymous object has no field getFields
+js-interp,neko-interp|reflection/metadata at runtime|answers threw an anonymous object has no field getFields
 hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit|reflection/metadata at runtime|ends the process
 hl-interp,hl-bytecode,hlvm-interp|reflection/metadata at runtime|answers threw Can't cast hxscript.types.ScriptedClass to hl.BaseType
+eval-interp|reflection/metadata at runtime|answers threw an anonymous object has no field getFields
 js-interp|exceptions/catch by type in order|answers iii
 js-interp|loose exceptions/catch by type in order|answers iii
 js-interp|exceptions/unmatched catch passes on|answers wrong
 js-interp|loose exceptions/unmatched catch passes on|answers wrong
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|exceptions/own exception class|answers threw DDefer [type MyErr of module world.T: Class haxe.Exception can't be extended for scripting]
-eval-interp|exceptions/own exception caught as haxe.Exception|answers threw Invalid operation: false + null [type MyErr of module world.T: Class haxe.Exception can't be extended for scripting]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|exceptions/own exception class|answers threw DDefer [type MyErr of module world.T: Class haxe.Exception can't be extended for scripting]
+eval-interp|exceptions/own exception class|answers threw DDefer [type MyErr of module world.T: Class haxe.Exception can't be extended for scripting]
 hxcpp-interp,hl-interp,hlvm-interp|exceptions/own exception caught as haxe.Exception|answers 0 [type MyErr of module world.T: Class haxe.Exception can't be extended for scripting]
 js-interp|exceptions/own exception caught as haxe.Exception|answers NaN [type MyErr of module world.T: Class haxe.Exception can't be extended for scripting]
 neko-interp|exceptions/own exception caught as haxe.Exception|answers threw Invalid operation (+) [type MyErr of module world.T: Class haxe.Exception can't be extended for scripting]
-eval-interp,hxcpp-interp,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|exceptions/text caught as haxe.Exception|answers null
+eval-interp|exceptions/own exception caught as haxe.Exception|answers threw DDefer [type MyErr of module world.T: Class haxe.Exception can't be extended for scripting]
+hxcpp-interp,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|exceptions/text caught as haxe.Exception|answers null
 hxcpp-cppia,hxcpp-cppia-jit|exceptions/text caught as haxe.Exception|answers threw t
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose exceptions/text caught as haxe.Exception|answers null
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|exceptions/untyped catch|answers null
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose exceptions/untyped catch|answers null
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|exceptions/ValueException|answers threw 5
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose exceptions/ValueException|answers threw script loose1222: 5 [script loose1222: 5]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose exceptions/text caught as haxe.Exception|answers null
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|exceptions/untyped catch|answers null
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose exceptions/untyped catch|answers null
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|exceptions/ValueException|answers threw 5
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose exceptions/ValueException|answers threw script loose1222: 5 [script loose1222: 5]
 hxcpp-cppia|exceptions/throw as an expression|answers null
 hxcpp-cppia|exceptions/throw in a switch arm|answers null
 hxcpp-cppia,hxcpp-cppia-jit|exceptions/null field error is caught|ends the process
 hxcpp-cppia,hxcpp-cppia-jit|exceptions/null call error is caught|ends the process
 js-interp|exceptions/NotImplementedException|answers Unknown identifier: haxe.exceptions.NotImplementedException
 js-interp|loose exceptions/NotImplementedException|answers Unknown identifier: haxe.exceptions.NotImplementedException
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|exceptions/a method failing 300 times, each caught|answers threw StackFrame overflow
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|exceptions/a static of another class failing 300 times, each caught|answers threw StackFrame overflow
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|exceptions/a failed call back into the caller, caught in between|answers other
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|exceptions/a closure failing inside another class, which catches it|answers otherother
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|exceptions/a closure failing inside the host, which catches it|answers otherother
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose exceptions/a closure failing inside the host, which catches it|answers otherother
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|exceptions/a closure failing 300 times inside the host|answers 198
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose exceptions/a closure failing 300 times inside the host|answers 199
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|exceptions/a method failing 300 times, each caught|answers threw StackFrame overflow
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|exceptions/a static of another class failing 300 times, each caught|answers threw StackFrame overflow
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|exceptions/a failed call back into the caller, caught in between|answers other
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|exceptions/a closure failing inside another class, which catches it|answers otherother
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|exceptions/a closure failing inside the host, which catches it|answers otherother
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose exceptions/a closure failing inside the host, which catches it|answers otherother
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|exceptions/a closure failing 300 times inside the host|answers 198
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose exceptions/a closure failing 300 times inside the host|answers 199
 hl-bytecode|stdlib/using Lambda|answers threw Invalid function [1,2]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|stdlib/GenericStack|answers threw Unknown identifier: haxe.ds.GenericStack
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|stdlib/GenericStack|answers threw Unknown identifier: haxe.ds.GenericStack
 hl-bytecode|stdlib/GenericStack|answers threw Unknown identifier: haxe.ds.GenericStack [names haxe.ds.GenericStack, which nothing at runtime answers to]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose stdlib/GenericStack|answers threw script loose1258: Unknown identifier: haxe.ds.GenericStack [script loose1258: Unknown identifier: haxe.ds.GenericStack]
-eval-interp,hxcpp-interp,js-interp,neko-interp|stdlib/ArraySort is stable|answers threw Unknown identifier: haxe
-eval-interp,hxcpp-interp,js-interp,neko-interp|loose stdlib/ArraySort is stable|answers threw script loose1262: Unknown identifier: haxe [script loose1262: Unknown identifier: haxe]
+eval-interp|stdlib/GenericStack|answers threw Unknown identifier: haxe.ds.GenericStack
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose stdlib/GenericStack|answers threw script loose1258: Unknown identifier: haxe.ds.GenericStack [script loose1258: Unknown identifier: haxe.ds.GenericStack]
+eval-interp|loose stdlib/GenericStack|answers threw script loose1258: Unknown identifier: haxe.ds.GenericStack [script loose1258: Unknown identifier: haxe.ds.GenericStack]
+hxcpp-interp,js-interp,neko-interp|stdlib/ArraySort is stable|answers threw Unknown identifier: haxe
+eval-interp|stdlib/ArraySort is stable|answers threw Unknown identifier: haxe
+hxcpp-interp,js-interp,neko-interp|loose stdlib/ArraySort is stable|answers threw script loose1262: Unknown identifier: haxe [script loose1262: Unknown identifier: haxe]
+eval-interp|loose stdlib/ArraySort is stable|answers threw script loose1262: Unknown identifier: haxe [script loose1262: Unknown identifier: haxe]
 js-interp|stdlib/Json stringify|answers threw Null access to field stringify
 js-interp|loose stdlib/Json stringify|answers threw script loose1264: Null access to field stringify [script loose1264: Null access to field stringify]
 js-interp|stdlib/Json parse|answers threw Null access to field parse
@@ -696,9 +704,11 @@ js-interp|stdlib/Json pretty|answers threw Null access to field stringify
 js-interp|loose stdlib/Json pretty|answers threw script loose1268: Null access to field stringify [script loose1268: Null access to field stringify]
 js-interp|stdlib/Json replacer|answers threw Null access to field stringify
 js-interp|loose stdlib/Json replacer|answers threw script loose1270: Null access to field stringify [script loose1270: Null access to field stringify]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|stdlib/Serializer|answers threw Unknown identifier: haxe
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|stdlib/Serializer|answers threw Unknown identifier: haxe
 hl-bytecode|stdlib/Serializer|answers threw Unknown identifier: haxe [names haxe.Serializer.run, which nothing at runtime answers to]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose stdlib/Serializer|answers threw script loose1274: Unknown identifier: haxe [script loose1274: Unknown identifier: haxe]
+eval-interp|stdlib/Serializer|answers threw Unknown identifier: haxe
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose stdlib/Serializer|answers threw script loose1274: Unknown identifier: haxe [script loose1274: Unknown identifier: haxe]
+eval-interp|loose stdlib/Serializer|answers threw script loose1274: Unknown identifier: haxe [script loose1274: Unknown identifier: haxe]
 hl-interp,hlvm-interp|stdlib/Bytes|answers threw haxe.io.Bytes has no field setUInt16
 hl-bytecode|stdlib/Bytes|answers threw Cannot call setUInt16
 js-interp,neko-interp|stdlib/Bytes|answers threw an anonymous object has no field alloc
@@ -714,72 +724,101 @@ hl-bytecode|stdlib/BytesBuffer|answers threw Cannot call addByte
 hlvm-interp,js-interp,neko-interp|stdlib/BytesBuffer|answers threw Unknown identifier: haxe.io.BytesBuffer
 hl-interp|loose stdlib/BytesBuffer|answers threw script loose1280: haxe.io.BytesBuffer has no field addByte [script loose1280: haxe.io.BytesBuffer has no field addByte]
 hlvm-interp,js-interp,neko-interp|loose stdlib/BytesBuffer|answers threw script loose1280: Unknown identifier: haxe.io.BytesBuffer [script loose1280: Unknown identifier: haxe.io.BytesBuffer]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|stdlib/BytesInput and output|answers threw Unknown identifier: haxe.io.BytesOutput
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|stdlib/BytesInput and output|answers threw Unknown identifier: haxe.io.BytesOutput
 hl-bytecode|stdlib/BytesInput and output|answers threw Unknown identifier: haxe.io.BytesOutput [names haxe.io.BytesOutput, which nothing at runtime answers to]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose stdlib/BytesInput and output|answers threw script loose1282: Unknown identifier: haxe.io.BytesOutput [script loose1282: Unknown identifier: haxe.io.BytesOutput]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|stdlib/Path|answers threw Unknown identifier: haxe.io.Path
+eval-interp|stdlib/BytesInput and output|answers threw Unknown identifier: haxe.io.BytesOutput
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose stdlib/BytesInput and output|answers threw script loose1282: Unknown identifier: haxe.io.BytesOutput [script loose1282: Unknown identifier: haxe.io.BytesOutput]
+eval-interp|loose stdlib/BytesInput and output|answers threw script loose1282: Unknown identifier: haxe.io.BytesOutput [script loose1282: Unknown identifier: haxe.io.BytesOutput]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|stdlib/Path|answers threw Unknown identifier: haxe.io.Path
 hl-bytecode|stdlib/Path|answers threw Unknown identifier: haxe.io.Path [names haxe.io.Path, which nothing at runtime answers to]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose stdlib/Path|answers threw script loose1284: Unknown identifier: haxe.io.Path [script loose1284: Unknown identifier: haxe.io.Path]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|stdlib/Md5 Sha1 Base64 Crc32|answers threw Unknown identifier: haxe
+eval-interp|stdlib/Path|answers threw Unknown identifier: haxe.io.Path
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose stdlib/Path|answers threw script loose1284: Unknown identifier: haxe.io.Path [script loose1284: Unknown identifier: haxe.io.Path]
+eval-interp|loose stdlib/Path|answers threw script loose1284: Unknown identifier: haxe.io.Path [script loose1284: Unknown identifier: haxe.io.Path]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|stdlib/Md5 Sha1 Base64 Crc32|answers threw Unknown identifier: haxe
 hl-bytecode|stdlib/Md5 Sha1 Base64 Crc32|answers threw Unknown identifier: haxe [names haxe.crypto.Md5.encode, which nothing at runtime answers to]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose stdlib/Md5 Sha1 Base64 Crc32|answers threw script loose1286: Unknown identifier: haxe [script loose1286: Unknown identifier: haxe]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|stdlib/Sha256|answers threw Unknown identifier: haxe
+eval-interp|stdlib/Md5 Sha1 Base64 Crc32|answers threw Unknown identifier: haxe
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose stdlib/Md5 Sha1 Base64 Crc32|answers threw script loose1286: Unknown identifier: haxe [script loose1286: Unknown identifier: haxe]
+eval-interp|loose stdlib/Md5 Sha1 Base64 Crc32|answers threw script loose1286: Unknown identifier: haxe [script loose1286: Unknown identifier: haxe]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|stdlib/Sha256|answers threw Unknown identifier: haxe
 hl-bytecode|stdlib/Sha256|answers threw Unknown identifier: haxe [names haxe.crypto.Sha256.encode, which nothing at runtime answers to]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose stdlib/Sha256|answers threw script loose1288: Unknown identifier: haxe [script loose1288: Unknown identifier: haxe]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|stdlib/Date text|answers threw Unknown identifier: DateTools
+eval-interp|stdlib/Sha256|answers threw Unknown identifier: haxe
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose stdlib/Sha256|answers threw script loose1288: Unknown identifier: haxe [script loose1288: Unknown identifier: haxe]
+eval-interp|loose stdlib/Sha256|answers threw script loose1288: Unknown identifier: haxe [script loose1288: Unknown identifier: haxe]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|stdlib/Date text|answers threw Unknown identifier: DateTools
 hl-bytecode|stdlib/Date text|answers threw Unknown identifier: DateTools [names DateTools.format, which nothing at runtime answers to]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose stdlib/Date text|answers threw script loose1292: Unknown identifier: DateTools [script loose1292: Unknown identifier: DateTools]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|stdlib/Date arithmetic|answers threw Unknown identifier: DateTools
+eval-interp|stdlib/Date text|answers threw Unknown identifier: DateTools
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose stdlib/Date text|answers threw script loose1292: Unknown identifier: DateTools [script loose1292: Unknown identifier: DateTools]
+eval-interp|loose stdlib/Date text|answers threw script loose1292: Unknown identifier: DateTools [script loose1292: Unknown identifier: DateTools]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|stdlib/Date arithmetic|answers threw Unknown identifier: DateTools
 hl-bytecode|stdlib/Date arithmetic|answers threw Unknown identifier: DateTools [names DateTools.delta, which nothing at runtime answers to]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose stdlib/Date arithmetic|answers threw script loose1294: Unknown identifier: DateTools [script loose1294: Unknown identifier: DateTools]
+eval-interp|stdlib/Date arithmetic|answers threw Unknown identifier: DateTools
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose stdlib/Date arithmetic|answers threw script loose1294: Unknown identifier: DateTools [script loose1294: Unknown identifier: DateTools]
+eval-interp|loose stdlib/Date arithmetic|answers threw script loose1294: Unknown identifier: DateTools [script loose1294: Unknown identifier: DateTools]
 js-interp|stdlib/Date from text|answers threw an anonymous object has no field fromString
 js-interp|loose stdlib/Date from text|answers threw script loose1296: an anonymous object has no field fromString [script loose1296: an anonymous object has no field fromString]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|stdlib/Template|answers threw Unknown identifier: haxe.Template
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|stdlib/Template|answers threw Unknown identifier: haxe.Template
 hl-bytecode|stdlib/Template|answers threw Unknown identifier: haxe.Template [names haxe.Template, which nothing at runtime answers to]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose stdlib/Template|answers threw script loose1298: Unknown identifier: haxe.Template [script loose1298: Unknown identifier: haxe.Template]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|stdlib/Xml parse|answers threw Unknown identifier: Xml
+eval-interp|stdlib/Template|answers threw Unknown identifier: haxe.Template
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose stdlib/Template|answers threw script loose1298: Unknown identifier: haxe.Template [script loose1298: Unknown identifier: haxe.Template]
+eval-interp|loose stdlib/Template|answers threw script loose1298: Unknown identifier: haxe.Template [script loose1298: Unknown identifier: haxe.Template]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|stdlib/Xml parse|answers threw Unknown identifier: Xml
 hl-bytecode|stdlib/Xml parse|answers threw Unknown identifier: Xml [names Xml.parse, which nothing at runtime answers to]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose stdlib/Xml parse|answers threw script loose1300: Unknown identifier: Xml [script loose1300: Unknown identifier: Xml]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|stdlib/Xml access|answers threw Unknown identifier: Xml
+eval-interp|stdlib/Xml parse|answers threw Unknown identifier: Xml
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose stdlib/Xml parse|answers threw script loose1300: Unknown identifier: Xml [script loose1300: Unknown identifier: Xml]
+eval-interp|loose stdlib/Xml parse|answers threw script loose1300: Unknown identifier: Xml [script loose1300: Unknown identifier: Xml]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|stdlib/Xml access|answers threw Unknown identifier: Xml
 hxcpp-cppia,hxcpp-cppia-jit|stdlib/Xml access|answers threw Unknown identifier: haxe.xml.Access [uses haxe.xml.Access, which nothing at runtime answers to]
 hl-bytecode|stdlib/Xml access|answers threw Unknown identifier: Xml [names Xml.parse, which nothing at runtime answers to]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose stdlib/Xml access|answers threw script loose1302: Unknown identifier: Xml [script loose1302: Unknown identifier: Xml]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|stdlib/Xml build|answers threw Unknown identifier: Xml
+eval-interp|stdlib/Xml access|answers threw Unknown identifier: Xml
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose stdlib/Xml access|answers threw script loose1302: Unknown identifier: Xml [script loose1302: Unknown identifier: Xml]
+eval-interp|loose stdlib/Xml access|answers threw script loose1302: Unknown identifier: Xml [script loose1302: Unknown identifier: Xml]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|stdlib/Xml build|answers threw Unknown identifier: Xml
 hl-bytecode|stdlib/Xml build|answers threw Unknown identifier: Xml [names Xml.createElement, which nothing at runtime answers to]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose stdlib/Xml build|answers threw script loose1304: Unknown identifier: Xml [script loose1304: Unknown identifier: Xml]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|stdlib/EnumFlags|answers threw Unknown identifier: haxe.EnumFlags
+eval-interp|stdlib/Xml build|answers threw Unknown identifier: Xml
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose stdlib/Xml build|answers threw script loose1304: Unknown identifier: Xml [script loose1304: Unknown identifier: Xml]
+eval-interp|loose stdlib/Xml build|answers threw script loose1304: Unknown identifier: Xml [script loose1304: Unknown identifier: Xml]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|stdlib/EnumFlags|answers threw Unknown identifier: haxe.EnumFlags
 hxcpp-cppia,hxcpp-cppia-jit|stdlib/EnumFlags|answers threw Unknown identifier: haxe.EnumFlags [uses haxe.EnumFlags, which nothing at runtime answers to]
 hl-bytecode|stdlib/EnumFlags|answers threw Unknown identifier: haxe.EnumFlags [names haxe.EnumFlags, which nothing at runtime answers to]
-eval-interp|stdlib/EnumTools|answers threw Cannot call an anonymous object.createByName
+eval-interp|stdlib/EnumFlags|answers threw Unknown identifier: haxe.EnumFlags
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|stdlib/EnumTools|answers threw Null access to field createByName
 hxcpp-cppia,hxcpp-cppia-jit|stdlib/EnumTools|answers threw Null access to field createByName [Could not link static haxe.EnumTools.createByName (:6), static haxe.EnumTools.getConstructors (:6)]
 hl-bytecode|stdlib/EnumTools|answers threw Null access to field createByName [names haxe.EnumTools.createByName, which nothing at runtime answers to]
-eval-interp,hxcpp-interp,hlvm-interp,js-interp,neko-interp|stdlib/Timer stamp moves on|answers threw Unknown identifier: haxe
+eval-interp|stdlib/EnumTools|answers threw Cannot call an anonymous object.createByName
+hxcpp-interp,hlvm-interp,js-interp,neko-interp|stdlib/Timer stamp moves on|answers threw Unknown identifier: haxe
 hl-interp|stdlib/Timer stamp moves on|answers threw Null access to field stamp
 hl-bytecode|stdlib/Timer stamp moves on|answers threw Null access to field stamp [names haxe.Timer.stamp, which nothing at runtime answers to]
-eval-interp,hxcpp-interp,hlvm-interp,js-interp,neko-interp|loose stdlib/Timer stamp moves on|answers threw script loose1312: Unknown identifier: haxe [script loose1312: Unknown identifier: haxe]
+eval-interp|stdlib/Timer stamp moves on|answers threw Unknown identifier: haxe
+hxcpp-interp,hlvm-interp,js-interp,neko-interp|loose stdlib/Timer stamp moves on|answers threw script loose1312: Unknown identifier: haxe [script loose1312: Unknown identifier: haxe]
 hl-interp|loose stdlib/Timer stamp moves on|answers threw script loose1312: Null access to field stamp [script loose1312: Null access to field stamp]
-eval-interp|stdlib/EnumValueMap|answers threw Unexpected value VInstance(B(1)), expected enum value
+eval-interp|loose stdlib/Timer stamp moves on|answers threw script loose1312: Unknown identifier: haxe [script loose1312: Unknown identifier: haxe]
 hxcpp-interp|stdlib/EnumValueMap|ends the process
 hl-interp,hl-bytecode,hlvm-interp|stdlib/EnumValueMap|answers threw Access violation
 js-interp|stdlib/EnumValueMap|answers null
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|stdlib/Resource missing|answers threw Unknown identifier: haxe
+eval-interp|stdlib/EnumValueMap|answers threw Unexpected value VInstance(B(1)), expected enum value
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|stdlib/Resource missing|answers threw Unknown identifier: haxe
 hl-bytecode|stdlib/Resource missing|answers threw Unknown identifier: haxe [names haxe.Resource.getString, which nothing at runtime answers to]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose stdlib/Resource missing|answers threw script loose1321: Unknown identifier: haxe [script loose1321: Unknown identifier: haxe]
-eval-interp|stdlib/Int64 parse|answers threw Cannot call an anonymous object.parseString
+eval-interp|stdlib/Resource missing|answers threw Unknown identifier: haxe
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose stdlib/Resource missing|answers threw script loose1321: Unknown identifier: haxe [script loose1321: Unknown identifier: haxe]
+eval-interp|loose stdlib/Resource missing|answers threw script loose1321: Unknown identifier: haxe [script loose1321: Unknown identifier: haxe]
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|stdlib/Int64 parse|answers threw Null access to field parseString
 hxcpp-cppia,hxcpp-cppia-jit|stdlib/Int64 parse|answers threw Null access to field parseString [Could not link static haxe.Int64.toStr (:6), static haxe.Int64.parseString (:6)]
 hl-bytecode|stdlib/Int64 parse|answers threw Null access to field parseString [names haxe.Int64.toStr, which nothing at runtime answers to]
-eval-interp|loose stdlib/Int64 parse|answers threw script loose1323: Cannot call an anonymous object.parseString [script loose1323: Cannot call an anonymous object.parseString]
+eval-interp|stdlib/Int64 parse|answers threw Cannot call an anonymous object.parseString
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose stdlib/Int64 parse|answers threw script loose1323: Null access to field parseString [script loose1323: Null access to field parseString]
-eval-interp,hl-interp,hlvm-interp,js-interp,neko-interp|stdlib/FPHelper|answers threw Null access to field floatToI32
+eval-interp|loose stdlib/Int64 parse|answers threw script loose1323: Cannot call an anonymous object.parseString [script loose1323: Cannot call an anonymous object.parseString]
+hl-interp,hlvm-interp,js-interp,neko-interp|stdlib/FPHelper|answers threw Null access to field floatToI32
 hl-bytecode|stdlib/FPHelper|answers threw Null access to field floatToI32 [names haxe.io.FPHelper.floatToI32, which nothing at runtime answers to]
-eval-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose stdlib/FPHelper|answers threw script loose1325: Null access to field floatToI32 [script loose1325: Null access to field floatToI32]
-eval-interp,hxcpp-interp,js-interp|syntax/static call on a full path|answers threw Unknown identifier: haxe
+eval-interp|stdlib/FPHelper|answers threw Null access to field floatToI32
+hl-interp,hlvm-interp,js-interp,neko-interp|loose stdlib/FPHelper|answers threw script loose1325: Null access to field floatToI32 [script loose1325: Null access to field floatToI32]
+eval-interp|loose stdlib/FPHelper|answers threw script loose1325: Null access to field floatToI32 [script loose1325: Null access to field floatToI32]
+hxcpp-interp,js-interp|syntax/static call on a full path|answers threw Unknown identifier: haxe
 hl-interp,hlvm-interp,neko-interp|syntax/static call on a full path|answers threw Null access to field extension
 hl-bytecode|syntax/static call on a full path|answers threw Null access to field extension [names haxe.io.Path.extension, which nothing at runtime answers to]
-eval-interp,hxcpp-interp,js-interp|loose syntax/static call on a full path|answers threw script loose1357: Unknown identifier: haxe [script loose1357: Unknown identifier: haxe]
+eval-interp|syntax/static call on a full path|answers threw Unknown identifier: haxe
+hxcpp-interp,js-interp|loose syntax/static call on a full path|answers threw script loose1357: Unknown identifier: haxe [script loose1357: Unknown identifier: haxe]
 hl-interp,hlvm-interp,neko-interp|loose syntax/static call on a full path|answers threw script loose1357: Null access to field extension [script loose1357: Null access to field extension]
+eval-interp|loose syntax/static call on a full path|answers threw script loose1357: Unknown identifier: haxe [script loose1357: Unknown identifier: haxe]
 hl-bytecode|syntax/if in an argument|is not compiled: this expression as a value
 hxcpp-cppia|extensions/static extension on numbers and text|answers threw Null Function Pointer
 hxcpp-cppia-jit|extensions/static extension on numbers and text|answers threw Null Function
@@ -787,9 +826,8 @@ hxcpp-cppia|extensions/static extension on arrays|answers threw Null Function Po
 hxcpp-cppia-jit|extensions/static extension on arrays|answers threw Null Function
 hxcpp-cppia|extensions/static extension on a class|answers threw Null Function Pointer
 hxcpp-cppia-jit|extensions/static extension on a class|answers threw Null Function
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|extensions/static extension on null|answers threw Null access to field orEmpty
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|extensions/static extension on null|answers threw Null access to field orEmpty
 hxcpp-cppia,hxcpp-cppia-jit|extensions/static extension on null|ends the process
-eval-interp|extensions/static extension as a value|answers threw Cannot call null
 hxcpp-interp,hxcpp-cppia|extensions/static extension as a value|answers threw Null Function Pointer
 hxcpp-cppia-jit|extensions/static extension as a value|answers threw Null Function
 hl-interp,hlvm-interp|extensions/static extension as a value|answers threw Invalid function null
@@ -800,30 +838,31 @@ hxcpp-cppia|extensions/static extension on a structure|answers threw Null Functi
 hxcpp-cppia-jit|extensions/static extension on a structure|answers threw Null Function
 hxcpp-cppia|extensions/an error raised by an extension|answers Null Function Pointer
 hxcpp-cppia-jit|extensions/an error raised by an extension|answers Null Function
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|extensions/an error raised by an extension of the host|answers threw String has no field refuse
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|extensions/an error raised by an extension of the host|answers threw String has no field refuse
 hxcpp-cppia,hxcpp-cppia-jit|extensions/an error raised by an extension of the host|answers threw String has no field refuse [unresolved identifier hostnames.Util]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|extensions/extension by metadata|answers threw hxscript.types.ScriptedEnumValue has no field text
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|extensions/extension by metadata|answers threw hxscript.types.ScriptedEnumValue has no field text
 hxcpp-cppia|extensions/extension by metadata|answers threw Null Function Pointer
 hxcpp-cppia-jit|extensions/extension by metadata|answers threw Null Function
 hl-bytecode|extensions/extension by metadata|answers threw Null access
-eval-interp|sizes/a static calling itself 1000 deep|answers threw Stack overflow
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|sizes/a static calling itself 1000 deep|answers threw StackFrame overflow
-eval-interp|sizes/a method calling itself 1000 deep|answers threw Stack overflow
+eval-interp|sizes/a static calling itself 1000 deep|answers threw Stack overflow
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|sizes/a method calling itself 1000 deep|answers threw StackFrame overflow
-eval-interp|sizes/two methods calling each other 1000 deep|answers threw Stack overflow
+eval-interp|sizes/a method calling itself 1000 deep|answers threw Stack overflow
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|sizes/two methods calling each other 1000 deep|answers threw StackFrame overflow
-eval-interp,hl-bytecode|sizes/a named local function calling itself 1000 deep|answers threw Stack overflow
+eval-interp|sizes/two methods calling each other 1000 deep|answers threw Stack overflow
+hl-bytecode|sizes/a named local function calling itself 1000 deep|answers threw Stack overflow
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|sizes/a named local function calling itself 1000 deep|answers threw StackFrame overflow
-eval-interp|loose sizes/a named local function calling itself 1000 deep|answers threw script loose1399: Stack overflow [script loose1399: Stack overflow]
+eval-interp|sizes/a named local function calling itself 1000 deep|answers threw Stack overflow
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose sizes/a named local function calling itself 1000 deep|answers threw script loose1399: StackFrame overflow [script loose1399: StackFrame overflow]
-eval-interp|sizes/a closure calling itself 1000 deep|answers threw Stack overflow
+eval-interp|loose sizes/a named local function calling itself 1000 deep|answers threw script loose1399: Stack overflow [script loose1399: Stack overflow]
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|sizes/a closure calling itself 1000 deep|answers threw StackFrame overflow
 hl-bytecode|sizes/a closure calling itself 1000 deep|ends the process
-eval-interp|loose sizes/a closure calling itself 1000 deep|answers threw script loose1401: Stack overflow [script loose1401: Stack overflow]
+eval-interp|sizes/a closure calling itself 1000 deep|answers threw Stack overflow
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose sizes/a closure calling itself 1000 deep|answers threw script loose1401: StackFrame overflow [script loose1401: StackFrame overflow]
-eval-interp|sizes/an error thrown 500 deep|answers Stack overflow
+eval-interp|loose sizes/a closure calling itself 1000 deep|answers threw script loose1401: Stack overflow [script loose1401: Stack overflow]
 hxcpp-interp|sizes/an error thrown 500 deep|ends the process
 hl-interp,hlvm-interp,js-interp,neko-interp|sizes/an error thrown 500 deep|answers threw StackFrame overflow
+eval-interp|sizes/an error thrown 500 deep|answers Stack overflow
 hxcpp-cppia,hxcpp-cppia-jit|sizes/300 variables|ends the process
 hxcpp-cppia,hxcpp-cppia-jit|sizes/40 variables captured by a closure|ends the process
 hl-bytecode|sizes/an array of 3000|ends the process
@@ -946,8 +985,9 @@ hl-bytecode|reach/StringTools, html and url|answers threw Null access
 hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/StringTools, html and url|answers threw script loose1570: an anonymous object has no field urlEncode [script loose1570: an anonymous object has no field urlEncode]
 hxcpp-cppia|reach/StringTools, iterators|answers threw Null Function Pointer
 hxcpp-cppia-jit|reach/StringTools, iterators|answers threw Null Function
-eval-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/using StringTools|answers threw String has no field contains
+hl-interp,hlvm-interp,js-interp,neko-interp|reach/using StringTools|answers threw String has no field contains
 hl-bytecode|reach/using StringTools|answers threw Cannot call contains
+eval-interp|reach/using StringTools|answers threw String has no field contains
 hl-interp,hl-bytecode,hlvm-interp|reach/StringBuf|answers a1Bellnull
 js-interp,neko-interp|reach/StringBuf|answers threw StringBuf has no field add
 hl-interp,hlvm-interp|loose reach/StringBuf|answers a1Bellnull
@@ -960,14 +1000,12 @@ js-interp|reach/Math, rounding|answers threw an anonymous object has no field ff
 js-interp|loose reach/Math, rounding|answers threw script loose1587: an anonymous object has no field ffloor [script loose1587: an anonymous object has no field ffloor]
 js-interp|reach/Math, constants|answers threw an anonymous object has no field isNaN
 js-interp|loose reach/Math, constants|answers threw script loose1591: an anonymous object has no field isNaN [script loose1591: an anonymous object has no field isNaN]
-eval-interp|reach/Type, enums|answers Some,0,3,true,Some/None,null,None
 hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit|reach/Type, enums|ends the process
 hl-interp|reach/Type, enums|answers threw Null access
 hl-bytecode|reach/Type, enums|answers threw Null access [haxe, which is neither a local nor a field here]
 hlvm-interp|reach/Type, enums|answers threw Null access .__ename__
 js-interp|reach/Type, enums|answers threw TypeError: Cannot read properties of undefined (reading '__ename__')
 neko-interp|reach/Type, enums|answers threw Invalid field access : __ename__
-eval-interp|loose reach/Type, enums|answers Some,0,3,true,Some/None,null,None
 hxcpp-interp|loose reach/Type, enums|ends the process
 hl-interp|loose reach/Type, enums|answers threw script loose1599: Null access [script loose1599: Null access]
 hlvm-interp|loose reach/Type, enums|answers threw script loose1599: Null access .__ename__ [script loose1599: Null access .__ename__]
@@ -975,79 +1013,85 @@ js-interp|loose reach/Type, enums|answers threw script loose1599: Cannot read pr
 neko-interp|loose reach/Type, enums|answers threw script loose1599: Invalid field access : __ename__ [script loose1599: Invalid field access : __ename__]
 hl-bytecode|reach/Type, classes|is not compiled: haxe, which is neither a local nor a field here
 hl-bytecode|reach/Type, createInstance|is not compiled: haxe, which is neither a local nor a field here
-eval-interp|reach/haxe.Int64|answers threw Cannot call an anonymous object.ofInt
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/haxe.Int64|answers threw Null access to field ofInt
 hxcpp-cppia,hxcpp-cppia-jit|reach/haxe.Int64|answers threw Null access to field ofInt [Could not link static haxe.Int64.ofInt (:6), static haxe.Int64.make (:6), static haxe.Int64.toStr (:6), static haxe.Int64.toInt (:6)]
 hl-bytecode|reach/haxe.Int64|answers threw Null access to field ofInt [names haxe.Int64.ofInt, which nothing at runtime answers to]
-eval-interp|loose reach/haxe.Int64|answers threw script loose1605: Cannot call an anonymous object.ofInt [script loose1605: Cannot call an anonymous object.ofInt]
+eval-interp|reach/haxe.Int64|answers threw Cannot call an anonymous object.ofInt
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/haxe.Int64|answers threw script loose1605: Null access to field ofInt [script loose1605: Null access to field ofInt]
-eval-interp|reach/haxe.Int64, dividing|answers threw Cannot call an anonymous object.ofInt
+eval-interp|loose reach/haxe.Int64|answers threw script loose1605: Cannot call an anonymous object.ofInt [script loose1605: Cannot call an anonymous object.ofInt]
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/haxe.Int64, dividing|answers threw Null access to field ofInt
 hxcpp-cppia,hxcpp-cppia-jit|reach/haxe.Int64, dividing|answers threw Null access to field ofInt [Could not link static haxe.Int64.divMod (:6), static haxe.Int64.ofInt (:6), static haxe.Int64.toStr (:6), static haxe.Int64.fromFloat (:6)]
 hl-bytecode|reach/haxe.Int64, dividing|answers threw Null access to field ofInt [names haxe.Int64.divMod, which nothing at runtime answers to]
-eval-interp|loose reach/haxe.Int64, dividing|answers threw script loose1607: Cannot call an anonymous object.ofInt [script loose1607: Cannot call an anonymous object.ofInt]
+eval-interp|reach/haxe.Int64, dividing|answers threw Cannot call an anonymous object.ofInt
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/haxe.Int64, dividing|answers threw script loose1607: Null access to field ofInt [script loose1607: Null access to field ofInt]
-eval-interp|reach/haxe.Int32|answers threw Int should be haxe.Int32
+eval-interp|loose reach/haxe.Int64, dividing|answers threw script loose1607: Cannot call an anonymous object.ofInt [script loose1607: Cannot call an anonymous object.ofInt]
 hl-bytecode,js-interp|reach/haxe.Int32|answers 2147483648
-eval-interp|loose reach/haxe.Int32|answers threw script loose1609: Int should be haxe.Int32 [script loose1609: Int should be haxe.Int32]
+eval-interp|reach/haxe.Int32|answers threw Int should be haxe.Int32
 js-interp|loose reach/haxe.Int32|answers 2147483648
-eval-interp|reach/haxe.DynamicAccess|answers threw Unexpected value {}, expected Array
+eval-interp|loose reach/haxe.Int32|answers threw script loose1609: Int should be haxe.Int32 [script loose1609: Int should be haxe.Int32]
 hxcpp-interp|reach/haxe.DynamicAccess|answers threw Cannot call an anonymous object.set
 hxcpp-cppia|reach/haxe.DynamicAccess|answers threw Null Function Pointer
 hxcpp-cppia-jit|reach/haxe.DynamicAccess|answers threw Null Function
 hl-interp,hl-bytecode,hlvm-interp|reach/haxe.DynamicAccess|answers threw Can't cast dynobj to hl.types.ArrayDyn
 js-interp|reach/haxe.DynamicAccess|answers threw an anonymous object has no field set
 neko-interp|reach/haxe.DynamicAccess|answers threw Unsupported operation
-eval-interp|loose reach/haxe.DynamicAccess|answers threw script loose1611: Unexpected value {}, expected Array [script loose1611: Unexpected value {}, expected Array]
+eval-interp|reach/haxe.DynamicAccess|answers threw Unexpected value {}, expected Array
 hxcpp-interp|loose reach/haxe.DynamicAccess|answers threw script loose1611: Cannot call an anonymous object.set [script loose1611: Cannot call an anonymous object.set]
 hl-interp,hlvm-interp|loose reach/haxe.DynamicAccess|answers threw script loose1611: Can't cast dynobj to hl.types.ArrayDyn [script loose1611: Can't cast dynobj to hl.types.ArrayDyn]
 js-interp|loose reach/haxe.DynamicAccess|answers threw script loose1611: an anonymous object has no field set [script loose1611: an anonymous object has no field set]
 neko-interp|loose reach/haxe.DynamicAccess|answers threw script loose1611: Unsupported operation [script loose1611: Unsupported operation]
+eval-interp|loose reach/haxe.DynamicAccess|answers threw script loose1611: Unexpected value {}, expected Array [script loose1611: Unexpected value {}, expected Array]
 hxcpp-interp,hl-interp,hlvm-interp|reach/Date, parts in UTC|answers 1970,0,18,0,40,28,0
 js-interp|reach/Date, parts in UTC|answers threw an anonymous object has no field fromTime
 hxcpp-interp,hl-interp,hlvm-interp|loose reach/Date, parts in UTC|answers 1970,0,18,0,40,28,0
 js-interp|loose reach/Date, parts in UTC|answers threw script loose1615: an anonymous object has no field fromTime [script loose1615: an anonymous object has no field fromTime]
 js-interp|reach/Date, now|answers threw Cannot call undefined.getTime
 js-interp|loose reach/Date, now|answers threw script loose1617: Cannot call undefined.getTime [script loose1617: Cannot call undefined.getTime]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/DateTools, spans|answers threw Unknown identifier: DateTools
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/DateTools, spans|answers threw Unknown identifier: DateTools
 hl-bytecode|reach/DateTools, spans|answers threw Unknown identifier: DateTools [names DateTools.parse, which nothing at runtime answers to]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/DateTools, spans|answers threw script loose1619: Unknown identifier: DateTools [script loose1619: Unknown identifier: DateTools]
-eval-interp,hxcpp-interp,hlvm-interp,js-interp,neko-interp|reach/haxe.Timer, made and stopped|answers threw Unknown identifier: haxe
+eval-interp|reach/DateTools, spans|answers threw Unknown identifier: DateTools
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/DateTools, spans|answers threw script loose1619: Unknown identifier: DateTools [script loose1619: Unknown identifier: DateTools]
+eval-interp|loose reach/DateTools, spans|answers threw script loose1619: Unknown identifier: DateTools [script loose1619: Unknown identifier: DateTools]
+hxcpp-interp,hlvm-interp,js-interp,neko-interp|reach/haxe.Timer, made and stopped|answers threw Unknown identifier: haxe
 hl-interp|reach/haxe.Timer, made and stopped|answers threw Null access to field delay
 hl-bytecode|reach/haxe.Timer, made and stopped|answers threw Null access to field delay [names haxe.Timer.delay, which nothing at runtime answers to]
-eval-interp,hxcpp-interp,hlvm-interp,js-interp,neko-interp|loose reach/haxe.Timer, made and stopped|answers threw script loose1621: Unknown identifier: haxe [script loose1621: Unknown identifier: haxe]
+eval-interp|reach/haxe.Timer, made and stopped|answers threw Unknown identifier: haxe
+hxcpp-interp,hlvm-interp,js-interp,neko-interp|loose reach/haxe.Timer, made and stopped|answers threw script loose1621: Unknown identifier: haxe [script loose1621: Unknown identifier: haxe]
 hl-interp|loose reach/haxe.Timer, made and stopped|answers threw script loose1621: Null access to field delay [script loose1621: Null access to field delay]
-eval-interp|reach/List, the rest of it|answers threw Invalid iterator: haxe.ds._List.ListKeyValueIterator
+eval-interp|loose reach/haxe.Timer, made and stopped|answers threw script loose1621: Unknown identifier: haxe [script loose1621: Unknown identifier: haxe]
 hl-interp,hlvm-interp|reach/List, the rest of it|answers threw Can't cast haxe.ds._List.ListKeyValueIterator to String
 hl-bytecode|reach/List, the rest of it|answers {1, 3}truefalse
 js-interp|reach/List, the rest of it|answers threw Invalid iterator: [object Object]
 neko-interp|reach/List, the rest of it|answers threw Invalid iterator: { head => [1,[3,null]], idx => 0 }
-eval-interp|loose reach/List, the rest of it|answers threw script loose1627: Invalid iterator: haxe.ds._List.ListKeyValueIterator [script loose1627: Invalid iterator: haxe.ds._List.ListKeyValueIterator]
 hl-interp,hlvm-interp|loose reach/List, the rest of it|answers threw script loose1627: Can't cast haxe.ds._List.ListKeyValueIterator to String [script loose1627: Can't cast haxe.ds._List.ListKeyValueIterator to String]
 js-interp|loose reach/List, the rest of it|answers threw script loose1627: Invalid iterator: [object Object] [script loose1627: Invalid iterator: [object Object]]
 neko-interp|loose reach/List, the rest of it|answers threw script loose1627: Invalid iterator: { head => [1,[3,null]], idx => 0 } [script loose1627: Invalid iterator: { head => [1,[3,null]], idx => 0 }]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/haxe.ds.HashMap|answers threw Unknown identifier: haxe.ds.HashMap
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/haxe.ds.HashMap|answers threw Unknown identifier: haxe.ds.HashMap
 hxcpp-cppia,hxcpp-cppia-jit|reach/haxe.ds.HashMap|answers threw Unknown identifier: haxe.ds.HashMap [new haxe.ds.HashMap, an abstract with no class at runtime]
 hl-bytecode|reach/haxe.ds.HashMap|answers threw Unknown identifier: haxe.ds.HashMap [names haxe.ds.HashMap, which nothing at runtime answers to]
+eval-interp|reach/haxe.ds.HashMap|answers threw Unknown identifier: haxe.ds.HashMap
 eval-interp|reach/haxe.ds.ReadOnlyArray|answers threw Array should be haxe.ds.ReadOnlyArray
 eval-interp|loose reach/haxe.ds.ReadOnlyArray|answers threw script loose1634: Array should be haxe.ds.ReadOnlyArray [script loose1634: Array should be haxe.ds.ReadOnlyArray]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/haxe.ds.Either|answers threw Unknown identifier: haxe
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/haxe.ds.Either|answers threw Unknown identifier: haxe
 hxcpp-cppia,hxcpp-cppia-jit|reach/haxe.ds.Either|answers threw Unknown identifier: haxe [unresolved identifier haxe]
 hl-bytecode|reach/haxe.ds.Either|answers threw Unknown identifier: haxe [names haxe.ds.Either.Right, which nothing at runtime answers to]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/haxe.ds.Either|answers threw script loose1636: Unknown identifier: haxe [script loose1636: Unknown identifier: haxe]
-eval-interp|reach/haxe.ds.Vector|ends the process
+eval-interp|reach/haxe.ds.Either|answers threw Unknown identifier: haxe
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/haxe.ds.Either|answers threw script loose1636: Unknown identifier: haxe [script loose1636: Unknown identifier: haxe]
+eval-interp|loose reach/haxe.ds.Either|answers threw script loose1636: Unknown identifier: haxe [script loose1636: Unknown identifier: haxe]
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/haxe.ds.Vector|answers threw Unknown identifier: haxe.ds.Vector
 hxcpp-cppia,hxcpp-cppia-jit|reach/haxe.ds.Vector|answers threw Unknown identifier: haxe.ds.Vector [new haxe.ds.Vector, an abstract with no class at runtime]
 hl-bytecode|reach/haxe.ds.Vector|answers threw Unknown identifier: haxe.ds.Vector [names haxe.ds.Vector, which nothing at runtime answers to]
-eval-interp|loose reach/haxe.ds.Vector|ends the process
+eval-interp|reach/haxe.ds.Vector|ends the process
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/haxe.ds.Vector|answers threw script loose1638: Unknown identifier: haxe.ds.Vector [script loose1638: Unknown identifier: haxe.ds.Vector]
-eval-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/haxe.iterators|answers threw Unknown identifier: haxe.iterators.StringIterator
+eval-interp|loose reach/haxe.ds.Vector|ends the process
+hl-interp,hlvm-interp,js-interp,neko-interp|reach/haxe.iterators|answers threw Unknown identifier: haxe.iterators.StringIterator
 hxcpp-cppia|reach/haxe.iterators|answers threw Null Function Pointer
 hxcpp-cppia-jit|reach/haxe.iterators|answers threw Null Function
 hl-bytecode|reach/haxe.iterators|answers threw Unknown identifier: haxe.iterators.StringIterator [names haxe.iterators.StringIterator, which nothing at runtime answers to]
-eval-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/haxe.iterators|answers threw script loose1640: Unknown identifier: haxe.iterators.StringIterator [script loose1640: Unknown identifier: haxe.iterators.StringIterator]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/library types imported|answers no run() [module world.T: Type not found: haxe.crypto.Md5]
+hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/haxe.iterators|answers threw script loose1640: Unknown identifier: haxe.iterators.StringIterator [script loose1640: Unknown identifier: haxe.iterators.StringIterator]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/library types imported|answers no run() [module world.T: Type not found: haxe.crypto.Md5]
 hl-bytecode|reach/library types imported|answers no run() [names Md5.encode, which nothing at runtime answers to]
+eval-interp|reach/library types imported|answers no run() [module world.T: Type not found: haxe.crypto.Md5]
 hl-interp|reach/haxe.io.Bytes, numbers|answers threw haxe.io.Bytes has no field setFloat
 hl-bytecode|reach/haxe.io.Bytes, numbers|answers threw Cannot call setFloat
 hlvm-interp|reach/haxe.io.Bytes, numbers|answers threw haxe.io.Bytes has no field setDouble
@@ -1060,90 +1104,124 @@ hl-bytecode|reach/haxe.io.Bytes, blit and fill|answers threw Cannot call fill
 js-interp,neko-interp|reach/haxe.io.Bytes, blit and fill|answers threw an anonymous object has no field alloc
 hl-interp,hlvm-interp|loose reach/haxe.io.Bytes, blit and fill|answers threw script loose1647: haxe.io.Bytes has no field fill [script loose1647: haxe.io.Bytes has no field fill]
 js-interp,neko-interp|loose reach/haxe.io.Bytes, blit and fill|answers threw script loose1647: an anonymous object has no field alloc [script loose1647: an anonymous object has no field alloc]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp|reach/haxe.io.BytesInput|answers threw Unknown identifier: haxe.io.BytesInput
+hxcpp-interp,hl-interp,hlvm-interp|reach/haxe.io.BytesInput|answers threw Unknown identifier: haxe.io.BytesInput
 hl-bytecode|reach/haxe.io.BytesInput|answers threw Unknown identifier: haxe.io.BytesInput [names haxe.io.BytesInput, which nothing at runtime answers to]
 js-interp,neko-interp|reach/haxe.io.BytesInput|answers threw an anonymous object has no field ofString
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp|loose reach/haxe.io.BytesInput|answers threw script loose1649: Unknown identifier: haxe.io.BytesInput [script loose1649: Unknown identifier: haxe.io.BytesInput]
+eval-interp|reach/haxe.io.BytesInput|answers threw Unknown identifier: haxe.io.BytesInput
+hxcpp-interp,hl-interp,hlvm-interp|loose reach/haxe.io.BytesInput|answers threw script loose1649: Unknown identifier: haxe.io.BytesInput [script loose1649: Unknown identifier: haxe.io.BytesInput]
 js-interp,neko-interp|loose reach/haxe.io.BytesInput|answers threw script loose1649: an anonymous object has no field ofString [script loose1649: an anonymous object has no field ofString]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/haxe.io.BytesOutput, big endian|answers threw Unknown identifier: haxe.io.BytesOutput
+eval-interp|loose reach/haxe.io.BytesInput|answers threw script loose1649: Unknown identifier: haxe.io.BytesInput [script loose1649: Unknown identifier: haxe.io.BytesInput]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/haxe.io.BytesOutput, big endian|answers threw Unknown identifier: haxe.io.BytesOutput
 hl-bytecode|reach/haxe.io.BytesOutput, big endian|answers threw Unknown identifier: haxe.io.BytesOutput [names haxe.io.BytesOutput, which nothing at runtime answers to]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/haxe.io.BytesOutput, big endian|answers threw script loose1651: Unknown identifier: haxe.io.BytesOutput [script loose1651: Unknown identifier: haxe.io.BytesOutput]
+eval-interp|reach/haxe.io.BytesOutput, big endian|answers threw Unknown identifier: haxe.io.BytesOutput
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/haxe.io.BytesOutput, big endian|answers threw script loose1651: Unknown identifier: haxe.io.BytesOutput [script loose1651: Unknown identifier: haxe.io.BytesOutput]
+eval-interp|loose reach/haxe.io.BytesOutput, big endian|answers threw script loose1651: Unknown identifier: haxe.io.BytesOutput [script loose1651: Unknown identifier: haxe.io.BytesOutput]
 hxcpp-interp,hl-interp,hlvm-interp|reach/haxe.io.Eof|answers threw Unknown identifier: haxe.io.BytesInput
 hl-bytecode|reach/haxe.io.Eof|answers threw Unknown identifier: haxe.io.BytesInput [names haxe.io.BytesInput, which nothing at runtime answers to]
 hxcpp-interp,hl-interp,hlvm-interp|loose reach/haxe.io.Eof|answers threw script loose1653: Unknown identifier: haxe.io.BytesInput [script loose1653: Unknown identifier: haxe.io.BytesInput]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/haxe.io.StringInput|answers threw Unknown identifier: haxe.io.StringInput
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/haxe.io.StringInput|answers threw Unknown identifier: haxe.io.StringInput
 hl-bytecode|reach/haxe.io.StringInput|answers threw Unknown identifier: haxe.io.StringInput [names haxe.io.StringInput, which nothing at runtime answers to]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/haxe.io.StringInput|answers threw script loose1655: Unknown identifier: haxe.io.StringInput [script loose1655: Unknown identifier: haxe.io.StringInput]
-eval-interp,hxcpp-interp,js-interp|reach/haxe.io.Path, the rest of it|answers threw Unknown identifier: haxe
+eval-interp|reach/haxe.io.StringInput|answers threw Unknown identifier: haxe.io.StringInput
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/haxe.io.StringInput|answers threw script loose1655: Unknown identifier: haxe.io.StringInput [script loose1655: Unknown identifier: haxe.io.StringInput]
+eval-interp|loose reach/haxe.io.StringInput|answers threw script loose1655: Unknown identifier: haxe.io.StringInput [script loose1655: Unknown identifier: haxe.io.StringInput]
+hxcpp-interp,js-interp|reach/haxe.io.Path, the rest of it|answers threw Unknown identifier: haxe
 hl-interp,hlvm-interp,neko-interp|reach/haxe.io.Path, the rest of it|answers threw Null access to field directory
 hl-bytecode|reach/haxe.io.Path, the rest of it|answers threw Null access to field directory [names haxe.io.Path.directory, which nothing at runtime answers to]
-eval-interp,hxcpp-interp,js-interp|loose reach/haxe.io.Path, the rest of it|answers threw script loose1657: Unknown identifier: haxe [script loose1657: Unknown identifier: haxe]
+eval-interp|reach/haxe.io.Path, the rest of it|answers threw Unknown identifier: haxe
+hxcpp-interp,js-interp|loose reach/haxe.io.Path, the rest of it|answers threw script loose1657: Unknown identifier: haxe [script loose1657: Unknown identifier: haxe]
 hl-interp,hlvm-interp,neko-interp|loose reach/haxe.io.Path, the rest of it|answers threw script loose1657: Null access to field directory [script loose1657: Null access to field directory]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/haxe.io.UInt8Array|answers threw Unknown identifier: haxe.io.UInt8Array
+eval-interp|loose reach/haxe.io.Path, the rest of it|answers threw script loose1657: Unknown identifier: haxe [script loose1657: Unknown identifier: haxe]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/haxe.io.UInt8Array|answers threw Unknown identifier: haxe.io.UInt8Array
 hxcpp-cppia,hxcpp-cppia-jit|reach/haxe.io.UInt8Array|answers threw Unknown identifier: haxe.io.UInt8Array [uses haxe.io.UInt8Array, which nothing at runtime answers to]
 hl-bytecode|reach/haxe.io.UInt8Array|answers threw Unknown identifier: haxe.io.UInt8Array [names haxe.io.UInt8Array, which nothing at runtime answers to]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/haxe.io.UInt8Array|answers threw script loose1659: Unknown identifier: haxe.io.UInt8Array [script loose1659: Unknown identifier: haxe.io.UInt8Array]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/haxe.io.Float32Array|answers threw Unknown identifier: haxe
+eval-interp|reach/haxe.io.UInt8Array|answers threw Unknown identifier: haxe.io.UInt8Array
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/haxe.io.UInt8Array|answers threw script loose1659: Unknown identifier: haxe.io.UInt8Array [script loose1659: Unknown identifier: haxe.io.UInt8Array]
+eval-interp|loose reach/haxe.io.UInt8Array|answers threw script loose1659: Unknown identifier: haxe.io.UInt8Array [script loose1659: Unknown identifier: haxe.io.UInt8Array]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/haxe.io.Float32Array|answers threw Unknown identifier: haxe
 hxcpp-cppia,hxcpp-cppia-jit|reach/haxe.io.Float32Array|answers threw Unknown identifier: haxe [unresolved identifier haxe]
 hl-bytecode|reach/haxe.io.Float32Array|answers threw Unknown identifier: haxe [names haxe.io.Float32Array.fromArray, which nothing at runtime answers to]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/haxe.io.Float32Array|answers threw script loose1661: Unknown identifier: haxe [script loose1661: Unknown identifier: haxe]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/haxe.io.Int32Array|answers threw Unknown identifier: haxe
+eval-interp|reach/haxe.io.Float32Array|answers threw Unknown identifier: haxe
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/haxe.io.Float32Array|answers threw script loose1661: Unknown identifier: haxe [script loose1661: Unknown identifier: haxe]
+eval-interp|loose reach/haxe.io.Float32Array|answers threw script loose1661: Unknown identifier: haxe [script loose1661: Unknown identifier: haxe]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/haxe.io.Int32Array|answers threw Unknown identifier: haxe
 hxcpp-cppia,hxcpp-cppia-jit|reach/haxe.io.Int32Array|answers threw Unknown identifier: haxe [unresolved identifier haxe]
 hl-bytecode|reach/haxe.io.Int32Array|answers threw Unknown identifier: haxe [names haxe.io.Int32Array.fromArray, which nothing at runtime answers to]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/haxe.io.Int32Array|answers threw script loose1663: Unknown identifier: haxe [script loose1663: Unknown identifier: haxe]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/haxe.crypto.Base64|answers threw Unknown identifier: haxe
+eval-interp|reach/haxe.io.Int32Array|answers threw Unknown identifier: haxe
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/haxe.io.Int32Array|answers threw script loose1663: Unknown identifier: haxe [script loose1663: Unknown identifier: haxe]
+eval-interp|loose reach/haxe.io.Int32Array|answers threw script loose1663: Unknown identifier: haxe [script loose1663: Unknown identifier: haxe]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/haxe.crypto.Base64|answers threw Unknown identifier: haxe
 hl-bytecode|reach/haxe.crypto.Base64|answers threw Unknown identifier: haxe [names haxe.crypto.Base64.decode, which nothing at runtime answers to]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/haxe.crypto.Base64|answers threw script loose1665: Unknown identifier: haxe [script loose1665: Unknown identifier: haxe]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/haxe.crypto.Sha224|answers threw Unknown identifier: haxe
+eval-interp|reach/haxe.crypto.Base64|answers threw Unknown identifier: haxe
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/haxe.crypto.Base64|answers threw script loose1665: Unknown identifier: haxe [script loose1665: Unknown identifier: haxe]
+eval-interp|loose reach/haxe.crypto.Base64|answers threw script loose1665: Unknown identifier: haxe [script loose1665: Unknown identifier: haxe]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/haxe.crypto.Sha224|answers threw Unknown identifier: haxe
 hxcpp-cppia,hxcpp-cppia-jit|reach/haxe.crypto.Sha224|answers threw Unknown identifier: haxe [unresolved identifier haxe]
 hl-bytecode|reach/haxe.crypto.Sha224|answers threw Unknown identifier: haxe [names haxe.crypto.Sha224.encode, which nothing at runtime answers to]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/haxe.crypto.Sha224|answers threw script loose1667: Unknown identifier: haxe [script loose1667: Unknown identifier: haxe]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp|reach/haxe.crypto.Adler32|answers threw Unknown identifier: haxe
+eval-interp|reach/haxe.crypto.Sha224|answers threw Unknown identifier: haxe
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/haxe.crypto.Sha224|answers threw script loose1667: Unknown identifier: haxe [script loose1667: Unknown identifier: haxe]
+eval-interp|loose reach/haxe.crypto.Sha224|answers threw script loose1667: Unknown identifier: haxe [script loose1667: Unknown identifier: haxe]
+hxcpp-interp,hl-interp,hlvm-interp|reach/haxe.crypto.Adler32|answers threw Unknown identifier: haxe
 hl-bytecode|reach/haxe.crypto.Adler32|answers threw Unknown identifier: haxe [names haxe.crypto.Adler32.make, which nothing at runtime answers to]
 js-interp,neko-interp|reach/haxe.crypto.Adler32|answers threw an anonymous object has no field ofString
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp|loose reach/haxe.crypto.Adler32|answers threw script loose1669: Unknown identifier: haxe [script loose1669: Unknown identifier: haxe]
+eval-interp|reach/haxe.crypto.Adler32|answers threw Unknown identifier: haxe
+hxcpp-interp,hl-interp,hlvm-interp|loose reach/haxe.crypto.Adler32|answers threw script loose1669: Unknown identifier: haxe [script loose1669: Unknown identifier: haxe]
 js-interp,neko-interp|loose reach/haxe.crypto.Adler32|answers threw script loose1669: an anonymous object has no field ofString [script loose1669: an anonymous object has no field ofString]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp|reach/haxe.crypto.Hmac|answers threw Unknown identifier: haxe
+eval-interp|loose reach/haxe.crypto.Adler32|answers threw script loose1669: Unknown identifier: haxe [script loose1669: Unknown identifier: haxe]
+hxcpp-interp,hl-interp,hlvm-interp|reach/haxe.crypto.Hmac|answers threw Unknown identifier: haxe
 hxcpp-cppia,hxcpp-cppia-jit|reach/haxe.crypto.Hmac|is not compiled: Could not link static haxe.crypto.Hmac.HashMethod.MD5 (:6)
 hl-bytecode|reach/haxe.crypto.Hmac|answers threw Unknown identifier: haxe [names haxe.crypto.Hmac.HashMethod.MD5, which nothing at runtime answers to]
 js-interp,neko-interp|reach/haxe.crypto.Hmac|answers threw an anonymous object has no field ofString
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp|loose reach/haxe.crypto.Hmac|answers threw script loose1671: Unknown identifier: haxe [script loose1671: Unknown identifier: haxe]
+eval-interp|reach/haxe.crypto.Hmac|answers threw Unknown identifier: haxe
+hxcpp-interp,hl-interp,hlvm-interp|loose reach/haxe.crypto.Hmac|answers threw script loose1671: Unknown identifier: haxe [script loose1671: Unknown identifier: haxe]
 js-interp,neko-interp|loose reach/haxe.crypto.Hmac|answers threw script loose1671: an anonymous object has no field ofString [script loose1671: an anonymous object has no field ofString]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/haxe.crypto.BaseCode|answers threw Unknown identifier: haxe
+eval-interp|loose reach/haxe.crypto.Hmac|answers threw script loose1671: Unknown identifier: haxe [script loose1671: Unknown identifier: haxe]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/haxe.crypto.BaseCode|answers threw Unknown identifier: haxe
 hl-bytecode|reach/haxe.crypto.BaseCode|answers threw Unknown identifier: haxe [names haxe.crypto.BaseCode.encode, which nothing at runtime answers to]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/haxe.crypto.BaseCode|answers threw script loose1673: Unknown identifier: haxe [script loose1673: Unknown identifier: haxe]
-eval-interp|reach/haxe.format|answers threw Cannot call an anonymous object.parse
+eval-interp|reach/haxe.crypto.BaseCode|answers threw Unknown identifier: haxe
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/haxe.crypto.BaseCode|answers threw script loose1673: Unknown identifier: haxe [script loose1673: Unknown identifier: haxe]
+eval-interp|loose reach/haxe.crypto.BaseCode|answers threw script loose1673: Unknown identifier: haxe [script loose1673: Unknown identifier: haxe]
 hl-interp,hlvm-interp,neko-interp|reach/haxe.format|answers threw an anonymous object has no field parse
 hl-bytecode|reach/haxe.format|answers threw Null access
 js-interp|reach/haxe.format|answers threw Unknown identifier: haxe
-eval-interp|loose reach/haxe.format|answers threw script loose1675: Cannot call an anonymous object.parse [script loose1675: Cannot call an anonymous object.parse]
+eval-interp|reach/haxe.format|answers threw Cannot call an anonymous object.parse
 hl-interp,hlvm-interp,neko-interp|loose reach/haxe.format|answers threw script loose1675: an anonymous object has no field parse [script loose1675: an anonymous object has no field parse]
 js-interp|loose reach/haxe.format|answers threw script loose1675: Unknown identifier: haxe [script loose1675: Unknown identifier: haxe]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp|reach/haxe.Serializer, more than arrays|answers threw Unknown identifier: haxe
+eval-interp|loose reach/haxe.format|answers threw script loose1675: Cannot call an anonymous object.parse [script loose1675: Cannot call an anonymous object.parse]
+hxcpp-interp,hl-interp,hlvm-interp|reach/haxe.Serializer, more than arrays|answers threw Unknown identifier: haxe
 hl-bytecode|reach/haxe.Serializer, more than arrays|answers threw Unknown identifier: haxe [names haxe.Serializer.run, which nothing at runtime answers to]
 js-interp,neko-interp|reach/haxe.Serializer, more than arrays|answers threw an anonymous object has no field ofString
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp|loose reach/haxe.Serializer, more than arrays|answers threw script loose1677: Unknown identifier: haxe [script loose1677: Unknown identifier: haxe]
+eval-interp|reach/haxe.Serializer, more than arrays|answers threw Unknown identifier: haxe
+hxcpp-interp,hl-interp,hlvm-interp|loose reach/haxe.Serializer, more than arrays|answers threw script loose1677: Unknown identifier: haxe [script loose1677: Unknown identifier: haxe]
 js-interp,neko-interp|loose reach/haxe.Serializer, more than arrays|answers threw script loose1677: an anonymous object has no field ofString [script loose1677: an anonymous object has no field ofString]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/Xml, made by hand|answers threw Unknown identifier: Xml
+eval-interp|loose reach/haxe.Serializer, more than arrays|answers threw script loose1677: Unknown identifier: haxe [script loose1677: Unknown identifier: haxe]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/Xml, made by hand|answers threw Unknown identifier: Xml
 hl-bytecode|reach/Xml, made by hand|answers threw Unknown identifier: Xml [names Xml.createDocument, which nothing at runtime answers to]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/Xml, made by hand|answers threw script loose1679: Unknown identifier: Xml [script loose1679: Unknown identifier: Xml]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/haxe.xml.Printer|answers threw Unknown identifier: Xml
+eval-interp|reach/Xml, made by hand|answers threw Unknown identifier: Xml
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/Xml, made by hand|answers threw script loose1679: Unknown identifier: Xml [script loose1679: Unknown identifier: Xml]
+eval-interp|loose reach/Xml, made by hand|answers threw script loose1679: Unknown identifier: Xml [script loose1679: Unknown identifier: Xml]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/haxe.xml.Printer|answers threw Unknown identifier: Xml
 hl-bytecode|reach/haxe.xml.Printer|answers threw Unknown identifier: Xml [names haxe.xml.Printer.print, which nothing at runtime answers to]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/haxe.xml.Printer|answers threw script loose1681: Unknown identifier: Xml [script loose1681: Unknown identifier: Xml]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/haxe.exceptions|answers threw Unknown identifier: haxe.exceptions.ArgumentException
+eval-interp|reach/haxe.xml.Printer|answers threw Unknown identifier: haxe
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/haxe.xml.Printer|answers threw script loose1681: Unknown identifier: Xml [script loose1681: Unknown identifier: Xml]
+eval-interp|loose reach/haxe.xml.Printer|answers threw script loose1681: Unknown identifier: haxe [script loose1681: Unknown identifier: haxe]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/haxe.exceptions|answers threw Unknown identifier: haxe.exceptions.ArgumentException
 hxcpp-cppia,hxcpp-cppia-jit|reach/haxe.exceptions|answers threw Unknown identifier: haxe.exceptions.ArgumentException [uses haxe.exceptions.ArgumentException, which nothing at runtime answers to]
 hl-bytecode|reach/haxe.exceptions|answers threw Unknown identifier: haxe.exceptions.ArgumentException [names haxe.exceptions.ArgumentException, which nothing at runtime answers to]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/haxe.exceptions|answers threw script loose1683: Unknown identifier: haxe.exceptions.ArgumentException [script loose1683: Unknown identifier: haxe.exceptions.ArgumentException]
-eval-interp|reach/haxe.CallStack|answers threw Cannot call an anonymous object.callStack
+eval-interp|reach/haxe.exceptions|answers threw Unknown identifier: haxe.exceptions.ArgumentException
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/haxe.exceptions|answers threw script loose1683: Unknown identifier: haxe.exceptions.ArgumentException [script loose1683: Unknown identifier: haxe.exceptions.ArgumentException]
+eval-interp|loose reach/haxe.exceptions|answers threw script loose1683: Unknown identifier: haxe.exceptions.ArgumentException [script loose1683: Unknown identifier: haxe.exceptions.ArgumentException]
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/haxe.CallStack|answers threw Null access to field callStack
 hxcpp-cppia,hxcpp-cppia-jit|reach/haxe.CallStack|answers threw Null access to field callStack [Could not link static haxe.CallStack.callStack (:6), static haxe.CallStack.toString (:6), static haxe.CallStack.StackItem.Module (:6)]
 hl-bytecode|reach/haxe.CallStack|answers threw Null access to field callStack [names haxe.CallStack.callStack, which nothing at runtime answers to]
-eval-interp|loose reach/haxe.CallStack|answers threw script loose1687: Cannot call an anonymous object.callStack [script loose1687: Cannot call an anonymous object.callStack]
+eval-interp|reach/haxe.CallStack|answers threw Cannot call an anonymous object.callStack
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/haxe.CallStack|answers threw script loose1687: Null access to field callStack [script loose1687: Null access to field callStack]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/haxe.Http, made|answers threw Unknown identifier: haxe.Http
+eval-interp|loose reach/haxe.CallStack|answers threw script loose1687: Cannot call an anonymous object.callStack [script loose1687: Cannot call an anonymous object.callStack]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|reach/haxe.Http, made|answers threw Unknown identifier: haxe.Http
 hxcpp-cppia,hxcpp-cppia-jit|reach/haxe.Http, made|answers threw Unknown identifier: haxe.Http [uses haxe.Http, which nothing at runtime answers to]
 hl-bytecode|reach/haxe.Http, made|answers threw Unknown identifier: haxe.Http [names haxe.Http, which nothing at runtime answers to]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/haxe.Http, made|answers threw script loose1689: Unknown identifier: haxe.Http [script loose1689: Unknown identifier: haxe.Http]
+eval-interp|reach/haxe.Http, made|answers threw Unknown identifier: haxe.Http
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose reach/haxe.Http, made|answers threw script loose1689: Unknown identifier: haxe.Http [script loose1689: Unknown identifier: haxe.Http]
+eval-interp|loose reach/haxe.Http, made|answers threw script loose1689: Unknown identifier: haxe.Http [script loose1689: Unknown identifier: haxe.Http]
 hxcpp-cppia,hxcpp-cppia-jit|host arrays/ints as Array<Float>, typed local, read and written|answers 1:2:2
 hxcpp-cppia,hxcpp-cppia-jit|host arrays/ints as Array<Float>, method argument, put in|answers 2:2
 hxcpp-cppia|host arrays/ints as Array<Float>, argument, walked by index|answers 4.2439915824e-314,1.0769615636274384e-137,
@@ -1227,11 +1305,14 @@ hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|script arrays/empty result in a typed lo
 hxcpp-cppia,hxcpp-cppia-jit|script arrays/empty result, a text put in|answers 0
 hxcpp-cppia,hxcpp-cppia-jit|script arrays/empty result, null put in|answers 0
 hxcpp-cppia,hxcpp-cppia-jit|script arrays/empty result, read out of range|answers 0
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|script arrays/a Dynamic that is no array|answers threw String should be Array
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose script arrays/a Dynamic that is no array|answers threw script loose2701: String should be Array [script loose2701: String should be Array]
-eval-interp,hxcpp-interp,js-interp|script arrays/a Dynamic structure kept in an array field|answers threw unknown should be Array
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|script arrays/a Dynamic that is no array|answers threw String should be Array
+eval-interp|script arrays/a Dynamic that is no array|answers threw String should be Array
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose script arrays/a Dynamic that is no array|answers threw script loose2701: String should be Array [script loose2701: String should be Array]
+eval-interp|loose script arrays/a Dynamic that is no array|answers threw script loose2701: String should be Array [script loose2701: String should be Array]
+hxcpp-interp,js-interp|script arrays/a Dynamic structure kept in an array field|answers threw unknown should be Array
 hl-interp,hlvm-interp|script arrays/a Dynamic structure kept in an array field|answers threw Can't cast dynobj to hl.Class
 neko-interp|script arrays/a Dynamic structure kept in an array field|answers threw Invalid field access : join
+eval-interp|script arrays/a Dynamic structure kept in an array field|answers threw unknown should be Array
 hxcpp-cppia|imports/module using of a scripted class, static method|answers threw Null Function Pointer
 hxcpp-cppia-jit|imports/module using of a scripted class, static method|answers threw Null Function
 hxcpp-cppia|imports/module using of a scripted class, static method (interpreted: ext.Shout)|answers threw Null Function Pointer
@@ -1269,44 +1350,51 @@ hl-bytecode|imports/using a module with several types|answers threw Cannot call 
 hxcpp-cppia|imports/using a module with several types (interpreted: ext.Many)|answers threw Null Function Pointer
 hxcpp-cppia-jit|imports/using a module with several types (interpreted: ext.Many)|answers threw Null Function
 hl-bytecode|imports/using a module with several types (interpreted: ext.Many)|answers threw Cannot call two
-eval-interp|imports/map import stays in its module|ends the process
 hl-bytecode|imports/map import stays in its module|answers threw Cannot call add
+eval-interp|imports/map import stays in its module|answers threw hxscript.runtime.AnyMap has no field add
 hl-bytecode|imports/map import stays in its module (interpreted: before.User)|answers threw Cannot call add
 hl-bytecode|imports/map import stays in its module (interpreted: after.User)|answers threw Cannot call add
 hl-bytecode|imports/map import stays in its module (interpreted: before.User, after.User)|answers threw Cannot call add
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/borrowed import, user first|answers threw Unknown identifier: Util
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/borrowed import, user first|answers threw Unknown identifier: Util
 hl-bytecode|imports/borrowed import, user first|answers threw Unknown identifier: Util [names Util.hi, which nothing at runtime answers to]
+eval-interp|imports/borrowed import, user first|answers threw Unknown identifier: Util
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|imports/borrowed import, user first (interpreted: mods.a.User)|answers threw Unknown identifier: Util
 hxcpp-cppia,hxcpp-cppia-jit|imports/borrowed import, user first (interpreted: mods.b.Lender)|answers threw Unknown identifier: Util [unresolved identifier Util]
 hl-bytecode|imports/borrowed import, user first (interpreted: mods.b.Lender)|answers threw Unknown identifier: Util [names Util.hi, which nothing at runtime answers to]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/borrowed import, user last|answers threw Unknown identifier: Util
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/borrowed import, user last|answers threw Unknown identifier: Util
 hl-bytecode|imports/borrowed import, user last|answers threw Unknown identifier: Util [names Util.hi, which nothing at runtime answers to]
+eval-interp|imports/borrowed import, user last|answers threw Unknown identifier: Util
 hxcpp-cppia,hxcpp-cppia-jit|imports/borrowed import, user last (interpreted: mods.b.Lender)|answers threw Unknown identifier: Util [unresolved identifier Util]
 hl-bytecode|imports/borrowed import, user last (interpreted: mods.b.Lender)|answers threw Unknown identifier: Util [names Util.hi, which nothing at runtime answers to]
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|imports/borrowed import, user last (interpreted: mods.a.User)|answers threw Unknown identifier: Util
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/borrowed alias import|answers threw Unknown identifier: U
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/borrowed alias import|answers threw Unknown identifier: U
 hl-bytecode|imports/borrowed alias import|answers threw Unknown identifier: U [names U.hi, which nothing at runtime answers to]
+eval-interp|imports/borrowed alias import|answers threw Unknown identifier: U
 hxcpp-cppia,hxcpp-cppia-jit|imports/borrowed alias import (interpreted: mods.b.Lender)|answers threw Unknown identifier: U [unresolved identifier U]
 hl-bytecode|imports/borrowed alias import (interpreted: mods.b.Lender)|answers threw Unknown identifier: U [names U.hi, which nothing at runtime answers to]
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|imports/borrowed alias import (interpreted: mods.a.User)|answers threw Unknown identifier: U
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/borrowed static field import|answers threw Unknown identifier: hi
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/borrowed static field import|answers threw Unknown identifier: hi
 hl-bytecode|imports/borrowed static field import|answers threw Unknown identifier: hi [hi, which is neither a local nor a field here]
+eval-interp|imports/borrowed static field import|answers threw Unknown identifier: hi
 hxcpp-cppia,hxcpp-cppia-jit|imports/borrowed static field import (interpreted: mods.b.Lender)|answers threw Unknown identifier: hi [unresolved identifier hi]
 hl-bytecode|imports/borrowed static field import (interpreted: mods.b.Lender)|answers threw Unknown identifier: hi [hi, which is neither a local nor a field here]
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|imports/borrowed static field import (interpreted: mods.a.User)|answers threw Unknown identifier: hi
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/borrowed enum constructors|answers threw Unknown identifier: Some
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/borrowed enum constructors|answers threw Unknown identifier: Some
 hl-bytecode|imports/borrowed enum constructors|answers threw Unknown identifier: Some [Some, which is neither a local nor a field here]
+eval-interp|imports/borrowed enum constructors|answers threw Unknown identifier: Some
 hxcpp-cppia,hxcpp-cppia-jit|imports/borrowed enum constructors (interpreted: mods.b.Lender)|answers threw Unknown identifier: Some [unresolved identifier Some]
 hl-bytecode|imports/borrowed enum constructors (interpreted: mods.b.Lender)|answers threw Unknown identifier: Some [Some, which is neither a local nor a field here]
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|imports/borrowed enum constructors (interpreted: mods.a.User)|answers threw Unknown identifier: Some
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/borrowed typedef import used as a type and in new|answers threw Unknown identifier: Bag
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/borrowed typedef import used as a type and in new|answers threw Unknown identifier: Bag
 hl-bytecode|imports/borrowed typedef import used as a type and in new|answers threw Unknown identifier: Bag [names Bag, which nothing at runtime answers to]
+eval-interp|imports/borrowed typedef import used as a type and in new|answers threw Unknown identifier: Bag
 hxcpp-cppia,hxcpp-cppia-jit|imports/borrowed typedef import used as a type and in new (interpreted: mods.b.Lender)|answers threw Unknown identifier: Bag [unresolved type Bag]
 hl-bytecode|imports/borrowed typedef import used as a type and in new (interpreted: mods.b.Lender)|answers threw Unknown identifier: Bag [names Bag, which nothing at runtime answers to]
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|imports/borrowed typedef import used as a type and in new (interpreted: mods.a.User)|answers threw Unknown identifier: Bag
 hl-bytecode|imports/two modules import different classes under one name|is not compiled: names One, which nothing at runtime answers to
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/a third module naming the ambiguous one bare|answers threw Unknown identifier: Hub
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/a third module naming the ambiguous one bare|answers threw Unknown identifier: Hub
 hl-bytecode|imports/a third module naming the ambiguous one bare|answers threw Unknown identifier: Hub [names Hub.name, which nothing at runtime answers to]
+eval-interp|imports/a third module naming the ambiguous one bare|answers threw Unknown identifier: Hub
 hl-bytecode|imports/a third module naming the ambiguous one bare (interpreted: lib.Hub)|answers threw Unknown identifier: Hub [names Hub.name, which nothing at runtime answers to]
 hxcpp-cppia,hxcpp-cppia-jit|imports/a third module naming the ambiguous one bare (interpreted: other.Hub)|answers threw Unknown identifier: Hub [uses world.other.Hub, which is compiled elsewhere]
 hl-bytecode|imports/a third module naming the ambiguous one bare (interpreted: other.Hub)|answers threw Unknown identifier: Hub [names Hub.name, which nothing at runtime answers to]
@@ -1354,30 +1442,31 @@ hl-bytecode|imports/a third module naming the ambiguous one bare (interpreted: l
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|imports/a third module naming the ambiguous one bare (interpreted: m.One, n.Two, z.Three)|answers threw Unknown identifier: Hub
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|imports/a third module naming the ambiguous one bare (interpreted: lib.Hub, m.One, n.Two, z.Three)|answers threw Unknown identifier: Hub
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|imports/a third module naming the ambiguous one bare (interpreted: other.Hub, m.One, n.Two, z.Three)|answers threw Unknown identifier: Hub
-eval-interp|imports/module importing its own Map builds it|ends the process
 hl-bytecode|imports/module importing its own Map builds it|answers threw Cannot call add
-eval-interp|imports/module importing haxe.ds.Map and StringMap|ends the process
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/borrowed declaration, user first|answers threw Unknown identifier: Helper
+eval-interp|imports/module importing its own Map builds it|answers threw hxscript.runtime.AnyMap has no field add
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/borrowed declaration, user first|answers threw Unknown identifier: Helper
 hl-bytecode|imports/borrowed declaration, user first|answers threw Unknown identifier: Helper [names Helper, which nothing at runtime answers to]
+eval-interp|imports/borrowed declaration, user first|answers threw Unknown identifier: Helper
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|imports/borrowed declaration, user first (interpreted: mods.a.User)|answers threw Unknown identifier: Helper
 hxcpp-cppia,hxcpp-cppia-jit|imports/borrowed declaration, user first (interpreted: mods.b.Helper)|answers threw Unknown identifier: Helper [unresolved type Helper]
 hl-bytecode|imports/borrowed declaration, user first (interpreted: mods.b.Helper)|answers threw Unknown identifier: Helper [names Helper, which nothing at runtime answers to]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/borrowed declaration, user last|answers threw Unknown identifier: Helper
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/borrowed declaration, user last|answers threw Unknown identifier: Helper
 hl-bytecode|imports/borrowed declaration, user last|answers threw Unknown identifier: Helper [names Helper, which nothing at runtime answers to]
+eval-interp|imports/borrowed declaration, user last|answers threw Unknown identifier: Helper
 hxcpp-cppia,hxcpp-cppia-jit|imports/borrowed declaration, user last (interpreted: mods.b.Helper)|answers threw Unknown identifier: Helper [unresolved type Helper]
 hl-bytecode|imports/borrowed declaration, user last (interpreted: mods.b.Helper)|answers threw Unknown identifier: Helper [names Helper, which nothing at runtime answers to]
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|imports/borrowed declaration, user last (interpreted: mods.a.User)|answers threw Unknown identifier: Helper
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/borrowed declaration as a static owner, a type and a superclass|answers threw DDefer [type User of module world.mods.a.User: Type not found: Helper]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/borrowed declaration as a static owner, a type and a superclass|answers threw DDefer [type User of module world.mods.a.User: Type not found: Helper]
 hl-bytecode|imports/borrowed declaration as a static owner, a type and a superclass|answers threw DDefer [extends Helper, which nothing at runtime answers to]
+eval-interp|imports/borrowed declaration as a static owner, a type and a superclass|answers threw DDefer [type User of module world.mods.a.User: Type not found: Helper]
 hxcpp-cppia,hxcpp-cppia-jit|imports/borrowed declaration as a static owner, a type and a superclass (interpreted: mods.b.Helper)|answers threw DDefer [extends Helper, whose constructor shape is unknown]
 hl-bytecode|imports/borrowed declaration as a static owner, a type and a superclass (interpreted: mods.b.Helper)|answers threw DDefer [extends Helper, which nothing at runtime answers to]
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|imports/borrowed declaration as a static owner, a type and a superclass (interpreted: mods.a.User)|answers threw DDefer [type User of module world.mods.a.User: Type not found: Helper]
-eval-interp|imports/own Map class in a package, standard map elsewhere|ends the process
-eval-interp|imports/own Map class used by its own package|ends the process
 hl-bytecode|imports/own Map class used by its own package|answers threw Cannot call add
 hl-bytecode|imports/own Map class used by its own package (interpreted: Map)|answers threw Cannot call add
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/same bare name in two packages, a third package without import|answers threw Unknown identifier: Item
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/same bare name in two packages, a third package without import|answers threw Unknown identifier: Item
 hl-bytecode|imports/same bare name in two packages, a third package without import|answers threw Unknown identifier: Item [names Item.name, which nothing at runtime answers to]
+eval-interp|imports/same bare name in two packages, a third package without import|answers threw Unknown identifier: Item
 hl-bytecode|imports/same bare name in two packages, a third package without import (interpreted: p.Item)|answers threw Unknown identifier: Item [names Item.name, which nothing at runtime answers to]
 hxcpp-cppia,hxcpp-cppia-jit|imports/same bare name in two packages, a third package without import (interpreted: q.Item)|answers p
 hl-bytecode|imports/same bare name in two packages, a third package without import (interpreted: q.Item)|answers threw Unknown identifier: Item [names Item.name, which nothing at runtime answers to]
@@ -1387,30 +1476,34 @@ hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|imports/same bare name in two packages, 
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|imports/same bare name in two packages, a third package without import (interpreted: p.Item, r.User)|answers threw Unknown identifier: Item
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|imports/same bare name in two packages, a third package without import (interpreted: q.Item, r.User)|answers threw Unknown identifier: Item
 hl-bytecode|imports/same bare name in two packages, one with its own|is not compiled: names Item.name, which nothing at runtime answers to
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/parent package type named bare|answers threw Unknown identifier: Tool
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/parent package type named bare|answers threw Unknown identifier: Tool
 hl-bytecode|imports/parent package type named bare|answers threw Unknown identifier: Tool [names Tool.name, which nothing at runtime answers to]
+eval-interp|imports/parent package type named bare|answers threw Unknown identifier: Tool
 hxcpp-cppia,hxcpp-cppia-jit|imports/parent package type named bare (interpreted: own.Tool)|answers threw Unknown identifier: Tool [unresolved identifier Tool]
 hl-bytecode|imports/parent package type named bare (interpreted: own.Tool)|answers threw Unknown identifier: Tool [names Tool.name, which nothing at runtime answers to]
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|imports/parent package type named bare (interpreted: own.deep.User)|answers threw Unknown identifier: Tool
 hxcpp-cppia,hxcpp-cppia-jit|imports/root package type named bare from a package (interpreted: Rooted)|answers 0
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/enum and abstract declared in another package, borrowed bare|answers threw Unknown identifier: Kind
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/enum and abstract declared in another package, borrowed bare|answers threw Unknown identifier: Kind
 hl-bytecode|imports/enum and abstract declared in another package, borrowed bare|answers threw Unknown identifier: Kind [names Kind.Blue, which nothing at runtime answers to]
+eval-interp|imports/enum and abstract declared in another package, borrowed bare|answers threw Unknown identifier: Kind
 hxcpp-cppia,hxcpp-cppia-jit|imports/enum and abstract declared in another package, borrowed bare (interpreted: kinds.Kind)|answers threw Unknown identifier: Kind [unresolved identifier Kind]
 hl-bytecode|imports/enum and abstract declared in another package, borrowed bare (interpreted: kinds.Kind)|answers threw Unknown identifier: Kind [names Kind.Blue, which nothing at runtime answers to]
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|imports/enum and abstract declared in another package, borrowed bare (interpreted: mods.User)|answers threw Unknown identifier: Kind
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/borrowed declaration as field, argument and return type|answers threw Unknown identifier: Helper
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/borrowed declaration as field, argument and return type|answers threw Unknown identifier: Helper
 hl-bytecode|imports/borrowed declaration as field, argument and return type|answers threw Unknown identifier: Helper [names Helper, which nothing at runtime answers to]
+eval-interp|imports/borrowed declaration as field, argument and return type|answers threw Unknown identifier: Helper
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|imports/borrowed declaration as field, argument and return type (interpreted: mods.a.User)|answers threw Unknown identifier: Helper
 hxcpp-cppia,hxcpp-cppia-jit|imports/borrowed declaration as field, argument and return type (interpreted: mods.b.Helper)|answers threw Unknown identifier: Helper [unresolved type Helper]
 hl-bytecode|imports/borrowed declaration as field, argument and return type (interpreted: mods.b.Helper)|answers threw Unknown identifier: Helper [names Helper, which nothing at runtime answers to]
-eval-interp|imports/borrowed declaration as an array element and a map value|ends the process
 hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/borrowed declaration as an array element and a map value|answers threw Unknown identifier: Helper
 hl-bytecode|imports/borrowed declaration as an array element and a map value|answers threw Unknown identifier: Helper [names Helper, which nothing at runtime answers to]
+eval-interp|imports/borrowed declaration as an array element and a map value|answers threw Unknown identifier: Helper
 hxcpp-cppia,hxcpp-cppia-jit|imports/borrowed declaration as an array element and a map value (interpreted: mods.b.Helper)|answers threw Unknown identifier: Helper [unresolved type Helper]
 hl-bytecode|imports/borrowed declaration as an array element and a map value (interpreted: mods.b.Helper)|answers threw Unknown identifier: Helper [names Helper, which nothing at runtime answers to]
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|imports/borrowed declaration as an array element and a map value (interpreted: mods.a.User)|answers threw Unknown identifier: Helper
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/borrowed enum declaration, constructors through it|answers threw Unknown identifier: Kind
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/borrowed enum declaration, constructors through it|answers threw Unknown identifier: Kind
 hl-bytecode|imports/borrowed enum declaration, constructors through it|answers threw Unknown identifier: Kind [names Kind.Two, which nothing at runtime answers to]
+eval-interp|imports/borrowed enum declaration, constructors through it|answers threw Unknown identifier: Kind
 hxcpp-cppia,hxcpp-cppia-jit|imports/borrowed enum declaration, constructors through it (interpreted: mods.b.Kind)|answers threw Unknown identifier: Kind [unresolved identifier Kind]
 hl-bytecode|imports/borrowed enum declaration, constructors through it (interpreted: mods.b.Kind)|answers threw Unknown identifier: Kind [names Kind.Two, which nothing at runtime answers to]
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|imports/borrowed enum declaration, constructors through it (interpreted: mods.a.User)|answers threw Unknown identifier: Kind
@@ -1420,19 +1513,20 @@ hl-bytecode|imports/same package class left interpreted, static field|is not com
 hl-bytecode|imports/same package class left interpreted, as a type only|is not compiled: names Lib, which nothing at runtime answers to
 hl-bytecode|imports/same package class left interpreted, is and cast|is not compiled: names Lib, which nothing at runtime answers to
 hl-bytecode|imports/same package enum left interpreted|is not compiled: names Kind.Two, which nothing at runtime answers to
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/parent package class left interpreted|answers threw Unknown identifier: Tool
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/parent package class left interpreted|answers threw Unknown identifier: Tool
 hl-bytecode|imports/parent package class left interpreted|answers threw Unknown identifier: Tool [names Tool.name, which nothing at runtime answers to]
+eval-interp|imports/parent package class left interpreted|answers threw Unknown identifier: Tool
 hxcpp-cppia,hxcpp-cppia-jit|imports/parent package class left interpreted (interpreted: own.Tool)|answers threw Unknown identifier: Tool [unresolved identifier Tool]
 hl-bytecode|imports/parent package class left interpreted (interpreted: own.Tool)|answers threw Unknown identifier: Tool [names Tool.name, which nothing at runtime answers to]
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|imports/parent package class left interpreted (interpreted: own.deep.User)|answers threw Unknown identifier: Tool
 hxcpp-cppia,hxcpp-cppia-jit|imports/root package class left interpreted (interpreted: Rooted)|answers 0
 hl-bytecode|imports/own package class left interpreted, one of its name compiled elsewhere|is not compiled: names Lib.who, which nothing at runtime answers to
-eval-interp|imports/own package Map left interpreted|ends the process
 hl-bytecode|imports/own package Map left interpreted|answers threw Cannot call add
 hl-bytecode|imports/own package Map left interpreted (interpreted: Map)|answers threw Cannot call add
 hl-bytecode|imports/two users, one leaning on an interpreted class|is not compiled: names Lib.two, which nothing at runtime answers to
 hl-bytecode|imports/interpreted user of a compiled class of its package|is not compiled: names Lib.two, which nothing at runtime answers to
-eval-interp,hl-interp,hlvm-interp|imports/dotted extends in three packages|answers threw DDefer [type C of module world.c.C: Type not found: world.a.A]
+hl-interp,hlvm-interp|imports/dotted extends in three packages|answers threw DDefer [type C of module world.c.C: Type not found: world.a.A]
+eval-interp|imports/dotted extends in three packages|answers threw DDefer [type C of module world.c.C: Type not found: world.a.A]
 hxcpp-cppia,hxcpp-cppia-jit|imports/dotted extends in three packages (interpreted: b.B)|answers threw DDefer [extends world.b.B, whose constructor shape is unknown]
 hxcpp-cppia,hxcpp-cppia-jit|imports/dotted extends in three packages (interpreted: a.A, b.B)|answers threw DDefer [extends world.b.B, whose constructor shape is unknown]
 hxcpp-cppia,hxcpp-cppia-jit|imports/dotted extends in three packages (interpreted: a.A, c.C)|answers threw DDefer [extends world.a.A, whose constructor shape is unknown]
@@ -1451,7 +1545,6 @@ hl-bytecode|imports/dotted, child first in the world (interpreted: three.Leaf)|a
 hl-bytecode|imports/dotted, child first in the world (interpreted: two.Mid)|answers threw DDefer [extends world.two.Mid, which is not a class this can extend]
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|imports/dotted, child first in the world (interpreted: three.Leaf, two.Mid)|answers threw DDefer [type Leaf of module world.three.Leaf: Type not found: world.one.Base]
 hxcpp-cppia,hxcpp-cppia-jit|imports/dotted, child first in the world (interpreted: two.Mid, one.Base)|answers threw DDefer [extends world.two.Mid, whose constructor shape is unknown]
-eval-interp|imports/plain class, imported static of a script class|answers no answer() [module world.p.T: Null Access]
 hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit|imports/plain class, imported static of a script class|ends the process
 hl-interp,hlvm-interp|imports/plain class, imported static of a script class|answers no answer() [module world.p.T: Null access]
 hl-bytecode|imports/plain class, imported static of a script class|answers no answer() [count, which is neither a local nor a field here]
@@ -1461,7 +1554,6 @@ hxcpp-cppia,hxcpp-cppia-jit|imports/plain class, imported static of a script cla
 hl-bytecode|imports/plain class, imported static of a script class (interpreted: q.Lib)|answers no answer() [count, which is neither a local nor a field here]
 hxcpp-cppia,hxcpp-cppia-jit|imports/plain class, imported static of a script class (interpreted: p.T)|ends the process
 hl-bytecode|imports/plain class, imported static of a script class (interpreted: p.T)|answers no answer() [module world.p.T: Null access]
-eval-interp|imports/plain class with a constructor, imported static of a script class|answers no answer() [module world.p.T: Null Access]
 hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit|imports/plain class with a constructor, imported static of a script class|ends the process
 hl-interp,hlvm-interp|imports/plain class with a constructor, imported static of a script class|answers no answer() [module world.p.T: Null access]
 hl-bytecode|imports/plain class with a constructor, imported static of a script class|answers no answer() [count, which is neither a local nor a field here]
@@ -1471,7 +1563,6 @@ hxcpp-cppia,hxcpp-cppia-jit|imports/plain class with a constructor, imported sta
 hl-bytecode|imports/plain class with a constructor, imported static of a script class (interpreted: q.Lib)|answers no answer() [count, which is neither a local nor a field here]
 hxcpp-cppia,hxcpp-cppia-jit|imports/plain class with a constructor, imported static of a script class (interpreted: p.T)|ends the process
 hl-bytecode|imports/plain class with a constructor, imported static of a script class (interpreted: p.T)|answers no answer() [module world.p.T: Null access]
-eval-interp|imports/extends host, no constructor|answers no answer() [module world.p.T: Null Access]
 hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit|imports/extends host, no constructor|ends the process
 hl-interp,hlvm-interp|imports/extends host, no constructor|answers no answer() [module world.p.T: Null access]
 hl-bytecode|imports/extends host, no constructor|answers no answer() [count, which is neither a local nor a field here]
@@ -1484,7 +1575,6 @@ hl-bytecode|imports/extends host, no constructor (interpreted: p.T)|answers no a
 hxcpp-cppia,hxcpp-cppia-jit|imports/extends host, imports the class too|ends the process
 hl-bytecode|imports/extends host, imports the class too|is not compiled: count, which is neither a local nor a field here
 hxcpp-cppia,hxcpp-cppia-jit|imports/extends host, imports the class too (interpreted: q.Lib)|ends the process
-eval-interp|imports/extends host, static of another name|answers no answer() [module world.p.T: Null Access]
 hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit|imports/extends host, static of another name|ends the process
 hl-interp,hlvm-interp|imports/extends host, static of another name|answers no answer() [module world.p.T: Null access]
 hl-bytecode|imports/extends host, static of another name|answers no answer() [other, which is neither a local nor a field here]
@@ -1494,7 +1584,6 @@ hxcpp-cppia,hxcpp-cppia-jit|imports/extends host, static of another name (interp
 hl-bytecode|imports/extends host, static of another name (interpreted: q.Lib)|answers no answer() [other, which is neither a local nor a field here]
 hxcpp-cppia,hxcpp-cppia-jit|imports/extends host, static of another name (interpreted: p.T)|ends the process
 hl-bytecode|imports/extends host, static of another name (interpreted: p.T)|answers no answer() [module world.p.T: Null access]
-eval-interp|imports/extends script class, imported static of a script class|answers no answer() [module world.p.T: Null Access]
 hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit|imports/extends script class, imported static of a script class|ends the process
 hl-interp,hlvm-interp|imports/extends script class, imported static of a script class|answers no answer() [module world.p.T: Null access]
 hl-bytecode|imports/extends script class, imported static of a script class|answers no answer() [extends B, which nothing at runtime answers to]
@@ -1520,7 +1609,6 @@ hxcpp-cppia,hxcpp-cppia-jit|imports/the importing module is only present (interp
 hxcpp-cppia,hxcpp-cppia-jit|imports/the importing module is only present (interpreted: r.Start)|ends the process
 hxcpp-cppia,hxcpp-cppia-jit|imports/the importing module is only present (interpreted: q.Lib, r.Start)|ends the process
 hxcpp-cppia,hxcpp-cppia-jit|imports/the importing module is only present (interpreted: p.T, r.Start)|ends the process
-eval-interp|imports/the importing module is called from another|answers threw Unknown identifier: count [module world.p.T: Null Access]
 hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit|imports/the importing module is called from another|ends the process
 hl-interp,hlvm-interp|imports/the importing module is called from another|answers threw DDefer [module world.p.T: Null access]
 hl-bytecode|imports/the importing module is called from another|answers threw Null access [count, which is neither a local nor a field here]
@@ -1538,7 +1626,6 @@ hxcpp-cppia,hxcpp-cppia-jit|imports/the importing module is called from another 
 hl-bytecode|imports/the importing module is called from another (interpreted: q.Lib, r.Start)|answers threw Unknown identifier: count [count, which is neither a local nor a field here]
 hxcpp-cppia,hxcpp-cppia-jit|imports/the importing module is called from another (interpreted: p.T, r.Start)|ends the process
 hl-bytecode|imports/the importing module is called from another (interpreted: p.T, r.Start)|answers threw DDefer [module world.p.T: Null access]
-eval-interp|imports/the class is imported first by another module|answers no answer() [module world.p.T: Null Access]
 hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit|imports/the class is imported first by another module|ends the process
 hl-bytecode|imports/the class is imported first by another module|is not compiled: count, which is neither a local nor a field here
 neko-interp|imports/the class is imported first by another module|answers no answer() [module world.p.T: Invalid field access : keys]
@@ -1550,20 +1637,28 @@ hl-bytecode|imports/the class is imported first by another module (interpreted: 
 hxcpp-cppia,hxcpp-cppia-jit|imports/the class is imported first by another module (interpreted: p.T)|ends the process
 hxcpp-cppia,hxcpp-cppia-jit|imports/the class is imported first by another module (interpreted: a.First, p.T)|ends the process
 hl-bytecode|imports/the class is imported first by another module (interpreted: q.Lib, p.T)|answers no answer() [module world.p.T: Null access]
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|imports/host class with inline constants, unused|answers no answer() [Unexpected token: "*"]
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|imports/host class with inline constants, plain static|answers no answer() [Unexpected token: "*"]
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|imports/host class with inline constants, module in the root package|answers no answer() [Unexpected token: "*"]
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|imports/host class with properties|answers no answer() [Unexpected token: "*"]
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|imports/host class with methods only|answers no answer() [Unexpected token: "*"]
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|imports/Math|answers no answer() [Unexpected token: "*"]
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|imports/StringTools|answers no answer() [Unexpected token: "*"]
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|imports/typedef of a host class, plain static|answers null
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/typedef of a host class, static method|answers threw hxscript.types.ScriptedTypedef has no field trim
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|imports/host class with inline constants, unused|answers no answer() [Unexpected token: "*"]
+eval-interp|imports/host class with inline constants, unused|answers no answer() [Unexpected token: "*"]
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|imports/host class with inline constants, plain static|answers no answer() [Unexpected token: "*"]
+eval-interp|imports/host class with inline constants, plain static|answers no answer() [Unexpected token: "*"]
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|imports/host class with inline constants, module in the root package|answers no answer() [Unexpected token: "*"]
+eval-interp|imports/host class with inline constants, module in the root package|answers no answer() [Unexpected token: "*"]
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|imports/host class with properties|answers no answer() [Unexpected token: "*"]
+eval-interp|imports/host class with properties|answers no answer() [Unexpected token: "*"]
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|imports/host class with methods only|answers no answer() [Unexpected token: "*"]
+eval-interp|imports/host class with methods only|answers no answer() [Unexpected token: "*"]
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|imports/Math|answers no answer() [Unexpected token: "*"]
+eval-interp|imports/Math|answers no answer() [Unexpected token: "*"]
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|imports/StringTools|answers no answer() [Unexpected token: "*"]
+eval-interp|imports/StringTools|answers no answer() [Unexpected token: "*"]
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|imports/typedef of a host class, plain static|answers null
+eval-interp|imports/typedef of a host class, plain static|answers null
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|imports/typedef of a host class, static method|answers threw hxscript.types.ScriptedTypedef has no field trim
 hxcpp-cppia|imports/typedef of a host class, static method|answers threw Null Function Pointer
 hxcpp-cppia-jit|imports/typedef of a host class, static method|answers threw Null Function
 hl-bytecode|imports/typedef of a host class, static method|answers threw Cannot call trim
+eval-interp|imports/typedef of a host class, static method|answers threw hxscript.types.ScriptedTypedef has no field trim
 hl-bytecode|imports/typedef of a host class in another module|is not compiled: names Keys.plain, which nothing at runtime answers to
-eval-interp|inheritance/field initialiser calls a method, base in another module|answers threw Cannot call null
 hxcpp-interp|inheritance/field initialiser calls a method, base in another module|answers threw Null Function Pointer
 hl-interp,hlvm-interp|inheritance/field initialiser calls a method, base in another module|answers threw Invalid function null
 js-interp|inheritance/field initialiser calls a method, base in another module|answers threw TypeError: Cannot read properties of null (reading 'apply')
@@ -1572,15 +1667,15 @@ hxcpp-cppia,hxcpp-cppia-jit|inheritance/field initialiser calls a method, base i
 hl-bytecode|inheritance/field initialiser calls a method, base in another module (interpreted: base.Base)|answers threw Invalid function null [extends world.base.Base, which is not a class this can extend]
 hxcpp-cppia,hxcpp-cppia-jit|inheritance/field initialiser calls a method, base in another module (interpreted: game.Child)|answers threw Null Function Pointer
 hl-bytecode|inheritance/field initialiser calls a method, base in another module (interpreted: game.Child)|answers threw Invalid function null
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|inheritance/field initialiser reads an own static, base in another module|answers threw Unknown identifier: DEF
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|inheritance/field initialiser reads an own static, base in another module|answers threw Unknown identifier: DEF
 hxcpp-cppia,hxcpp-cppia-jit|inheritance/field initialiser reads an own static, base in another module (interpreted: base.Base)|answers threw Unknown identifier: DEF [extends world.base.Base, whose constructor shape is unknown]
 hl-bytecode|inheritance/field initialiser reads an own static, base in another module (interpreted: base.Base)|answers threw Unknown identifier: DEF [extends world.base.Base, which is not a class this can extend]
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|inheritance/field initialiser reads an own static, base in another module (interpreted: game.Child)|answers threw Unknown identifier: DEF
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|inheritance/base static read and written from a base method (interpreted: game.Child)|answers 2,0
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|inheritance/another instance throws, caller catches, parameter named as a field|answers bad
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|inheritance/another instance throws, caller catches, parameter named as a field|answers bad
 hxcpp-cppia,hxcpp-cppia-jit|inheritance/another instance throws, caller catches, parameter named as a field (interpreted: base.Thing)|answers bad [uses world.base.Thing, which is compiled elsewhere]
 hl-bytecode|inheritance/another instance throws, caller catches, parameter named as a field (interpreted: base.Thing)|answers bad
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|inheritance/another instance throws 300 times, caller catches each|answers threw StackFrame overflow
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|inheritance/another instance throws 300 times, caller catches each|answers threw StackFrame overflow
 hxcpp-cppia,hxcpp-cppia-jit|inheritance/another instance throws 300 times, caller catches each (interpreted: base.Thing)|answers threw StackFrame overflow [uses world.base.Thing, which is compiled elsewhere]
 hl-bytecode|inheritance/another instance throws 300 times, caller catches each (interpreted: base.Thing)|answers threw StackFrame overflow
 hxcpp-cppia,hxcpp-cppia-jit|inheritance/a bound name written in the base, read in the subclass|answers bound,written
@@ -1597,31 +1692,37 @@ hxcpp-cppia,hxcpp-cppia-jit|inheritance/rebinding a base method from the subclas
 hl-bytecode|inheritance/rebinding a base method from the subclass|answers threw world.game.Child does not have field hook
 hxcpp-cppia,hxcpp-cppia-jit|inheritance/rebinding a base method, same module|answers threw Invalid field:hook
 hl-bytecode|inheritance/rebinding a dynamic base method from the subclass|answers threw world.game.Child does not have field hook
-eval-interp,hxcpp-interp|inheritance/super chain over three modules with fields|answers threw DDefer [type C of module world.c.C: Type not found: world.a.A]
+hxcpp-interp|inheritance/super chain over three modules with fields|answers threw DDefer [type C of module world.c.C: Type not found: world.a.A]
+eval-interp|inheritance/super chain over three modules with fields|answers threw DDefer [type C of module world.c.C: Type not found: world.a.A]
 hxcpp-cppia,hxcpp-cppia-jit|inheritance/super chain over three modules with fields (interpreted: a.A, b.B)|answers threw DDefer [extends world.b.B, whose constructor shape is unknown]
 hxcpp-cppia,hxcpp-cppia-jit|inheritance/super chain over three modules with fields (interpreted: b.B, c.C)|answers threw DDefer [type C of module world.c.C: Type not found: world.a.A]
-eval-interp,hxcpp-interp|inheritance/module-level function and variable of the base's module|answers threw Unknown identifier: bump
+hxcpp-interp|inheritance/module-level function and variable of the base's module|answers threw Unknown identifier: bump
+eval-interp|inheritance/module-level function and variable of the base's module|answers threw Unknown identifier: bump
 hxcpp-cppia,hxcpp-cppia-jit|inheritance/module-level function and variable of the base's module (interpreted: base.Base)|answers threw Unknown identifier: bump [extends world.base.Base, whose constructor shape is unknown]
 hl-bytecode|inheritance/module-level function and variable of the base's module (interpreted: base.Base)|answers threw Unknown identifier: bump [extends world.base.Base, which is not a class this can extend]
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|inheritance/module-level function and variable of the base's module (interpreted: game.Child)|answers threw Unknown identifier: bump
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|inheritance/same name without override in the subclass|answers threw DDefer [type Child of module world.game.Child: Field helper should be declared with 'override' since it is inherited from superclass Base]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|inheritance/same name without override in the subclass|answers threw DDefer [type Child of module world.game.Child: Field helper should be declared with 'override' since it is inherited from superclass Base]
+eval-interp|inheritance/same name without override in the subclass|answers threw DDefer [type Child of module world.game.Child: Field helper should be declared with 'override' since it is inherited from superclass Base]
 hxcpp-cppia,hxcpp-cppia-jit|inheritance/same name without override in the subclass (interpreted: base.Base)|answers threw DDefer [extends world.base.Base, whose constructor shape is unknown]
 hl-bytecode|inheritance/same name without override in the subclass (interpreted: base.Base)|answers threw DDefer [extends world.base.Base, which is not a class this can extend]
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|inheritance/same name without override in the subclass (interpreted: game.Child)|answers threw DDefer [type Child of module world.game.Child: Field helper should be declared with 'override' since it is inherited from superclass Base]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|inheritance/private base helper, subclass helper with other arguments|answers threw DDefer [type Child of module world.game.Child: Field helper should be declared with 'override' since it is inherited from superclass Base]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|inheritance/private base helper, subclass helper with other arguments|answers threw DDefer [type Child of module world.game.Child: Field helper should be declared with 'override' since it is inherited from superclass Base]
 hxcpp-cppia|inheritance/private base helper, subclass helper with other arguments|answers threw Arg count error [type Child of module world.game.Child: Field helper should be declared with 'override' since it is inherited from superclass Base]
+eval-interp|inheritance/private base helper, subclass helper with other arguments|answers threw DDefer [type Child of module world.game.Child: Field helper should be declared with 'override' since it is inherited from superclass Base]
 hxcpp-cppia,hxcpp-cppia-jit|inheritance/private base helper, subclass helper with other arguments (interpreted: base.Base)|answers threw DDefer [extends world.base.Base, whose constructor shape is unknown]
 hl-bytecode|inheritance/private base helper, subclass helper with other arguments (interpreted: base.Base)|answers threw DDefer [extends world.base.Base, which is not a class this can extend]
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|inheritance/private base helper, subclass helper with other arguments (interpreted: game.Child)|answers threw DDefer [type Child of module world.game.Child: Field helper should be declared with 'override' since it is inherited from superclass Base]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|inheritance/field redeclared in the subclass, read bare in the base|answers threw DDefer [type Child of module world.game.Child: Field speed should be declared with 'override' since it is inherited from superclass Base]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|inheritance/field redeclared in the subclass, read bare in the base|answers threw DDefer [type Child of module world.game.Child: Field speed should be declared with 'override' since it is inherited from superclass Base]
 hxcpp-cppia,hxcpp-cppia-jit|inheritance/field redeclared in the subclass, read bare in the base|answers 1,null,101 [type Child of module world.game.Child: Field speed should be declared with 'override' since it is inherited from superclass Base]
 hl-bytecode|inheritance/field redeclared in the subclass, read bare in the base|answers 1,101,101 [type Child of module world.game.Child: Field speed should be declared with 'override' since it is inherited from superclass Base]
+eval-interp|inheritance/field redeclared in the subclass, read bare in the base|answers threw DDefer [type Child of module world.game.Child: Field speed should be declared with 'override' since it is inherited from superclass Base]
 hxcpp-cppia,hxcpp-cppia-jit|inheritance/field redeclared in the subclass, read bare in the base (interpreted: base.Base)|answers threw DDefer [extends world.base.Base, whose constructor shape is unknown]
 hl-bytecode|inheritance/field redeclared in the subclass, read bare in the base (interpreted: base.Base)|answers threw DDefer [extends world.base.Base, which is not a class this can extend]
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|inheritance/field redeclared in the subclass, read bare in the base (interpreted: game.Child)|answers threw DDefer [type Child of module world.game.Child: Field speed should be declared with 'override' since it is inherited from superclass Base]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|inheritance/base function shadowed by a subclass variable holding a function|answers threw DDefer [type Child of module world.game.Child: Field hook should be declared with 'override' since it is inherited from superclass Base]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|inheritance/base function shadowed by a subclass variable holding a function|answers threw DDefer [type Child of module world.game.Child: Field hook should be declared with 'override' since it is inherited from superclass Base]
 hxcpp-cppia,hxcpp-cppia-jit|inheritance/base function shadowed by a subclass variable holding a function|answers base [type Child of module world.game.Child: Field hook should be declared with 'override' since it is inherited from superclass Base]
 hl-bytecode|inheritance/base function shadowed by a subclass variable holding a function|answers threw world.game.Child does not have field hook [type Child of module world.game.Child: Field hook should be declared with 'override' since it is inherited from superclass Base]
+eval-interp|inheritance/base function shadowed by a subclass variable holding a function|answers threw DDefer [type Child of module world.game.Child: Field hook should be declared with 'override' since it is inherited from superclass Base]
 hxcpp-cppia,hxcpp-cppia-jit|inheritance/base function shadowed by a subclass variable holding a function (interpreted: base.Base)|answers threw DDefer [extends world.base.Base, whose constructor shape is unknown]
 hl-bytecode|inheritance/base function shadowed by a subclass variable holding a function (interpreted: base.Base)|answers threw DDefer [extends world.base.Base, which is not a class this can extend]
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|inheritance/base function shadowed by a subclass variable holding a function (interpreted: game.Child)|answers threw DDefer [type Child of module world.game.Child: Field hook should be declared with 'override' since it is inherited from superclass Base]
@@ -1643,14 +1744,15 @@ hxcpp-cppia|inheritance/module using only in the subclass's module, used in a ba
 hxcpp-cppia-jit|inheritance/module using only in the subclass's module, used in a base method (interpreted: ext.Shout)|answers threw Null Function
 hl-bytecode|inheritance/module using only in the subclass's module, used in a base method (interpreted: ext.Shout)|answers threw Cannot call shout
 eval-interp|inheritance/deep recursion through base and subclass|answers threw Stack overflow
-eval-interp,hxcpp-interp,js-interp,neko-interp|inheritance/variable declared by the host read and written in a base method only|answers bound:again:again:again:bound:again
+hxcpp-interp,js-interp,neko-interp|inheritance/variable declared by the host read and written in a base method only|answers bound:again:again:again:bound:again
 hl-interp,hlvm-interp|inheritance/variable declared by the host read and written in a base method only|answers threw Can't cast String to enum<hxscript.runtime.Reference>
 hl-bytecode|inheritance/variable declared by the host read and written in a base method only|answers threw Can't cast String to enum<hxscript.runtime.Reference> [an assignment to hostBound, which is not a local here]
+eval-interp|inheritance/variable declared by the host read and written in a base method only|answers bound:again:again:again:bound:again
 hxcpp-cppia,hxcpp-cppia-jit|inheritance/variable declared by the host read and written in a base method only (interpreted: base.Base)|answers bound:again:again:again:bound:again [extends world.base.Base, whose constructor shape is unknown]
 hl-bytecode|inheritance/variable declared by the host read and written in a base method only (interpreted: base.Base)|answers threw Can't cast String to enum<hxscript.runtime.Reference> [extends Base, which is not a class this can extend]
 hxcpp-cppia,hxcpp-cppia-jit|inheritance/variable declared by the host read and written in a base method only (interpreted: game.Child)|answers bound:again:again:again:bound:again
 hl-bytecode|inheritance/variable declared by the host read and written in a base method only (interpreted: game.Child)|answers threw Can't cast String to enum<hxscript.runtime.Reference> [an assignment to hostBound, which is not a local here]
-eval-interp,hxcpp-interp,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|inheritance/instance fields read back by reflection|answers b:555
+hxcpp-interp,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|inheritance/instance fields read back by reflection|answers b:555
 hxcpp-cppia,hxcpp-cppia-jit|inheritance/instance fields read back by reflection (interpreted: base.Base)|answers b:555 [extends world.base.Base, whose constructor shape is unknown]
 hl-bytecode|inheritance/instance fields read back by reflection (interpreted: base.Base)|answers b:555 [extends Base, which is not a class this can extend]
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|inheritance/instance fields read back by reflection (interpreted: game.Child)|answers b:555
@@ -1664,9 +1766,8 @@ hxcpp-cppia,hxcpp-cppia-jit|inheritance/private member of the subclass reached t
 hl-bytecode|inheritance/private member of a sibling subclass reached from the base|is not compiled: names One, which nothing at runtime answers to
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|inheritance/static private of the base's module used in the base (interpreted: game.Child)|answers 2
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|inheritance/null getter property of the base read in the base for a subclass instance|answers threw This expression cannot be accessed for reading
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|host classes/call through this of an override whose super throws, then the host calls it|answers caught empty|host:b|host:c|1
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|host classes/host call of an override whose super throws, then the host calls it again|answers caught empty|host:b|host:c|1
-eval-interp|host classes/field read, imported static of the same name|answers no answer() [module world.p.T: Null Access]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|host classes/call through this of an override whose super throws, then the host calls it|answers caught empty|host:b|host:c|1
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|host classes/host call of an override whose super throws, then the host calls it again|answers caught empty|host:b|host:c|1
 hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit|host classes/field read, imported static of the same name|ends the process
 hl-interp,hl-bytecode,hlvm-interp|host classes/field read, imported static of the same name|answers no answer() [module world.p.T: Null access]
 js-interp|host classes/field read, imported static of the same name|answers no answer() [module world.p.T: Cannot read properties of null (reading 'h')]
@@ -1675,16 +1776,15 @@ hxcpp-cppia,hxcpp-cppia-jit|host classes/field read, imported static of the same
 hl-bytecode|host classes/field read, imported static of the same name (interpreted: q.Lib)|answers no answer() [module world.p.T: Null access]
 hxcpp-cppia,hxcpp-cppia-jit|host classes/field read, imported static of the same name (interpreted: p.T)|ends the process
 hl-bytecode|host classes/field read, imported static of the same name (interpreted: p.T)|answers no answer() [module world.p.T: Null access]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|host classes/field write, imported static of the same name|answers 0:5
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|host classes/field write, imported static of the same name|answers 0:5
 hxcpp-cppia,hxcpp-cppia-jit|host classes/field write, imported static of the same name|ends the process
 hxcpp-cppia,hxcpp-cppia-jit|host classes/field write, imported static of the same name (interpreted: q.Lib)|ends the process
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|host classes/field write, imported static of the same name (interpreted: p.T)|answers 0:77
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|host classes/field increment, imported static of the same name|answers 0:80
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|host classes/field increment, imported static of the same name|answers 0:80
 hxcpp-cppia,hxcpp-cppia-jit|host classes/field increment, imported static of the same name|ends the process
 hxcpp-cppia,hxcpp-cppia-jit|host classes/field increment, imported static of the same name (interpreted: q.Lib)|ends the process
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|host classes/field increment, imported static of the same name (interpreted: p.T)|answers 0:77
 hxcpp-cppia,hxcpp-cppia-jit|host classes/method called, function of the module of the same name|answers module
-eval-interp|host classes/method called, imported static function of the same name|answers no answer() [module world.p.T: Null Access]
 hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit|host classes/method called, imported static function of the same name|ends the process
 hl-interp,hl-bytecode,hlvm-interp|host classes/method called, imported static function of the same name|answers no answer() [module world.p.T: Null access]
 js-interp|host classes/method called, imported static function of the same name|answers no answer() [module world.p.T: Cannot read properties of null (reading 'h')]
@@ -1693,10 +1793,9 @@ hxcpp-cppia,hxcpp-cppia-jit|host classes/method called, imported static function
 hl-bytecode|host classes/method called, imported static function of the same name (interpreted: q.Lib)|answers no answer() [module world.p.T: Null access]
 hxcpp-cppia,hxcpp-cppia-jit|host classes/method called, imported static function of the same name (interpreted: p.T)|ends the process
 hl-bytecode|host classes/method called, imported static function of the same name (interpreted: p.T)|answers no answer() [module world.p.T: Null access]
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hlvm-interp,js-interp,neko-interp|host classes/field read, variable of the module of the same name|answers module-scope
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hlvm-interp,js-interp,neko-interp|host classes/field written, variable of the module of the same name|answers host-scope
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hlvm-interp,js-interp,neko-interp|host classes/field read, variable of the module of the same name|answers module-scope
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hlvm-interp,js-interp,neko-interp|host classes/field written, variable of the module of the same name|answers host-scope
 hxcpp-cppia,hxcpp-cppia-jit|host classes/method as a value, function of the module of the same name|answers module
-eval-interp|host classes/static function reads the import|answers no answer() [module world.p.T: Null Access]
 hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit|host classes/static function reads the import|ends the process
 hl-interp,hlvm-interp|host classes/static function reads the import|answers no answer() [module world.p.T: Null access]
 hl-bytecode|host classes/static function reads the import|answers no answer() [count, which is neither a local nor a field here]
@@ -1706,7 +1805,6 @@ hxcpp-cppia,hxcpp-cppia-jit|host classes/static function reads the import (inter
 hl-bytecode|host classes/static function reads the import (interpreted: q.Lib)|answers no answer() [count, which is neither a local nor a field here]
 hxcpp-cppia,hxcpp-cppia-jit|host classes/static function reads the import (interpreted: p.T)|ends the process
 hl-bytecode|host classes/static function reads the import (interpreted: p.T)|answers no answer() [module world.p.T: Null access]
-eval-interp|host classes/field read two classes down, imported static of the same name|answers no answer() [module world.p.T: Null Access]
 hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit|host classes/field read two classes down, imported static of the same name|ends the process
 hl-interp,hlvm-interp|host classes/field read two classes down, imported static of the same name|answers no answer() [module world.p.T: Null access]
 hl-bytecode|host classes/field read two classes down, imported static of the same name|answers no answer() [extends Mid, which nothing at runtime answers to]
@@ -1726,23 +1824,25 @@ hxcpp-cppia,hxcpp-cppia-jit|host classes/field read two classes down, imported s
 hl-bytecode|host classes/field read two classes down, imported static of the same name (interpreted: p.Mid, p.T)|answers no answer() [module world.p.T: Null access]
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|host classes/in a closure, function of the module of the same name|answers module
 hxcpp-cppia,hxcpp-cppia-jit|host statics/inline constant through a class held in a variable|answers null
-eval-interp|host statics/typedef of a host class, inline constant through it|answers threw Invalid operation: null + null
 hxcpp-interp,hl-interp,hl-bytecode,hlvm-interp|host statics/typedef of a host class, inline constant through it|answers 0
 hxcpp-cppia,hxcpp-cppia-jit|host statics/typedef of a host class, inline constant through it|answers nullnull
 js-interp|host statics/typedef of a host class, inline constant through it|answers NaN
 neko-interp|host statics/typedef of a host class, inline constant through it|answers threw Invalid operation (+)
+eval-interp|host statics/typedef of a host class, inline constant through it|answers threw Invalid operation: null + null
 hxcpp-interp|host statics/assigning to an inline constant|answers written 85
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|host statics/constants through using and a static import in a sub package|answers no answer() [Unexpected token: "*"]
-eval-interp,hl-interp,hlvm-interp,js-interp,neko-interp|host statics/safe navigation on a constant|answers 3:4
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|host statics/constants through using and a static import in a sub package|answers no answer() [Unexpected token: "*"]
+eval-interp|host statics/constants through using and a static import in a sub package|answers no answer() [Unexpected token: "*"]
+hl-interp,hlvm-interp,js-interp,neko-interp|host statics/safe navigation on a constant|answers 3:4
 hxcpp-cppia,hxcpp-cppia-jit|host statics/safe navigation on a constant|answers null:4
 hl-bytecode|host statics/safe navigation on a constant|answers 3:4 [names HostConstants.NAME.length, which nothing at runtime answers to]
+eval-interp|host statics/safe navigation on a constant|answers 3:4
 hl-bytecode|host statics/write then read|answers 0
 hl-bytecode|host statics/compound assign|answers 0
 hl-bytecode|host statics/postfix increment|answers 0
 hl-bytecode|host statics/prefix increment|answers 0
 hxcpp-cppia,hxcpp-cppia-jit|host statics/value of an increment|answers 21:22
 hl-bytecode|host statics/value of an increment|answers 0:0
-eval-interp,hxcpp-interp,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|host statics/value of an assignment|answers 21
+hxcpp-interp,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|host statics/value of an assignment|answers 21
 hl-bytecode|host statics/Bool setter|answers true
 hl-bytecode|host statics/String getter and setter|answers lab3
 hl-bytecode|host statics/String compound|answers lab
@@ -1751,11 +1851,13 @@ hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|host statics/property with storage read|
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|host statics/property with storage written|answers 4
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|host statics/default getter with a setter|answers 2
 hl-bytecode|host statics/Dynamic property|answers threw Null access
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|host statics/through a typedef|answers threw Unknown identifier: HostAccessorsAlias
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|host statics/through a typedef|answers threw Unknown identifier: HostAccessorsAlias
 hl-bytecode|host statics/through a typedef|answers 42
+eval-interp|host statics/through a typedef|answers threw Unknown identifier: HostAccessorsAlias
 hl-bytecode|host statics/through an import alias|answers 42
-eval-interp,hxcpp-interp,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|host statics/field import of a property|answers no answer() [module world.T: Module HostAccessors does not define field answer]
+hxcpp-interp,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|host statics/field import of a property|answers no answer() [module world.T: Module HostAccessors does not define field answer]
 hxcpp-cppia,hxcpp-cppia-jit|host statics/field import of a property|answers function [module world.T: Module HostAccessors does not define field answer]
+eval-interp|host statics/field import of a property|answers no answer() [module world.T: Module HostAccessors does not define field answer]
 hl-bytecode|host statics/Bool getter compared and toggled|answers false
 hl-bytecode|host statics/getter as an array index and an argument of a typed function|answers 5:21
 hl-bytecode|host statics/set to null, a Float and a String|answers lab:lab:null
@@ -1768,12 +1870,12 @@ hxcpp-cppia,hxcpp-cppia-jit|statics/createInstance of a resolved class (interpre
 hl-bytecode|statics/createInstance of a resolved class (interpreted: a.Holder)|answers threw Null access
 hxcpp-cppia,hxcpp-cppia-jit|statics/createInstance with too few arguments (interpreted: a.Holder)|answers nullnull
 hl-bytecode|statics/createInstance with too few arguments (interpreted: a.Holder)|answers threw Null access
-eval-interp|statics/createEmptyInstance of a resolved class|answers threw Null Access
 hxcpp-interp|statics/createEmptyInstance of a resolved class|ends the process
 hl-interp|statics/createEmptyInstance of a resolved class|answers threw Null access
 hlvm-interp|statics/createEmptyInstance of a resolved class|answers threw Null access .exists
 js-interp|statics/createEmptyInstance of a resolved class|answers threw TypeError: Cannot read properties of null (reading 'h')
 neko-interp|statics/createEmptyInstance of a resolved class|answers threw Invalid field access : h
+eval-interp|statics/createEmptyInstance of a resolved class|answers threw Null Access
 hxcpp-cppia,hxcpp-cppia-jit|statics/createEmptyInstance of a resolved class (interpreted: a.Holder)|ends the process
 hl-bytecode|statics/createEmptyInstance of a resolved class (interpreted: a.Holder)|answers threw Null access
 hxcpp-cppia,hxcpp-cppia-jit|statics/getSuperClass of a resolved class|answers world.a.Base,false
@@ -1786,14 +1888,15 @@ hxcpp-cppia,hxcpp-cppia-jit|statics/getSuperClass of a resolved class (interpret
 hl-bytecode|statics/getSuperClass of a resolved class (interpreted: a.Base, a.Holder)|answers threw Null access
 hxcpp-cppia,hxcpp-cppia-jit|statics/getSuperClass of a resolved class (interpreted: b.User)|answers world.a.Base,false
 hl-bytecode|statics/getSuperClass of a resolved class (interpreted: b.User)|answers null
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|statics/getSuperClass of a resolved class with a host base|answers hxscript.wired.ScriptedHostActor
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|statics/getSuperClass of a resolved class with a host base|answers hxscript.wired.ScriptedHostActor
 hl-bytecode|statics/getSuperClass of a resolved class with a host base|answers null
+eval-interp|statics/getSuperClass of a resolved class with a host base|answers hxscript.wired.ScriptedHostActor
 hxcpp-cppia,hxcpp-cppia-jit|statics/getSuperClass of a resolved class with a host base (interpreted: a.Holder)|ends the process
 hl-bytecode|statics/getSuperClass of a resolved class with a host base (interpreted: a.Holder)|answers threw Null access
 hl-bytecode|statics/getSuperClass of a resolved class with a host base (interpreted: b.User)|answers null
 hxcpp-cppia,hxcpp-cppia-jit|statics/getInstanceFields of a resolved class (interpreted: a.Holder)|ends the process
 hl-bytecode|statics/getInstanceFields of a resolved class (interpreted: a.Holder)|answers threw Null access
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|statics/getInstanceFields of a resolved class with an inherited member|answers one,two
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|statics/getInstanceFields of a resolved class with an inherited member|answers one,two
 hxcpp-cppia,hxcpp-cppia-jit|statics/getInstanceFields of a resolved class with an inherited member (interpreted: a.Base)|ends the process
 hl-bytecode|statics/getInstanceFields of a resolved class with an inherited member (interpreted: a.Base)|answers threw Null access [extends Base, which is not a class this can extend]
 hxcpp-cppia,hxcpp-cppia-jit|statics/getInstanceFields of a resolved class with an inherited member (interpreted: a.Holder)|ends the process
@@ -1806,8 +1909,9 @@ hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|statics/getInstanceFields of a resolved 
 hl-bytecode|statics/is and isOfType against a resolved class|is not compiled: w3702, which is neither a local nor a field here
 hxcpp-cppia,hxcpp-cppia-jit|statics/resolved class by its name and in a text (interpreted: a.Holder)|answers null|false
 hl-bytecode|statics/resolved class by its name and in a text (interpreted: a.Holder)|answers threw Null access
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode,js-interp,neko-interp|statics/meta of a resolved class|answers nullnull
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode,js-interp,neko-interp|statics/meta of a resolved class|answers nullnull
 hl-interp,hlvm-interp|statics/meta of a resolved class|answers threw Can't cast hxscript.types.ScriptedClass to hl.BaseType
+eval-interp|statics/meta of a resolved class|answers nullnull
 hxcpp-cppia,hxcpp-cppia-jit|statics/meta of a resolved class (interpreted: a.Holder)|ends the process
 hl-bytecode|statics/meta of a resolved class (interpreted: a.Holder)|answers threw Null access
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|statics/meta of a resolved class (interpreted: b.User)|answers nullnull
@@ -1816,7 +1920,8 @@ hxcpp-cppia-jit|statics/bool static read through a resolved class (interpreted: 
 hl-bytecode|statics/static property with accessors through a resolved class|answers 8,1
 hxcpp-cppia,hxcpp-cppia-jit|statics/resolved scripted class extending a host class, created and used by the host (interpreted: a.Holder)|ends the process
 hl-bytecode|statics/resolved scripted class extending a host class, created and used by the host (interpreted: a.Holder)|answers threw Null access
-eval-interp,hxcpp-interp,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|statics/interface resolved by name|answers falsefalse
+hxcpp-interp,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|statics/interface resolved by name|answers falsefalse
+eval-interp|statics/interface resolved by name|answers falsefalse
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|statics/interface resolved by name (interpreted: a.Shape)|answers falsefalse
 hxcpp-cppia,hxcpp-cppia-jit|statics/interface resolved by name (interpreted: a.Square)|answers truefalse [uses world.a.Square, which is compiled elsewhere]
 hl-bytecode|statics/interface resolved by name (interpreted: a.Square)|answers falsefalse
@@ -1831,7 +1936,7 @@ hl-bytecode|statics/function variable set from outside|answers threw Null access
 hl-bytecode|statics/function variable set from outside (interpreted: f.Faults)|answers threw Null access
 hl-bytecode|statics/static method rebound and called at once|answers m
 hl-bytecode|statics/class values compared|is not compiled: w3737, which is neither a local nor a field here
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|statics/class values switched on|answers threw Null access to field Holder
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|statics/class values switched on|answers threw Null access to field Holder
 hl-bytecode|statics/class values switched on|answers threw Null access to field Holder [w3744, which is neither a local nor a field here]
 hxcpp-cppia,hxcpp-cppia-jit|statics/class values switched on (interpreted: a.Holder)|answers threw Null access to field Holder [unresolved identifier w3745]
 hl-bytecode|statics/class values switched on (interpreted: a.Holder)|answers threw Null access to field Holder [w3745, which is neither a local nor a field here]
@@ -1906,27 +2011,28 @@ hxcpp-cppia|statics/static setter written as T.n|ends the process
 hxcpp-cppia-jit|statics/static setter written as T.n|answers threw Stack Overflow
 hl-bytecode|statics/static setter written as T.n|answers 0
 hxcpp-cppia,hxcpp-cppia-jit|statics/static setter, String|answers threw Stack Overflow
-hl-bytecode|statics/static setter, String|answers 
+hl-bytecode|statics/static setter, String|answers
 hl-bytecode|statics/instance setter, return n = v|ends the process
 hxcpp-cppia|statics/static setter in the root package|ends the process
 hxcpp-cppia-jit|statics/static setter in the root package|answers threw Stack Overflow
 hl-bytecode|statics/static setter in the root package|answers 0
 hxcpp-cppia,hxcpp-cppia-jit|statics/script static property, value of ++ through a doubling setter|answers 21:22
 hxcpp-cppia,hxcpp-cppia-jit|statics/script instance property, value of ++ through a doubling setter|answers 21:22
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|arguments/default explicit null|answers (null)null
-eval-interp|arguments/optional String before optional Int|answers threw Invalid operation: null + null
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|arguments/default explicit null|answers (null)null
 hxcpp-interp,hl-interp,hlvm-interp,js-interp|arguments/optional String before optional Int|answers threw Int should be String
 hl-bytecode|arguments/optional String before optional Int|answers a3bnull0
 neko-interp|arguments/optional String before optional Int|answers threw Invalid operation (+)
 hxcpp-cppia-jit|arguments/captured and written by a closure|ends the process
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|arguments/static method|answers <s><d><null>
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|arguments/number passed as Dynamic|answers threw Int should be String
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|arguments/optional string enum abstract|answers threw String should be Kd
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|arguments/static method|answers <s><d><null>
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|arguments/number passed as Dynamic|answers threw Int should be String
+eval-interp|arguments/number passed as Dynamic|answers threw Int should be String
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|arguments/optional string enum abstract|answers threw String should be Kd
+eval-interp|arguments/optional string enum abstract|answers threw String should be Kd
 eval-interp|arguments/optional host string enum abstract|answers threw String should be HostLists.HostName
 js-interp|numbers/int overflow, typed local|answers 2147483648
 js-interp|loose numbers/int overflow, typed local|answers 2147483648
-eval-interp,hxcpp-interp,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|numbers/int overflow, dynamic local|answers 2147483648
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose numbers/int overflow, dynamic local|answers 2147483648
+hxcpp-interp,hl-interp,hl-bytecode,hlvm-interp,js-interp,neko-interp|numbers/int overflow, dynamic local|answers 2147483648
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose numbers/int overflow, dynamic local|answers 2147483648
 js-interp|numbers/int overflow, untyped local|answers 2147483648
 js-interp|loose numbers/int overflow, untyped local|answers 2147483648
 js-interp|numbers/int overflow through a field|answers 2147483648
@@ -1934,16 +2040,17 @@ js-interp|numbers/int underflow|answers -2147483649
 js-interp|loose numbers/int underflow|answers -2147483649
 js-interp|numbers/int multiply overflow|answers 10000000000
 js-interp|loose numbers/int multiply overflow|answers 10000000000
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose refusals/local property read is never|answers threw script loose3893: This expression cannot be accessed for reading [script loose3893: This expression cannot be accessed for reading]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose refusals/local property write is never|answers threw script loose3895: This expression cannot be accessed for writing [script loose3895: This expression cannot be accessed for writing]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose refusals/mixed array and map literal|answers threw script loose3905: Invalid map key=>value expression [script loose3905: Invalid map key=>value expression]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose refusals/local property read is never|answers threw script loose3893: This expression cannot be accessed for reading [script loose3893: This expression cannot be accessed for reading]
+eval-interp|loose refusals/local property read is never|answers threw script loose3893: This expression cannot be accessed for reading [script loose3893: This expression cannot be accessed for reading]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose refusals/local property write is never|answers threw script loose3895: This expression cannot be accessed for writing [script loose3895: This expression cannot be accessed for writing]
+eval-interp|loose refusals/local property write is never|answers threw script loose3895: This expression cannot be accessed for writing [script loose3895: This expression cannot be accessed for writing]
+hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|loose refusals/mixed array and map literal|answers threw script loose3905: Invalid map key=>value expression [script loose3905: Invalid map key=>value expression]
+eval-interp|loose refusals/mixed array and map literal|answers threw script loose3905: Invalid map key=>value expression [script loose3905: Invalid map key=>value expression]
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|refusals/a property declared null|answers threw This expression cannot be accessed for reading
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|refusals/a property declared null read through this|answers threw This expression cannot be accessed for reading
 js-interp|host/a host static that changes|answers threw Cannot call undefined.getTime
 js-interp|loose host/a host static that changes|answers threw script loose3942: Cannot call undefined.getTime [script loose3942: Cannot call undefined.getTime]
 js-interp,neko-interp|host/a host class constructed|answers threw StringBuf has no field add
 js-interp,neko-interp|loose host/a host class constructed|answers threw script loose3946: StringBuf has no field add [script loose3946: StringBuf has no field add]
-eval-interp|host/an abstract Map through its alias|ends the process
-eval-interp|loose host/an abstract Map through its alias|ends the process
 js-interp|host/haxe.Json round trip|answers threw Null access to field stringify
 js-interp|loose host/haxe.Json round trip|answers threw script loose3959: Null access to field stringify [script loose3959: Null access to field stringify]

@@ -26,7 +26,7 @@ something wrong in it.
 | part | eval-interp | hxcpp-interp | hxcpp-cppia | hxcpp-cppia-jit | hl-interp | hl-bytecode | hlvm-interp | js-interp | neko-interp | python-interp | java-interp |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | basics | 23/23 | 23/23 | 23/23 | 23/23 | 23/23 | 23/23 | 23/23 | 23/23 | 23/23 | **0/23** | **0/23** |
-| loose scripts | **695/777** | **715/789** | - | - | **683/783** | - | **691/783** | **654/777** | **687/777** | **0/777** | **0/783** |
+| loose scripts | **690/777** | **710/789** | - | - | **678/783** | - | **686/783** | **650/777** | **681/777** | **0/777** | **0/783** |
 | closures | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | **0/13** | **0/13** |
 | enums | **43/50** | **43/50** | **36/50** | **36/50** | **43/50** | **35/50** | **43/50** | **42/50** | **43/50** | **0/50** | **0/50** |
 | abstracts | **19/35** | **20/35** | **19/35** | **19/35** | **20/35** | **15/35** | **20/35** | **15/35** | **20/35** | **0/35** | **0/35** |
@@ -37,24 +37,24 @@ something wrong in it.
 | stdlib | **54/74** | **55/74** | **70/74** | **70/74** | **52/74** | **51/74** | **52/74** | **46/74** | **52/74** | **0/74** | **0/74** |
 | matching | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | **9/13** | 13/13 | **11/13** | 13/13 | **0/13** | **0/13** |
 | controlflow | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | **0/13** | **0/13** |
-| numbers | **67/75** | **68/75** | **69/75** | **69/75** | **67/75** | **65/75** | **67/75** | **50/75** | **68/75** | **0/75** | **0/75** |
-| syntax | **80/81** | **80/81** | 81/81 | 81/81 | **80/81** | **75/81** | **80/81** | **79/81** | **80/81** | **0/81** | **0/81** |
+| numbers | **65/75** | **66/75** | **67/75** | **67/75** | **65/75** | **62/75** | **65/75** | **48/75** | **66/75** | **0/75** | **0/75** |
+| syntax | **79/81** | **79/81** | **80/81** | **80/81** | **79/81** | **74/81** | **79/81** | **79/81** | **79/81** | **0/81** | **0/81** |
 | inheritance | **100/113** | **101/113** | **404/443** | **405/443** | **101/113** | **395/443** | **101/113** | **103/113** | **103/113** | **0/113** | **0/113** |
 | shapes | 28/28 | 28/28 | 28/28 | 28/28 | 28/28 | 28/28 | 28/28 | 28/28 | 28/28 | **0/28** | **0/28** |
 | arguments | **42/48** | **43/48** | 48/48 | **47/48** | **43/48** | **47/48** | **43/48** | **43/48** | **43/48** | **0/48** | **0/48** |
 | operators | 30/30 | 30/30 | **27/30** | **28/30** | **28/30** | **27/30** | 30/30 | 30/30 | 30/30 | **0/30** | **0/30** |
-| strings | **34/37** | **34/37** | **36/37** | **36/37** | **32/37** | **32/37** | **32/37** | **31/37** | **30/37** | **0/37** | **0/37** |
+| strings | **33/37** | **33/37** | **35/37** | **35/37** | **31/37** | **31/37** | **31/37** | **30/37** | **29/37** | **0/37** | **0/37** |
 | arrays | **33/36** | **33/36** | **32/36** | **32/36** | **33/36** | **34/36** | **33/36** | **31/36** | **33/36** | **0/36** | **0/36** |
-| maps | **19/22** | **21/22** | **21/22** | **21/22** | **21/22** | **21/22** | **21/22** | **21/22** | **20/22** | **0/22** | **0/22** |
+| maps | **19/22** | **21/22** | **21/22** | **21/22** | **21/22** | **21/22** | **21/22** | **21/22** | **19/22** | **0/22** | **0/22** |
 | flow | **26/27** | **26/27** | 27/27 | 27/27 | **26/27** | 27/27 | **26/27** | **26/27** | **26/27** | **0/27** | **0/27** |
-| functions | **39/51** | **40/51** | **38/51** | **38/51** | **39/51** | **32/51** | **39/51** | **39/51** | **40/51** | **0/51** | **0/51** |
+| functions | **34/51** | **35/51** | **34/51** | **34/51** | **34/51** | **28/51** | **34/51** | **34/51** | **35/51** | **0/51** | **0/51** |
 | classes | **44/46** | **44/46** | **43/46** | **43/46** | **44/46** | **44/46** | **44/46** | **44/46** | **44/46** | **0/46** | **0/46** |
 | properties | **13/16** | **13/16** | **14/16** | **14/16** | **13/16** | **9/16** | **13/16** | **13/16** | **13/16** | **0/16** | **0/16** |
-| structures | **19/21** | **19/21** | **19/21** | **19/21** | **19/21** | **19/21** | **19/21** | **19/21** | **19/21** | **0/21** | **0/21** |
+| structures | **16/21** | **16/21** | **16/21** | **16/21** | **16/21** | **16/21** | **16/21** | **16/21** | **16/21** | **0/21** | **0/21** |
 | reflection | **28/32** | **28/32** | **28/32** | **28/32** | **28/32** | **26/32** | **28/32** | **28/32** | **28/32** | **0/32** | **0/32** |
 | exceptions | **24/35** | **24/35** | **28/35** | **30/35** | **24/35** | **32/35** | **24/35** | **21/35** | **24/35** | **0/35** | **0/35** |
-| extensions | **6/10** | **6/10** | **1/10** | **1/10** | **6/10** | **8/10** | **6/10** | **6/10** | **6/10** | **0/10** | **0/10** |
-| generics | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | **0/8** | **0/8** |
+| extensions | **5/10** | **5/10** | **1/10** | **1/10** | **5/10** | **7/10** | **5/10** | **5/10** | **5/10** | **0/10** | **0/10** |
+| generics | **5/8** | **5/8** | **5/8** | **5/8** | **5/8** | **5/8** | **5/8** | **5/8** | **5/8** | **0/8** | **0/8** |
 | sizes | **10/16** | **10/16** | **12/16** | **12/16** | **10/16** | **13/16** | **10/16** | **10/16** | **10/16** | **0/16** | **0/16** |
 | places | 75/75 | 75/75 | **55/75** | **54/75** | **63/75** | **13/75** | 75/75 | 75/75 | 75/75 | **0/75** | **0/75** |
 | nulls | 27/27 | **26/27** | **9/27** | **9/27** | 27/27 | **23/27** | 27/27 | 27/27 | 27/27 | **0/27** | **0/27** |
@@ -122,14 +122,15 @@ something wrong in it.
 | `numbers/NaN comparisons` | js-interp | `answers threw an anonymous object has no field isNaN` |
 | `loose numbers/NaN comparisons` | hl-interp, hlvm-interp | `answers true,false,true,false,true` |
 | `loose numbers/NaN comparisons` | js-interp | `answers threw script loose569: an anonymous object has no field isNaN [script loose569: an anonymous object has no fi...` |
+| `numbers/infinity` | hl-bytecode | `ends the process` |
 | `numbers/infinity` | js-interp | `answers threw an anonymous object has no field isFinite` |
 | `loose numbers/infinity` | js-interp | `answers threw script loose571: an anonymous object has no field isFinite [script loose571: an anonymous object has no...` |
-| `numbers/int64 suffix` | eval-interp | `answers threw Cannot call an anonymous object.make` |
-| `numbers/int64 suffix` | hxcpp-interp, hl-interp, hlvm-interp, js-interp, neko-interp | `answers threw Null access to field make` |
-| `numbers/int64 suffix` | hxcpp-cppia, hxcpp-cppia-jit | `answers threw Null access to field make [Could not link static haxe.Int64.make (:6), static haxe.Int64.toStr (:6)]` |
-| `numbers/int64 suffix` | hl-bytecode | `answers threw Null access to field make [names haxe.Int64.make, which nothing at runtime answers to]` |
-| `loose numbers/int64 suffix` | eval-interp | `answers threw script loose583: Cannot call an anonymous object.make [script loose583: Cannot call an anonymous object...` |
-| `loose numbers/int64 suffix` | hxcpp-interp, hl-interp, hlvm-interp, js-interp, neko-interp | `answers threw script loose583: Null access to field make [script loose583: Null access to field make]` |
+| `numbers/int suffix` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp, js-interp, neko-interp | `answers no run() [Unexpected token: "i32"]` |
+| `loose numbers/int suffix` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp, js-interp, neko-interp | `answers threw script loose579: Program is uninitialized [Unexpected token: "i32"]` |
+| `numbers/float suffix` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp, js-interp, neko-interp | `answers no run() [Unexpected token: "f64"]` |
+| `loose numbers/float suffix` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp, js-interp, neko-interp | `answers threw script loose581: Program is uninitialized [Unexpected token: "f64"]` |
+| `numbers/int64 suffix` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp, js-interp, neko-interp | `answers no run() [Unexpected token: "i64"]` |
+| `loose numbers/int64 suffix` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp, js-interp, neko-interp | `answers threw script loose583: Program is uninitialized [Unexpected token: "i64"]` |
 | `numbers/parseInt forms` | js-interp | `answers 12,31,-5,7,` |
 | `loose numbers/parseInt forms` | js-interp | `answers 12,31,-5,7,` |
 | `numbers/uint compares unsigned` | eval-interp | `answers threw Int should be UInt` |
@@ -180,6 +181,8 @@ something wrong in it.
 | `loose strings/char code constant` | neko-interp | `answers threw script loose705: Invalid operation (+) [script loose705: Invalid operation (+)]` |
 | `strings/length of text with accents` | neko-interp | `answers 6` |
 | `loose strings/length of text with accents` | neko-interp | `answers 6` |
+| `strings/escapes` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp, js-interp, neko-interp | `answers no run() [Invalid character: 'x' (120)]` |
+| `loose strings/escapes` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp, js-interp, neko-interp | `answers threw script loose721: Program is uninitialized [Invalid character: 'x' (120)]` |
 | `strings/StringBuf` | hl-interp, hl-bytecode, hlvm-interp | `answers 1xAelnull` |
 | `strings/StringBuf` | js-interp, neko-interp | `answers threw StringBuf has no field add` |
 | `loose strings/StringBuf` | hl-interp, hlvm-interp | `answers 1xAelnull` |
@@ -190,15 +193,15 @@ something wrong in it.
 | `strings/characters of a text` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp, js-interp, neko-interp | `answers threw Invalid iterator: abc` |
 | `strings/characters of a text` | hl-bytecode | `answers 0` |
 | `strings/index and character of a text` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp, js-interp, neko-interp | `answers threw Invalid iterator: abc` |
-| `strings/index and character of a text` | hl-bytecode | `answers ` |
+| `strings/index and character of a text` | hl-bytecode | `answers` |
 | `strings/text of an enum` | js-interp | `answers AB(3)C(x,1)` |
 | `strings/unicode text` | neko-interp | `answers 4?` |
 | `loose strings/unicode text` | neko-interp | `answers 4?` |
 | `arrays/while comprehension` | eval-interp, hxcpp-interp, hxcpp-cppia, hl-interp, hlvm-interp, neko-interp | `answers null` |
 | `arrays/while comprehension` | hxcpp-cppia-jit | `ends the process` |
-| `arrays/while comprehension` | js-interp | `answers ` |
+| `arrays/while comprehension` | js-interp | `answers` |
 | `loose arrays/while comprehension` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp, neko-interp | `answers null` |
-| `loose arrays/while comprehension` | js-interp | `answers ` |
+| `loose arrays/while comprehension` | js-interp | `answers` |
 | `arrays/array of objects` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: Bad Set expr` |
 | `arrays/array ending in null` | js-interp | `answers 3:1,,:false,true,true:true2:3:1:2` |
 | `loose arrays/array ending in null` | js-interp | `answers 3:1,,:false,true,true:true2:3:1:2` |
@@ -225,6 +228,8 @@ something wrong in it.
 | `maps/map of enum values as keys` | hxcpp-interp, hl-interp, hl-bytecode, hlvm-interp | `answers 0` |
 | `maps/map of enum values as keys` | js-interp | `answers NaN` |
 | `maps/map of enum values as keys` | neko-interp | `answers threw Invalid operation (*)` |
+| `maps/int keys at the ends of the range` | neko-interp | `answers -2147483648,-1,0,2147483647abcnull` |
+| `loose maps/int keys at the ends of the range` | neko-interp | `answers -2147483648,-1,0,2147483647abcnull` |
 | `maps/map stored in a field` | eval-interp | `ends the process` |
 | `flow/own iterable` | eval-interp | `answers threw Cannot call null` |
 | `flow/own iterable` | hxcpp-interp | `answers threw Null Function Pointer` |
@@ -242,8 +247,8 @@ something wrong in it.
 | `functions/rest arguments` | hl-bytecode | `answers 0` |
 | `functions/rest argument length and index` | hxcpp-cppia, hxcpp-cppia-jit | `answers 1null` |
 | `functions/rest argument length and index` | hl-bytecode | `answers threw Can't cast String to hl.types.ArrayDyn` |
-| `functions/rest arguments spread` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unary operator ...` |
-| `functions/rest arguments spread` | hl-bytecode | `is not compiled: this expression as a value` |
+| `functions/rest arguments spread` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp, js-interp, neko-interp | `answers no run() [Unexpected token: "..."]` |
+| `loose functions/rest arguments spread` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp, js-interp, neko-interp | `answers threw script loose946: Program is uninitialized [Unexpected token: "..."]` |
 | `functions/rest arguments of a method` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp, js-interp, neko-interp | `answers threw Array has no field toArray` |
 | `functions/rest arguments of a method` | hxcpp-cppia | `answers threw Null Function Pointer` |
 | `functions/rest arguments of a method` | hxcpp-cppia-jit | `answers threw Null Function` |
@@ -275,6 +280,10 @@ something wrong in it.
 | `functions/deep recursion` | hxcpp-interp, hl-interp, hlvm-interp, js-interp, neko-interp | `answers threw StackFrame overflow` |
 | `loose functions/deep recursion` | eval-interp | `answers threw script loose1003: Stack overflow [script loose1003: Stack overflow]` |
 | `loose functions/deep recursion` | hxcpp-interp, hl-interp, hlvm-interp, js-interp, neko-interp | `answers threw script loose1003: StackFrame overflow [script loose1003: StackFrame overflow]` |
+| `functions/static local variable` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp, js-interp, neko-interp | `answers no run() [Unexpected token: "var"]` |
+| `functions/static locals of two functions` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp, js-interp, neko-interp | `answers no run() [Unexpected token: "var"]` |
+| `functions/static local shared by instances` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp, js-interp, neko-interp | `answers no run() [Unexpected token: "var"]` |
+| `functions/static final local` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp, js-interp, neko-interp | `answers no run() [Unexpected token: "final"]` |
 | `functions/rest argument by its type` | eval-interp, hxcpp-interp, js-interp, neko-interp | `answers threw Invalid iterator: 1` |
 | `functions/rest argument by its type` | hxcpp-cppia | `answers threw Null Function Pointer` |
 | `functions/rest argument by its type` | hxcpp-cppia-jit | `answers threw Null Function` |
@@ -393,9 +402,9 @@ something wrong in it.
 | `abstracts/abstract field set through this` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp, js-interp, neko-interp | `answers 1` |
 | `abstracts/callable abstract` | eval-interp | `answers threw Cannot call #fun` |
 | `abstracts/callable abstract` | hxcpp-interp | `answers 0` |
-| `abstracts/callable abstract` | hl-interp | `answers threw Invalid function function#1A20BD72CE0` |
-| `abstracts/callable abstract` | hl-bytecode | `answers threw Invalid function function#230EBC0F260` |
-| `abstracts/callable abstract` | hlvm-interp | `answers threw Invalid function function#2E61B551800` |
+| `abstracts/callable abstract` | hl-interp | `answers threw Invalid function function#176E65532E0` |
+| `abstracts/callable abstract` | hl-bytecode | `answers threw Invalid function function#26B9F556E20` |
+| `abstracts/callable abstract` | hlvm-interp | `answers threw Invalid function function#134999AA200` |
 | `abstracts/callable abstract` | js-interp | `answers threw TypeError: f.apply is not a function` |
 | `abstracts/callable abstract` | neko-interp | `answers threw $nargs` |
 | `abstracts/field access operator` | eval-interp | `ends the process` |
@@ -417,6 +426,9 @@ something wrong in it.
 | `abstracts/statics forwarded` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp, js-interp, neko-interp | `answers threw hxscript.types.ScriptedAbstract has no field make` |
 | `abstracts/statics forwarded` | hxcpp-cppia, hxcpp-cppia-jit | `answers threw hxscript.types.ScriptedAbstract has no field make [Could not link static function world.B.make (:9)]` |
 | `abstracts/statics forwarded` | hl-bytecode | `answers threw Cannot call make` |
+| `structures/structure with a method` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp, js-interp, neko-interp | `answers no run() [Unexpected token: "f"]` |
+| `structures/extended structure` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp, js-interp, neko-interp | `answers no run() [Unexpected token: ">"]` |
+| `structures/intersection of structures` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp, js-interp, neko-interp | `answers no run() [Unexpected token: "&"]` |
 | `structures/DynamicAccess` | eval-interp | `answers threw Unexpected value {a: 1}, expected Array` |
 | `structures/DynamicAccess` | hxcpp-interp, js-interp | `answers threw an anonymous object has no field keys` |
 | `structures/DynamicAccess` | hxcpp-cppia | `answers threw Null Function Pointer` |
@@ -573,27 +585,22 @@ something wrong in it.
 | `stdlib/FPHelper` | eval-interp, hl-interp, hlvm-interp, js-interp, neko-interp | `answers threw Null access to field floatToI32` |
 | `stdlib/FPHelper` | hl-bytecode | `answers threw Null access to field floatToI32 [names haxe.io.FPHelper.floatToI32, which nothing at runtime answers to]` |
 | `loose stdlib/FPHelper` | eval-interp, hl-interp, hlvm-interp, js-interp, neko-interp | `answers threw script loose1325: Null access to field floatToI32 [script loose1325: Null access to field floatToI32]` |
+| `syntax/conditional code` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp, neko-interp | `answers old` |
+| `loose syntax/conditional code` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp, neko-interp | `answers old` |
 | `syntax/static call on a full path` | eval-interp, hxcpp-interp, js-interp | `answers threw Unknown identifier: haxe` |
 | `syntax/static call on a full path` | hl-interp, hlvm-interp, neko-interp | `answers threw Null access to field extension` |
 | `syntax/static call on a full path` | hl-bytecode | `answers threw Null access to field extension [names haxe.io.Path.extension, which nothing at runtime answers to]` |
 | `loose syntax/static call on a full path` | eval-interp, hxcpp-interp, js-interp | `answers threw script loose1357: Unknown identifier: haxe [script loose1357: Unknown identifier: haxe]` |
 | `loose syntax/static call on a full path` | hl-interp, hlvm-interp, neko-interp | `answers threw script loose1357: Null access to field extension [script loose1357: Null access to field extension]` |
 | `syntax/if in an argument` | hl-bytecode | `is not compiled: this expression as a value` |
-| `extensions/static extension on numbers and text` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `extensions/static extension on numbers and text` | hxcpp-cppia-jit | `answers threw Null Function` |
+| `extensions/static extension on numbers and text` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp, js-interp, neko-interp | `answers no run() [Unexpected token: "dbl"]` |
 | `extensions/static extension on arrays` | hxcpp-cppia | `answers threw Null Function Pointer` |
 | `extensions/static extension on arrays` | hxcpp-cppia-jit | `answers threw Null Function` |
 | `extensions/static extension on a class` | hxcpp-cppia | `answers threw Null Function Pointer` |
 | `extensions/static extension on a class` | hxcpp-cppia-jit | `answers threw Null Function` |
 | `extensions/static extension on null` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp, js-interp, neko-interp | `answers threw Null access to field orEmpty` |
 | `extensions/static extension on null` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `extensions/static extension as a value` | eval-interp | `answers threw Cannot call null` |
-| `extensions/static extension as a value` | hxcpp-interp, hxcpp-cppia | `answers threw Null Function Pointer` |
-| `extensions/static extension as a value` | hxcpp-cppia-jit | `answers threw Null Function` |
-| `extensions/static extension as a value` | hl-interp, hlvm-interp | `answers threw Invalid function null` |
-| `extensions/static extension as a value` | hl-bytecode | `answers threw Null access` |
-| `extensions/static extension as a value` | js-interp | `answers threw TypeError: Cannot read properties of undefined (reading 'apply')` |
-| `extensions/static extension as a value` | neko-interp | `answers threw $nargs` |
+| `extensions/static extension as a value` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp, js-interp, neko-interp | `answers no run() [Unexpected token: "add"]` |
 | `extensions/static extension on a structure` | hxcpp-cppia | `answers threw Null Function Pointer` |
 | `extensions/static extension on a structure` | hxcpp-cppia-jit | `answers threw Null Function` |
 | `extensions/an error raised by an extension` | hxcpp-cppia | `answers Null Function Pointer` |
@@ -604,6 +611,9 @@ something wrong in it.
 | `extensions/extension by metadata` | hxcpp-cppia | `answers threw Null Function Pointer` |
 | `extensions/extension by metadata` | hxcpp-cppia-jit | `answers threw Null Function` |
 | `extensions/extension by metadata` | hl-bytecode | `answers threw Null access` |
+| `generics/constraint of a structure` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp, js-interp, neko-interp | `answers no run() [Unexpected token: "("]` |
+| `generics/constraint of two types` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp, js-interp, neko-interp | `answers no run() [Unexpected token: "&"]` |
+| `generics/default type parameter` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp, js-interp, neko-interp | `answers no run() [Unexpected token: "="]` |
 | `sizes/a static calling itself 1000 deep` | eval-interp | `answers threw Stack overflow` |
 | `sizes/a static calling itself 1000 deep` | hxcpp-interp, hl-interp, hlvm-interp, js-interp, neko-interp | `answers threw StackFrame overflow` |
 | `sizes/a method calling itself 1000 deep` | eval-interp | `answers threw Stack overflow` |
@@ -985,8 +995,8 @@ something wrong in it.
 | `host arrays/nullable as Array<Int>, typed local, read and written` | hl-interp, hl-bytecode, hlvm-interp | `answers threw Can't cast i32 to null<i32>` |
 | `loose host arrays/nullable as Array<Int>, typed local, read and written` | hl-interp, hlvm-interp | `answers threw script loose2195: Can't cast i32 to null<i32> [script loose2195: Can't cast i32 to null<i32>]` |
 | `host arrays/nullable as Array<Int>, method argument, put in` | hxcpp-cppia, hxcpp-cppia-jit | `answers 2:null` |
-| `host arrays/nullable as Array<Int>, argument, walked by index` | hxcpp-cppia | `answers -405560376,478,` |
-| `host arrays/nullable as Array<Int>, argument, walked by index` | hxcpp-cppia-jit | `answers -1198361304,511,` |
+| `host arrays/nullable as Array<Int>, argument, walked by index` | hxcpp-cppia | `answers -1753118440,362,` |
+| `host arrays/nullable as Array<Int>, argument, walked by index` | hxcpp-cppia-jit | `answers -1944548792,446,` |
 | `host arrays/nullable as Array<Int>, argument, walked by index` | hl-bytecode | `answers 1,0,` |
 | `host arrays/nullable as Array<Int>, result, written at once` | hl-interp, hl-bytecode, hlvm-interp | `answers threw Can't cast i32 to null<i32>` |
 | `host arrays/nested as Array<Array<Int>>, typed local, read and written` | hl-interp, hl-bytecode, hlvm-interp | `answers threw Can't cast hl.types.ArrayDyn to hl.types.ArrayBytes_Int` |
@@ -1704,7 +1714,7 @@ something wrong in it.
 | `statics/static setter written as T.n` | hxcpp-cppia-jit | `answers threw Stack Overflow` |
 | `statics/static setter written as T.n` | hl-bytecode | `answers 0` |
 | `statics/static setter, String` | hxcpp-cppia, hxcpp-cppia-jit | `answers threw Stack Overflow` |
-| `statics/static setter, String` | hl-bytecode | `answers ` |
+| `statics/static setter, String` | hl-bytecode | `answers` |
 | `statics/instance setter, return n = v` | hl-bytecode | `ends the process` |
 | `statics/static setter in the root package` | hxcpp-cppia | `ends the process` |
 | `statics/static setter in the root package` | hxcpp-cppia-jit | `answers threw Stack Overflow` |

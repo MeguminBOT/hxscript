@@ -12,6 +12,8 @@ class Sizes {
 			function new() {}
 			function sum(n:Int):Int { if (n == 0) return 0; return n + sum(n - 1); }
 		');
+		check('a static calling itself 150 deep', 'return sum(150);', '11325',
+			'static function sum(n:Int):Int return n == 0 ? 0 : n + sum(n - 1);');
 		check('two methods calling each other 1000 deep', 'return new T().even(1000);', 'true', '
 			function new() {}
 			function even(n:Int):Bool return n == 0 ? true : odd(n - 1);

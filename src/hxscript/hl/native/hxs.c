@@ -30,9 +30,22 @@
 #	endif
 #endif
 
+#if defined(__linux__) && !defined(_GNU_SOURCE)
+#	define _GNU_SOURCE
+#endif
+
+/** Before hl.h, whose names for the types of a native are names of the system's headers too. */
+#if defined(_WIN32)
+#	define WIN32_LEAN_AND_MEAN
+#	include <windows.h>
+#else
+#	include <pthread.h>
+#endif
+
 #define HL_NAME(n) hxscript_##n
 #include <hl.h>
 #include <string.h>
+#include <stdlib.h>
 
 /** The carried loader shares struct layouts with libhl, so a build against another hl.h interprets instead. */
 #if defined(HXS_LOADER) && !defined(HXS_HL_ANY_VERSION)
@@ -1586,6 +1599,101 @@ HL_PRIM vbyte *HL_NAME(last_error)( void ) {
 
 #endif
 
+#if defined(_MSC_VER)
+#	define HXS_THREAD __declspec(thread)
+#else
+#	define HXS_THREAD __thread
+#endif
+
+/** Where the stack of the running thread ends, found once for each. */
+static HXS_THREAD char *hxs_stack_end = NULL;
+
+static char *hxs_find_stack_end( char *here ) {
+#if defined(HL_WIN)
+	MEMORY_BASIC_INFORMATION region;
+	if( VirtualQuery(here,&region,sizeof(region)) )
+		return (char *)region.AllocationBase;
+#elif defined(__APPLE__)
+	return (char *)pthread_get_stackaddr_np(pthread_self()) - pthread_get_stacksize_np(pthread_self());
+#elif defined(__linux__)
+	pthread_attr_t about;
+	if( pthread_getattr_np(pthread_self(),&about) == 0 ) {
+		void *start = NULL;
+		size_t size = 0;
+		pthread_attr_getstack(&about,&start,&size);
+		pthread_attr_destroy(&about);
+		if( start )
+			return (char *)start;
+	}
+#endif
+	return (char *)1;
+}
+
+/** @return How much of its stack the running thread has left, in bytes, and as much as can be said where the system does not tell. */
+HL_PRIM int HL_NAME(stack_room)( void ) {
+	char here;
+	size_t left;
+
+	if( hxs_stack_end == NULL )
+		hxs_stack_end = hxs_find_stack_end(&here);
+
+	left = (size_t)(&here - hxs_stack_end);
+	return left > 0x7FFFFFFF ? 0x7FFFFFFF : (int)left;
+}
+
+/** @return A value as a type known only now, cast the way the types written in the code are. */
+HL_PRIM vdynamic *HL_NAME(cast_to)( vdynamic *v, hl_type *t ) {
+	return v == NULL ? NULL : (vdynamic *)hl_dyn_castp(&v,&hlt_dyn,t);
+}
+
+static hl_type *hxs_type_of_letter( uchar letter, hl_type *text ) {
+	switch( letter ) {
+	case 'v': return &hlt_void;
+	case 'i': return &hlt_i32;
+	case 'f': return &hlt_f64;
+	case 's': return &hlt_f32;
+	case 'b': return &hlt_bool;
+	case 't': return text;
+	case 'd': return &hlt_dyn;
+	default: return NULL;
+	}
+}
+
+/**
+	Makes a function type out of a letter for each argument, a colon and the letter of the result. It is never freed: a
+	type has to outlive every value of it.
+
+	@return It, or NULL when a letter stands for nothing.
+*/
+HL_PRIM hl_type *HL_NAME(function_type)( vbyte *signature, hl_type *text ) {
+	const uchar *letters = (const uchar *)signature;
+	hl_type *ret;
+	hl_type *t;
+	hl_type_fun *f;
+	int nargs = 0;
+	int i;
+
+	while( letters[nargs] && letters[nargs] != ':' )
+		if( hxs_type_of_letter(letters[nargs++],text) == NULL )
+			return NULL;
+
+	ret = letters[nargs] ? hxs_type_of_letter(letters[nargs + 1],text) : NULL;
+	if( ret == NULL )
+		return NULL;
+
+	t = (hl_type *)calloc(1,sizeof(hl_type));
+	f = (hl_type_fun *)calloc(1,sizeof(hl_type_fun));
+	f->args = (hl_type **)calloc(nargs + 1,sizeof(hl_type *));
+	for(i=0;i<nargs;i++)
+		f->args[i] = hxs_type_of_letter(letters[i],text);
+
+	f->ret = ret;
+	f->nargs = nargs;
+	t->kind = HFUN;
+	t->fun = f;
+	return t;
+}
+
 /** @return Whether the loader is here and agrees with the libhl it is running against. */
 HL_PRIM bool HL_NAME(agrees)( void ) {
 	return HL_NAME(state)() == HXS_STATE_USABLE;
@@ -1596,6 +1704,9 @@ HL_PRIM int HL_NAME(built_for)( void ) {
 	return HL_VERSION;
 }
 
+DEFINE_PRIM(_I32, stack_room, _NO_ARG);
+DEFINE_PRIM(_DYN, cast_to, _DYN _TYPE);
+DEFINE_PRIM(_TYPE, function_type, _BYTES _TYPE);
 DEFINE_PRIM(_BOOL, agrees, _NO_ARG);
 DEFINE_PRIM(_I32, state, _NO_ARG);
 DEFINE_PRIM(_I32, built_for, _NO_ARG);

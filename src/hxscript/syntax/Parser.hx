@@ -592,9 +592,6 @@ class Parser extends Lexer {
 
 							path.push(id);
 						case TOp("*"):
-							if (tid != null)
-								unexpected(t);
-
 							mode = IAll;
 						default:
 							unexpected(t);
@@ -866,12 +863,12 @@ class Parser extends Lexer {
 						var t = parseType();
 						ensure(TPClose);
 						var checked = parseExprNext(mk(ECheckType(e, t), pp, tokenMax));
-						mk(ECast(checked, type), p1, pmax(checked));
+						bareCast(checked, type, p1, pmax(checked));
 					} else if (maybe(TPClose)) {
 						// No type: an unsafe cast of the parenthesized expression and what follows it, as
 						// Haxe reads it, so `cast(a) + 1` is `cast ((a) + 1)`.
 						var ep = parseExprNext(mk(EParent(e), pp, tokenMax));
-						mk(ECast(ep, type), p1, pmax(ep));
+						bareCast(ep, type, p1, pmax(ep));
 					} else {
 						ensure(TComma);
 						var t = parseType();
@@ -881,7 +878,7 @@ class Parser extends Lexer {
 				} else {
 					push(tk);
 					var e = parseExpr();
-					mk(ECast(e, type), p1, tokenMax);
+					bareCast(e, type, p1, tokenMax);
 				}
 			case "untyped":
 				parseExpr();
@@ -963,6 +960,39 @@ class Parser extends Lexer {
 	}
 
 	/**
+	 * Makes a `cast` that names no type, whose value is taken for one of the type expected there, whatever it is.
+	 *
+	 * @param e What is cast.
+	 * @param expected The type expected, if one is.
+	 * @param from Where it starts.
+	 * @param to Where it ends.
+	 * @return The expression.
+	 */
+	function bareCast(e:Expr, expected:Null<CType>, from:Int, to:Int):Expr {
+		var bare:Expr = mk(ECast(e, null), from, to);
+		return expected == null ? bare : mk(ECheckType(bare, expected), from, to);
+	}
+
+	/**
+	 * @param e What `.code` is read from.
+	 * @return The code of the character, when it is a text of one, else null.
+	 */
+	static function characterCode(e:Expr):Null<Int> {
+		switch (ExprTools.expr(e)) {
+			case EConst(CString(text, _)):
+				var characters:haxe.iterators.StringIteratorUnicode = new haxe.iterators.StringIteratorUnicode(text);
+				if (!characters.hasNext())
+					return null;
+
+				var code:Int = characters.next();
+				return characters.hasNext() ? null : code;
+
+			case _:
+				return null;
+		}
+	}
+
+	/**
 	 * Parses whatever can follow an expression (field access, calls, indexing, binary operators,
 	 * ternary, etc.), extending `e1` until the expression ends.
 	 *
@@ -999,7 +1029,8 @@ class Parser extends Lexer {
 				return parseExprNext(makeBinop(op, e1, parseExpr()));
 			case TDot | TQuestionDot:
 				var field = getIdent();
-				return parseExprNext(mkAt(EField(e1, field, tk == TQuestionDot), pmin(e1), tokenMin));
+				var code:Null<Int> = (field == 'code') ? characterCode(e1) : null;
+				return parseExprNext(mkAt(code == null ? EField(e1, field, tk == TQuestionDot) : EConst(CInt(code)), pmin(e1), tokenMin));
 			case TPOpen:
 				return parseExprNext(mkAfter(ECall(e1, parseExprList(TPClose)), e1));
 			case TBkOpen:
@@ -1648,15 +1679,13 @@ class Parser extends Lexer {
 
 		var fields = [];
 		ensure(TBrOpen);
-		while (!maybe(TBrClose)) {
-			var f = parseField(true);
-			if (isEnum && !f.access.contains(AStatic))
-				f.access.push(AStatic);
-			fields.push(f);
-		}
+		while (!maybe(TBrClose))
+			fields.push(parseField(true));
 		liftStaticLocals(fields);
 
 		if (isEnum) {
+			nameConstants(fields, underlying);
+
 			return mkd(DClass({
 				name: name,
 				meta: meta.concat([{name: ':enumAbstract', params: []}]),
@@ -1666,6 +1695,9 @@ class Parser extends Lexer {
 				fields: fields,
 				isPrivate: isPrivate,
 				isExtern: false,
+				underlying: underlying,
+				from: from,
+				to: to,
 			}), tokenMin, tokenMax);
 		}
 
@@ -1682,6 +1714,49 @@ class Parser extends Lexer {
 			from: from,
 			to: to,
 		}), tokenMin, tokenMax);
+	}
+
+	/**
+	 * Makes statics of an enum abstract's fields: its constants, and its methods with the value they are called on as a
+	 * first argument.
+	 *
+	 * A constant without a value gets the one Haxe gives it: its own name in one of `String`, and in one of `Int` the
+	 * number after the last one written down, from 0.
+	 *
+	 * @param fields The fields as declared.
+	 * @param underlying The type of the constants.
+	 */
+	function nameConstants(fields:Array<FieldDecl>, underlying:Null<CType>):Void {
+		var next:Int = 0;
+		var counted:Bool = underlying.match(CTPath(['Int'], _));
+		var named:Bool = underlying.match(CTPath(['String'], _));
+
+		for (f in fields) {
+			if (f.access.contains(AStatic))
+				continue;
+
+			f.access.push(AStatic);
+			switch (f.kind) {
+				case KFunction(fn):
+					if (f.name != 'new')
+						fn.args.unshift({name: 'this', t: underlying});
+
+				case KVar(v) if (v.get == null && v.set == null):
+					if (v.expr == null) {
+						if (counted)
+							v.expr = mk(EConst(CInt(next++)));
+						else if (named)
+							v.expr = mk(EConst(CString(f.name)));
+					} else {
+						switch (ExprTools.expr(v.expr)) {
+							case EConst(CInt(n)): next = n + 1;
+							case _:
+						}
+					}
+
+				case KVar(_):
+			}
+		}
 	}
 
 	/**
@@ -1813,9 +1888,6 @@ class Parser extends Lexer {
 
 							path.push(id);
 						case TOp("*"):
-							if (tid != null)
-								unexpected(t);
-
 							mode = IAll;
 						default:
 							unexpected(t);

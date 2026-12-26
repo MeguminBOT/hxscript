@@ -105,6 +105,8 @@ class AbstractTools {
 			switch (target) {
 				case CTPath(p, _) if ((p.length == 1 ? p[0] : p.join('.')) == path):
 					return box.boxed;
+				case CTPath(['Int'], _) if (path == 'Float'):
+					return box.boxed;
 				case _:
 			}
 		}

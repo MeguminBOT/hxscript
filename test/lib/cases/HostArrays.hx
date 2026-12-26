@@ -45,6 +45,31 @@ class HostArrays {
 		kind(check, 'nested', 'Array<Int>', '[9]', '9', ['1', '3'], '[0]');
 		kind(check, 'fns', 'Void->Int', 'function() return 9', '9', ['4', '5'], '()');
 
+		check('host calls a function a script wrote into its array',
+			'HostLists.fns[0] = function() return 9; return HostLists.callFns();', '10;6;');
+		check('host calls a function a script pushed',
+			'HostLists.fns.push(function() return 9); HostLists.fns.insert(0, () -> 7); return HostLists.callFns();', '8;5;6;10;');
+		check('host calls the functions of an array a script gave it',
+			'HostLists.fns = [function() return 9, () -> 1]; HostLists.fns.push(() -> 2); return HostLists.callFns();', '10;2;3;');
+		check('function a script pushed is found and taken out again',
+			'var f = function() return 9; HostLists.fns.push(f); HostLists.fns.push(() -> 3); var had = HostLists.fns.contains(f) + ":" + HostLists.fns.indexOf(f); return had + HostLists.fns.remove(f) + HostLists.callFns();',
+			'true:2true5;6;4;');
+		check('host array of functions grown by the host and written by a script',
+			'HostLists.growFns(); HostLists.fns.push(() -> 8); return HostLists.callFns();', '5;6;1;2;3;4;5;9;');
+		check('host calls a function with arguments a script pushed',
+			'var got = ""; HostLists.takers.push(function(item, i) got += item.n + ":" + i + ";"); HostLists.takers.push(function(item:HostItem, i:Int) got += item.twice() + i); HostLists.callTakers(); return got;',
+			'1:0;3');
+		check('host reads the arrays a script put into its array',
+			'HostLists.nested.push([9, 1]); HostLists.nested.unshift([4]); HostLists.nested[1] = [5]; return HostLists.readNested();',
+			'4;5;3;10;');
+		check('host reads the numbers a script put among its nullable ones',
+			'HostLists.nullable.push(9); HostLists.nullable.push(null); HostLists.nullable[0] = 4; HostLists.nullable.insert(1, 6); return HostLists.readNullable();',
+			'5;7;none;10;none;');
+		check('host reads the structures a script put into its array',
+			'HostLists.points.push({x: 2, y: 2.5}); HostLists.points[0] = {y: 3, x: 4, name: "q"}; HostLists.points.unshift({x: 0, y: 0.25, name: "f"}); return HostLists.readPoints();',
+			'0.25f;7q;4.5null;');
+		check('host reads the structures of an array a script gave it',
+			'HostLists.points = [{x: 2, y: 2.5}]; HostLists.points[0].x = 6; return HostLists.readPoints();', '8.5null;');
 		check('host function result, typed local shared',
 			'var a:Array<Int> = HostLists.getInts(); a.push(4); return HostLists.ints.length + ":" + a[2];', '3:4');
 		check('host function result, untyped local shared',

@@ -89,6 +89,10 @@ class Functions {
 			'static inline final LIMIT = 40;');
 		check('position argument filled in', 'return where();', 'run:world.T:true',
 			'static function where(?p:haxe.PosInfos):String return p == null ? "nowhere" : p.methodName + ":" + p.className + ":" + (p.lineNumber > 0);');
+		check('a Dynamic value where another type is declared',
+			'var d:Dynamic = 5; var o:Dynamic = {v: 7}; return s(d) + s(o.v) + pick(d) + pick(d, 3) + s(give()) + s(cast 4);',
+			'(5)(7)5/null5/3(6)(4)',
+			'static function s(v:String):String return "(" + v + ")";\n\tstatic function pick(?a:String, ?n:Int):String return a + "/" + n;\n\tstatic function give():String { var d:Dynamic = 6; return d; }');
 		check('position argument after an optional one', 'return at() + "," + at(5);', '1:run,5:run',
 			'static function at(n:Int = 1, ?p:haxe.PosInfos):String return n + ":" + (p == null ? "nowhere" : p.methodName);');
 		check('position argument handed on', 'return outer();', 'run,outer',
@@ -116,5 +120,7 @@ class Functions {
 		check('argument of any iterator',
 			'function sum(it:Iterator<Int>):Int { var s = 0; for (v in it) s += v; return s; } return sum([1, 2].iterator()) + sum(0...4);',
 			'9');
+		check('local of the caller', 'return new L().a();', '6', '',
+			'class L { var x:Int = 1; public function new() {} public function a():Int { var x = 5; return b() + x; } function b():Int return x; }');
 	}
 }

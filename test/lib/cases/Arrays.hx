@@ -67,6 +67,7 @@ class Arrays {
 			'var a:Array<String> = [null, null]; a.unshift(null); a.insert(1, null); return a.length + ":" + a.slice(1, 3).length + ":" + a.splice(0, 2).length + ":" + a.length + ":" + (a.shift() == null) + a.length + ":" + a.contains(null);',
 			'4:2:2:2:true1:true');
 		check('typed array of floats given ints', 'var a:Array<Float> = [1, 2]; a.push(3); return a[2] / 2;', '1.5');
+		check('literal of one element', 'var n = 0; function f():Int { n++; return n; } var a = [f()]; return a[0] + ":" + n;', '1:1');
 		check('array to text', 'return "" + [1, 2] + [];', '[1,2][]');
 		check('array equality is identity', 'var a = [1]; var b = [1]; return (a == b) + "," + (a == a);',
 			'false,true');

@@ -6,6 +6,7 @@ import haxe.ds.IntMap;
 import haxe.ds.ObjectMap;
 import haxe.ds.StringMap;
 import Reflect as HaxeReflect;
+import hxscript.proxy.TypeProxy.ICustomEnumValueType;
 
 /**
  * The map a bare `new Map()` produces, where the key type was never written.
@@ -18,27 +19,35 @@ class AnyMap implements IMap<Dynamic, Dynamic> {
 	public function new() {}
 
 	/**
-	 * Settles which concrete map backs this one, from the first key written.
+	 * Makes the map Haxe would for a type of key.
 	 *
 	 * The order matches the compiler's: `String` and `Int` win outright, an enum value takes the
 	 * structural map that compares its parameters, and anything else is matched by identity.
+	 *
+	 * @param key One key.
+	 * @return An empty map for keys like it.
+	 */
+	public static function forKey(key:Dynamic):IMap<Dynamic, Dynamic> {
+		if (key is String)
+			return cast new StringMap<Dynamic>();
+		if (key is Int)
+			return cast new IntMap<Dynamic>();
+		if (key is ICustomEnumValueType)
+			return new ScriptedEnumMap();
+		if (HaxeReflect.isEnumValue(key))
+			return cast new EnumValueMap<Dynamic, Dynamic>();
+
+		return cast new ObjectMap<Dynamic, Dynamic>();
+	}
+
+	/**
+	 * Settles which concrete map backs this one, from the first key written.
 	 *
 	 * @param key The key being written.
 	 * @return The backing map.
 	 */
 	function pick(key:Dynamic):IMap<Dynamic, Dynamic> {
-		if (inner == null) {
-			if (key is String)
-				inner = cast new StringMap<Dynamic>();
-			else if (key is Int)
-				inner = cast new IntMap<Dynamic>();
-			else if (HaxeReflect.isEnumValue(key))
-				inner = cast new EnumValueMap<Dynamic, Dynamic>();
-			else
-				inner = cast new ObjectMap<Dynamic, Dynamic>();
-		}
-
-		return inner;
+		return inner ??= forKey(key);
 	}
 
 	/**

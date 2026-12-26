@@ -1,5 +1,11 @@
 typedef HostScore = Int;
 
+typedef HostPoint = {
+	var x:Int;
+	var y:Float;
+	@:optional var name:String;
+}
+
 enum abstract HostListKind(Int) from Int to Int {
 	var A = 1;
 	var B = 2;
@@ -31,6 +37,8 @@ class HostLists {
 	public static var nested:Array<Array<Int>>;
 	public static var nullable:Array<Null<Int>>;
 	public static var fns:Array<Void->Int>;
+	public static var takers:Array<HostItem->Int->Void>;
+	public static var points:Array<HostPoint>;
 
 	#if (cpp || hl || java)
 	public static var singles:Array<Single>;
@@ -56,6 +64,8 @@ class HostLists {
 		nested = [[1, 2], [3]];
 		nullable = [1, null];
 		fns = [() -> 4, () -> 5];
+		takers = [];
+		points = [{x: 1, y: 1.5}];
 
 		#if (cpp || hl || java)
 		singles = [1.5, 2.5];
@@ -64,6 +74,51 @@ class HostLists {
 		#if cpp
 		bytes = [7, 8];
 		#end
+	}
+
+	/** Reads what the arrays hold as the host's own code does, by the types it declared. */
+	public static function readNested():String {
+		var said:String = '';
+		for (i in 0...nested.length) {
+			var sum:Int = 0;
+			for (n in nested[i])
+				sum += n;
+			said += sum + ';';
+		}
+		return said;
+	}
+
+	public static function readNullable():String {
+		var said:String = '';
+		for (i in 0...nullable.length) {
+			var n:Null<Int> = nullable[i];
+			said += (n == null ? 'none' : '' + (n + 1)) + ';';
+		}
+		return said;
+	}
+
+	public static function readPoints():String {
+		var said:String = '';
+		for (i in 0...points.length)
+			said += (points[i].x + points[i].y) + '' + points[i].name + ';';
+		return said;
+	}
+
+	public static function callFns():String {
+		var said:String = '';
+		for (i in 0...fns.length)
+			said += (fns[i]() + 1) + ';';
+		return said;
+	}
+
+	public static function growFns():Void {
+		for (i in 0...5)
+			fns.push(() -> i);
+	}
+
+	public static function callTakers():Void {
+		for (i in 0...takers.length)
+			takers[i](objs[0], i);
 	}
 
 	public static function getInts():Array<Int> {

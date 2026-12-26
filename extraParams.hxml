@@ -28,6 +28,12 @@
 # -D hxscript_allow_hxcpp silences the warning. -D hxscript_require_libhxcpp makes it an error.
 --macro hxscript.macro.Runtime.check()
 
+# A script run by Haxe itself (`--interp`) may call itself a thousand times and more, as on every
+# other platform. eval's own limit is 1000 calls of the interpreter, about 90 of a script.
+#
+# -D eval-call-stack-depth=<n> sets another one.
+--macro hxscript.macro.Stack.deepen()
+
 # One block saying the library is in this build, what it wired, and whether scripts will be compiled
 # or interpreted. A library that wires itself in has to say what it wired.
 #

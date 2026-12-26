@@ -221,6 +221,7 @@ HashLink, so the program starts exactly as it would have and interprets every sc
 | `-D hxscript_native_out=<path>` | link the HL/C binary somewhere other than beside its C |
 | `-D hxscript_no_native` | never build it; you are producing it yourself |
 | `-D hxscript_no_jit` | build the runtime without the loader, so every script is interpreted |
+| `-D hxscript_keep_stack` | on Windows, leave the program the 1 MB stack the system gives instead of 8 MB |
 
 `src/hxscript/hl/native/build.sh` does the same by hand, and takes `--src <hashlink tree>` for
 building against a HashLink the carried loader does not match.

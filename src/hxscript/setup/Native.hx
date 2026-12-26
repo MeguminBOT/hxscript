@@ -266,7 +266,7 @@ class Native {
 
 		var args:Array<String> = [
 			'-O3',
-			'-std=c11',
+			'-std=gnu11',
 			'-DHXS_NATIVE_TABLE',
 			'-include',
 			Path.join([vendor, 'hxs_vendor.h']),
@@ -326,6 +326,10 @@ class Native {
 		}
 
 		if (windows()) {
+			/** As much stack as other systems give, for scripts that call themselves: Windows gives a program 1 MB. */
+			if (!Context.defined('hxscript_keep_stack'))
+				args.push('-Wl,--stack,8388608');
+
 			args.push('-ldbghelp');
 			args.push('-luser32');
 			args.push('-lkernel32');

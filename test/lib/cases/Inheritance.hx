@@ -170,6 +170,13 @@ class Inheritance {
 			'package world.game;
 				class Child extends world.base.Base { public function new() super(); public function put():Void hostBound = "written"; public static function answer():Dynamic { var c = new Child(); c.put(); return c.get(); } }'
 		], 'written');
+		world('a bound name written in one module, read in another', [
+			'package world.one;
+				class Writer { public static var seen:String = hostBound; public static function put(v:String):Void hostBound = v; public static function get():String return hostBound; }',
+			'package world.two;
+				import world.one.Writer;
+				class Reader { public function new() {} public function put(v:String):Void hostBound = v; public function get():String return hostBound; public static function answer():Dynamic { var a = new Reader(); var b = new Reader(); Writer.put("one"); var first = a.get() + Writer.get(); a.put("two"); return Writer.seen + ":" + first + ":" + b.get() + ":" + Writer.get(); } }'
+		], 'bound:boundone:bound:one');
 		world('rebinding a base method from the subclass', [
 			'package world.base;
 				class Base { public function new() {} public function hook():String return "base"; public function run():String return this.hook(); }',
@@ -459,7 +466,7 @@ class Inheritance {
 			'package world.game;
 				import world.base.Base;
 				class Child extends Base { public function new() { super(); } public function read():Int return twice(DEF); public static function answer():Dynamic return new Child().read(); }'
-		], 'threw Unknown identifier: DEF');
+		], 'threw Unknown identifier: twice');
 		world('module using in the base\'s module, used in a base method', [
 			'package world.ext;
 				class Shout { public static function shout(s:String):String return s.toUpperCase() + "!"; }',
@@ -565,7 +572,7 @@ class Inheritance {
 			'package world.game;
 				import world.base.Base;
 				class Child extends Base { public function new() { super(); } public static function answer():Dynamic { var c = new Child(); return c.swap() + ":" + c.swap() + ":" + new Child().swap(); } }'
-		], 'bound:again:again:again:again:again');
+		], 'bound:again:again:again:bound:again');
 		world('field initialiser naming an import of the base\'s module', [
 			'package world.lib;
 				class Hub { public static function who():String return "hub"; }',

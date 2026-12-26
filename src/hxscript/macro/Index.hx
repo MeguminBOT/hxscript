@@ -51,6 +51,36 @@ class Index {
 	}
 
 	/**
+	 * Records the parameters of the methods and static functions of a class whose call Haxe completes on its own.
+	 *
+	 * This library's classes and the bridges it makes are left out: a bridge's methods are those of the class it stands
+	 * for, which is asked after it.
+	 *
+	 * @param info The entry being filled.
+	 * @param d The class being described.
+	 */
+	static function recordMethods(info:TypeInfo, d:Dynamic):Void {
+		var cls:haxe.macro.Type.ClassType = d;
+		if (cls.pack[0] == 'hxscript')
+			return;
+
+		for (field in cls.fields.get().concat(cls.statics.get())) {
+			if (!field.kind.match(FMethod(MethNormal | MethInline | MethDynamic)))
+				continue;
+
+			switch (Context.follow(field.type)) {
+				case TFun(args, _):
+					var shape:Null<String> = skipShape(args);
+					if (shape != null) {
+						info.methodSkip ??= new Map();
+						info.methodSkip.set(field.name, shape);
+					}
+				case _:
+			}
+		}
+	}
+
+	/**
 	 * Records the `static inline` constants of a class, for hxcpp, where a read of one by name is null.
 	 *
 	 * The class behind an abstract is left out: a script reaches its constants through the wrapper.
@@ -73,6 +103,28 @@ class Index {
 
 			info.constants ??= new Map();
 			info.constants.set(field.name, value);
+		}
+	}
+
+	/**
+	 * Records the fields of a class holding an array of functions, for HashLink.
+	 *
+	 * @param info The entry being filled.
+	 * @param d The class being described.
+	 */
+	static function recordFunctionLists(info:TypeInfo, d:Dynamic):Void {
+		var cls:haxe.macro.Type.ClassType = d;
+
+		for (field in cls.fields.get().concat(cls.statics.get())) {
+			if (!field.kind.match(FVar(_, _)))
+				continue;
+
+			var signature:Null<String> = Closures.listed(field.type);
+			if (signature == null)
+				continue;
+
+			info.functionLists ??= new Map();
+			info.functionLists.set(field.name, signature);
 		}
 	}
 
@@ -104,13 +156,13 @@ class Index {
 	 * for every class in the build to describe what nothing needs to ask.
 	 *
 	 * @param args The constructor's parameters.
-	 * @return The shape, or null when no call of it can be short in the middle.
+	 * @return The shape, or null when no call of it can be short in the middle or is told where it is.
 	 */
 	static function skipShape(args:Array<{name:String, opt:Bool, t:haxe.macro.Type}>):Null<String> {
 		var skippable:Bool = false;
 
 		for (i in 0...args.length)
-			if (args[i].opt && i < args.length - 1)
+			if (args[i].opt && (i < args.length - 1 || testable(args[i].t) == '@'))
 				skippable = true;
 
 		if (!skippable)
@@ -134,13 +186,15 @@ class Index {
 	 * library's wrappers rather than about the argument.
 	 *
 	 * @param t The parameter's declared type.
-	 * @return A type path to resolve at runtime, or the empty string for a parameter that takes
-	 *         whatever it is given.
+	 * @return A type path to resolve at runtime, `@` for the position of the call, or the empty string
+	 *         for a parameter that takes whatever it is given.
 	 */
 	static function testable(t:haxe.macro.Type):String {
 		return switch (t) {
 			case TLazy(f):
 				testable(f());
+			case TType(_.get() => {name: 'PosInfos', pack: ['haxe']}, _):
+				'@';
 			case TType(_, _):
 				testable(Context.follow(t));
 			case TMono(r):
@@ -226,8 +280,11 @@ class Index {
 					}
 					if (k == 'class') {
 						recordConstructor(info, d);
+						recordMethods(info, d);
 						if (Context.defined('cpp'))
 							recordConstants(info, d);
+						if (Context.defined('hl'))
+							recordFunctionLists(info, d);
 					}
 					_c['${d.module}.${d.name}'] = info;
 					return info;

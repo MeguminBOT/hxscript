@@ -56,6 +56,9 @@ class Module {
 	/** True once the module-level program has finished running. */
 	public var started:Bool = false;
 
+	/** Whether the module-level fields have been initialized since the program last ran. */
+	var fieldsStarted:Bool = false;
+
 	/** The interpreter's variable table (module-level values). */
 	public var variables(get, never):hxscript.runtime.Bindings;
 
@@ -301,6 +304,8 @@ class Module {
 		if (!started)
 			start(environment);
 
+		startFields(environment);
+
 		try {
 			type.initializing = true;
 
@@ -308,8 +313,10 @@ class Module {
 
 			type.initializing = false;
 			type.initialized = true;
+			type.failure = null;
 		} catch (e:haxe.Exception) {
 			type.failed = true;
+			type.failure = e.message;
 			type.initialized = false;
 			type.initializing = false;
 
@@ -321,6 +328,23 @@ class Module {
 	}
 
 	/**
+	 * Initializes the module-level fields and exposes them unqualified. Every type of the module sees them, so this comes
+	 * before the first of them, whichever module asks for it.
+	 *
+	 * @param environment The world they initialize against; may be null.
+	 */
+	function startFields(?environment:Environment):Void {
+		if (moduleFields == null || fieldsStarted)
+			return;
+
+		fieldsStarted = true;
+		startType(environment, moduleFields);
+
+		for (field in hxscript.proxy.ReflectProxy.fields(moduleFields))
+			interp.imports.set(field, RProperty(moduleFields, field));
+	}
+
+	/**
 	 * Initializes the module-level fields (exposing them unqualified) and every declared type, then
 	 * fires the `onInitialized` callbacks.
 	 *
@@ -328,12 +352,8 @@ class Module {
 	 * @return The module's type table.
 	 */
 	public function startTypes(?environment:Environment):Map<String, IScriptedType> {
-		if (moduleFields != null) {
-			startType(environment, moduleFields);
-
-			for (field in hxscript.proxy.ReflectProxy.fields(moduleFields))
-				interp.imports.set(field, RProperty(moduleFields, field));
-		}
+		fieldsStarted = false;
+		startFields(environment);
 
 		for (type in types)
 			startType(environment, type);

@@ -15,7 +15,7 @@ class InterpException extends Exception {
 	public var kind(default, null):Null<ErrorKind>;
 
 	/** Whether to print the full native stack; on by default only in debug builds. */
-	var fullStack:Bool = #if debug true #else false #end;
+	var fullStack:Bool;
 
 	/**
 	 * Creates an interpreter exception.
@@ -28,6 +28,7 @@ class InterpException extends Exception {
 	public function new(stack:ScriptStack, message:String, ?previous:Exception, ?kind:ErrorKind) {
 		super(message, previous);
 
+		this.fullStack = #if debug true #else false #end;
 		this.customStack = stack;
 		this.kind = kind;
 	}
@@ -74,12 +75,24 @@ class InterpException extends Exception {
 	 * @return The diagnostic.
 	 */
 	public function toDiagnostic():Diagnostic {
+		return positioned(message, customStack, kind);
+	}
+
+	/**
+	 * A diagnostic at the innermost script frame of a stack.
+	 *
+	 * @param message The error message.
+	 * @param stack The interpreter's stack where the error was raised, or null.
+	 * @param kind The error kind, when there is one.
+	 * @return The diagnostic, without a position when no frame has a known one.
+	 */
+	public static function positioned(message:String, stack:Null<ScriptStack>, ?kind:ErrorKind):Diagnostic {
 		var origin:String = null;
 		var line:Int = 0;
 		var column:Int = 0;
 
-		if (customStack != null) {
-			for (frame in customStack.stack) {
+		if (stack != null) {
+			for (frame in stack.stack) {
 				switch (frame.item) {
 					case SFilePos(_, file, at, col) if (Sources.known(file)):
 						origin = file;
@@ -100,7 +113,7 @@ class InterpException extends Exception {
 			column: column,
 			excerpt: origin != null && line > 0 ? Sources.line(origin, line) : null,
 			hint: kind == null ? null : Hint.forKind(kind),
-			stack: customStack == null ? null : Std.string(customStack)
+			stack: stack == null ? null : Std.string(stack)
 		};
 	}
 }

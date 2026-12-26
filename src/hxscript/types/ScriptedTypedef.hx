@@ -53,6 +53,9 @@ class ScriptedTypedef implements IScriptedType {
 	/** True if initialization failed. */
 	public var failed:Bool = false;
 
+	/** What initialization failed with, or null. */
+	public var failure:Null<String> = null;
+
 	/** True once initialized. */
 	public var initialized:Bool = false;
 

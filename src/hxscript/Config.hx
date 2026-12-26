@@ -83,6 +83,7 @@ class Config {
 		#if (hl || python)
 		'Math' => MathProxy,
 		#end
+		'haxe.rtti.Meta' => MetaProxy,
 		'Reflect' => ReflectProxy,
 		'Type' => TypeProxy,
 		'Std' => StdProxy

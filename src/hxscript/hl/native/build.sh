@@ -96,7 +96,7 @@ LOADER="$LOADER_DIR/code.c $LOADER_DIR/module.c $LOADER_DIR/jit.c"
 
 # --- what to compile with -------------------------------------------------------------------------
 
-CFLAGS="-O3 -std=c11 -fvisibility=hidden -DHXS_NATIVE_TABLE $ANY_VERSION -include $VENDOR/hxs_vendor.h -I $INC -I $LOADER_INC"
+CFLAGS="-O3 -std=gnu11 -fvisibility=hidden -DHXS_NATIVE_TABLE $ANY_VERSION -include $VENDOR/hxs_vendor.h -I $INC -I $LOADER_INC"
 SOURCES="$HERE/hxs.c"
 
 if [ "$JIT" = "1" ]; then
@@ -186,8 +186,9 @@ done
 
 if [ "$WINDOWS" = "1" ]; then
 	# hlc_main.c's entry point is wmain and it resolves symbols through dbghelp. Both are what any
-	# HL/C program on Windows needs, with or without this module in it.
-	PLATFORM="-municode"
+	# HL/C program on Windows needs, with or without this module in it. The stack is what other systems
+	# give a program, for scripts that call themselves.
+	PLATFORM="-municode -Wl,--stack,8388608"
 	LINK="$LINK -ldbghelp -luser32 -lkernel32"
 	[ -n "$OUT" ] || OUT="$HLC/main.exe"
 else

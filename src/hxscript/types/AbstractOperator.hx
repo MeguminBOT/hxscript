@@ -1,0 +1,65 @@
+package hxscript.types;
+
+import hxscript.syntax.Expr;
+
+/** A function of an abstract that serves one of its operators. */
+class AbstractOperator {
+	/** Its name. */
+	public var name:String;
+
+	/** The types of its operands, the value it is called on left out for one that is not static. */
+	public var takes:Array<Null<CType>>;
+
+	/** The names of its parameters. */
+	public var names:Array<String>;
+
+	/** The type it answers, if it says so. */
+	public var returns:Null<CType>;
+
+	/** Whether both operands are arguments of it. */
+	public var isStatic:Bool;
+
+	/** Whether `@:commutative` lets the operands come the other way round. */
+	public var commutative:Bool;
+
+	/** Whether it only names the operator, which then works on the values themselves. */
+	public var isBuiltin:Bool;
+
+	/**
+	 * @param f The field.
+	 * @param fun Its function.
+	 */
+	public function new(f:FieldDecl, fun:FunctionDecl) {
+		name = f.name;
+		takes = [for (a in fun.args) a.t];
+		names = [for (a in fun.args) a.name];
+		returns = fun.ret;
+		isStatic = f.access.contains(AStatic);
+		isBuiltin = fun.expr == null;
+		commutative = false;
+
+		if (f.meta != null)
+			for (entry in f.meta)
+				if (entry.name == ':commutative')
+					commutative = true;
+	}
+
+	/**
+	 * Names the operator an `@:op(...)` declares.
+	 *
+	 * @param shape What stands in the brackets.
+	 * @param args How many operands the function takes besides the value.
+	 * @return The symbol of a binary one, with `u` in front for a prefix one and `p` for a postfix one, `[]` and `[]=` for
+	 *         an element, `.` and `.=` for a field, `()` for a call. Null for anything else.
+	 */
+	public static function symbol(shape:Expr, args:Int):Null<String> {
+		return switch (ExprTools.expr(shape)) {
+			case EBinop(op, _, _): op;
+			case EUnop(op, prefix, _): (prefix ? 'u' : 'p') + op;
+			case EArrayDecl(items) if (items.length == 0): args > 1 ? '[]=' : '[]';
+			case EField(_, _, _): args > 1 ? '.=' : '.';
+			case ECall(_, _): '()';
+			case _: null;
+		}
+	}
+}

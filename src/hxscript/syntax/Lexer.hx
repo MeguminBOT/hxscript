@@ -32,6 +32,12 @@ using hxscript.types.TypeTools;
 
 /** A recursive-descent parser/lexer that turns script source into `Expr`/`ModuleDecl` trees. */
 class Lexer {
+	/**
+	 * The token of the assignment that writes only where null is, put together at runtime: written out, a C or C++
+	 * compiler that knows trigraphs reads it as `#`.
+	 */
+	public static final NULL_ASSIGN:String = '??' + String.fromCharCode('='.code);
+
 	/** Operator precedence, keyed by operator (lower binds looser). */
 	public var opPriority:Map<String, Int>;
 
@@ -760,7 +766,7 @@ class Lexer {
 					} else if (char == '?'.code) {
 						char = readChar();
 						if (char == "=".code)
-							return TOp('??=');
+							return TOp(NULL_ASSIGN);
 						this.char = char;
 						return TOp('??');
 					}
@@ -784,6 +790,9 @@ class Lexer {
 							char = readChar();
 							if (StringTools.isEof(char))
 								char = 0;
+							if (char == '.'.code && StringTools.fastCodeAt(input, start) == ':'.code
+								&& idents[StringTools.fastCodeAt(input, readPos)] == true)
+								continue;
 							if (idents[char] != true) {
 								this.char = char;
 								return TMeta(input.substr(start, readPos - 1 - start), char == '('.code);
@@ -1301,7 +1310,7 @@ class Lexer {
 			/*  7 */ ["..."],
 			/*  8 */ ["&&"],
 			/*  9 */ ["||"],
-			/* 10 */ ["=", "+=", "-=", "*=", "/=", "%=", "<<=", ">>=", ">>>=", "|=", "&=", "^=", "=>", "??="],
+			/* 10 */ ["=", "+=", "-=", "*=", "/=", "%=", "<<=", ">>=", ">>>=", "|=", "&=", "^=", "=>", NULL_ASSIGN],
 			/* 11 */ ["->"],
 			/* 12 */ ["in"]
 		];
