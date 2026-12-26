@@ -227,7 +227,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 			if (!field.access.contains(AStatic))
 				continue;
 
-			var l:Variable = {ref: null, access: field.access};
+			var l:Variable = {ref: null, access: field.kind.match(KFunction(_)) ? field.access : null};
 
 			switch (field.kind) {
 				default:

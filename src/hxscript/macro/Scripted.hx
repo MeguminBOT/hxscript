@@ -2211,7 +2211,6 @@ class Scripted {
 							} else {
 								var l:hxscript.runtime.Variable = {
 									ref: null,
-									access: field.access,
 									get: v.get,
 									set: v.set
 								};

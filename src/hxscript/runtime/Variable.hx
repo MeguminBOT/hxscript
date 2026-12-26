@@ -95,7 +95,7 @@ class Variable {
 	/** Whether the binding is `final`. */
 	public var isFinal:Bool = false;
 
-	/** The field's access modifiers, when it is a class field. */
+	/** The access modifiers of the method the slot was declared as, or null for a variable. */
 	public var access:Array<FieldAccess> = null;
 
 	/** The getter accessor name, when it is a property. */

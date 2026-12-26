@@ -237,6 +237,15 @@ class Corpus {
 			'HostStaticProp.on = true; var set:Dynamic = HostStaticProp.on = false; return set + ":" + HostStaticProp.on;', 'false:false',
 			null, 'import HostStaticProp;');
 
+		// A variable that holds a function is still a variable, and was taken for a method once it did.
+		check('static variable of a function type, written twice',
+			'seen = function() return 1; seen = function() return 2; return seen();', '2', 'static var seen:Void->Int;');
+		check('static variable of a function type, cleared', 'seen = function() return 1; seen = null; return seen == null;', 'true',
+			'static var seen:Void->Int;');
+		check('instance variable of a function type, written twice',
+			'var t = new T(); t.seen = function() return 1; t.set(); return t.seen();', '2',
+			'public var seen:Void->Int = null; public function new() {} public function set():Void { seen = function() return 2; }');
+
 		check('trace', 'trace("t"); return 1;', '1');
 		check('trace of several values', 'trace("a", 1, true); return 2;', '2');
 		check('trace in a loop', 'var n = 0; for (i in 0...2) { trace(i); n += i; } return n;', '1');
