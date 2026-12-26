@@ -304,6 +304,37 @@ class ShapeEntry {
 		TestCase.eq('resolved class named: asked by an interpreted module', ask(), 'true,true,false,false');
 	}
 
+	/**
+	 * An interpreted module tests what it made of a compiled class against that class, its base and its
+	 * interface, holds it as each, and catches one by its type.
+	 *
+	 * The names stand for the scripted types there and the instance is the compiled one, so every test
+	 * was false, the one against its own class included.
+	 */
+	static function testedAgainstCompiled():Void {
+		var env:Environment = new Environment();
+		var add = (pack:String, name:String, code:String) -> env.addModule(new Module('package ' + pack + ';\n' + code, name,
+			pack.split('.'), pack.split('.').join('/') + '/' + name + '.hx'));
+		add('k', 'Marked', 'interface Marked {}\n');
+		add('k', 'Held', 'class Held implements k.Marked {\n\tpublic function new() {}\n}\n');
+		add('k', 'Kept', 'class Kept extends k.Held {\n\tpublic function new() {\n\t\tsuper();\n\t}\n}\n');
+		add('k', 'Other', 'class Other {\n\tpublic function new() {}\n}\n');
+		add('l', 'Tester', 'import k.Kept;\nimport k.Held;\nimport k.Marked;\nimport k.Other;\nclass Tester {\n'
+			+ '\tpublic static function go():String {\n\t\tvar kept:Dynamic = new Kept();\n\t\tvar held:Held = kept;\n\t\tvar marked:Marked = kept;\n'
+			+ '\t\tvar caught:String = try throw kept catch (o:Other) "other" catch (h:Held) "held";\n'
+			+ '\t\treturn [kept is Kept, kept is Held, Std.isOfType(kept, Marked), Std.downcast(kept, Held) == kept, kept is Other, "text" is Kept, held == kept, marked == kept].join(",") + "," + caught;\n\t}\n}\n');
+		env.start();
+
+		var ask = () -> try Std.string(Reflect.callMethod(null, (cast env.resolve('l.Tester') : ScriptedClass).reflectGetField('go'), []))
+			catch (e:Dynamic) 'threw: ' + e;
+		TestCase.eq('tested against compiled: interpreted', ask(), 'true,true,true,true,false,false,true,true,held');
+
+		var report = Compiler.compile(env, [for (module in env.modules) if (module.pack[0] == 'k') module]);
+		TestCase.ok('tested against compiled: the classes compiled, the tester not', report.compiled.indexOf('k.Kept') >= 0
+			&& report.compiled.indexOf('l.Tester') < 0);
+		TestCase.eq('tested against compiled: asked by an interpreted module', ask(), 'true,true,true,true,false,false,true,true,held');
+	}
+
 	public static function run():Void {
 		cpp.cppia.Host.enableJit(true);
 		samePackage();
@@ -311,6 +342,7 @@ class ShapeEntry {
 		overrideAcrossModes();
 		resolvedClassStatics();
 		resolvedClassNamed();
+		testedAgainstCompiled();
 
 		check('nothing compiled', [], false);
 		check('everything compiled', ['w.Tables', 'w.Worker', 'w.Entry'], true);

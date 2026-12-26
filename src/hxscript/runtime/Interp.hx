@@ -3824,8 +3824,6 @@ class Interp {
 							|| t is Enum
 							|| t is ScriptedEnum)
 							&& !Std.isOfType(e, t)) {
-							if (isCompiledAs(t, e))
-								return e;
 							return error(ECustom('${AbstractTools.resolveName(e)} should be $path'));
 						}
 						return e;
@@ -4648,28 +4646,6 @@ class Interp {
 		}
 		#end
 		return o;
-	}
-
-	/**
-	 * Whether a value is an instance of the compiled form of a scripted class.
-	 *
-	 * With substitution on, a scripted class that was compiled is reached through its compiled form
-	 * everywhere, so an `is` against the scripted type has to answer for the compiled one too.
-	 *
-	 * @param t The scripted type being tested against.
-	 * @param e The value.
-	 * @return Whether the value is that type's compiled form.
-	 */
-	function isCompiledAs(t:Dynamic, e:Dynamic):Bool {
-		#if (hxscript_cppia || hxscript_hl)
-		if (environment == null || !environment.substituting || !(t is ScriptedClass))
-			return false;
-
-		var native:Class<Dynamic> = environment.compiled.get((cast t : ScriptedClass).path);
-		return native != null && Std.isOfType(e, native);
-		#else
-		return false;
-		#end
 	}
 
 	/**

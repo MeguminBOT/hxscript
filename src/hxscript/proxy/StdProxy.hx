@@ -1,5 +1,8 @@
 package hxscript.proxy;
 
+import hxscript.Environment;
+import hxscript.runtime.Interp;
+import hxscript.types.IScriptedType;
 import hxscript.types.ScriptedClass;
 import hxscript.types.ScriptedInterface;
 import hxscript.types.ScriptedEnum;
@@ -39,13 +42,13 @@ class StdProxy {
 	 * Tests a scripted value against a scripted class or interface by walking its base chain
 	 * (or checking implemented interfaces).
 	 *
-	 * @param v The value to test; must be a scripted instance to match.
+	 * @param v The value to test; a scripted instance, or one of the compiled class in place of `t`.
 	 * @param t The scripted class or interface to test against.
 	 * @return True if `v`'s scripted type is, extends, or implements `t`.
 	 */
 	static function matchesScripted(v:Dynamic, t:Dynamic):Bool {
 		if (!(v is IScripted))
-			return false;
+			return isCompiledAs(t, v);
 
 		var base:ScriptedClass = @:privateAccess v.__base;
 		if (base == null)
@@ -63,6 +66,30 @@ class StdProxy {
 		}
 
 		return false;
+	}
+
+	/**
+	 * Whether a value is an instance of the compiled form of a scripted class or interface.
+	 *
+	 * With substitution on, an interpreted module's `new` makes the compiled class, while the name it
+	 * tests the instance against still means the scripted one, so the test answers for both.
+	 *
+	 * @param t The scripted class or interface being tested against.
+	 * @param v The value.
+	 * @return Whether the value is of that type's compiled form.
+	 */
+	static function isCompiledAs(t:Dynamic, v:Dynamic):Bool {
+		#if (hxscript_cppia || hxscript_hl)
+		var interp:Interp = (t is ScriptedInterface) ? (cast t : ScriptedInterface).interp : (cast t : ScriptedClass).interp;
+		var environment:Environment = interp.environment ?? TypeProxy.environment;
+		if (environment == null || !environment.substituting)
+			return false;
+
+		var native:Null<Class<Dynamic>> = environment.compiled.get((cast t : IScriptedType).path);
+		return native != null && Std.isOfType(v, native);
+		#else
+		return false;
+		#end
 	}
 
 	/**
