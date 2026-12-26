@@ -2147,6 +2147,57 @@ class Scripted {
 
 			__fields = [];
 			var constructor:Dynamic = null;
+
+			/**
+			 * The host base's fields bound by name, for every interpreter of this instance to hold. Null
+			 * until there is one: most instances have no host base, and constructing one has been made
+			 * cheap enough that an empty array each would show.
+			 */
+			var hostFields:Null<Array<String>> = null;
+
+			/**
+			 * The interpreter a class's own members are built and run on.
+			 *
+			 * A method resolves names in the module that declares it, as in Haxe. Built on the
+			 * instance's interpreter, made for the most derived class, an ancestor's method from another
+			 * module saw that class's imports, package and `using`s instead of its own: a name only its
+			 * module imports threw `Unknown identifier`, and one the subclass's module imports from
+			 * elsewhere ran that other class.
+			 *
+			 * So an ancestor from another module gets an interpreter of its own, standing on that class's
+			 * names as the instance's stands on its class's. One from the same module has the same names
+			 * and shares the instance's, which costs nothing. The instance is still one object: its
+			 * fields are slots every method captures, whichever interpreter runs it, and a host base's
+			 * fields are bound into each interpreter.
+			 *
+			 * @param t The scripted class whose members are being bound.
+			 * @return The interpreter for them.
+			 */
+			function scopeFor(t:hxscript.types.ScriptedClass):hxscript.runtime.Interp {
+				if (t == base || t.module == base.module)
+					return __interp;
+
+				var scope:hxscript.runtime.Interp = std.Type.createInstance(hxscript.Config.interpClass,
+					[t.interp.environment, this]);
+				scope.ownerClass = t;
+				scope.pushStack(hxscript.runtime.ScriptStack.StackItem.SModule(t.module?.path ?? t.name));
+				scope.setDefaults(true, false);
+				scope.variables.set('this', this);
+				scope.variables.set('interp', scope);
+
+				for (u in t.interp.usings)
+					scope.usings.push(u);
+				scope.imports.fallback = t.interp.imports;
+				scope.variables.fallback = t.interp.variables;
+
+				if (hostFields != null)
+					for (field in hostFields)
+						scope.variables.set(field, __interp.variables.get(field));
+				if (t.name != null && !scope.variables.exists(t.name))
+					scope.variables.set(t.name, t);
+				return scope;
+			}
+
 			/**
 			 * Binds a native superclass instance's fields as interpreter locals, so a scripted override
 			 * reads and writes the real object rather than a shadow copy.
@@ -2164,8 +2215,12 @@ class Scripted {
 					if (hxscript.macro.Scripted.ignoreFields.contains(field))
 						continue;
 
-					if (!__interp.variables.exists(field))
+					if (!__interp.variables.exists(field)) {
 						__interp.variables.set(field, hxscript.runtime.Reference.RProperty(this, field));
+						if (hostFields == null)
+							hostFields = [];
+						hostFields.push(field);
+					}
 
 					var f = std.Reflect.field(this, field);
 					if (std.Reflect.isFunction(f))
@@ -2187,6 +2242,8 @@ class Scripted {
 			 * @param isSuper Whether it is being bound as an ancestor rather than the instance itself.
 			 */
 			function setFields(t:hxscript.types.ScriptedClass, isSuper:Bool = false) {
+				var scope:hxscript.runtime.Interp = scopeFor(t);
+
 				/**
 				 * What `super` means inside this class's own bodies, taken before the scope holds
 				 * this class's methods. A compiled body has no closure carrying a lexical `super` and
@@ -2208,7 +2265,7 @@ class Scripted {
 
 						case KVar(v):
 							if (instanceFields.contains(f)) {
-								std.Reflect.setField(this, f, __interp.exprReturn(v.expr));
+								std.Reflect.setField(this, f, scope.exprReturn(v.expr));
 							} else {
 								var l:hxscript.runtime.Variable = {
 									ref: null,
@@ -2242,8 +2299,14 @@ class Scripted {
 						if (hxscript.macro.Scripted.ignoreFields.contains(field))
 							continue;
 
-						if (!__interp.variables.exists(field))
+						if (!__interp.variables.exists(field)) {
 							__interp.variables.set(field, hxscript.runtime.Reference.RProperty(this, field));
+							if (hostFields == null)
+								hostFields = [];
+							hostFields.push(field);
+						}
+						if (scope != __interp && !scope.variables.exists(field))
+							scope.variables.set(field, __interp.variables.get(field));
 
 						var f = std.Reflect.field(this, field);
 						if (std.Reflect.isFunction(f))
@@ -2270,20 +2333,20 @@ class Scripted {
 								var body:hxscript.syntax.Expr = std.Reflect.field(std.Type.getClass(this),
 									'__nativeSuper') == true ? hxscript.types.ScriptedTools.withoutSuper(fun.expr) : fun.expr;
 
-								constructor = __interp.buildFunction(f, fun.args, body, fun.ret, superLocals, true);
+								constructor = scope.buildFunction(f, fun.args, body, fun.ret, superLocals, true);
 								continue;
 							}
 
 							/** A backend that compiled this method hands back a closure bound to this instance. */
 							var __compiled:Dynamic = t.boundMember(f, this);
-							__interp.locals.get(f).r = __compiled != null ? __compiled : __interp.buildFunction(f,
+							__interp.locals.get(f).r = __compiled != null ? __compiled : scope.buildFunction(f,
 								fun.args, fun.expr, fun.ret, superLocals);
 
 						case KVar(v):
 							if (__interp.locals.exists(f)) {
-								var __value:Dynamic = (v.expr == null) ? null : __interp.exprReturn(v.expr, v.type);
+								var __value:Dynamic = (v.expr == null) ? null : scope.exprReturn(v.expr, v.type);
 								var __slot:hxscript.runtime.Variable = __interp.locals.get(f);
-								var __bound:hxscript.runtime.Variable = __interp.bindDeclared(__value, v.type);
+								var __bound:hxscript.runtime.Variable = scope.bindDeclared(__value, v.type);
 								__slot.r = __bound.r;
 								__slot.a = __bound.a;
 								if (__bound.t != null)
