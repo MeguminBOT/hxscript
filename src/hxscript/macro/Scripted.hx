@@ -2304,13 +2304,14 @@ class Scripted {
 				kind: FFun({
 					args: [{name: 'field', type: macro :String}],
 					expr: macro {
+						var __kept:Bool = hxscript.types.AbstractTools.takesBox();
 						if (hxscript.macro.Scripted.ignoreFields.contains(field))
 							return null;
 						if (${hostHas(macro field)}) {
 							return std.Reflect.field(this, field);
 						} else if (__vars.exists(field)) {
 							var __slot:hxscript.runtime.Variable = __vars.get(field);
-							return __slot.a ?? __slot.r;
+							return __kept ? __slot.a ?? __slot.r : hxscript.types.AbstractTools.opened(__slot.r);
 						}
 						return null;
 					},
@@ -2344,12 +2345,14 @@ class Scripted {
 				kind: FFun({
 					args: [{name: 'property', type: macro :String}],
 					expr: macro {
+						var __kept:Bool = hxscript.types.AbstractTools.takesBox();
 						if (hxscript.macro.Scripted.ignoreFields.contains(property))
 							return null;
 						if (${hostHas(macro property)}) {
 							return std.Reflect.getProperty(this, property);
 						} else if (__vars.exists(property)) {
-							return __interp.getLocal(property, __vars);
+							var __value:Dynamic = __interp.getLocal(property, __vars);
+							return __kept ? __value : hxscript.types.AbstractTools.opened(__value);
 						}
 						return null;
 					},

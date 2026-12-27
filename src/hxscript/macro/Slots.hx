@@ -19,7 +19,8 @@ class Slots {
 		{prefix: 'i', type: 'Int'},
 		{prefix: 'f', type: 'Float'},
 		{prefix: 'b', type: 'Bool'},
-		{prefix: 's', type: 'String'}
+		{prefix: 's', type: 'String'},
+		{prefix: 'd', type: 'Dynamic'}
 	];
 
 	/**

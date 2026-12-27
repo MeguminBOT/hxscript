@@ -3,8 +3,19 @@ package hxscript.lib.stdlib;
 import hxscript.Module;
 import hxscript.types.IScriptedType;
 
+/** An abstract of the host as a script has it. */
+typedef Declared = {
+	var path:String;
+
+	/** Its declaration. */
+	var source:String;
+
+	/** The class its functions are in, or null when there are none. */
+	var host:Dynamic;
+}
+
 /**
- * The abstracts of the standard library, as scripts have them.
+ * The abstracts of the standard library and those a host lends, as scripts have them.
  *
  * Each is declared the way a script would declare it, over the value the host uses, and calls the host for what its
  * members do. `macro.Library` writes most declarations down. Those whose members work on what a script made itself, a
@@ -12,23 +23,22 @@ import hxscript.types.IScriptedType;
  * names it.
  */
 class Abstracts {
-	/** The declaration of each, by path, with the class its functions are in. */
-	static final declared:Map<String, {source:String, host:Dynamic}> = declare();
+	/** The declarations known so far, by path. */
+	static final declared:Map<String, Declared> = [for (one in declare()) one.path => one];
 
-	/** Those a script has named. */
-	static final read:Map<String, IScriptedType> = [];
+	/** The paths that have been asked for, each with what is there: null for one that is no abstract of the host. */
+	static final read:Map<String, Null<IScriptedType>> = [];
 
 	/**
 	 * @param path The path of a type.
-	 * @return The type of the standard library at that path that nothing is left of in a compiled program, or null when
-	 *         there is none.
+	 * @return The type at that path that nothing is left of in a compiled program, or null when there is none.
 	 */
 	public static function resolve(path:String):Null<IScriptedType> {
 		var known:Null<IScriptedType> = read.get(path);
-		if (known != null || !declared.exists(path))
+		if (known != null || !has(path))
 			return known;
 
-		var entry:{source:String, host:Dynamic} = declared.get(path);
+		var entry:Declared = declared.get(path);
 		var pack:Array<String> = path.split('.');
 		var module:Module = new Module(entry.source, pack.pop(), pack, path);
 		var found:Null<IScriptedType> = module.types.get(path);
@@ -43,8 +53,33 @@ class Abstracts {
 		return found;
 	}
 
-	static function declare():Map<String, {source:String, host:Dynamic}> {
-		var all:Map<String, {source:String, host:Dynamic}> = hxscript.macro.Library.declare([
+	/** @return Whether there is one at a path. Its declaration is not read for that. */
+	public static function has(path:String):Bool {
+		if (read.exists(path))
+			return read.get(path) != null;
+		if (declared.exists(path))
+			return true;
+
+		var lender:Dynamic = Type.resolveClass(hxscript.macro.Library.lender(path));
+		var lent:Array<Declared> = lender == null ? [] : Reflect.field(lender, 'entries');
+		for (one in lent) {
+			declared.set(one.path, one);
+			read.remove(one.path);
+		}
+
+		if (declared.exists(path))
+			return true;
+		read.set(path, null);
+		return false;
+	}
+
+	/** @return Whether a type is one of these. */
+	public static inline function owns(type:IScriptedType):Bool {
+		return read.get(type.path) == type;
+	}
+
+	static function declare():Array<Declared> {
+		var all:Array<Declared> = hxscript.macro.Library.declare([
 			'haxe.CallStack',
 			'haxe.DynamicAccess',
 			'haxe.Int32',
@@ -72,12 +107,12 @@ class Abstracts {
 			'UnicodeString'
 		], ['UInt', 'haxe.EnumFlags', 'haxe.Rest', 'haxe.ds.HashMap', 'haxe.ds.Vector', 'haxe.extern.EitherType']);
 
-		all.set('UInt', {source: UINT, host: UInts});
-		all.set('haxe.EnumFlags', {source: FLAGS, host: null});
-		all.set('haxe.Rest', {source: REST, host: null});
-		all.set('haxe.ds.HashMap', {source: HASH_MAP, host: HashMaps});
-		all.set('haxe.ds.Vector', {source: VECTOR, host: Vectors});
-		all.set('haxe.extern.EitherType', {source: 'package haxe.extern; typedef EitherType<T1, T2> = Dynamic;', host: null});
+		all.push({path: 'UInt', source: UINT, host: UInts});
+		all.push({path: 'haxe.EnumFlags', source: FLAGS, host: null});
+		all.push({path: 'haxe.Rest', source: REST, host: null});
+		all.push({path: 'haxe.ds.HashMap', source: HASH_MAP, host: HashMaps});
+		all.push({path: 'haxe.ds.Vector', source: VECTOR, host: Vectors});
+		all.push({path: 'haxe.extern.EitherType', source: 'package haxe.extern; typedef EitherType<T1, T2> = Dynamic;', host: null});
 		return all;
 	}
 

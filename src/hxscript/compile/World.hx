@@ -1,0 +1,283 @@
+package hxscript.compile;
+
+#if (hxscript_cppia || hxscript_hl)
+import haxe.ds.ObjectMap;
+import hxscript.Config;
+import hxscript.compile.Kind;
+import hxscript.lib.stdlib.Abstracts;
+import hxscript.runtime.Interp;
+import hxscript.syntax.Expr;
+import hxscript.types.IScriptedType;
+import hxscript.types.ScriptedAbstract;
+import hxscript.types.ScriptedClass;
+import hxscript.types.ScriptedInterface;
+import hxscript.types.TypeTools;
+
+/** Everything the modules of one batch declare, and what was found out about it while they are made ready. */
+@:access(hxscript.types.ScriptedClass)
+@:access(hxscript.types.ScriptedInterface)
+class World {
+	/** The classes asked for so far, by the path of the script's type. */
+	var shapes:Map<String, Shape> = [];
+
+	/** What was read about abstracts, by the path of each. */
+	var rules:Map<String, Rules> = [];
+
+	/** What members without a written type hold or answer, by path and name. */
+	var found:Map<String, Kind> = [];
+
+	/** The abstracts of the standard library that are used, by path. */
+	public var library(default, null):Map<String, IScriptedType> = [];
+
+	/** What stands before the path of an abstract of the standard library, so that no name of the host starts to answer. */
+	public static final LIBRARY:Array<String> = ['hxscript', 'abstracts'];
+
+	/** What the classes that stand in for one of the host are called there. */
+	static var standIns:Null<Map<String, String>> = null;
+
+	/** The variables declared to hold a packed list that are given one that need not be, by the path of their class and their name. */
+	var loose:Map<String, Bool> = [];
+
+	/** What is put into parameters and variables no type is written at, where that is a value of an abstract. */
+	var taught:ObjectMap<{}, Kind> = new ObjectMap();
+
+	/** Whether something was learned that what is made already did not know. */
+	public var isOutdated(default, null):Bool = false;
+
+	public function new() {}
+
+	/** Begins another round. */
+	public function start():Void {
+		isOutdated = false;
+		found = [];
+		library = [];
+	}
+
+	/**
+	 * Notes that a variable declared to hold a packed list is given one that need not be stored that way.
+	 *
+	 * @param holder The class it belongs to.
+	 * @param field Its declaration.
+	 */
+	public function loosen(holder:Shape, field:FieldDecl):Void {
+		var key:String = holder.path + ' ' + field.name;
+		if (loose.exists(key))
+			return;
+		loose.set(key, true);
+		isOutdated = true;
+	}
+
+	/**
+	 * Notes which abstract a value is of that is put where no type is written, which is how Haxe finds out what is held there.
+	 *
+	 * @param from The declaration of a parameter or of a variable.
+	 * @param kind The kind of the value.
+	 */
+	public function teach(from:{}, kind:Kind):Void {
+		if (taught.exists(from))
+			return;
+		taught.set(from, kind);
+		isOutdated = true;
+	}
+
+	/**
+	 * @param args The arguments of a function of a script.
+	 * @param within The interpreter of the type that declares it.
+	 * @param bound What is put in for the type parameters in reach.
+	 * @return What it takes, as far as it is written or was found out.
+	 */
+	public function parameters(args:Array<Argument>, within:Interp, ?bound:Map<String, Kind>):Array<Parameter> {
+		var made:Array<Parameter> = Types.parameters(args, within, bound);
+		for (i => param in made)
+			if (args[i].t == null) {
+				var kind:Null<Kind> = taught.get(args[i]);
+				param.from = args[i];
+				if (kind != null && Types.isUnknown(param.kind))
+					param.kind = param.opt ? Types.nullable(kind) : kind;
+			}
+		return made;
+	}
+
+	/**
+	 * @param type A script's class.
+	 * @return What it declares.
+	 */
+	public function shapeOf(type:ScriptedClass):Shape {
+		var known:Null<Shape> = shapes.get(type.path);
+		if (known != null && known.type == type)
+			return known;
+
+		var above:Dynamic = type.extending;
+		var made:Shape = new Shape(type, pathOf(type), null, above is ScriptedClass ? shapeOf(cast above) : null);
+		shapes.set(type.path, made);
+		return made;
+	}
+
+	/**
+	 * @param type An abstract.
+	 * @return What it says about its values.
+	 */
+	public function rulesOf(type:ScriptedAbstract):Rules {
+		var shape:Shape = shapeOfAbstract(type);
+		var known:Null<Rules> = rules.get(type.path);
+		if (known != null && known.shape == shape)
+			return known;
+
+		var made:Rules = new Rules(shape);
+		rules.set(type.path, made);
+		return made;
+	}
+
+	/**
+	 * @param type An abstract.
+	 * @return What it declares.
+	 */
+	public function shapeOfAbstract(type:ScriptedAbstract):Shape {
+		if (Abstracts.owns(type))
+			library.set(type.path, type);
+
+		var known:Null<Shape> = shapes.get(type.path);
+		if (known != null && known.of == type)
+			return known;
+
+		var made:Shape = new Shape(type.impl, type.path, type, null);
+		shapes.set(type.path, made);
+		return made;
+	}
+
+	/**
+	 * @param type A script's class.
+	 * @return What the compiled class is called. The fields of a module have a path of their own there.
+	 */
+	public static function pathOf(type:ScriptedClass):String {
+		return (type.module != null && type.module.moduleFields == type) ? TypeTools.pathToString(type.name, type.module.pack) : type.path;
+	}
+
+	/**
+	 * @param type A type of a script or of the host.
+	 * @return The name it has in what comes out.
+	 */
+	public static function nameOf(type:Dynamic):String {
+		if (type is IScriptedType && Abstracts.owns(cast type))
+			return '@' + LIBRARY.join('.') + '.' + (cast type : IScriptedType).path;
+		if (type is ScriptedClass)
+			return '@' + pathOf(cast type);
+		if (type is IScriptedType)
+			return '@' + (cast type : IScriptedType).path;
+
+		var path:Null<String> = TypeTools.pathOf(type);
+		if (path == null)
+			throw new Unsupported('a type with no name');
+
+		if (standIns == null) {
+			standIns = [];
+			for (stood => by in Config.typeProxy) {
+				var name:Null<String> = Type.getClassName(by);
+				if (name != null)
+					standIns.set(name, stood);
+			}
+		}
+
+		return '@' + (standIns.get(path) ?? path);
+	}
+
+	/**
+	 * @param holder The class that declares a variable.
+	 * @param field The variable.
+	 * @return What it holds.
+	 */
+	public function held(holder:Shape, field:FieldDecl):Kind {
+		return switch (field.kind) {
+			case KFunction(fn): KCallable(parameters(fn.args, holder.scope), gives(holder, field));
+			case KVar(v) if (v.type != null):
+				var kind:Kind = Types.kindOf(v.type, holder.scope);
+				loose.exists(holder.path + ' ' + field.name) ? Types.loosened(kind) : kind;
+			case KVar(v): taught.get(v) ?? ask(holder, field, function():Kind {
+					var kind:Kind = v.expr == null ? KUnknown : new Body(this, holder, field.access.contains(AStatic), field.name).kindOf(v.expr);
+					return ScriptedClass.isConstantField(field) ? kind : Types.kept(kind);
+				});
+		}
+	}
+
+	/**
+	 * @param holder The class that declares a function.
+	 * @param field The function.
+	 * @return What is written about what it answers, or null. For an accessor that is the type of its property.
+	 */
+	public function written(holder:Shape, field:FieldDecl):Null<Kind> {
+		return switch (field.kind) {
+			case KVar(_): null;
+			case KFunction(fn):
+				if (fn.ret != null)
+					return Types.kindOf(fn.ret, holder.scope);
+
+				var name:String = field.name;
+				if (!StringTools.startsWith(name, 'get_') && !StringTools.startsWith(name, 'set_'))
+					return null;
+
+				var property:Null<FieldDecl> = (field.access.contains(AStatic) ? holder.statics : holder.members).get(name.substr(4));
+				switch (property?.kind) {
+					case KVar(v) if (v.type != null && (name.charCodeAt(0) == 'g'.code ? v.get : v.set) == name.substr(0, 3)): Types.kindOf(v.type, holder.scope);
+					case _: null;
+				}
+		}
+	}
+
+	/**
+	 * @param holder The class that declares a function.
+	 * @param field The function.
+	 * @return Whether what it answers is that in any case.
+	 */
+	public inline function isGiven(holder:Shape, field:FieldDecl):Bool {
+		return written(holder, field) != null;
+	}
+
+	/**
+	 * @param holder The class that declares a function.
+	 * @param field The function.
+	 * @return What it answers.
+	 */
+	public function gives(holder:Shape, field:FieldDecl):Kind {
+		return switch (field.kind) {
+			case KVar(_): KUnknown;
+			case KFunction(fn):
+				written(holder, field) ?? (fn.expr == null ? KUnknown : ask(holder, field, function():Kind {
+					return new Body(this, holder, field.access.contains(AStatic), field.name).answerOf(fn);
+				}));
+		}
+	}
+
+	/** Works something out once. What it needs itself to be known is not known then. */
+	function ask(holder:Shape, field:FieldDecl, work:Void->Kind):Kind {
+		var key:String = holder.path + ' ' + field.name;
+		var known:Null<Kind> = found.get(key);
+		if (known != null)
+			return known;
+
+		found.set(key, KUnknown);
+		var answer:Kind = try work() catch (e:Unsupported) KUnknown;
+		found.set(key, answer);
+		return answer;
+	}
+
+	/**
+	 * @param type A script's interface.
+	 * @param name A member.
+	 * @return The interface that declares it, and the declaration.
+	 */
+	public function required(type:ScriptedInterface, name:String):Null<{by:ScriptedInterface, field:FieldDecl}> {
+		for (field in type.decl.fields)
+			if (field.name == name)
+				return {by: type, field: field};
+
+		for (parent in type.parents)
+			if (parent is ScriptedInterface) {
+				var above = required(cast parent, name);
+				if (above != null)
+					return above;
+			}
+
+		return null;
+	}
+}
+#end

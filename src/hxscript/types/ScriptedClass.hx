@@ -101,9 +101,6 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	/** What `@:access` names on the class, under an empty name, and on each of its methods. */
 	var reached:Null<Map<String, Array<String>>> = null;
 
-	/** The type an enum abstract's constants are of, or null. */
-	public var underlying(default, null):Null<CType>;
-
 	/** The parsed class declaration. */
 	var decl:ClassDecl;
 
@@ -170,11 +167,6 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		this.pack = (module?.pack ?? []);
 		this.module = module;
 		this.decl = decl;
-		this.underlying = decl.underlying;
-
-		for (entry in decl.meta)
-			if (entry.name == ':enumAbstract')
-				enumerated = true;
 
 		path = TypeTools.pathToString(name, pack);
 
@@ -241,6 +233,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 				interp.usings.push(u);
 			for (k => i in baseInterp.imports)
 				interp.imports.set(k, i);
+			interp.typedefs = baseInterp.typedefs?.copy();
 			for (k => v in baseInterp.variables)
 				if (!interp.variables.exists(k))
 					interp.variables.set(k, v);
@@ -1154,33 +1147,6 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		return known;
 	}
 
-	/**
-	 * @param v A value given where this enum abstract is declared.
-	 * @return What a `@:from` function of it that takes such a value makes of it, or the value when none does.
-	 */
-	public function constantFrom(v:Dynamic):Dynamic {
-		if (v == null || interp.isOf(v, underlying))
-			return v;
-
-		for (field in decl.fields)
-			switch (field.kind) {
-				case KFunction(fun) if (fun.args.length > 0 && Lambda.exists(field.meta, entry -> entry.name == ':from')
-					&& interp.isOf(v, fun.args[0].t)):
-					return Reflect.callMethod(null, reflectGetField(field.name), [v]);
-				case _:
-			}
-
-		return v;
-	}
-
-	/** @return Whether it is a class, rather than the constants of an enum abstract. */
-	public inline function isPlain():Bool {
-		return !enumerated;
-	}
-
-	/** Whether it stands for an enum abstract. */
-	var enumerated:Bool = false;
-
 	/** What `memberNames` answers, once asked. */
 	var known:Null<Map<String, Bool>> = null;
 
@@ -1252,8 +1218,11 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	 * @return Its value, or null.
 	 */
 	public function reflectGetField(field:String):Dynamic {
+		var isKept:Bool = AbstractTools.takesBox();
 		var slot:Null<Variable> = __vars.get(field);
-		return slot == null ? null : (slot.a ?? slot.r);
+		if (slot == null)
+			return null;
+		return isKept ? slot.a ?? slot.r : AbstractTools.opened(slot.r);
 	}
 
 	/**
@@ -1278,7 +1247,12 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	 * @return Its value, or null.
 	 */
 	public function reflectGetProperty(property:String):Dynamic {
-		return (__vars.exists(property) ? interp.getLocal(property, __vars) : null);
+		var isKept:Bool = AbstractTools.takesBox();
+		if (!__vars.exists(property))
+			return null;
+
+		var value:Dynamic = interp.getLocal(property, __vars);
+		return isKept ? value : AbstractTools.opened(value);
 	}
 
 	/**

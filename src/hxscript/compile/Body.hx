@@ -1,0 +1,933 @@
+package hxscript.compile;
+
+#if (hxscript_cppia || hxscript_hl)
+import hxscript.compile.Frame;
+import hxscript.compile.Kind;
+import hxscript.syntax.Expr;
+import hxscript.syntax.ExprTools;
+
+/**
+ * Makes the body of one function ready for a compiler. What comes out says the same with less: every name is spelled in
+ * full, every conversion is written down, and what needs statements of its own, such as a `switch` used as a value, stands
+ * in front of what uses it.
+ */
+@:access(hxscript.types.ScriptedClass)
+@:access(hxscript.runtime.Interp)
+class Body {
+	/** How often a function is done again before giving up on what its locals hold. */
+	static inline var ROUNDS:Int = 64;
+
+	/** The classes of the batch. */
+	public var world(default, null):World;
+
+	/** The class the function is declared in. */
+	public var shape(default, null):Shape;
+
+	/** Whether the function runs without an instance. */
+	public var isStatic(default, null):Bool;
+
+	/** The name of the function. */
+	public var name(default, null):String;
+
+	/** What the names mean that are no locals. */
+	public var names(default, null):Names;
+
+	/** What the functions inside this one share with it. */
+	public var frame(default, null):Frame;
+
+	/** Makes values fit. */
+	public var convert(default, null):Convert;
+
+	/** Works out operators. */
+	public var operators(default, null):Operators;
+
+	/** Reaches fields and elements. */
+	public var access(default, null):Access;
+
+	/** Makes calls. */
+	public var calls(default, null):Calls;
+
+	/** Makes lists, maps, structures and functions. */
+	public var literals(default, null):Literals;
+
+	/** Makes loops. */
+	public var loops(default, null):Loops;
+
+	/** Makes `switch` and `try`. */
+	public var patterns(default, null):Patterns;
+
+	/** Works with abstracts. */
+	public var abstracts(default, null):Abstracts;
+
+	/** Where statements go. */
+	public var out:Array<Expr> = [];
+
+	/** Where what is being read was written. */
+	public var at:Position;
+
+	/** Whether the next access goes to what lies behind a property. */
+	public var isBypassing:Bool = false;
+
+	/** The locals in reach. */
+	var locals:Map<String, Local> = [];
+
+	/** The locals in the order they were declared, and what had the name before. */
+	var declared:Array<{name:String, before:Null<Local>}> = [];
+
+	/** The names in what comes out that always hold the same. */
+	var steady:Map<String, Bool> = [];
+
+	/** What the function being read has to answer, or null when nothing is written about that. */
+	var gives:Null<Kind> = null;
+
+	/** What it answers, as far as it was read. */
+	var answers:Kind = KNever;
+
+	/** Whether what it answers is of that kind in any case. */
+	var isAnswerSure:Bool = true;
+
+	/** What a bare `return` answers. */
+	var returned:Null<Term> = null;
+
+	/** How many loops are around. */
+	public var looping:Int = 0;
+
+	/** Whether parameters declared to hold a packed list take one that is stored in another way. */
+	public var isLoose:Bool = true;
+
+	/** What is wrong, as far as it was read, which counts only when nothing is found out anymore. */
+	var doubt:Null<Unsupported> = null;
+
+	/** The parameters that have to be given a packed list, when `isLoose` is not set. */
+	public var packed:Array<{id:String, of:Kind}> = [];
+
+	/**
+	 * @param world The classes of the batch.
+	 * @param shape The class the function is declared in.
+	 * @param isStatic Whether the function runs without an instance.
+	 * @param name The name of the function.
+	 */
+	public function new(world:World, shape:Shape, isStatic:Bool, name:String) {
+		this.world = world;
+		this.shape = shape;
+		this.isStatic = isStatic;
+		this.name = name;
+		names = new Names(world, shape, isStatic);
+		convert = new Convert(this);
+		operators = new Operators(this);
+		access = new Access(this);
+		calls = new Calls(this);
+		literals = new Literals(this);
+		loops = new Loops(this);
+		patterns = new Patterns(this);
+		abstracts = new Abstracts(this);
+		at = {origin: shape.scope.position?.origin ?? shape.path, line: 0};
+	}
+
+	/**
+	 * Does something again until it finds out nothing anymore that it did not know when it began.
+	 *
+	 * @param e What it reads.
+	 * @param work What it does.
+	 * @return What comes out.
+	 */
+	public function settled<T>(e:Null<Expr>, work:Void->T):T {
+		var isLoose:Bool = this.isLoose;
+		frame = new Frame(e);
+		for (_ in 0...ROUNDS) {
+			frame.start();
+			this.isLoose = isLoose;
+			isBypassing = false;
+			gives = null;
+			returned = null;
+			looping = 0;
+			locals = [];
+			declared = [];
+			steady = [];
+			out = [];
+			answers = KNever;
+			isAnswerSure = true;
+			packed = [];
+
+			doubt = null;
+			var made:Null<T> = null;
+			try {
+				made = work();
+			} catch (e:Unsupported) {
+				if (!frame.isOutdated)
+					throw e;
+			}
+
+			if (frame.isOutdated)
+				continue;
+			if (doubt != null)
+				throw doubt;
+			return made;
+		}
+
+		throw new Unsupported('what the locals hold does not settle', e?.pos);
+	}
+
+	/**
+	 * @param reason What cannot be compiled, unless something is still found out that makes it possible.
+	 */
+	public function doubtful(reason:String):Void {
+		if (doubt == null)
+			doubt = new Unsupported(reason, at);
+	}
+
+	/**
+	 * @param e An expression.
+	 * @return What it gives.
+	 */
+	public function kindOf(e:Expr):Kind {
+		return settled(e, () -> value(e).kind);
+	}
+
+	/**
+	 * @param fn A function without a written result.
+	 * @return What it answers.
+	 */
+	public function answerOf(fn:FunctionDecl):Kind {
+		return settled(fn.expr, () -> literals.compose(fn.args, world.parameters(fn.args, shape.scope), fn.expr, null).gives.kind);
+	}
+
+	/** @return What the function that is read answers, as far as it was read. */
+	inline function answered():Kind {
+		return answers == KNever ? KVoid : answers;
+	}
+
+	/**
+	 * Reads what lies inside of a function with a result of its own.
+	 *
+	 * @param result What it has to answer, or null when nothing is written about that.
+	 * @param bare What a `return` without a value answers, or null for nothing.
+	 * @param work What reads it.
+	 * @return What it answers, and whether that is so in any case.
+	 */
+	public function within(result:Null<Kind>, bare:Null<Term>, work:Void->Void):Finding {
+		var givesBefore:Null<Kind> = gives;
+		var answersBefore:Kind = answers;
+		var isSureBefore:Bool = isAnswerSure;
+		var returnedBefore:Null<Term> = returned;
+		var loopingBefore:Int = looping;
+
+		gives = result;
+		answers = KNever;
+		isAnswerSure = true;
+		returned = bare;
+		looping = 0;
+		work();
+
+		var found:Finding = {kind: answered(), isSure: isAnswerSure};
+		gives = givesBefore;
+		answers = answersBefore;
+		isAnswerSure = isSureBefore;
+		returned = returnedBefore;
+		looping = loopingBefore;
+		return found;
+	}
+
+	/** @return How many locals were declared so far, to give back to `restore`. */
+	public inline function mark():Int {
+		return declared.length;
+	}
+
+	/** Takes locals out of reach. */
+	public function restore(mark:Int):Void {
+		while (declared.length > mark) {
+			var last = declared.pop();
+			if (last.before == null)
+				locals.remove(last.name);
+			else
+				locals.set(last.name, last.before);
+		}
+	}
+
+	/**
+	 * @param name What a local is called in the script.
+	 * @return It, or null when there is none in reach.
+	 */
+	public inline function local(name:String):Null<Local> {
+		return locals.get(name);
+	}
+
+	/** Brings a local into reach. */
+	public function declare(name:String, local:Local):Local {
+		local.name = name;
+		declared.push({name: name, before: locals.get(name)});
+		locals.set(name, local);
+		if (local.isSteady && !local.isCell)
+			steady.set(local.id, true);
+		return local;
+	}
+
+	/**
+	 * Makes a local and brings it into reach.
+	 *
+	 * @param name What it is called in the script.
+	 * @param from What declares it.
+	 * @param kind What it holds.
+	 * @param isSure Whether it holds that in any case.
+	 * @param isWritten Whether its type was written down.
+	 * @return It.
+	 */
+	public function newLocal(name:String, from:{}, kind:Kind, isSure:Bool, isWritten:Bool):Local {
+		var found:Null<Finding> = isWritten ? null : frame.finding(from);
+		var made:Local = {
+			id: frame.name(name),
+			kind: found == null ? kind : found.kind,
+			isSure: found == null ? isSure : found.isSure,
+			from: from,
+			isWritten: isWritten,
+			isSteady: !frame.changes(name)
+		};
+		return declare(name, made);
+	}
+
+	/** Writes a statement. */
+	public inline function put(def:ExprDef):Void {
+		out.push({e: def, pos: at});
+	}
+
+	/**
+	 * @param work Something that writes statements.
+	 * @return What it wrote.
+	 */
+	public function aside(work:Void->Void):Array<Expr> {
+		var before:Array<Expr> = out;
+		out = [];
+		work();
+		var made:Array<Expr> = out;
+		out = before;
+		return made;
+	}
+
+	/** @return What `work` writes, in a block. */
+	public function block(work:Void->Void):Expr {
+		var from:Position = at;
+		var old:Int = mark();
+		var made:Array<Expr> = aside(work);
+		restore(old);
+		at = from;
+		return {e: EBlock(made), pos: from};
+	}
+
+	/** @return A term for something that was just made up, where the script is being read. */
+	public inline function make(def:ExprDef, kind:Kind, isSure:Bool = true):Term {
+		return new Term(def, at, kind, isSure);
+	}
+
+	/** @return The word `null`. */
+	public inline function nothing():Term {
+		return make(EIdent('null'), KNothing);
+	}
+
+	/** @return A whole number. */
+	public inline function whole(v:Int):Term {
+		return make(EConst(CInt(v)), KInt);
+	}
+
+	/** @return A text. */
+	public inline function text(v:String):Term {
+		return make(EConst(CString(v)), KText);
+	}
+
+	/** @return `true` or `false`. */
+	public inline function truth(v:Bool):Term {
+		return make(EIdent(v ? 'true' : 'false'), KBool);
+	}
+
+	/** @return A call of one of the functions compiled scripts come with. */
+	public function helper(name:String, args:Array<Term>, kind:Kind, isSure:Bool = true):Term {
+		return make(ECall(mk(EField(mk(EIdent('@hxscript.runtime.Compiled')), name, false)), [for (arg in args) arg.e]), kind, isSure);
+	}
+
+	/** @return An expression where the script is being read. */
+	public inline function mk(def:ExprDef):Expr {
+		return {e: def, pos: at};
+	}
+
+	/** @return Whether reading a term again, or later, gives the same. */
+	public function isSteady(term:Term):Bool {
+		return switch (term.e.e) {
+			case EConst(CReg(_, _)): false;
+			case EConst(_): true;
+			case EIdent(id): id == 'null' || id == 'true' || id == 'false' || id == 'this' || id.charAt(0) == '@' || steady.exists(id);
+			case _: false;
+		}
+	}
+
+	/**
+	 * @param term A value.
+	 * @return It in a form that can be read more than once.
+	 */
+	public inline function hold(term:Term):Term {
+		return isSteady(term) ? term : heldAt(term, out.length);
+	}
+
+	/** Puts a value into a local of its own, in front of what was written from `index` on. */
+	public function heldAt(term:Term, index:Int):Term {
+		var id:String = frame.temporary();
+		steady.set(id, true);
+		out.insert(index, {e: EVar(id, term.e.t, term.e), pos: term.e.pos});
+		return new Term(EIdent(id), term.e.pos, term.kind, term.isSure);
+	}
+
+	/**
+	 * Makes a local that is filled in later, on more than one way.
+	 *
+	 * @param kind What it holds.
+	 * @param isSure Whether it holds that in any case.
+	 * @return It.
+	 */
+	public function later(kind:Kind, isSure:Bool):Term {
+		var id:String = frame.temporary();
+		steady.set(id, true);
+		var made:Term = make(EIdent(id), kind, isSure);
+		put(EVar(id, made.e.t, convert.unset(kind, isSure).e));
+		return made;
+	}
+
+	/** Writes what fills in a local. */
+	public inline function fill(into:Term, with:Term):Void {
+		put(EBinop('=', into.e, with.e));
+	}
+
+	/**
+	 * Reads several expressions, one after the other. Where a later one needs statements, what the earlier ones gave is
+	 * kept in locals, so that nothing gets ahead of them.
+	 *
+	 * @param reads What reads them.
+	 * @return What each gives.
+	 */
+	public function several(reads:Array<Void->Term>):Array<Term> {
+		var terms:Array<Term> = [];
+		for (read in reads) {
+			var mark:Int = out.length;
+			terms.push(read());
+			keep(terms, terms.length - 1, mark);
+		}
+		return terms;
+	}
+
+	/** Keeps the first `count` of some terms in locals when anything was written since `mark`. */
+	public function keep(terms:Array<Term>, count:Int, mark:Int):Void {
+		if (out.length == mark)
+			return;
+
+		for (i in 0...count)
+			if (!isSteady(terms[i])) {
+				terms[i] = heldAt(terms[i], mark);
+				mark++;
+			}
+	}
+
+	/**
+	 * Reads an expression as a statement.
+	 *
+	 * @param e The expression.
+	 */
+	public function run(e:Null<Expr>):Void {
+		if (e == null)
+			return;
+
+		at = e.pos;
+		switch (e.e) {
+			case EBlock(list):
+				var inner:Expr = block(function():Void {
+					for (part in list)
+						run(part);
+				});
+				out.push(inner);
+			case EParent(inner):
+				run(inner);
+			case EVar(name, t, init, get, set, isFinal, isStatic):
+				variable(e, name, t, init, get, set, isFinal == true, isStatic == true);
+			case EFunction(args, body, name, ret) if (name != null):
+				literals.named(e, args, body, name, ret);
+			case EIf(cond, yes, no):
+				var test:Expr = condition(cond);
+				at = e.pos;
+				var then:Expr = block(() -> run(yes));
+				put(EIf(test, then, no == null ? null : block(() -> run(no))));
+			case EWhile(cond, body):
+				loops.whileLoop(cond, () -> run(body));
+			case EDoWhile(cond, body):
+				loops.doWhileLoop(cond, () -> run(body));
+			case EFor(name, it, body):
+				loops.forLoop(e, name, it, () -> run(body));
+			case EForGen(it, body):
+				loops.forPairs(e, it, () -> run(body));
+			case EBreak:
+				if (looping == 0)
+					throw new Unsupported('break outside of a loop', e.pos);
+				put(EBreak);
+			case EContinue:
+				if (looping == 0)
+					throw new Unsupported('continue outside of a loop', e.pos);
+				put(EContinue);
+			case EReturn(inner):
+				answer(inner);
+			case EThrow(inner):
+				var raised:Term = value(inner);
+				at = e.pos;
+				if (raised.kind != KNever)
+					put(EThrow(convert.open(raised).e));
+			case ESwitch(subject, cases, def):
+				patterns.choose(subject, cases, def, run);
+			case ETry(body, name, t, caught, extra):
+				patterns.attempt(body, name, t, caught, extra, run);
+			case ETernary(cond, yes, no):
+				run({e: EIf(cond, yes, no), pos: e.pos});
+			case EMeta(name, _, inner) if (name != ':bypassAccessor'):
+				run(inner);
+			case EUnop(op = '++' | '--', isPrefix, target):
+				drop(access.step(target, isPrefix, op == '++' ? 1 : -1, true));
+			case EDecl(_) | EImport(_, _) | EUsing(_):
+				throw new Unsupported('a declaration inside a function', e.pos);
+			case _:
+				drop(value(e));
+		}
+	}
+
+	/** Writes a value nobody asked for, when working it out does something. */
+	public function drop(term:Term):Void {
+		switch (term.e.e) {
+			case EIdent(_) | EConst(_) | EFunction(_, _, _, _, _):
+			case ETernary(cond, yes, no):
+				put(EIf(cond, {e: EBlock([yes]), pos: yes.pos}, {e: EBlock([no]), pos: no.pos}));
+			case ECheckType(inner, _) | ECast(inner, _):
+				drop(new Term(inner.e, inner.pos, KUnknown, false));
+			case _:
+				out.push(term.e);
+		}
+	}
+
+	/** Reads `return`. */
+	function answer(e:Null<Expr>):Void {
+		var from:Position = at;
+		if (e == null) {
+			if (returned == null)
+				note(KVoid, true);
+			put(EReturn(returned == null ? null : returned.e));
+			return;
+		}
+
+		var given:Term = value(e, gives);
+		at = from;
+		if (given.kind == KNever)
+			return;
+
+		if (gives == KVoid || returned != null || given.kind == KVoid) {
+			drop(given);
+			note(KVoid, true);
+			put(EReturn(returned == null ? null : returned.e));
+			return;
+		}
+
+		if (gives == null) {
+			note(given.kind, given.isSure);
+			put(EReturn(convert.open(given).e));
+		} else {
+			put(EReturn(convert.to(given, gives).e));
+		}
+	}
+
+	/** Takes note of what the function answers. */
+	function note(kind:Kind, isSure:Bool):Void {
+		answers = answers == KVoid && kind != KVoid ? Types.nullable(kind) : (kind == KVoid && answers != KNever && answers != KVoid ? Types.nullable(answers) : Types.join(answers, kind));
+		isAnswerSure = isAnswerSure && isSure;
+	}
+
+	/** Reads the declaration of a local. */
+	function variable(e:Expr, name:String, t:Null<CType>, init:Null<Expr>, get:Null<String>, set:Null<String>, isFinal:Bool, isStatic:Bool):Void {
+		if (isStatic) {
+			keepStatic(e, name, t, init, isFinal);
+			return;
+		}
+
+		var kind:Null<Kind> = t == null ? null : Types.kindOf(t, shape.scope);
+		var found:Null<Finding> = t == null ? frame.finding(e) : null;
+		var given:Null<Term> = init == null ? null : value(init, kind ?? found?.kind);
+		at = e.pos;
+
+		if (given != null && given.kind == KNever)
+			given = nothing();
+
+		var made:Local;
+		if (kind != null) {
+			given = given == null ? convert.unset(kind, true) : convert.to(given, kind);
+			kind = frame.finding(e)?.kind ?? (Types.isLoose(given.kind, kind) ? Types.loosened(kind) : kind);
+			made = newLocal(name, e, kind, true, true);
+		} else {
+			if (given == null)
+				given = nothing();
+			else if (given.kind == KVoid)
+				throw new Unsupported('$name is given the result of something that has none', e.pos);
+
+			made = newLocal(name, e, given.kind, given.isSure, false);
+			given = fitted(made, given);
+		}
+
+		made.isFinal = isFinal;
+		made.get = get;
+		made.set = set;
+		if (get != null || set != null)
+			made.isSteady = false;
+
+		if (made.isCell)
+			put(EVar(made.id, null, mk(EArrayDecl([given.e]))));
+		else
+			put(EVar(made.id, slotOf(made), given.e));
+	}
+
+	/** Reads the declaration of a static local, which is a static no script can name. */
+	function keepStatic(e:Expr, name:String, t:Null<CType>, init:Null<Expr>, isFinal:Bool):Void {
+		var kind:Null<Kind> = t == null ? null : Types.kindOf(t, shape.scope);
+		var given:Kind = kind ?? (init == null ? KUnknown : Types.kept(new Body(world, shape, isStatic, this.name).kindOf(init)));
+		var field:String = '${this.name}@$name@${frame.statics.length}';
+
+		frame.statics.push({
+			name: field,
+			meta: [],
+			access: [AStatic, APrivate],
+			kind: KVar({get: null, set: null, expr: init, type: t, isFinal: null})
+		});
+
+		var made:Local = newLocal(name, e, given, kind != null, true);
+		made.isSteady = false;
+		made.isFinal = isFinal;
+		made.kept = field;
+	}
+
+	/** @return The type a local is declared with in what comes out. */
+	public inline function slotOf(local:Local):Null<CType> {
+		return local.isSure ? Types.written(local.kind) : null;
+	}
+
+	/**
+	 * Makes a value fit a local it is put into. Of one without a written type, what it holds is found out that way.
+	 *
+	 * @param local The local.
+	 * @param given The value.
+	 * @return The value in the form the local takes.
+	 */
+	public function fitted(local:Local, given:Term):Term {
+		if (local.isWritten || Types.isAbstract(local.kind) && !Types.isSameAbstract(local.kind, given.kind) && given.kind != KNothing) {
+			given = convert.to(given, local.kind);
+			if (Types.isLoose(given.kind, local.kind)) {
+				local.kind = Types.loosened(local.kind);
+				frame.decide(local.from, local.kind, true);
+			}
+			return given;
+		}
+
+		if (local.kind == KNothing) {
+			if (given.kind != KNothing) {
+				local.kind = Types.nullable(given.kind);
+				local.isSure = given.isSure;
+				frame.decide(local.from, local.kind, local.isSure);
+			}
+			return given;
+		}
+
+		var isFloat:Bool = Types.solid(local.kind) == KFloat;
+		if (isFloat && given.isSure && given.kind == KInt)
+			return convert.to(given, KFloat);
+
+		var joined:Kind = mixed(local.kind, given.kind);
+		var isSure:Bool = local.isSure && given.isSure && joined != KUnknown;
+		if (!Types.same(joined, local.kind) || isNullable(joined) != isNullable(local.kind) || isSure != local.isSure) {
+			frame.decide(local.from, joined, isSure);
+			local.kind = joined;
+			local.isSure = isSure;
+		}
+
+		return convert.open(given);
+	}
+
+	/** What a local holds that is given two different things. */
+	static function mixed(a:Kind, b:Kind):Kind {
+		if (b == KNothing)
+			return Types.isBasic(a) ? Types.nullable(a) : a;
+
+		return switch ([Types.solid(a), Types.solid(b)]) {
+			case [KInt, KFloat] | [KFloat, KInt]: KUnknown;
+			case [KUnknown, _] | [_, KUnknown]: KUnknown;
+			case [KAny, _] | [_, KAny]: KAny;
+			case [x, y] if (!isNullable(a) && isNullable(b) && !Types.isBasic(y)): Types.join(a, y);
+			case _: Types.join(a, b);
+		}
+	}
+
+	static inline function isNullable(kind:Kind):Bool {
+		return kind.match(KNull(_));
+	}
+
+	/**
+	 * Reads an expression for its value.
+	 *
+	 * @param e The expression.
+	 * @param want What is wanted in its place, which tells what a literal or the name of a constructor means.
+	 * @return What it gives. Nothing in it needs a statement anymore.
+	 */
+	public function value(e:Expr, ?want:Kind):Term {
+		var from:Position = at;
+		at = e.pos;
+		var made:Term = read(e, want);
+		at = from;
+		return made;
+	}
+
+	function read(e:Expr, want:Null<Kind>):Term {
+		return switch (e.e) {
+			case EConst(CInt(v)): whole(v);
+			case EConst(CFloat(v)): make(EConst(CFloat(v)), KFloat);
+			case EConst(CString(v, _)): text(v);
+			case EConst(CReg(pattern, options)): make(EConst(CReg(pattern, options)), KHost('EReg', []));
+			case EIdent(name): ident(name, want);
+			case EParent(inner): value(inner, want);
+			case EField(_, _, _): access.field(e, want);
+			case EArray(owner, index): access.element(owner, index).read();
+			case EBinop(op, a, b): operators.binary(op, a, b, want);
+			case EUnop(op, isPrefix, a): operators.unary(op, isPrefix, a, want);
+			case ECall(callee, args): calls.call(callee, args, want);
+			case ENew(path, args): calls.construct(path, args, want);
+			case EArrayDecl(list): literals.list(list, abstracts.wish(want, kind -> kind.match(KArray(_, _) | KMap(_, _))));
+			case EObject(fields): literals.structure(fields, abstracts.wish(want, kind -> kind.match(KStructure(_))));
+			case EFunction(args, body, name, ret):
+				if (name == null)
+					literals.closure(args, body, ret, abstracts.wish(want, kind -> kind.match(KCallable(_, _))));
+				else {
+					run(e);
+					access.local(local(name)).read();
+				}
+			case EIf(cond, yes, no) | ETernary(cond, yes, no): either(cond, yes, no, want);
+			case EBlock(list): last(list, want);
+			case ECheckType(inner, t):
+				var kind:Kind = Types.kindOf(t, shape.scope);
+				convert.to(value(inner, kind), kind);
+			case ECast(inner, null):
+				var given:Term = convert.open(value(inner, want));
+				given.kind == KNever ? given : given.as(KAny, false);
+			case ECast(inner, t):
+				convert.castTo(value(inner, Types.kindOf(t, shape.scope)), Types.kindOf(t, shape.scope));
+			case EMeta(name, _, inner): marked(name, inner, want);
+			case ESwitch(subject, cases, def):
+				gathered(want, function(give:Expr->Void):Void {
+					patterns.choose(subject, cases, def, give, true);
+				});
+			case ETry(body, name, t, caught, extra):
+				gathered(want, function(give:Expr->Void):Void {
+					patterns.attempt(body, name, t, caught, extra, give);
+				});
+			case EReturn(_) | EThrow(_) | EBreak | EContinue:
+				run(e);
+				make(EIdent('null'), KNever);
+			case EVar(_, _, _, _, _, _, _) | EWhile(_, _) | EDoWhile(_, _) | EFor(_, _, _) | EForGen(_, _):
+				run(e);
+				nothing();
+			case EDecl(_) | EImport(_, _) | EUsing(_):
+				throw new Unsupported('a declaration inside a function', e.pos);
+		}
+	}
+
+	/** Reads what is marked with metadata. */
+	function marked(name:String, inner:Expr, want:Null<Kind>):Term {
+		if (name != ':bypassAccessor')
+			return value(inner, want);
+
+		return switch (ExprTools.expr(inner)) {
+			case EField(_, _, _) | EIdent(_):
+				isBypassing = true;
+				var made:Term = value(inner, want);
+				isBypassing = false;
+				made;
+			case EBinop('=', target, given):
+				isBypassing = true;
+				access.assign(target, given);
+			case _: value(inner, want);
+		}
+	}
+
+	/** Reads a list of statements for the value of the last one. */
+	function last(list:Array<Expr>, want:Null<Kind>):Term {
+		if (list.length == 0)
+			return nothing();
+
+		var old:Int = mark();
+		for (i in 0...list.length - 1)
+			run(list[i]);
+
+		var made:Term = value(list[list.length - 1], want);
+		restore(old);
+		return made;
+	}
+
+	/** Reads a name. */
+	function ident(name:String, want:Null<Kind>):Term {
+		var known:Null<Local> = local(name);
+		if (known != null)
+			return access.local(known).read();
+
+		switch (name) {
+			case 'null':
+				return nothing();
+			case 'true' | 'false':
+				return truth(name == 'true');
+			case 'this':
+				return self();
+			case 'super':
+				throw new Unsupported('super by itself', at);
+			case 'abstract':
+				return abstracts.self();
+			case _:
+		}
+
+		var own:Null<Names.Named> = names.own(name);
+		if (own == null && want != null) {
+			var expected:Null<Term> = access.constructorIn(want, name);
+			if (expected != null)
+				return expected;
+		}
+
+		return access.named(name, own ?? names.find(name)).read();
+	}
+
+	/** @return The instance the function runs on. */
+	public function self():Term {
+		if (isStatic)
+			throw new Unsupported('this in a static function', at);
+		return make(EIdent('this'), KClass(shape.type, [for (param in shape.declaration().params ?? []) KParameter(param)]));
+	}
+
+	/** @return Whether a term is something that is never null. */
+	public function isPresent(term:Term):Bool {
+		return switch (term.e.e) {
+			case EIdent('this') | ENew(_, _) | EConst(_) | EObject(_) | EArrayDecl(_) | EFunction(_, _, _, _, _): true;
+			case EIdent(id): id.charAt(0) == '@';
+			case _: term.isSure && Types.isBasic(term.kind);
+		}
+	}
+
+	/** Reads something that has to hold, and gives a `Bool`. */
+	public function condition(e:Expr):Expr {
+		var given:Term = value(e, KBool);
+		return convert.holds(given).e;
+	}
+
+	/** Reads `if` or `?:` for its value. */
+	function either(cond:Expr, yes:Expr, no:Null<Expr>, want:Null<Kind>):Term {
+		var from:Position = at;
+		var test:Expr = condition(cond);
+		at = from;
+
+		var left:Null<Term> = null;
+		var right:Null<Term> = null;
+		var leftOut:Array<Expr> = aside(() -> left = value(yes, want));
+		var rightOut:Array<Expr> = aside(() -> right = no == null ? nothing() : value(no, want));
+		return joined(test, {out: leftOut, term: left}, {out: rightOut, term: right}, want);
+	}
+
+	/**
+	 * Puts two ways to a value together.
+	 *
+	 * @param test What decides which way is taken.
+	 * @param yes The first way.
+	 * @param no The second way.
+	 * @param want What is wanted in this place, if that is known.
+	 * @return The value.
+	 */
+	public function joined(test:Expr, yes:Way, no:Way, want:Null<Kind>):Term {
+		var kind:Kind = settle([yes, no], want);
+		var isSure:Bool = isSettled(yes, want) && isSettled(no, want) && kind != KUnknown;
+
+		if (yes.out.length == 0 && no.out.length == 0 && yes.term.kind != KNever && no.term.kind != KNever)
+			return make(ETernary(test, yes.term.e, no.term.e), kind, isSure);
+
+		var made:Term = kind == KNever ? make(EIdent('null'), KNever) : later(kind, isSure);
+		for (way in [yes, no])
+			if (way.term.kind != KNever)
+				way.out.push(mk(EBinop('=', made.e, way.term.e)));
+
+		put(EIf(test, mk(EBlock(yes.out)), mk(EBlock(no.out))));
+		return made;
+	}
+
+	static function isSettled(way:Way, want:Null<Kind>):Bool {
+		return way.term.isSure || way.term.kind == KNever;
+	}
+
+	/** Makes what several ways give fit each other, and tells what that is. */
+	function settle(ways:Array<Way>, want:Null<Kind>):Kind {
+		var kind:Kind = KNever;
+		for (way in ways)
+			kind = Types.join(kind, way.term.kind);
+
+		var target:Kind = want == null || Types.isOpen(want) || want == KVoid ? kind : want;
+		if (kind == KNever)
+			return KNever;
+
+		for (way in ways)
+			if (way.term.kind != KNever)
+				way.out = way.out.concat(aside(() -> way.term = want == target ? convert.to(way.term, target) : convert.towards(way.term, target)));
+
+		return target;
+	}
+
+	/**
+	 * Reads something whose value comes out of statements, on more than one way.
+	 *
+	 * @param want What is wanted in this place, if that is known.
+	 * @param work Reads it, and hands each expression that gives the value to what it is given.
+	 * @return The value.
+	 */
+	function gathered(want:Null<Kind>, work:(Expr->Void)->Void):Term {
+		var ways:Array<{into:Array<Expr>, index:Int, way:Way}> = [];
+		var written:Array<Expr> = aside(function():Void {
+			work(function(e:Expr):Void {
+				var given:Term = e == null ? nothing() : value(e, want);
+				if (given.kind == KVoid) {
+					drop(given);
+					given = nothing();
+				}
+				ways.push({into: out, index: out.length, way: {out: [], term: given}});
+				if (given.kind != KNever)
+					out.push(given.e);
+			});
+		});
+
+		var kind:Kind = settle([for (one in ways) one.way], want);
+		var isSure:Bool = kind != KUnknown;
+		for (one in ways)
+			isSure = isSure && isSettled(one.way, want);
+
+		if (ways.length == 0)
+			kind = KNever;
+
+		var made:Term = kind == KNever ? make(EIdent('null'), KNever) : later(kind, isSure);
+		for (one in ways)
+			if (one.way.term.kind != KNever) {
+				one.into.splice(one.index, 1);
+				var at:Int = one.index;
+				for (extra in one.way.out)
+					one.into.insert(at++, extra);
+				one.into.insert(at, mk(EBinop('=', made.e, one.way.term.e)));
+			}
+
+		for (e in written)
+			out.push(e);
+		return made;
+	}
+}
+
+/** One of several ways to a value: what has to happen on it, and what it gives. */
+typedef Way = {
+	/** What has to happen. */
+	var out:Array<Expr>;
+
+	/** What it gives. */
+	var term:Term;
+}
+#end

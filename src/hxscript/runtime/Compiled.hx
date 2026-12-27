@@ -1,0 +1,510 @@
+package hxscript.runtime;
+
+#if (hxscript_cppia || hxscript_hl)
+import haxe.Constraints.IMap;
+import hxscript.error.ErrorKind;
+import hxscript.error.Hint;
+import hxscript.error.InterpException;
+import hxscript.proxy.ReflectProxy;
+import hxscript.proxy.StdProxy;
+import hxscript.proxy.TypeProxy;
+import hxscript.types.AbstractTools;
+import hxscript.types.ArgumentTools;
+import hxscript.types.TypeTools;
+
+/**
+ * What a compiled script asks for where only the value itself tells what has to happen. Each of these answers what the
+ * interpreter answers for the same values.
+ */
+@:keep
+class Compiled {
+	/** @return The sum of two numbers, or the text of both one after the other when one is a text. */
+	public static function add(a:Dynamic, b:Dynamic):Dynamic {
+		var left:Int = Numbers.kind(a);
+		var right:Int = Numbers.kind(b);
+
+		if (left == Numbers.INT && right == Numbers.INT)
+			return (a : Int) + (b : Int);
+		if ((left == Numbers.NONE || right == Numbers.NONE) && (a is String || b is String))
+			return Std.string(a) + Std.string(b);
+
+		return (a : Float) + (b : Float);
+	}
+
+	/** @return The same as `add`, where the numbers have a fraction even if nothing stands behind their point. */
+	public static function addBroken(a:Dynamic, b:Dynamic):Dynamic {
+		return areNumbers(a, b) ? ((a : Float) + (b : Float) : Dynamic) : add(a, b);
+	}
+
+	/** @return The difference, which wraps between whole numbers. */
+	public static function sub(a:Dynamic, b:Dynamic):Dynamic {
+		return areWhole(a, b) ? ((a : Int) - (b : Int) : Dynamic) : ((a : Float) - (b : Float) : Dynamic);
+	}
+
+	/** @return The product, which wraps between whole numbers. */
+	public static function mul(a:Dynamic, b:Dynamic):Dynamic {
+		return areWhole(a, b) ? ((a : Int) * (b : Int) : Dynamic) : ((a : Float) * (b : Float) : Dynamic);
+	}
+
+	/** @return The remainder. */
+	public static function mod(a:Dynamic, b:Dynamic):Dynamic {
+		return areWhole(a, b) ? ((a : Int) % (b : Int) : Dynamic) : ((a : Float) % (b : Float) : Dynamic);
+	}
+
+	/** @return The number the other way around. */
+	public static function negate(v:Dynamic):Dynamic {
+		return Numbers.kind(v) == Numbers.INT ? (-(v : Int) : Dynamic) : (-(v : Float) : Dynamic);
+	}
+
+	static inline function areWhole(a:Dynamic, b:Dynamic):Bool {
+		return Numbers.kind(a) == Numbers.INT && Numbers.kind(b) == Numbers.INT;
+	}
+
+	static inline function areNumbers(a:Dynamic, b:Dynamic):Bool {
+		return Numbers.kind(a) != Numbers.NONE && Numbers.kind(b) != Numbers.NONE;
+	}
+
+	/** @return Whether `a` comes before `b`. */
+	public static function less(a:Dynamic, b:Dynamic):Bool {
+		return areNumbers(a, b) ? (a : Float) < (b : Float) : a < b;
+	}
+
+	/** @return Whether `a` comes before `b` or is the same. */
+	public static function atMost(a:Dynamic, b:Dynamic):Bool {
+		return areNumbers(a, b) ? (a : Float) <= (b : Float) : a <= b;
+	}
+
+	/** @return Whether `a` comes behind `b`. */
+	public static function more(a:Dynamic, b:Dynamic):Bool {
+		return areNumbers(a, b) ? (a : Float) > (b : Float) : a > b;
+	}
+
+	/** @return Whether `a` comes behind `b` or is the same. */
+	public static function atLeast(a:Dynamic, b:Dynamic):Bool {
+		return areNumbers(a, b) ? (a : Float) >= (b : Float) : a >= b;
+	}
+
+	/** @return Whether both are the same. */
+	public static function equals(a:Dynamic, b:Dynamic):Bool {
+		if (areNumbers(a, b))
+			return (a : Float) == (b : Float);
+		if (a is ICustomEnumValueType && b is ICustomEnumValueType)
+			return (cast a : ICustomEnumValueType).eq(b);
+		return a == b;
+	}
+
+	/** @return The number as one with a fraction. */
+	public static function broken(v:Dynamic):Float {
+		return v;
+	}
+
+	/** @return The number without its fraction. */
+	public static function whole(v:Dynamic):Int {
+		return v;
+	}
+
+	/** @return Whether a value is `true`. */
+	public static function holds(v:Dynamic):Bool {
+		return v == true;
+	}
+
+	/** @return `true`, whatever it is given, so that something can be done while a condition is looked at. */
+	public static function always(v:Dynamic):Bool {
+		return true;
+	}
+
+	/** @return Whether a value is what a pattern names. */
+	public static function matches(v:Dynamic, with:Dynamic):Bool {
+		return Interp.matchValues(v, with);
+	}
+
+	/** @return The value as an `Int`, which it has to be. */
+	public static function int(v:Dynamic):Int {
+		if (Numbers.kind(v) == Numbers.INT)
+			return v;
+		if (v == null)
+			return 0;
+		return Std.isOfType(v, Int) ? Std.int(v) : wrong(v, 'Int');
+	}
+
+	/** @return The value as a `Float`, which it has to be. */
+	public static function float(v:Dynamic):Float {
+		if (Numbers.kind(v) == Numbers.INT)
+			return (v : Int);
+		return v == null ? 0.0 : (Std.isOfType(v, Float) ? v : wrong(v, 'Float'));
+	}
+
+	/** @return The value as a `Bool`, which it has to be. */
+	public static function bool(v:Dynamic):Bool {
+		return v == null ? false : (Std.isOfType(v, Bool) ? v : wrong(v, 'Bool'));
+	}
+
+	/** @return The value as a text, which it has to be. */
+	public static function string(v:Dynamic):Null<String> {
+		return v == null || v is String ? v : wrong(v, 'String');
+	}
+
+	/** @return The value as a text, whatever it is. */
+	public static function text(v:Dynamic):Null<String> {
+		return v == null || v is String ? v : Std.string(v);
+	}
+
+	/**
+	 * @param v A value.
+	 * @param type What it has to be.
+	 * @param name The name of that.
+	 * @return The value.
+	 */
+	public static function checked(v:Dynamic, type:Dynamic, name:String):Dynamic {
+		return v == null || type == null || StdProxy.isOfType(v, type) ? v : wrong(v, name);
+	}
+
+	/** @return The value, which has to be a map. */
+	public static function mapped(v:Dynamic):Dynamic {
+		return v == null || v is IMap ? v : wrong(v, 'Map');
+	}
+
+	/** @return The value, which has to be a list. */
+	public static function listed(v:Dynamic):Dynamic {
+		return v == null || v is Array ? v : wrong(v, 'Array');
+	}
+
+	/** @return The value, which has to be a function. */
+	public static function called(v:Dynamic):Dynamic {
+		return v == null || Reflect.isFunction(v) ? v : wrong(v, 'Function');
+	}
+
+	/**
+	 * @param v A value.
+	 * @param names The fields it has to have.
+	 * @return The value.
+	 */
+	public static function shaped(v:Dynamic, names:Array<String>):Dynamic {
+		if (v != null)
+			for (name in names)
+				if (!TypeTools.answers(v, name))
+					return wrong(v, '{ ' + names.join(', ') + ' }');
+		return v;
+	}
+
+	static function wrong(v:Dynamic, name:String):Dynamic {
+		throw new InterpException(null, '${AbstractTools.resolveName(v)} should be $name');
+	}
+
+	/**
+	 * @param v What a script calls.
+	 * @return It, when it is a function.
+	 */
+	public static function callee(v:Dynamic):Dynamic {
+		if (v != null && !Reflect.isFunction(v))
+			throw new InterpException(null, Hint.typeName(v) + ' is not a function');
+		return v;
+	}
+
+	/** Calls a function with arguments that are only known now. */
+	public static function apply(o:Dynamic, f:Dynamic, args:Array<Dynamic>):Dynamic {
+		return ReflectProxy.callMethod(o, callee(f), args);
+	}
+
+	/**
+	 * Writes values with `trace`.
+	 *
+	 * @param f What `trace` stands for, which the host can replace.
+	 * @param values The values.
+	 * @param place Where the script says it.
+	 * @return What it answers.
+	 */
+	public static function trace(f:Dynamic, values:Array<Dynamic>, place:Dynamic):Dynamic {
+		Interp.tracedAt = place;
+		var given:Dynamic = apply(null, f, values);
+		Interp.tracedAt = null;
+		return given;
+	}
+
+	/**
+	 * Calls a method that may have been given fewer arguments than it takes, which are then put where they belong.
+	 *
+	 * @param o What it is called on.
+	 * @param f The method.
+	 * @param args What the script gives.
+	 * @param place Where the call is written, for a method that is told.
+	 * @return What it answers.
+	 */
+	public static function invoke(o:Dynamic, f:String, args:Array<Dynamic>, ?place:Dynamic):Dynamic {
+		if (o == null)
+			throw new InterpException(null, 'Null access to field ' + f, null, ENullAccess(f));
+
+		var fun:Dynamic = ReflectProxy.getProperty(o, f);
+		if (!Reflect.isFunction(fun))
+			return ReflectProxy.callMethod(o, callee(fun), args);
+
+		return ReflectProxy.callMethod(o, fun, ArgumentTools.isShort(fun, args) ? ArgumentTools.forMethod(o, f, args, null, place) : args);
+	}
+
+	/** See `ArgumentTools.complete`. */
+	public static function completed(type:Dynamic, f:Null<String>, args:Array<Dynamic>, count:Int, ?place:Dynamic):Array<Dynamic> {
+		return ArgumentTools.complete(type, f, args, count, place);
+	}
+
+	/**
+	 * Writes a field of something only the value itself knows.
+	 *
+	 * @param o The value, which must not be null.
+	 * @param f The field.
+	 * @param v What to put there.
+	 * @return What the assignment answers.
+	 */
+	public static function assign(o:Dynamic, f:String, v:Dynamic):Dynamic {
+		if (o == null)
+			throw new InterpException(null, 'Null access to field ' + f, null, ENullAccess(f));
+		return Fields.assign(o, f, v);
+	}
+
+	/**
+	 * Calls a method the value has, or else the first function a `using` brings that takes the value.
+	 *
+	 * @param o The value.
+	 * @param f The name.
+	 * @param args What the script gives.
+	 * @param holders The types the `using` names.
+	 * @param takes What the function of each takes first, or null for anything.
+	 * @param place Where the call is written, for a function that is told.
+	 * @return What it answers.
+	 */
+	public static function either(o:Dynamic, f:String, args:Array<Dynamic>, holders:Array<Dynamic>, takes:Array<Dynamic>, ?place:Dynamic):Dynamic {
+		var own:Dynamic = o == null ? null : ReflectProxy.getProperty(o, f);
+		if (own != null && Reflect.isFunction(own))
+			return invoke(o, f, args, place);
+
+		for (i => holder in holders)
+			if (o == null || takes[i] == null || StdProxy.isOfType(o, takes[i])) {
+				var fun:Dynamic = ReflectProxy.field(holder, f);
+				var given:Array<Dynamic> = [o].concat(args);
+				return ReflectProxy.callMethod(holder, fun, ArgumentTools.isShort(fun, given) ? ArgumentTools.forMethod(holder, f, given, null, place) : given);
+			}
+
+		return invoke(o, f, args, place);
+	}
+
+	/**
+	 * @param v Anything a `for` can walk.
+	 * @return What walks it.
+	 */
+	public static function walk(v:Dynamic):Walker {
+		if (v is Array)
+			return new Walker((v : Array<Dynamic>).iterator());
+		if (v is IntIterator) {
+			var range:Iterator<Int> = (v : IntIterator);
+			return new Walker(cast range);
+		}
+
+		return new Walker(Iterators.of(v) ?? stepping(v, 'iterator'));
+	}
+
+	/**
+	 * @param v Anything a `for` with a key and a value can walk.
+	 * @return What walks it.
+	 */
+	public static function walkPairs(v:Dynamic):Walker {
+		return new Walker(cast Iterators.ofPairs(v) ?? stepping(v, 'keyValueIterator'));
+	}
+
+	/**
+	 * @param more Tells whether there is another element.
+	 * @param take Gives the next one.
+	 * @return What walks them.
+	 */
+	public static function steps(more:Dynamic, take:Dynamic):Walker {
+		return new Walker(new hxscript.runtime.Iterators.CallIterator(() -> ReflectProxy.callMethod(null, more, []) == true, () -> ReflectProxy.callMethod(null, take, [])));
+	}
+
+	/**
+	 * Finds out how a value is made one of an abstract: by the first type that is exactly its own, or else by the first
+	 * function that takes it.
+	 *
+	 * @param v The value.
+	 * @param takes The types that are taken as they are, and then what each function takes. Null is anything.
+	 * @param count How many of them are taken as they are.
+	 * @return Which one it is, or -1 when the value is taken as it is.
+	 */
+	public static function wayFor(v:Dynamic, takes:Array<Dynamic>, count:Int):Int {
+		if (v == null)
+			return -1;
+
+		var isWhole:Bool = Numbers.kind(v) == Numbers.INT;
+		for (i => type in takes)
+			if (type != null && !(isWhole && type == Float) && StdProxy.isOfType(v, type))
+				return i;
+		for (i in count...takes.length)
+			if (takes[i] == null || StdProxy.isOfType(v, takes[i]))
+				return i;
+		return -1;
+	}
+
+	static function stepping(v:Dynamic, by:String):Iterator<Dynamic> {
+		var make:Dynamic = v == null ? null : ReflectProxy.field(v, by);
+		var it:Dynamic = make == null ? v : ReflectProxy.callMethod(v, make, []);
+		var has:Dynamic = it == null ? null : ReflectProxy.field(it, 'hasNext');
+		var next:Dynamic = it == null ? null : ReflectProxy.field(it, 'next');
+
+		if (has == null || next == null)
+			throw new InterpException(null, 'Invalid iterator ' + it, null, EInvalidIterator(it));
+
+		return new hxscript.runtime.Iterators.CallIterator(() -> ReflectProxy.callMethod(it, has, []) == true, () -> ReflectProxy.callMethod(it, next, []));
+	}
+
+	/**
+	 * @param into The map so far, or null.
+	 * @param key A key.
+	 * @param v What it leads to.
+	 * @return The map, made for that kind of key when there was none.
+	 */
+	public static function put(into:Dynamic, key:Dynamic, v:Dynamic):Dynamic {
+		into ??= AnyMap.forKey(key);
+		(into : IMap<Dynamic, Dynamic>).set(key, v);
+		return into;
+	}
+
+	/** @return A map that takes the kind of its first key. */
+	public static function map():Dynamic {
+		return new AnyMap();
+	}
+
+	/**
+	 * @param e What a `catch` was given.
+	 * @return What was thrown.
+	 */
+	public static function thrown(e:Dynamic):Dynamic {
+		var raw:Dynamic = e is haxe.Exception ? @:privateAccess (e : haxe.Exception).unwrap() : e;
+		return raw is haxe.ValueException ? (raw : haxe.ValueException).value : raw;
+	}
+
+	/**
+	 * @param e What a `catch` was given.
+	 * @return The exception around it.
+	 */
+	public static function exception(e:Dynamic):haxe.Exception {
+		return @:privateAccess haxe.Exception.caught(e);
+	}
+
+	/**
+	 * @param held What was thrown.
+	 * @param raised The exception around it.
+	 * @param f What a script asks of it.
+	 * @return The one of both that answers.
+	 */
+	public static function raised(held:Dynamic, raised:haxe.Exception, f:String):Dynamic {
+		var own:Dynamic = (held is String || !Reflect.isObject(held)) ? null : ReflectProxy.getProperty(held, f);
+		return own != null ? held : raised;
+	}
+
+	/**
+	 * @param held What was thrown.
+	 * @param raised The exception around it.
+	 * @param type What a `catch` takes.
+	 * @return What the `catch` holds, or null when it does not take that.
+	 */
+	public static function caught(held:Dynamic, raised:haxe.Exception, type:Dynamic):Dynamic {
+		if (StdProxy.isOfType(held, type))
+			return held;
+		return !(held is haxe.Exception) && StdProxy.isOfType(raised, type) ? raised : null;
+	}
+
+	/**
+	 * @param v A value.
+	 * @param name A name in a pattern that nothing else answers to.
+	 * @return Whether the value was made with a constructor of that name.
+	 */
+	public static function isNamed(v:Dynamic, name:String):Bool {
+		var made:Null<String> = constructor(v);
+		if (made == null && v != null)
+			throw new InterpException(null, 'Unknown identifier: $name, pattern variables must be lower-case or with \'var \' prefix');
+		return made == name;
+	}
+
+	/** @return The name of the constructor an enum value was made with, or null for anything else. */
+	public static function constructor(v:Dynamic):Null<String> {
+		if (v == null || !(v is ICustomEnumValueType || Reflect.isEnumValue(v)))
+			return null;
+		return TypeProxy.enumConstructor(v);
+	}
+
+	/** @return What an enum value was made with, at a position. */
+	public static function parameter(v:Dynamic, at:Int):Dynamic {
+		var held:Array<Dynamic> = TypeProxy.enumParameters(v);
+		return held == null ? null : held[at];
+	}
+
+	/** @return Whether a value has a field of that name. */
+	public static function has(v:Dynamic, name:String):Bool {
+		if (v == null || !Reflect.isObject(v))
+			return false;
+		if (ReflectProxy.hasField(v, name))
+			return true;
+
+		var of:Dynamic = TypeProxy.getClass(v);
+		return of != null && TypeProxy.getInstanceFields(of).indexOf(name) >= 0;
+	}
+
+	/** @return Whether a value is a list with that many elements. */
+	public static function isList(v:Dynamic, length:Int):Bool {
+		return v is Array && (v : Array<Dynamic>).length == length;
+	}
+
+	/** @return Whether a value is something with fields. */
+	public static function isStructure(v:Dynamic):Bool {
+		return Reflect.isObject(v);
+	}
+
+	/**
+	 * @param v A list, or null.
+	 * @param of What its type says it holds: `Int`, `Float`, `Bool` or `String`.
+	 * @return Whether it is stored that way, or can be from now on.
+	 */
+	public static function isPacked(v:Dynamic, of:String):Bool {
+		if (v == null)
+			return true;
+		#if hxscript_cppia
+		return hxscript.cppia.Arrays.isPacked(v, of);
+		#else
+		return !(v is Array) || Lambda.foreach((v : Array<Dynamic>), item -> switch (of) {
+			case 'Int': Numbers.kind(item) == Numbers.INT;
+			case 'Float': Numbers.kind(item) != Numbers.NONE;
+			case 'Bool': item is Bool;
+			case _: item == null || item is String;
+		});
+		#end
+	}
+
+	/** @return A function that takes any number of arguments and hands them on in a list. */
+	public static function gathering(f:Array<Dynamic>->Dynamic):Dynamic {
+		return Reflect.makeVarArgs(f);
+	}
+
+	/** @return The type at a path, as the host knows it. */
+	public static function type(path:String):Dynamic {
+		return TypeTools.resolve(path);
+	}
+}
+
+/** Walks a value one element after the other. */
+@:keep
+class Walker {
+	var items:Iterator<Dynamic>;
+
+	/** @param items What gives the elements. */
+	public function new(items:Iterator<Dynamic>) {
+		this.items = items;
+	}
+
+	/** @return Whether there is another one. */
+	public function hasNext():Bool {
+		return items.hasNext();
+	}
+
+	/** @return The next one. */
+	public function next():Dynamic {
+		return items.next();
+	}
+}
+#end

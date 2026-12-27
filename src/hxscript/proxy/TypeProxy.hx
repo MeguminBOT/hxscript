@@ -265,8 +265,17 @@ class TypeProxy {
 			var c:ICustomClassType = cast c;
 			return c.typeGetInstanceFields();
 		} else {
-			return Type.getInstanceFields(c);
+			return shown(Type.getInstanceFields(c));
 		}
+	}
+
+	/** @return The names of members without those a compiled class has for itself. */
+	static function shown(names:Array<String>):Array<String> {
+		#if (hxscript_cppia || hxscript_hl)
+		return names.filter(name -> name.indexOf('@') < 0);
+		#else
+		return names;
+		#end
 	}
 
 	/**
@@ -280,7 +289,7 @@ class TypeProxy {
 			var c:ICustomClassType = cast c;
 			return c.typeGetClassFields();
 		} else {
-			return Type.getClassFields(c);
+			return shown(Type.getClassFields(c));
 		}
 	}
 

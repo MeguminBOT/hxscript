@@ -100,13 +100,21 @@ class Bindings {
 
 	/**
 	 * @param name The name.
-	 * @return Its value, or null when the table does not hold it.
+	 * @return Its value, or null when the table does not hold it. One of a script's abstract is what is underneath.
 	 */
 	public function get(name:String):Dynamic {
+		return hxscript.types.AbstractTools.opened(kept(name));
+	}
+
+	/**
+	 * @param name The name.
+	 * @return Its value as a script has it, with the box of a value of an abstract, or null when the table does not hold it.
+	 */
+	public function kept(name:String):Dynamic {
 		var mine:Dynamic = held.get(name);
 
 		if (mine == null && fallback != null && !held.exists(name))
-			return fallback.get(name);
+			return fallback.kept(name);
 
 		return mine;
 	}
@@ -162,13 +170,10 @@ class Bindings {
 	 * get, and none of them is on a path that runs per frame.
 	 */
 	function flat():Map<String, Dynamic> {
-		if (fallback == null)
-			return held.copy();
-
-		var all:Map<String, Dynamic> = fallback.copy();
+		var all:Map<String, Dynamic> = fallback == null ? new Map() : fallback.copy();
 
 		for (k => v in held)
-			all.set(k, v);
+			all.set(k, hxscript.types.AbstractTools.opened(v));
 
 		return all;
 	}

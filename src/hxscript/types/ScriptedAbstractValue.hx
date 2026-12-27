@@ -60,6 +60,15 @@ class ScriptedAbstractValue extends AbstractValue {
 		return null;
 	}
 
+	/** @return What it is where `Dynamic` is written: what its conversion to that gives, else the value it wraps. */
+	public function asDynamic():Dynamic {
+		if (owner != null)
+			for (f => ret in owner.toTargets)
+				if (ret == 'Dynamic')
+					return owner.callField(__a, f, []);
+		return AbstractTools.underlying(this);
+	}
+
 	/** @return The text it adds to another one, which a conversion to `String` decides when there is no `toString`. */
 	public function asText():String {
 		if (owner != null && !owner.hasField('toString')) {
@@ -68,13 +77,16 @@ class ScriptedAbstractValue extends AbstractValue {
 				return converted;
 		}
 
-		return toString();
+		return asString();
 	}
 
-	/** @return The boxed value's own string form, so an abstract prints as what it wraps. */
+	/** @return What `Std.string` and `trace` make of it, which its `toString` decides. */
+	public function asString():String {
+		return (owner != null && owner.hasField('toString')) ? owner.callField(__a, 'toString', []) : toString();
+	}
+
+	/** @return The text of what it wraps, which is all a list or a structure shows of it. */
 	public function toString():String {
-		if (owner != null && owner.hasField('toString'))
-			return owner.callField(__a, 'toString', []);
 		return Std.string(__a);
 	}
 }

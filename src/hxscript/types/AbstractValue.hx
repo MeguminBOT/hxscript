@@ -1,15 +1,8 @@
 package hxscript.types;
 
-import hxscript.types.TypeCollection;
-
-using hxscript.types.TypeCollection;
-
-/**
- * Runtime wrapper standing in for an abstract value at interpretation time. It boxes the underlying
- * value; the per-abstract accessors and conversions are filled in by the abstract-building macro.
- */
+/** A value of an abstract, which holds the one underneath and says what it is of, see `ScriptedAbstractValue`. */
 class AbstractValue {
-	/** The wrapped underlying value (macro-overridden per abstract). */
+	/** The wrapped underlying value. */
 	var value(get, set):Dynamic;
 
 	/** The boxed underlying value. */
@@ -38,7 +31,7 @@ class AbstractValue {
 	}
 
 	/**
-	 * Converts this abstract to one of its `to` target types (macro-overridden per abstract).
+	 * Converts this abstract to one of its `to` target types.
 	 *
 	 * @param t The target type name.
 	 * @return The converted value, or null in the base implementation.

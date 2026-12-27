@@ -169,8 +169,6 @@ class Emitter {
 	 */
 	var abstractOps:StringMap<String> = new StringMap();
 
-	/** What `nativeAbstract` has answered, misses included, so a repeat costs a map read. */
-	var wrappers:StringMap<Class<Dynamic>> = new StringMap();
 
 	/** What `resolvable` has answered, so a repeated reference costs a map read. */
 	var resolvedTypes:StringMap<Bool> = new StringMap();
@@ -1637,19 +1635,7 @@ class Emitter {
 					return;
 				}
 
-				/**
-				 * A host abstract has no runtime class to make, so there is no name a `NEW` could
-				 * carry: the one it named resolved to null and the hxcpp process ended part way
-				 * through, silently and with a success code. Built through the helper instead, which
-				 * reaches the static the constructor became.
-				 *
-				 * Only a host one. An abstract a script declared is built above this, through the
-				 * constructor the batch emitted for it.
-				 */
-				if (hxscript.types.AbstractTools.resolve(cl) != null) {
-					emitConstruct(nativePath(typePaths.exists(cl) ? typePaths.get(cl) : cl), params, e.pos, true);
-					return;
-				}
+				refuseLent(cl, e.pos);
 
 				var built:String = (cl == 'Map' || cl == 'haxe.ds.Map')
 					&& !typePaths.exists(cl) ? 'hxscript.runtime.AnyMap' : resolveType(cl, e.pos);
@@ -2011,33 +1997,8 @@ class Emitter {
 			return;
 		}
 
-		var hosted:Null<{receiver:Expr, other:Null<Expr>, name:String}> = hostOperatorFor(plain, e1, e2);
-		if (hosted != null) {
-			if (plain != op) {
-				emitBinop('=', e1, {e: EBinop(plain, e1, e2), pos: pos}, pos);
-				return;
-			}
-
-			/**
-			 * Through the implementation class, where an `@:op` method really lives and where it takes
-			 * the value that would be `this` as its first argument. The value in hand is that underlying
-			 * value, so there is no wrapper here to call a member on.
-			 */
-			var opImpl:Null<String> = implMember(hostAbstractOf(hosted.receiver), hosted.name);
-			if (opImpl != null) {
-				emitImplCall(opImpl, hosted.name, hosted.receiver, [hosted.other], line);
-				return;
-			}
-
-			w.pos(line);
-			w.token('CALLMEMBER');
-			w.type('');
-			w.str(hosted.name);
-			w.int(1);
-			expr(hosted.receiver);
-			expr(hosted.other);
-			return;
-		}
+		refuseLent(nameOf(e1), pos);
+		refuseLent(nameOf(e2), pos);
 
 		if (ASSIGN_OPS.indexOf(op) >= 0) {
 			if (repeatableField(e1)) {
@@ -2185,15 +2146,7 @@ class Emitter {
 						return;
 					}
 
-					if (nativeAbstract(asType) != null) {
-						var onImpl:Null<String> = implMember(asType, name);
-						if (onImpl == null)
-							throw new Unsupported('$asType.$name, which is a method of an abstract with no runtime form',
-								pos);
-
-						emitImplCall(onImpl, name, null, params, line);
-						return;
-					}
+					refuseLent(asType, pos);
 
 					if (!moduleClasses.exists(asType)) {
 						w.pos(line);
@@ -2231,21 +2184,7 @@ class Emitter {
 					return;
 				}
 
-				/**
-				 * A method the host's own abstract declares, which is a static taking the value first.
-				 *
-				 * Only one the implementation really carries. A `@:forward` abstract answers for its
-				 * underlying type's members without declaring any of them, and those belong to the boxed
-				 * value, so they fall past this to the dispatch by name below that already reaches them.
-				 */
-				var onHost:Null<String> = hostAbstractOf(obj);
-				if (onHost != null) {
-					var hostImpl:Null<String> = implMember(onHost, name);
-					if (hostImpl != null) {
-						emitImplCall(hostImpl, name, obj, params, line);
-						return;
-					}
-				}
+				refuseLent(nameOf(obj), pos);
 
 				switch (obj.e) {
 					case EIdent('super'):
@@ -2640,24 +2579,7 @@ class Emitter {
 			return;
 		}
 
-		/**
-		 * An accessor the host's own abstract declares, which is a static taking the value first.
-		 *
-		 * Reading one had no spelling at all and fell to `Fields.get` below (`Reflect.getProperty`), which is handed
-		 * the UNDERLYING value: `colour.red` asked an `Int` for a field of that name and answered null,
-		 * silently and with nothing refused. Reading only, since an abstract's setter assigns to `this`
-		 * and only the host's own inlining makes that reach the variable holding the value.
-		 */
-		if (!writing) {
-			var onHost:Null<String> = hostAbstractOf(obj);
-			if (onHost != null) {
-				var hostImpl:Null<String> = implMember(onHost, 'get_' + name);
-				if (hostImpl != null) {
-					emitImplCall(hostImpl, 'get_' + name, obj, [], line);
-					return;
-				}
-			}
-		}
+		refuseLent(nameOf(obj), obj.pos);
 
 		w.pos(line);
 		w.token('CALLSTATIC');
@@ -2709,30 +2631,7 @@ class Emitter {
 			return;
 		}
 
-		var wrapper:Null<Class<Dynamic>> = nativeAbstract(asType);
-		if (wrapper != null) {
-			var constant:Null<Dynamic> = hxscript.types.AbstractTools.constantOf(wrapper, name);
-			if (constant != null) {
-				emitConstant(constant, line);
-				return;
-			}
-
-			/**
-			 * Not a constant, so it is an ordinary static and has to be READ rather than written down.
-			 * It lives on the implementation class, which is also where the host's own code reads it, so
-			 * this and the host see the same variable. The wrapper holds a copy of the initialiser and
-			 * would not.
-			 */
-			var onImpl:Null<String> = implMember(asType, name);
-			if (onImpl == null)
-				throw new Unsupported('$asType.$name, which is a field of an abstract with no runtime form', pos);
-
-			w.pos(line);
-			w.token('FSTATIC');
-			w.type(onImpl);
-			w.str(name);
-			return;
-		}
+		refuseLent(asType, pos);
 
 		w.pos(line);
 		w.token('FSTATIC');
@@ -4038,23 +3937,17 @@ class Emitter {
 	 * `hxscript.runtime.Construct` answers both with the arguments in hand, which is what neither the
 	 * opcode nor this emitter has.
 	 *
-	 * The path travels as a string rather than as a `CLASSOF`, because an abstract's wrapper is a
-	 * class the host's own build generated and its name is not one the type table carries: a
-	 * reference to it would fail `useType` for a type that is really there.
-	 *
 	 * @param path The type's compile path.
 	 * @param params The arguments as the call wrote them.
 	 * @param pos Where it appears.
-	 * @param opened Whether to take the value a compiled call site holds, which for a host abstract is
-	 *        its underlying value rather than the wrapper an interpreter wants.
 	 */
-	function emitConstruct(path:String, params:Array<Expr>, pos:Position, opened:Bool = false):Void {
+	function emitConstruct(path:String, params:Array<Expr>, pos:Position):Void {
 		var line:Int = pos == null ? 0 : pos.line;
 
 		w.pos(line);
 		w.token('CALLSTATIC');
 		w.type('hxscript.runtime.Construct');
-		w.str(opened ? 'value' : 'make');
+		w.str('make');
 		w.int(2);
 
 		w.pos(line);
@@ -4576,79 +4469,26 @@ class Emitter {
 		return moduleAbstracts.exists(full) ? full : null;
 	}
 
-	/**
-	 * The host abstract an expression's type names, when it is one.
-	 *
-	 * The batch's own abstracts are `abstractTypeOf`'s answer and are reached as statics of the class
-	 * this emitter wrote for them. A host one has no such class: what a script holds is the wrapper
-	 * the build's macro generated, and its methods are members of that.
-	 *
-	 * @param e The expression whose type to read.
-	 * @return The abstract's path, or null when the value is not one, or is one this batch declared.
-	 */
-	function hostAbstractOf(e:Expr):Null<String> {
-		var declared:Null<String> = instanceClassOf(e);
-		if (declared == null)
-			declared = typeOf(e);
-		if (declared == null)
-			declared = inferType(e);
-		if (declared == null)
-			return null;
-
-		var full:Null<String> = typePaths.exists(declared) ? typePaths.get(declared) : declared;
-		if (moduleClasses.exists(full) || moduleAbstracts.exists(full))
-			return null;
-
-		return nativeAbstract(full) == null ? null : full;
+	/** @return The type an expression is of, as far as its text says, or null. */
+	function nameOf(e:Null<Expr>):Null<String> {
+		return e == null ? null : instanceClassOf(e) ?? typeOf(e) ?? inferType(e);
 	}
 
 	/**
-	 * The method a host abstract declares for an operator, and which operand it belongs to.
+	 * Refuses an abstract of the host. Which function of the host each of its members is only shows where a module is
+	 * compiled together with its names, see `compile.Batch`.
 	 *
-	 * A host abstract's `@:op` method is a real method of the wrapper class, recorded in the `_ops`
-	 * table the interpreter reads through `AbstractTools.opMethod`. Without this the operator lowered
-	 * to whatever arithmetic the wrapper happened to support, which is none: `v * 2` on a boxed
-	 * vector answered 0 where every interpreter answered the scaled vector.
-	 *
-	 * Decided from the written types, the same way `operatorFor` decides it for the batch's own
-	 * abstracts. A value whose type the emitter cannot name is left to the plain operator, which is
-	 * what it was before any of this.
-	 *
-	 * @param op The operator symbol.
-	 * @param a The left operand.
-	 * @param b The right operand, or null for a unary one.
-	 * @return What to call and on which side, or null when neither operand declares it.
+	 * @param named A type, or null.
+	 * @param pos Where it is used.
+	 * @throws Unsupported If it is one.
 	 */
-	function hostOperatorFor(op:String, a:Expr, b:Null<Expr>):Null<{receiver:Expr, other:Null<Expr>, name:String}> {
-		var owner:Null<String> = hostAbstractOf(a);
-		var found:Null<String> = owner == null ? null : hostOpMethod(owner, op);
-		if (found != null)
-			return {receiver: a, other: b, name: found};
+	function refuseLent(named:Null<String>, pos:Position):Void {
+		if (named == null)
+			return;
 
-		/**
-		 * The other operand only for a commutative one, because `1 + metres` is the same method as
-		 * `metres + 1` and `2 - metres` is not `metres - 2`.
-		 */
-		if (b == null || (op != '+' && op != '*'))
-			return null;
-
-		owner = hostAbstractOf(b);
-		found = owner == null ? null : hostOpMethod(owner, op);
-		return found == null ? null : {receiver: b, other: a, name: found};
-	}
-
-	/**
-	 * @param path A host abstract's path.
-	 * @param op The operator symbol.
-	 * @return The method its wrapper serves that operator with, or null when it declares none.
-	 */
-	function hostOpMethod(path:String, op:String):Null<String> {
-		var wrapper:Null<Class<Dynamic>> = nativeAbstract(path);
-		if (wrapper == null)
-			return null;
-
-		var ops:Map<String, String> = Reflect.field(wrapper, '_ops');
-		return ops == null ? null : ops.get(op);
+		var full:String = typePaths.exists(named) ? typePaths.get(named) : named;
+		if (!moduleClasses.exists(full) && !moduleAbstracts.exists(full) && hxscript.lib.stdlib.Abstracts.has(full))
+			throw new Unsupported('uses $full, an abstract of the host', pos);
 	}
 
 	/**
@@ -4690,96 +4530,6 @@ class Emitter {
 			case 'Map' | 'haxe.ds.StringMap' | 'haxe.ds.IntMap' | 'haxe.ds.ObjectMap' | 'haxe.ds.EnumValueMap' |
 				'haxe.ds.WeakMap' | 'hxscript.runtime.AnyMap': true;
 			case _: false;
-		}
-	}
-
-	/**
-	 * The wrapper class standing in for a NATIVE abstract, when the path names one.
-	 *
-	 * @param path The full type path.
-	 * @return The wrapper class, or null when the path is not a wrapped native abstract.
-	 */
-	function nativeAbstract(path:String):Null<Class<Dynamic>> {
-		if (moduleClasses.exists(path) || moduleAbstracts.exists(path))
-			return null;
-
-		if (wrappers.exists(path))
-			return wrappers.get(path);
-
-		var wrapper:Class<Dynamic> = cast hxscript.types.AbstractTools.resolve(path);
-		wrappers.set(path, wrapper);
-		return wrapper;
-	}
-
-	/**
-	 * The implementation class of a host abstract, when it carries the member being reached for.
-	 *
-	 * A wrapper of the batch's own is not one of these: a script's abstract is emitted as a class of
-	 * this module and its members are reached through that, so `nativeAbstract` deciding what counts
-	 * as a host abstract is what keeps the two apart.
-	 *
-	 * @param path The abstract's path, or null when the expression's type is not one.
-	 * @param name The member being reached for.
-	 * @return The implementation class's path, or null when nothing there answers to that name.
-	 */
-	function implMember(path:Null<String>, name:String):Null<String> {
-		if (path == null)
-			return null;
-
-		return hxscript.types.AbstractTools.implMember(nativeAbstract(path), name);
-	}
-
-	/**
-	 * Writes a call to a member that lives on an abstract's implementation class.
-	 *
-	 * Through `CALL` on a static rather than `CALLSTATIC`, because the arity a host class declares is
-	 * not this emitter's to know: optional arguments and a `@:op` method reached by name both arrive
-	 * with a count the slot would have to match exactly. Dispatching the static as a value places the
-	 * arguments the way every other host call in here places them.
-	 *
-	 * @param impl The implementation class's path.
-	 * @param name The member.
-	 * @param receiver The value standing in for `this`, or null for a static.
-	 * @param params The arguments as written.
-	 * @param line The source line to attribute it to.
-	 */
-	function emitImplCall(impl:String, name:String, receiver:Null<Expr>, params:Array<Expr>, line:Int):Void {
-		w.pos(line);
-		w.token('CALL');
-		w.int(params.length + (receiver == null ? 0 : 1));
-		w.pos(line);
-		w.token('FSTATIC');
-		w.type(impl);
-		w.str(name);
-
-		if (receiver != null)
-			expr(receiver);
-
-		for (p in params)
-			expr(p);
-	}
-
-	/**
-	 * Writes a folded constant.
-	 *
-	 * @param value An `Int`, `Float`, `Bool` or `String`.
-	 * @param line The source line to attribute it to.
-	 */
-	function emitConstant(value:Dynamic, line:Int):Void {
-		w.pos(line);
-
-		switch (Type.typeof(value)) {
-			case TInt:
-				w.token('i');
-				w.int(value);
-			case TFloat:
-				w.token('f');
-				w.str(Std.string(value));
-			case TBool:
-				w.token(value == true ? 'true' : 'false');
-			case _:
-				w.token('s');
-				w.str(Std.string(value));
 		}
 	}
 
@@ -5321,10 +5071,9 @@ class Emitter {
 	/**
 	 * Records the bare names an import puts in scope beyond the type's own.
 	 *
-	 * Importing an enum makes its constructors reachable unqualified, and importing an enum abstract
-	 * does the same for its constants: `import haxe.ds.Option;` then `None`, `import HostFlag;` then
-	 * `Add`. The interpreter binds both when it processes the import, and this table did not, so a
-	 * module written the ordinary way was refused over `unresolved identifier None`.
+	 * Importing an enum makes its constructors reachable unqualified: `import haxe.ds.Option;` then `None`. The
+	 * interpreter binds them when it processes the import, and this table did not, so a module written the ordinary way
+	 * was refused over `unresolved identifier None`.
 	 *
 	 * A name already bound is left alone, so an earlier import and a module's own declarations both
 	 * keep the meaning they had.
@@ -5332,19 +5081,8 @@ class Emitter {
 	 * @param full The imported type's path.
 	 */
 	function bindConstructors(full:String):Void {
-		var wrapper:Null<Class<Dynamic>> = hxscript.types.AbstractTools.resolve(full);
-
-		if (wrapper != null) {
-			if (Reflect.field(wrapper, 'isEnum') != true)
-				return;
-
-			for (name in hxscript.types.AbstractTools.getEnumConstructs(cast wrapper)) {
-				if (!importedFields.exists(name))
-					importedFields.set(name, full);
-			}
-
+		if (hxscript.lib.stdlib.Abstracts.has(full))
 			return;
-		}
 
 		/**
 		 * The compile path rather than the written one, since an enum reached through a typedef

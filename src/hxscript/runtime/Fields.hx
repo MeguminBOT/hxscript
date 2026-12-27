@@ -78,6 +78,17 @@ class Fields {
 		return v;
 	}
 
+	/** @return What a field keeps, past the function that reads it. */
+	public static function stored(o:Dynamic, f:String):Dynamic {
+		return HaxeReflect.field(o, f);
+	}
+
+	/** Writes what a field keeps, past the function that writes it, and answers the value. */
+	public static function store(o:Dynamic, f:String, v:Dynamic):Dynamic {
+		HaxeReflect.setField(o, f, v);
+		return v;
+	}
+
 	/** @param f The field a null object was asked for. */
 	static function nullAccess(f:String):Void {
 		throw new InterpException(null, 'Null access to field ' + f, null, ENullAccess(f));

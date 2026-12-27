@@ -125,8 +125,11 @@ class Conformance {
 
 		section('twins');
 		for (twin in Twins.all())
-			for (test in twin.tests)
-				twinned(twin, test);
+			for (test in twin.tests) {
+				twinned(twin, test, twin.code, '');
+				if (twin.hosted != null)
+					twinned(twin, test, StringTools.replace(twin.hosted, 'package twins;', 'package twins;\n\nimport twins.${twin.name};'), ' of the host');
+			}
 
 		for (test in HaxeTests.all().tests)
 			borrowed(test);
@@ -241,12 +244,12 @@ class Conformance {
 	}
 
 	/** Adds one function of a file that is a script and a part of this program both. */
-	static function twinned(twin:Twins.Twin, test:Twins.TwinTest):Void {
+	static function twinned(twin:Twins.Twin, test:Twins.TwinTest, code:String, whose:String):Void {
 		add({
-			id: '$part/${twin.name}.${test.name}',
+			id: '$part/${twin.name}$whose.${test.name}',
 			part: part,
 			want: 'as Haxe',
-			modules: [{path: 'world.${twin.name}', code: StringTools.replace(twin.code, 'package twins;', 'package world;')}],
+			modules: [{path: 'world.${twin.name}', code: StringTools.replace(code, 'package twins;', 'package world;')}],
 			entry: 'world.${twin.name}',
 			method: test.name,
 			interpreted: [],

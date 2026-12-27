@@ -1,0 +1,697 @@
+package hxscript.compile;
+
+#if (hxscript_cppia || hxscript_hl)
+import hxscript.compile.Kind;
+import hxscript.runtime.Interp;
+import hxscript.syntax.Expr;
+import hxscript.syntax.ExprTools;
+import hxscript.types.IScriptedType;
+import hxscript.types.ScriptedAbstract;
+import hxscript.types.ScriptedClass;
+import hxscript.types.ScriptedEnum;
+import hxscript.types.ScriptedInterface;
+import hxscript.types.ScriptedTypedef;
+import hxscript.types.TypeTools;
+
+/** How surely a value of one kind can be given where another is wanted. */
+enum abstract Fit(Int) {
+	/** It cannot. */
+	var No = 0;
+
+	/** Only the value itself tells. */
+	var Maybe = 1;
+
+	/** It can. */
+	var Yes = 2;
+
+	/**
+	 * @param other Another answer.
+	 * @return The less sure one of both.
+	 */
+	public inline function and(other:Fit):Fit {
+		return this < (cast other : Int) ? cast this : other;
+	}
+}
+
+/** What the types written in a script mean, and what can be told from them. */
+@:access(hxscript.types.ScriptedClass)
+@:access(hxscript.types.ScriptedInterface)
+@:access(hxscript.types.ScriptedAbstract)
+@:access(hxscript.types.ScriptedEnum)
+@:access(hxscript.types.ScriptedTypedef)
+@:access(hxscript.runtime.Interp)
+class Types {
+	/** How often a typedef may lead to another one. */
+	static inline var TYPEDEF_DEPTH:Int = 32;
+
+	/** How many typedefs are being followed. */
+	static var following:Int = 0;
+
+	/**
+	 * @param t A type as it is written.
+	 * @param within Whose names it is written with.
+	 * @param bound What is put in for the type parameters in reach.
+	 * @return What it says about a value.
+	 */
+	public static function kindOf(t:Null<CType>, within:Null<Interp>, ?bound:Map<String, Kind>):Kind {
+		return switch (t) {
+			case null: KUnknown;
+			case CTParent(inner) | CTNamed(_, inner): kindOf(inner, within, bound);
+			case CTOpt(inner) | CTPath(['Null'], [inner]): nullable(kindOf(inner, within, bound));
+			case CTPath(['Dynamic'], [CTNamed(name, _)]): bound?.get(name) ?? KParameter(name);
+			case CTPath(['Dynamic'] | ['Any'] | ['Class'] | ['Enum'], _): KAny;
+			case CTPath(['Void'], _): KVoid;
+			case CTPath(['Int'], _): KInt;
+			case CTPath(['Float'] | ['Single'], _): KFloat;
+			case CTPath(['Bool'], _): KBool;
+			case CTPath(['String'], _): KText;
+			case CTPath(['PosInfos'] | ['haxe', 'PosInfos'], _): KStructure(Structure.position());
+			case CTPath(['Array'], [of]): KArray(kindOf(of, within, bound), !of.match(CTPath(['Single'], _)));
+			case CTPath(['Map'] | ['haxe', 'ds', 'Map'], [key, of]) if (within == null || within.ownMap('Map') == null):
+				KMap(kindOf(key, within, bound), kindOf(of, within, bound));
+			case CTPath(path, params):
+				var given:Array<Kind> = params == null ? [] : [for (param in params) kindOf(param, within, bound)];
+				within == null ? (walking(path.join('.'), given) ?? KHost(path.join('.'), given)) : named(path.join('.'), given, within);
+			case CTFun(args, ret):
+				KCallable([
+					for (i => arg in args)
+						if (!(args.length == 1 && arg.match(CTPath(['Void'], _)))) takes(arg, i, within, bound)
+				], kindOf(ret, within, bound));
+			case CTAnon(fields): KStructure(new Structure(fields, within, bound));
+			case CTIntersect(types): intersection(types, within, bound);
+			case CTExpr(_): KUnknown;
+		}
+	}
+
+	/** One argument of a function type. */
+	static function takes(arg:CType, at:Int, within:Null<Interp>, bound:Null<Map<String, Kind>>):Parameter {
+		return switch (arg) {
+			case CTOpt(inner): {name: 'arg$at', kind: nullable(kindOf(inner, within, bound)), opt: true};
+			case CTNamed(name, inner):
+				var made:Parameter = takes(inner, at, within, bound);
+				{name: name, kind: made.kind, opt: made.opt};
+			case _: {name: 'arg$at', kind: kindOf(arg, within, bound), opt: false};
+		}
+	}
+
+	/** What `A & B` says: the fields of all of them, or the class among them. */
+	static function intersection(types:Array<CType>, within:Null<Interp>, bound:Null<Map<String, Kind>>):Kind {
+		var fields:Array<{name:String, t:CType, ?meta:Metadata}> = [];
+		var kinds:Map<String, Kind> = [];
+
+		for (type in types)
+			switch (kindOf(type, within, bound)) {
+				case KStructure(shape):
+					for (field in shape.fields) {
+						fields.push(field);
+						kinds.set(field.name, shape.kindOf(field.name));
+					}
+				case KUnknown:
+				case other: return other;
+			}
+
+		return KStructure(new Structure(fields, null, null, kinds));
+	}
+
+	/** What a path leads to. */
+	static function named(path:String, params:Array<Kind>, within:Interp):Kind {
+		var alias:Null<ScriptedTypedef> = within.typedefNamed(path);
+		if (alias != null && following < TYPEDEF_DEPTH) {
+			following++;
+			var found:Kind = meant(alias, params, within);
+			following--;
+			return found;
+		}
+
+		var type:Dynamic = within.typeNamed(path);
+		return (params.length > 0 && !(type is IScriptedType) ? walking(path, params) : null) ?? typed(type, params);
+	}
+
+	/** @return What the types of the root package say that name something to walk, or null for any other. */
+	static function walking(path:String, params:Array<Kind>):Null<Kind> {
+		inline function pair():Kind
+			return KStructure(Structure.of([{name: 'key', kind: params[0]}, {name: 'value', kind: params[params.length - 1]}]));
+
+		return switch (path) {
+			case 'Iterator': steps(params[0]);
+			case 'Iterable': KStructure(Structure.of([{name: 'iterator', kind: KCallable([], steps(params[0]))}]));
+			case 'KeyValueIterator': steps(pair());
+			case 'KeyValueIterable': KStructure(Structure.of([{name: 'keyValueIterator', kind: KCallable([], steps(pair()))}]));
+			case _: null;
+		}
+	}
+
+	/** @return Something that is asked whether there is more, and for the next one then. */
+	static function steps(of:Kind):Kind {
+		return KStructure(Structure.of([{name: 'hasNext', kind: KCallable([], KBool)}, {name: 'next', kind: KCallable([], of)}]));
+	}
+
+	/** What a typedef stands for. */
+	static function meant(alias:ScriptedTypedef, params:Array<Kind>, within:Interp):Kind {
+		var reader:Interp = alias.checker ?? alias.module?.interp ?? within;
+		var put:Map<String, Kind> = bind(alias.decl.params, params);
+
+		return switch (alias.decl.t) {
+			case CTPath(path, _) if (reader.typedefNamed(path.join('.')) == alias): typed(alias.alias, params);
+			case CTAnon(_) | CTIntersect(_) if (alias.structFieldTypes != null): KStructure(new Structure(alias.structFieldTypes, reader, put));
+			case t: kindOf(t, reader, put);
+		}
+	}
+
+	/**
+	 * @param names The type parameters of a declaration.
+	 * @param given What is given for them.
+	 * @return What is put in for each.
+	 */
+	public static function bind(names:Null<Array<String>>, given:Array<Kind>):Map<String, Kind> {
+		return names == null ? [] : [for (i => name in names) name => i < given.length ? given[i] : KUnknown];
+	}
+
+	/**
+	 * @param type A type of a script or of the host.
+	 * @param params What is given for its type parameters.
+	 * @return What it says about a value.
+	 */
+	public static function typed(type:Dynamic, params:Array<Kind>):Kind {
+		if (type == null)
+			return KUnknown;
+		if (type is ScriptedClass)
+			return KClass(cast type, params);
+		if (type is ScriptedInterface)
+			return KInterface(cast type, params);
+		if (type is ScriptedEnum)
+			return KEnum(cast type, params);
+		if (type is ScriptedAbstract)
+			return KAbstract(cast type, params);
+		if (type is ScriptedTypedef)
+			return KUnknown;
+		if (TypeTools.isEnumType(type))
+			return KHost(Type.getEnumName(type), params);
+		if (!TypeTools.isClass(type))
+			return KUnknown;
+
+		return switch (Type.getClassName(type)) {
+			case null: KUnknown;
+			case 'String': KText;
+			case 'Array': KArray(params.length > 0 ? params[0] : KUnknown, params.length > 0);
+			case 'Int': KInt;
+			case 'Float': KFloat;
+			case path: KHost(path, params);
+		}
+	}
+
+	/**
+	 * @param kind A kind.
+	 * @return The same, or null beside it.
+	 */
+	public static function nullable(kind:Kind):Kind {
+		return switch (kind) {
+			case KUnknown | KAny | KNothing | KVoid | KNever | KNull(_) | KParameter(_): kind;
+			case _: KNull(kind);
+		}
+	}
+
+	/**
+	 * What a value may be taken for that comes out of something no type was written for. Anything may have been put
+	 * there by a script Haxe would refuse, so of numbers, texts and conditions only the value itself tells.
+	 *
+	 * @param kind What was put there first.
+	 * @return What is still known of what comes out.
+	 */
+	public static function kept(kind:Kind):Kind {
+		return switch (kind) {
+			case KNothing | KVoid | KNever | KCaught(_): KUnknown;
+			case _: kind;
+		}
+	}
+
+	/**
+	 * @param kind A kind.
+	 * @return It without the null beside it.
+	 */
+	public static function solid(kind:Kind):Kind {
+		return switch (kind) {
+			case KNull(of): solid(of);
+			case _: kind;
+		}
+	}
+
+	/**
+	 * @param kind A kind.
+	 * @return What a value of it is once the program runs, where an abstract is what lies underneath.
+	 */
+	public static function plain(kind:Kind):Kind {
+		return switch (kind) {
+			case KNull(of): nullable(plain(of));
+			case KAbstract(type, params): loosened(plain(underneath(type, params)));
+			case KArray(of, fixed): KArray(plain(of), fixed);
+			case KMap(key, of): KMap(plain(key), plain(of));
+			case _: kind;
+		}
+	}
+
+	/**
+	 * @param type A script's abstract.
+	 * @param params What is given for its type parameters.
+	 * @return The type it is declared over.
+	 */
+	public static function underneath(type:ScriptedAbstract, params:Array<Kind>):Kind {
+		return kindOf(type.decl.underlying, type.impl?.interp, bind(type.decl.params, params));
+	}
+
+	/**
+	 * @param kind A kind.
+	 * @return Whether it is a number or a condition, which are never null where a type says so.
+	 */
+	public static inline function isBasic(kind:Kind):Bool {
+		return kind == KInt || kind == KFloat || kind == KBool;
+	}
+
+	/**
+	 * @param kind A kind.
+	 * @return It the way it is written in a script.
+	 */
+	public static function describe(kind:Kind):String {
+		return StringTools.replace(new hxscript.syntax.Printer().typeToString(written(kind)), '@', '');
+	}
+
+	/**
+	 * @param kind A kind.
+	 * @return Whether it is an abstract's, or null beside one.
+	 */
+	public static function isAbstract(kind:Kind):Bool {
+		return switch (solid(kind)) {
+			case KAbstract(_, _): true;
+			case _: false;
+		}
+	}
+
+	/** @return Whether two kinds are that of values of the same abstract, whatever its type parameters stand for. */
+	public static function isSameAbstract(a:Kind, b:Kind):Bool {
+		return switch ([solid(a), solid(b)]) {
+			case [KAbstract(x, _), KAbstract(y, _)]: x == y;
+			case _: false;
+		}
+	}
+
+	/** @return Whether a type parameter is named anywhere in it. */
+	public static function isFree(kind:Kind):Bool {
+		return switch (kind) {
+			case KParameter(_): true;
+			case KNull(of) | KArray(of, _): isFree(of);
+			case KMap(key, of): isFree(key) || isFree(of);
+			case KCallable(args, gives): isFree(gives) || Lambda.exists(args, arg -> isFree(arg.kind));
+			case KAbstract(_, params): Lambda.exists(params, isFree) && isFree(plain(kind));
+			case KClass(_, params) | KInterface(_, params) | KEnum(_, params) | KHost(_, params):
+				Lambda.exists(params, isFree);
+			case _: false;
+		}
+	}
+
+	/**
+	 * @param kind What a value is declared to be.
+	 * @return What a field, an element or a result of it is, when nothing else tells.
+	 */
+	public static function within(kind:Kind):Kind {
+		return solid(kind) == KAny ? KAny : KUnknown;
+	}
+
+	/** @return Whether it is a list with a written type that keeps numbers, conditions or texts as what they are. */
+	public static function isPacked(kind:Kind):Bool {
+		return switch (solid(kind)) {
+			case KArray(of, true): Access.isStoredAs(of);
+			case _: false;
+		}
+	}
+
+	/** @return The kind of a list that need not be stored the way its type says, for one that `isPacked`. */
+	public static function loosened(kind:Kind):Kind {
+		return switch (kind) {
+			case KNull(of): nullable(loosened(of));
+			case KArray(of, true) if (Access.isStoredAs(of)): KArray(of, false);
+			case _: kind;
+		}
+	}
+
+	/** @return Whether a value of one kind is a list that is not stored the way the other kind says. */
+	public static function isLoose(kind:Kind, wanted:Kind):Bool {
+		return isPacked(wanted) && !isPacked(kind) && kind != KNever && kind != KNothing;
+	}
+
+	/** @return Whether only the value itself tells what it is. */
+	public static function isOpen(kind:Kind):Bool {
+		return switch (solid(kind)) {
+			case KUnknown | KAny | KParameter(_) | KCaught(_) | KNothing: true;
+			case _: false;
+		}
+	}
+
+	/**
+	 * @param kind A kind.
+	 * @param put What is put in for type parameters.
+	 * @return It with them.
+	 */
+	public static function substitute(kind:Kind, put:Map<String, Kind>):Kind {
+		return switch (kind) {
+			case KParameter(name): put.get(name) ?? kind;
+			case KNull(of): nullable(substitute(of, put));
+			case KArray(of, fixed): KArray(substitute(of, put), fixed);
+			case KMap(key, of): KMap(substitute(key, put), substitute(of, put));
+			case KCallable(args, gives):
+				KCallable([for (arg in args) {name: arg.name, kind: substitute(arg.kind, put), opt: arg.opt, rest: arg.rest, value: arg.value, from: arg.from}],
+					substitute(gives, put));
+			case KStructure(shape): KStructure(shape.with(put));
+			case KClass(type, params): KClass(type, all(params, put));
+			case KInterface(type, params): KInterface(type, all(params, put));
+			case KEnum(type, params): KEnum(type, all(params, put));
+			case KAbstract(type, params): KAbstract(type, all(params, put));
+			case KHost(path, params): KHost(path, all(params, put));
+			case _: kind;
+		}
+	}
+
+	static function all(params:Array<Kind>, put:Map<String, Kind>):Array<Kind> {
+		return params.length == 0 ? params : [for (param in params) substitute(param, put)];
+	}
+
+	/**
+	 * Works out type parameters from what is given.
+	 *
+	 * @param wanted A kind that may name type parameters.
+	 * @param given What stands in its place.
+	 * @param into Where what was found out goes.
+	 */
+	public static function infer(wanted:Kind, given:Kind, into:Map<String, Kind>):Void {
+		switch ([wanted, given]) {
+			case [KParameter(name), _]:
+				var known:Null<Kind> = into.get(name);
+				if (given != KNothing && given != KUnknown)
+					into.set(name, known == null ? given : join(known, given));
+			case [KNull(a), KNull(b)]: infer(a, b, into);
+			case [KNull(a), _]: infer(a, given, into);
+			case [_, KNull(b)]: infer(wanted, b, into);
+			case [KArray(a, _), KArray(b, _)]: infer(a, b, into);
+			case [KMap(a, c), KMap(b, d)]:
+				infer(a, b, into);
+				infer(c, d, into);
+			case [KCallable(args, gives), KCallable(others, given)]:
+				for (i => arg in args)
+					if (i < others.length)
+						infer(arg.kind, others[i].kind, into);
+				infer(gives, given, into);
+			case [KStructure(a), KStructure(b)]:
+				for (field in a.fields) {
+					var held:Null<Kind> = b.kindOf(field.name);
+					if (held != null)
+						infer(a.kindOf(field.name), held, into);
+				}
+			case [KStructure(a), KArray(_, _) | KMap(_, _) | KHost(_, _)]:
+				switch (a.kindOf('iterator')) {
+					case KCallable(_, by): infer(by, steps(elementOf(given)), into);
+					case _:
+				}
+			case [KClass(a, params), KClass(b, given)]:
+				var seen:Null<Array<Kind>> = asBase(b, given, a);
+				if (seen != null)
+					inferAll(params, seen, into);
+			case [KInterface(a, params), KInterface(b, given)] if (a == b): inferAll(params, given, into);
+			case [KEnum(a, params), KEnum(b, given)] if (a == b): inferAll(params, given, into);
+			case [KAbstract(a, params), KAbstract(b, given)] if (a == b): inferAll(params, given, into);
+			case [KHost(a, params), KHost(b, given)] if (a == b): inferAll(params, given, into);
+			case _:
+		}
+	}
+
+	static function inferAll(wanted:Array<Kind>, given:Array<Kind>, into:Map<String, Kind>):Void {
+		for (i => one in wanted)
+			if (i < given.length)
+				infer(one, given[i], into);
+	}
+
+	/**
+	 * @param type A class.
+	 * @param params What is given for its type parameters.
+	 * @param base One of its bases, or itself.
+	 * @return What that gives for the type parameters of the base, or null when it is none.
+	 */
+	public static function asBase(type:ScriptedClass, params:Array<Kind>, base:ScriptedClass):Null<Array<Kind>> {
+		var at:ScriptedClass = type;
+		while (at != base) {
+			var above:Dynamic = at.extending;
+			if (!(above is ScriptedClass))
+				return null;
+			params = baseParams(at, params);
+			at = cast above;
+		}
+
+		return params;
+	}
+
+	/** What a class gives for the type parameters of its base. */
+	static function baseParams(type:ScriptedClass, params:Array<Kind>):Array<Kind> {
+		return switch (type.decl.extend) {
+			case CTPath(_, given) if (given != null):
+				var bound:Map<String, Kind> = bind(type.decl.params, params);
+				[for (one in given) kindOf(one, type.interp, bound)];
+			case _: [];
+		}
+	}
+
+	/** @return Whether both say the same. */
+	public static function same(a:Kind, b:Kind):Bool {
+		return switch ([a, b]) {
+			case [KNull(x), KNull(y)] | [KArray(x, _), KArray(y, _)]: same(x, y);
+			case [KMap(k, x), KMap(l, y)]: same(k, l) && same(x, y);
+			case [KClass(x, p), KClass(y, q)]: x == y && sameAll(p, q);
+			case [KInterface(x, p), KInterface(y, q)]: x == y && sameAll(p, q);
+			case [KEnum(x, p), KEnum(y, q)]: x == y && sameAll(p, q);
+			case [KAbstract(x, p), KAbstract(y, q)]: x == y && sameAll(p, q);
+			case [KHost(x, p), KHost(y, q)]: x == y && sameAll(p, q);
+			case [KParameter(x), KParameter(y)]: x == y;
+			case [KType(x), KType(y)]: x == y;
+			case [KCallable(p, x), KCallable(q, y)]:
+				var alike:Bool = p.length == q.length && same(x, y);
+				for (i => one in p)
+					alike = alike && same(one.kind, q[i].kind);
+				alike;
+			case [KStructure(x), KStructure(y)]: x == y || sameShape(x, y);
+			case [KCaught(_), KCaught(_)]: false;
+			case _: a.getIndex() == b.getIndex();
+		}
+	}
+
+	static function sameAll(a:Array<Kind>, b:Array<Kind>):Bool {
+		for (i => one in a)
+			if (i < b.length && !same(one, b[i]))
+				return false;
+		return true;
+	}
+
+	static function sameShape(a:Structure, b:Structure):Bool {
+		if (a.fields.length != b.fields.length)
+			return false;
+		for (field in a.fields)
+			if (b.kindOf(field.name) == null)
+				return false;
+		return true;
+	}
+
+	/**
+	 * @param from What there is.
+	 * @param to What is wanted.
+	 * @return How surely it can be given, conversions of abstracts left out.
+	 */
+	public static function fits(from:Kind, to:Kind):Fit {
+		return switch ([from, to]) {
+			case [_, KUnknown | KAny | KParameter(_)]: Yes;
+			case [KUnknown | KAny | KParameter(_) | KCaught(_), _]: Maybe;
+			case [KNothing | KNever, _]: Yes;
+			case [KNull(a), _]: fits(a, solid(to));
+			case [_, KNull(b)]: fits(from, b);
+			case [KInt, KInt | KFloat] | [KFloat, KFloat] | [KBool, KBool] | [KText, KText] | [KVoid, KVoid]: Yes;
+			case [KArray(a, _), KArray(b, _)]: alike(a, b);
+			case [KMap(k, a), KMap(l, b)]: alike(k, l).and(alike(a, b));
+			case [KHost('haxe.ds.StringMap' | 'haxe.ds.IntMap' | 'haxe.ds.ObjectMap' | 'haxe.ds.EnumValueMap' | 'haxe.IMap' | 'haxe.Constraints.IMap', _), KMap(_, _)]: Yes;
+			case [KMap(_, _), KHost('haxe.ds.StringMap' | 'haxe.ds.IntMap' | 'haxe.ds.ObjectMap' | 'haxe.ds.EnumValueMap' | 'haxe.IMap' | 'haxe.Constraints.IMap', _)]: Maybe;
+			case [KCallable(p, _), KCallable(q, _)]: p.length == q.length ? Yes : Maybe;
+			case [KStructure(a), KStructure(b)]: fitsShape(a, b);
+			case [KStructure(_), _]: No;
+			case [KArray(_, _) | KMap(_, _) | KText, KStructure(shape)]: hasAll(from, shape) ? Yes : No;
+			case [KClass(a, _), KClass(b, _)]: a.isOrExtends(b) ? Yes : No;
+			case [KClass(a, _), KInterface(b, _)]: a.implementsInterface(b) ? Yes : Maybe;
+			case [KInterface(a, _), KInterface(b, _)]: a == b || a.extendsInterface(b) ? Yes : No;
+			case [KInterface(_, _), KClass(_, _)]: No;
+			case [KClass(a, _), KHost(path, _)]: fitsHost(a.hostBase, path);
+			case [KEnum(a, _), KEnum(b, _)]: a == b ? Yes : No;
+			case [KEnum(_, _), KHost('EnumValue', _)]: Yes;
+			case [KAbstract(a, _), KAbstract(b, _)]: a == b ? Yes : No;
+			case [KHost(a, _), KHost(b, _)]: a == b ? Yes : fitsHost(Type.resolveClass(a), b);
+			case [KHost(_, _), KStructure(_)] | [KClass(_, _), KStructure(_)] | [KInterface(_, _), KStructure(_)]: Maybe;
+			case [KType(_), KClass(_, _) | KInt | KFloat | KBool | KText | KArray(_, _) | KMap(_, _)]: No;
+			case [KType(_), _]: Maybe;
+			case _: No;
+		}
+	}
+
+	/** How surely what a list holds is what it should hold. */
+	static function alike(a:Kind, b:Kind):Fit {
+		if (a == KNever || same(a, b))
+			return Yes;
+		return isOpen(a) || isOpen(b) ? Maybe : (switch ([solid(a), solid(b)]) {
+			case [KArray(x, _), KArray(y, _)]: alike(x, y);
+			case [KClass(_, _), KClass(_, _) | KInterface(_, _) | KHost(_, _)] | [KHost(_, _), KHost(_, _)] | [KStructure(_), KStructure(_)]: fits(a, b);
+			case [KInt, KInt] | [KFloat, KFloat] | [KBool, KBool] | [KText, KText]: Yes;
+			case _: No;
+		});
+	}
+
+	/** @return Whether a list, a map or a text has everything a structure asks for. */
+	static function hasAll(kind:Kind, shape:Structure):Bool {
+		for (field in shape.fields)
+			if (Known.fieldOf(kind, field.name) == null && !shape.isOptional(field.name))
+				return false;
+		return true;
+	}
+
+	static function fitsShape(a:Structure, b:Structure):Fit {
+		var found:Fit = Yes;
+		for (field in b.fields) {
+			var held:Null<Kind> = a.kindOf(field.name);
+			if (held == null) {
+				if (!b.isOptional(field.name))
+					return No;
+			} else
+				found = found.and(fits(held, b.kindOf(field.name)));
+		}
+		return found;
+	}
+
+	/** Whether a class of the host is the one at `path` or extends it. An interface cannot be told from here. */
+	static function fitsHost(type:Null<Class<Dynamic>>, path:String):Fit {
+		var known:Bool = type != null;
+		while (type != null) {
+			if (Type.getClassName(type) == path)
+				return Yes;
+			type = Type.getSuperClass(type);
+		}
+
+		return known ? Maybe : No;
+	}
+
+	/**
+	 * @param a What one branch gives.
+	 * @param b What another gives.
+	 * @return What is known of a value that comes from either.
+	 */
+	public static function join(a:Kind, b:Kind):Kind {
+		return switch ([a, b]) {
+			case [KNever, _]: b;
+			case [_, KNever]: a;
+			case [KNothing, KNothing]: KNothing;
+			case [KNothing, _]: nullable(b);
+			case [_, KNothing]: nullable(a);
+			case [KInt, KFloat] | [KFloat, KInt]: KFloat;
+			case [KNull(x), KNull(y)] | [KNull(x), y] | [x, KNull(y)]: nullable(join(x, y));
+			case [KClass(x, p), KClass(y, q)]:
+				x.isOrExtends(y) ? b : (y.isOrExtends(x) ? a : KUnknown);
+			case [KAbstract(x, p), KAbstract(y, q)] if (x == y && p.length == q.length): KAbstract(x, [for (i => one in p) join(one, q[i])]);
+			case [KStructure(_), KStructure(_)] if (!same(a, b)): fits(a, b) == Yes ? b : (fits(b, a) == Yes ? a : KUnknown);
+			case [KArray(x, p), KArray(y, q)]: KArray(same(x, y) ? x : (isOpen(x) || isOpen(y) ? KUnknown : join(x, y)), p && q && same(x, y));
+			case _: same(a, b) ? a : KUnknown;
+		}
+	}
+
+	/**
+	 * @param kind What is walked.
+	 * @return What it holds, or `KUnknown`.
+	 */
+	public static function elementOf(kind:Kind):Kind {
+		return switch (solid(kind)) {
+			case KArray(of, _) | KMap(_, of): kept(of);
+			case KHost('haxe.ds.List' | 'List' | 'haxe.ds.StringMap' | 'haxe.ds.IntMap', [of]): of;
+			case KHost('haxe.ds.ObjectMap' | 'haxe.ds.EnumValueMap', [_, of]): of;
+			case KHost('IntIterator', _) | KText: KInt;
+			case KStructure(shape):
+				switch ([shape.kindOf('next'), shape.kindOf('iterator') ?? shape.kindOf('keyValueIterator')]) {
+					case [KCallable(_, of), _]: kept(of);
+					case [_, KCallable(_, by)]: elementOf(by);
+					case _: KUnknown;
+				}
+			case other: within(other);
+		}
+	}
+
+	/** @return What a field of a structure holds, or `KUnknown`. */
+	public static function partOf(kind:Kind, name:String):Kind {
+		return switch (solid(kind)) {
+			case KStructure(shape): shape.kindOf(name) ?? KUnknown;
+			case _: KUnknown;
+		}
+	}
+
+	/**
+	 * @param kind A kind.
+	 * @return It the way the compilers read a type: with full paths and without abstracts.
+	 */
+	public static function written(kind:Kind):CType {
+		return switch (kind) {
+			case KInt: CTPath(['Int'], null);
+			case KFloat: CTPath(['Float'], null);
+			case KBool: CTPath(['Bool'], null);
+			case KText: CTPath(['String'], null);
+			case KVoid: CTPath(['Void'], null);
+			case KNull(of): CTPath(['Null'], [written(of)]);
+			case KArray(of, true): CTPath(['Array'], [written(of)]);
+			case KMap(key, of): CTPath(['Map'], [written(key), written(of)]);
+			case KCallable(args, gives): CTFun([for (arg in args) arg.opt ? CTOpt(written(arg.kind)) : written(arg.kind)], written(gives));
+			case KClass(type, _): CTPath(['@' + type.path], null);
+			case KInterface(type, _): CTPath(['@' + type.path], null);
+			case KEnum(type, _): CTPath(['@' + type.path], null);
+			case KHost(path, _): CTPath(['@' + path], null);
+			case KAbstract(_, _): written(plain(kind));
+			case _: CTPath(['Dynamic'], null);
+		}
+	}
+
+	/** @return Whether nothing at all is known about a value, not even that it may be anything. */
+	public static inline function isUnknown(kind:Kind):Bool {
+		return solid(kind) == KUnknown;
+	}
+
+	/**
+	 * @param fn A function.
+	 * @param within Whose names its types are written with.
+	 * @param bound What is put in for the type parameters in reach.
+	 * @return What it takes.
+	 */
+	public static function takesOf(fn:FunctionDecl, within:Interp, ?bound:Map<String, Kind>):Array<Parameter> {
+		return parameters(fn.args, within, bound);
+	}
+
+	/** See `takesOf`. */
+	public static function parameters(args:Array<Argument>, within:Interp, ?bound:Map<String, Kind>):Array<Parameter> {
+		return [
+			for (arg in args) {
+				var rest:Bool = arg.rest == true || Interp.isRestType(arg.t);
+				var opt:Bool = arg.opt == true || arg.value != null;
+				var kind:Kind = rest ? KArray(restOf(arg.t, within, bound), false) : kindOf(arg.t, within, bound);
+
+				if (arg.t == null && arg.value != null && arg.value.e.match(EConst(CFloat(_))))
+					kind = KFloat;
+				if (!rest && opt && (arg.value == null || arg.value.e.match(EIdent('null'))))
+					kind = nullable(kind);
+
+				{name: arg.name, kind: kind, opt: opt, rest: rest, value: arg.value};
+			}
+		];
+	}
+
+	/** What each value of rest arguments is. */
+	static function restOf(t:Null<CType>, within:Interp, bound:Null<Map<String, Kind>>):Kind {
+		return switch (t) {
+			case CTPath(['Rest'] | ['haxe', 'Rest'], [of]): kindOf(of, within, bound);
+			case _: kindOf(t, within, bound);
+		}
+	}
+}
+#end

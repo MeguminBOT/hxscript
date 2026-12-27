@@ -128,6 +128,95 @@ class Index {
 		}
 	}
 
+	/** The packages of this library whose static functions compiled scripts call. */
+	static var CALLED:Array<String> = ['hxscript.runtime', 'hxscript.proxy', 'hxscript.cppia'];
+
+	/**
+	 * Records how hxcpp calls the functions compiled scripts call or override: those of this library, of every class a
+	 * script can extend with the classes above it, and of interfaces.
+	 *
+	 * @param types Every type of the build.
+	 * @param find Gives the entry of a type by its module and name.
+	 */
+	static function recordSignatures(types:Array<haxe.macro.Type.ModuleType>, find:(module:String, name:String) -> TypeInfo):Void {
+		var seen:Map<String, Bool> = [];
+		for (type in types)
+			switch (type) {
+				case TClassDecl(_.get() => cls):
+					if (CALLED.contains(cls.pack.join('.')))
+						noteSignatures(find(cls.module, cls.name), cls.statics.get(), []);
+					else if (cls.isInterface)
+						recordInterface(find(cls.module, cls.name), cls);
+
+					if (!Lambda.exists(cls.interfaces, one -> one.t.get().name == 'IScriptedInstance'))
+						continue;
+					var above:Null<{t:Ref<ClassType>, params:Array<haxe.macro.Type>}> = cls.superClass;
+					while (above != null) {
+						var host:ClassType = above.t.get();
+						var key:String = host.module + '.' + host.name;
+						if (seen.exists(key))
+							break;
+						seen.set(key, true);
+						noteSignatures(find(host.module, host.name), host.fields.get(), [for (field in host.overrides) field.get().name]);
+						above = host.superClass;
+					}
+				case _:
+			}
+	}
+
+	/** Records the methods of an interface and of those it extends that take anything but objects. */
+	static function recordInterface(info:TypeInfo, cls:ClassType):Void {
+		noteSignatures(info, [
+			for (field in cls.fields.get())
+				switch (Context.follow(field.type)) {
+					case TFun(args, _) if (Lambda.exists(args, arg -> letterOf(arg.t, arg.opt) != 'o')): field;
+					case _: continue;
+				}
+		], []);
+		for (parent in cls.interfaces)
+			recordInterface(info, parent.t.get());
+	}
+
+	/** Records how hxcpp calls functions, except those whose names are given. */
+	static function noteSignatures(info:TypeInfo, fields:Array<ClassField>, except:Array<String>):Void {
+		if (info == null)
+			return;
+		for (field in fields)
+			if (field.kind.match(FMethod(MethNormal | MethInline)) && !except.contains(field.name))
+				switch (Context.follow(field.type)) {
+					case TFun(args, ret):
+						info.signatures ??= new Map();
+						info.signatures.set(field.name, letterOf(ret, false) + [for (arg in args) letterOf(arg.t, arg.opt)].join(''));
+					case _:
+				}
+	}
+
+	/** @return The letter hxcpp's calls between scripts and the host have for a type. */
+	static function letterOf(t:haxe.macro.Type, isOptional:Bool):String {
+		return switch (t) {
+			case TLazy(f):
+				letterOf(f(), isOptional);
+			case TMono(r):
+				r.get() == null ? 'o' : letterOf(r.get(), isOptional);
+			case TType(_, _):
+				letterOf(TypeTools.follow(t, true), isOptional);
+			case TInst(_.get() => {name: 'String', pack: []}, _):
+				's';
+			case TAbstract(_.get() => type, params):
+				switch (type.pack.concat([type.name]).join('.')) {
+					case 'Void': 'v';
+					case 'Null': letterOf(params[0], true);
+					case 'Int' | 'Float' | 'Bool': isOptional ? 'o' : type.name.charAt(0).toLowerCase();
+					case 'cpp.Float64': isOptional ? 'o' : 'f';
+					case 'Single': 'o';
+					case _ if (type.pack[0] == 'cpp' || type.meta.has(':coreType')): 'o';
+					case _: letterOf(TypeTools.applyTypeParameters(type.type, type.params, params), isOptional);
+				}
+			case _:
+				'o';
+		}
+	}
+
 	/** @return The value of an expression that is one constant, or null for anything else. */
 	static function constantOf(e:Null<haxe.macro.Type.TypedExpr>):Dynamic {
 		if (e == null)
@@ -304,6 +393,8 @@ class Index {
 
 			for (type in types)
 				map.push(getTypeInfo(type));
+			if (Context.defined('hxscript_cppia'))
+				recordSignatures(types, findTypeInfo);
 
 			self.meta.add('typed', [macro $v{haxe.Serializer.run(map)}], self.pos);
 		});

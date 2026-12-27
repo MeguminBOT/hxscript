@@ -21,6 +21,7 @@ class AllCommon {
 		{name: 'ErrorTest', run: ErrorTest.run},
 		{name: 'FieldBindTest', run: FieldBindTest.run},
 		{name: 'GapProbe', run: GapProbe.run},
+		{name: 'HandoverTest', run: HandoverTest.run},
 		{name: 'ImportTest', run: ImportTest.run},
 		{name: 'InstanceScopeTest', run: InstanceScopeTest.run},
 		{name: 'InheritedScopeTest', run: InheritedScopeTest.run},

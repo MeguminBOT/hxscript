@@ -92,7 +92,7 @@ class TypeTools {
 	}
 
 	/**
-	 * @param t A type of a script or of the host, the wrapper class for an abstract of the host.
+	 * @param t A type of a script or of the host.
 	 * @return Its full path, or null.
 	 */
 	public static function pathOf(t:Dynamic):Null<String> {
@@ -100,10 +100,8 @@ class TypeTools {
 			return (cast t : IScriptedType).path;
 		if (isEnumType(t))
 			return Type.getEnumName(t);
-		if (!isClass(t))
-			return null;
 
-		return Type.getSuperClass(t) == AbstractValue ? Reflect.field(t, 'impl') : Type.getClassName(t);
+		return isClass(t) ? Type.getClassName(t) : null;
 	}
 
 	/**
@@ -159,7 +157,7 @@ class TypeTools {
 		}
 
 		var type:Dynamic = env?.resolve(path);
-		type ??= abstractAt(path);
+		type ??= Abstracts.resolve(path);
 
 		if (type != null)
 			return type;
@@ -187,15 +185,6 @@ class TypeTools {
 		var asEnum:Dynamic = TypeProxy.resolveEnum(path);
 
 		return asEnum != null ? asEnum : asClass;
-	}
-
-	/**
-	 * @param path The path of an abstract of the host.
-	 * @return What stands for it at runtime: its generated wrapper, or for one of the standard library its declaration.
-	 */
-	public static function abstractAt(path:String):Dynamic {
-		var wrapper:Dynamic = AbstractTools.resolve(path);
-		return wrapper != null ? wrapper : Abstracts.resolve(path);
 	}
 
 	/** How many typedef hops `resolve` follows before giving up, so a cycle cannot spin. */

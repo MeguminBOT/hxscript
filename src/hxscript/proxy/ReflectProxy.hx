@@ -1,6 +1,7 @@
 package hxscript.proxy;
 
 import hxscript.proxy.TypeProxy;
+import hxscript.types.AbstractTools;
 
 /**
  * A drop-in replacement for `Reflect`, aliased as `Reflect` inside the interpreter. Field/property
@@ -63,6 +64,38 @@ class ReflectProxy {
 	 */
 	public inline static function getProperty(o:Dynamic, field:String):Dynamic {
 		if (o is ICustomReflection) {
+			return cast(o, ICustomReflection).reflectGetProperty(field);
+		} else {
+			return Reflect.getProperty(o, field);
+		}
+	}
+
+	/**
+	 * Reads a field for a script, which gets a value of an abstract in its box.
+	 *
+	 * @param o The object.
+	 * @param field The field name.
+	 * @return The field value, or null if absent.
+	 */
+	public inline static function kept(o:Dynamic, field:String):Dynamic {
+		if (o is ICustomReflection) {
+			AbstractTools.keepsBox = true;
+			return cast(o, ICustomReflection).reflectGetField(field);
+		} else {
+			return Reflect.field(o, field);
+		}
+	}
+
+	/**
+	 * Reads a property for a script, which gets a value of an abstract in its box.
+	 *
+	 * @param o The object.
+	 * @param field The property name.
+	 * @return The property value.
+	 */
+	public inline static function keptProperty(o:Dynamic, field:String):Dynamic {
+		if (o is ICustomReflection) {
+			AbstractTools.keepsBox = true;
 			return cast(o, ICustomReflection).reflectGetProperty(field);
 		} else {
 			return Reflect.getProperty(o, field);

@@ -3,8 +3,10 @@ package hxscript.types;
 import hxscript.Environment;
 import hxscript.Module;
 import hxscript.proxy.ReflectProxy;
+import hxscript.proxy.ReflectProxy.ICustomReflection;
 import hxscript.proxy.TypeProxy;
 import hxscript.runtime.Interp;
+import hxscript.runtime.Numbers;
 import hxscript.syntax.Expr;
 
 using hxscript.types.TypeCollection;
@@ -12,9 +14,11 @@ using hxscript.types.TypeCollection;
 /**
  * A script-declared `abstract`. The abstract boxes a value of its underlying type; its methods run against
  * that value rather than against an object.
+ *
+ * An `enum abstract` is one whose variables are its constants: statics holding one of its values each.
  */
 @:access(hxscript.runtime.Interp)
-class ScriptedAbstract implements IScriptedType {
+class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 	/** The abstract's short name. */
 	public var name:String;
 
@@ -66,6 +70,12 @@ class ScriptedAbstract implements IScriptedType {
 	/** Whether `new` makes a value of the type underneath, as `@:forward.new` says. */
 	var forwardsNew:Bool = false;
 
+	/** Whether it is an `enum abstract`. */
+	public var isEnum(default, null):Bool;
+
+	/** The names of the constants of an `enum abstract`, in the order declared. */
+	public var constants(default, null):Array<String> = [];
+
 	/** The statics the abstract's fields compile to, including its methods. */
 	public var impl:ScriptedClass;
 
@@ -104,6 +114,12 @@ class ScriptedAbstract implements IScriptedType {
 		this.decl = decl;
 
 		path = TypeTools.pathToString(name, pack);
+
+		isEnum = decl.isEnum == true;
+		if (isEnum)
+			for (f in decl.fields)
+				if (!f.access.contains(AStatic) && f.kind.match(KVar({get: null, set: null})))
+					constants.push(f.name);
 	}
 
 	/**
@@ -132,11 +148,26 @@ class ScriptedAbstract implements IScriptedType {
 
 		var printer = new Printer();
 		var fields:Array<FieldDecl> = [];
+		var next:Int = 0;
 		for (f in decl.fields) {
 			recordOperators(f);
 			recordCasts(f, printer);
-			if (!isBare(f))
+			if (isBare(f))
+				continue;
+			if (f.access.contains(AStatic) || !constants.contains(f.name)) {
 				fields.push(f.access.contains(AStatic) ? f : asStatic(f));
+				continue;
+			}
+
+			var value:Expr = valueOf(f) ?? {
+				e: EConst(baseInterp == null || unifies(underlying, 'Int', baseInterp) ? CInt(next) : CString(f.name)),
+				pos: {origin: path, line: 0}
+			};
+			switch (ExprTools.expr(value)) {
+				case EConst(CInt(n)): next = n + 1;
+				case _:
+			}
+			fields.push(constantOf(f, value));
 		}
 
 		impl = new ScriptedClass({
@@ -154,6 +185,60 @@ class ScriptedAbstract implements IScriptedType {
 
 		if (impl.interp != null)
 			impl.interp.imports.set(name, this);
+	}
+
+	/** @return The value a constant is declared with, or null when Haxe gives it one: its name, or the next number. */
+	static function valueOf(f:FieldDecl):Null<Expr> {
+		return switch (f.kind) {
+			case KVar(v): v.expr;
+			case _: null;
+		}
+	}
+
+	/** @return A constant as the static it is, which takes its value for one of this abstract as it stands. */
+	function constantOf(f:FieldDecl, value:Expr):FieldDecl {
+		var t:Null<CType> = switch (f.kind) {
+			case KVar(v): v.type;
+			case _: null;
+		}
+
+		return {
+			name: f.name,
+			meta: f.meta,
+			kind: KVar({
+				get: null,
+				set: null,
+				expr: {e: ECast(value, null), pos: value.pos},
+				type: t ?? CTPath([name], null),
+				isFinal: true
+			}),
+			access: f.access.concat([AStatic, AInline])
+		};
+	}
+
+	/**
+	 * @param t A type as written in this abstract's module.
+	 * @param path `Int`, for which Haxe numbers constants without a value.
+	 * @param reader The interpreter that knows the names of that module.
+	 * @return Whether a value of it can be used as one of that type.
+	 */
+	static function unifies(t:Null<CType>, path:String, reader:Interp):Bool {
+		return switch (t) {
+			case CTPath([name], _) if (name == path): true;
+			case CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner): unifies(inner, path, reader);
+			case CTPath(['String'] | ['Float'] | ['Bool'] | ['Dynamic'], _): false;
+			case CTPath(parts, _):
+				var named:Dynamic = reader.typeNamed(parts.join('.'));
+				if (named is ScriptedTypedef && (cast named : ScriptedTypedef).stands != null) {
+					unifies((cast named : ScriptedTypedef).stands, path, (cast named : ScriptedTypedef).checker);
+				} else if (named is ScriptedAbstract) {
+					var other:ScriptedAbstract = cast named;
+					Lambda.exists(other.decl.to, given -> unifies(given, path, reader)) || Lambda.exists(other.toTargets, given -> given == path);
+				} else {
+					false;
+				}
+			case _: false;
+		}
 	}
 
 	/**
@@ -220,20 +305,7 @@ class ScriptedAbstract implements IScriptedType {
 		}
 
 		var serving:AbstractOperator = new AbstractOperator(f, fun);
-		var operands:Int = serving.takes.length;
-
-		for (m in f.meta) {
-			var symbol:Null<String> = null;
-			if (m.name == ':arrayAccess')
-				symbol = operands > 1 ? '[]=' : '[]';
-			else if (m.name == ':resolve')
-				symbol = operands > (serving.isStatic ? 2 : 1) ? '.=' : '.';
-			else if (m.name == ':op' && m.params != null && m.params.length > 0)
-				symbol = AbstractOperator.symbol(m.params[0], operands);
-
-			if (symbol == null)
-				continue;
-
+		for (symbol in serving.symbols(f.meta)) {
 			if (!operators.exists(symbol))
 				operators.set(symbol, []);
 			operators.get(symbol).push(serving);
@@ -309,6 +381,9 @@ class ScriptedAbstract implements IScriptedType {
 	 * Haxe requires a `from` for an implicit conversion; boxing directly when none matches keeps a
 	 * scripted abstract usable as the thin wrapper it usually is.
 	 *
+	 * What is made for the very type of the value comes first, as in Haxe: a `from`, then a method. A method that takes it
+	 * all the same is next.
+	 *
 	 * @param v The value to convert.
 	 * @return The boxed value.
 	 */
@@ -318,14 +393,31 @@ class ScriptedAbstract implements IScriptedType {
 
 		if (!(v is AbstractValue))
 			for (t in from)
-				if (takes(v, t))
-					return new ScriptedAbstractValue(v, this);
+				if (isExactly(v, t))
+					return boxOf(v);
+
+		for (conversion in conversions)
+			if (isExactly(v, conversion.takes))
+				return convert(conversion.name, v);
 
 		for (conversion in conversions)
 			if (takes(v, conversion.takes))
-				return boxOf(ReflectProxy.callMethod(null, impl.reflectGetField(conversion.name), [v]));
+				return convert(conversion.name, v);
 
-		return new ScriptedAbstractValue(AbstractTools.underlying(v), this);
+		return boxOf(v);
+	}
+
+	/** @return What a `@:from` method makes of a value, boxed. */
+	function convert(method:String, v:Dynamic):ScriptedAbstractValue {
+		return boxOf(Interp.ask(null, impl.reflectGetField(method), [v]));
+	}
+
+	/** @return Whether a type takes a value and is no wider than it: a whole number is taken as a `Float`, but is none. */
+	function isExactly(v:Dynamic, t:Null<CType>):Bool {
+		return switch (t) {
+			case null | CTPath(['Dynamic'], _) | CTPath(['Any'], _): false;
+			case _: takes(v, t) && (Numbers.kind(v) != Numbers.INT || !impl.interp.isFloatType(t));
+		}
 	}
 
 	/** @return What null is where this abstract is declared: 0 or false in its box over a type that cannot hold null. */
@@ -367,9 +459,12 @@ class ScriptedAbstract implements IScriptedType {
 
 	/**
 	 * @param id A bare name where a value of this abstract is meant.
-	 * @return The constructor of that name of an enum whose values become one by themselves, or null.
+	 * @return The constant of that name, or the constructor of an enum whose values become one by themselves, or null.
 	 */
 	public function constructorFor(id:String):Dynamic {
+		if (constants.contains(id))
+			return ReflectProxy.kept(impl, id);
+
 		for (t in from) {
 			var found:Dynamic = @:privateAccess impl.interp.constructorIn(t, id);
 			if (found != null)
@@ -387,7 +482,10 @@ class ScriptedAbstract implements IScriptedType {
 		if (made is ScriptedAbstractValue && (cast made : ScriptedAbstractValue).owner == this)
 			return made;
 
-		return new ScriptedAbstractValue(AbstractTools.underlying(made), this);
+		var held:Dynamic = AbstractTools.underlying(made);
+		if (Numbers.kind(held) == Numbers.INT && impl.interp.isFloatType(underlying))
+			held = (held : Int) + 0.0;
+		return new ScriptedAbstractValue(held, this);
 	}
 
 	/**
@@ -459,7 +557,7 @@ class ScriptedAbstract implements IScriptedType {
 
 				if (f.name == 'new') {
 					var self:Expr = {e: EIdent('this'), pos: body.pos};
-					body = {e: EBlock([fn.expr, self]), pos: body.pos};
+					body = {e: EBlock([answering(fn.expr, self), self]), pos: body.pos};
 				}
 
 				KFunction({args: args, expr: body, ret: (f.name == 'new') ? underlying : fn.ret});
@@ -475,6 +573,15 @@ class ScriptedAbstract implements IScriptedType {
 		};
 	}
 
+	/** @return The body of a constructor with every `return` of it answering the value made so far. */
+	static function answering(e:Expr, self:Expr):Expr {
+		return switch (e.e) {
+			case EReturn(null): {e: EReturn(self), pos: e.pos};
+			case EFunction(_, _, _, _, _): e;
+			case _: ExprTools.map(e, inner -> answering(inner, self));
+		}
+	}
+
 	/**
 	 * Boxes a value as an instance of this abstract, running the constructor when one is declared.
 	 *
@@ -484,9 +591,9 @@ class ScriptedAbstract implements IScriptedType {
 	public function create(args:Array<Dynamic>):ScriptedAbstractValue {
 		var ctor:Dynamic = impl.reflectGetField(CTOR);
 		if (ctor != null)
-			return boxOf(ReflectProxy.callMethod(null, ctor, [null].concat(args)));
+			return boxOf(Interp.ask(null, ctor, [null].concat(args)));
 		if (maker != null)
-			return boxOf(ReflectProxy.callMethod(null, impl.reflectGetField(maker), [null].concat(args)));
+			return boxOf(Interp.ask(null, impl.reflectGetField(maker), [null].concat(args)));
 
 		return switch (underlying) {
 			case CTPath(path, _) if (forwardsNew): boxOf(impl.interp.cnew(path.join('.'), args));
@@ -532,7 +639,7 @@ class ScriptedAbstract implements IScriptedType {
 		var f:Dynamic = impl.reflectGetField(field);
 		if (f == null || !ReflectProxy.isFunction(f))
 			return f;
-		return ReflectProxy.callMethod(null, f, [value].concat(args ?? []));
+		return Interp.ask(null, f, [value].concat(args ?? []));
 	}
 
 	/**
@@ -552,10 +659,10 @@ class ScriptedAbstract implements IScriptedType {
 
 		var f:Dynamic = impl.reflectGetField(field);
 		if (f != null && ReflectProxy.isFunction(f))
-			return ReflectProxy.makeVarArgs(function(args:Array<Dynamic>):Dynamic return callField(value, field, args));
+			return Interp.closure(function(args:Array<Dynamic>):Dynamic return callField(value, field, args));
 
 		if (f == null && !impl.reflectHasField(field) && (forwards(field) || impl.interp.isInside(impl))) {
-			var forwarded:Dynamic = ReflectProxy.getProperty(value, field);
+			var forwarded:Dynamic = ReflectProxy.keptProperty(value, field);
 			if (forwarded == null && ops.exists('.') && !lists(value, field))
 				return callField(value, ops.get('.'), [field]);
 
@@ -616,6 +723,36 @@ class ScriptedAbstract implements IScriptedType {
 	/** @return The abstract's path. */
 	public function toString():String {
 		return path;
+	}
+
+	/** @return Whether it has a static of a name. */
+	public function reflectHasField(field:String):Bool {
+		return impl != null && impl.reflectHasField(field);
+	}
+
+	/** @return What a static holds, or null when there is none of that name. */
+	public function reflectGetField(field:String):Dynamic {
+		return impl == null ? null : impl.reflectGetField(field);
+	}
+
+	/** @return What was written into a static, or null when there is none of that name. */
+	public function reflectSetField(field:String, value:Dynamic):Dynamic {
+		return impl == null ? null : impl.reflectSetField(field, value);
+	}
+
+	/** @return What reading a static answers, by its getter if it has one. */
+	public function reflectGetProperty(property:String):Dynamic {
+		return impl == null ? null : impl.reflectGetProperty(property);
+	}
+
+	/** @return What writing a static answers, by its setter if it has one. */
+	public function reflectSetProperty(property:String, value:Dynamic):Dynamic {
+		return impl == null ? null : impl.reflectSetProperty(property, value);
+	}
+
+	/** @return The names of its statics. */
+	public function reflectListFields():Array<String> {
+		return impl == null ? constants.copy() : impl.reflectListFields();
 	}
 
 	/** Delegates to the implementation, which owns the state. */

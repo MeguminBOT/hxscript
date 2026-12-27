@@ -151,6 +151,8 @@ class Globals {
 				if (value != null && !(value is String))
 					return false;
 				GlobalSlots.fillString(site.slot, value);
+			case 4:
+				GlobalSlots.fillDynamic(site.slot, value);
 			case _:
 				return false;
 		}

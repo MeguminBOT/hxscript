@@ -24,7 +24,4 @@ enum Reference {
 
 	/** Enum `t`'s constructor at index `i`, materialized to the value (or a builder) on use. */
 	REnumValue(t:Dynamic, i:Int);
-
-	/** Enum-abstract `t`'s constant at index `i`. */
-	RAbstractEnumValue(t:Dynamic, i:Int);
 }

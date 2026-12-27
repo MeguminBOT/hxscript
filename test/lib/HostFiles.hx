@@ -1,7 +1,9 @@
 #if macro
 import haxe.macro.Compiler;
 import haxe.macro.Context;
+import hxscript.setup.Abstracts;
 import sys.FileSystem;
+import sys.io.File;
 
 using StringTools;
 #end
@@ -14,6 +16,9 @@ class HostFiles {
 	/** Where the classes of the test host are. */
 	static inline final FIXTURES:String = 'test/common/fixtures';
 
+	/** Where the files are that are a script and a part of the test host both. */
+	static inline final TWINS:String = 'test/lib/twins';
+
 	/** Adds these types to `hxscript_keep`, before `Keep.run` reads it. */
 	public static function add():Void {
 		if (Context.defined('sys'))
@@ -21,6 +26,21 @@ class HostFiles {
 
 		if (Context.definedValue('dce') == 'full')
 			keep(FIXTURES, '');
+
+		lend(TWINS);
+	}
+
+	/** Lets scripts use the abstracts of the twins that offer theirs. */
+	static function lend(dir:String):Void {
+		for (name in FileSystem.readDirectory(dir)) {
+			var code:String = File.getContent('$dir/$name').replace('\r', '');
+			if (!Twins.isHosted(code))
+				continue;
+
+			Compiler.addGlobalMetadata('twins.' + name.substr(0, name.length - 3), '@:keep', true, true, true);
+			for (type in Abstracts.declaredAbstracts(code))
+				Compiler.addMetadata('@:build(hxscript.macro.Abstract.build())', 'twins.$type');
+		}
 	}
 
 	/**

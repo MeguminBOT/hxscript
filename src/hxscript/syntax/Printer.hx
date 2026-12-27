@@ -226,7 +226,7 @@ class Printer {
 				type(t.t);
 				add(';');
 			case DAbstract(a):
-				typeHead(a.meta, a.isPrivate, 'abstract', a.name, a.params);
+				typeHead(a.meta, a.isPrivate, a.isEnum == true ? 'enum abstract' : 'abstract', a.name, a.params);
 				if (a.underlying != null) {
 					add('(');
 					type(a.underlying);

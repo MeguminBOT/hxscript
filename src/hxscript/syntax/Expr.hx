@@ -64,6 +64,9 @@ class Expr {
 
 	/** Where it appears in source. */
 	public var pos:Position;
+
+	/** What its value is, where a compiler has worked that out. */
+	public var t:CType = null;
 }
 
 /** The shape of every expression the interpreter can evaluate. */
@@ -270,6 +273,9 @@ typedef AbstractDecl = {
 
 	/** Types converted to implicitly (`to`). */
 	var to:Array<CType>;
+
+	/** Whether it is an `enum abstract`, whose variables are its constants. */
+	var ?isEnum:Bool;
 }
 
 /** A `class` or `interface` declaration. */
@@ -293,15 +299,6 @@ typedef ClassDecl = {
 
 	/** Whether the class is `abstract`, and so may not be instantiated directly. */
 	var ?isAbstract:Bool;
-
-	/** The type an enum abstract's constants are of, for one that names it. */
-	var ?underlying:CType;
-
-	/** Types an enum abstract accepts implicitly (`from`). */
-	var ?from:Array<CType>;
-
-	/** Types an enum abstract converts to implicitly (`to`). */
-	var ?to:Array<CType>;
 }
 
 /** A `typedef` declaration and its target type. */

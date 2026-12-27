@@ -1,0 +1,1121 @@
+package hxscript.compile;
+
+#if (hxscript_cppia || hxscript_hl)
+import hxscript.compile.Kind;
+import hxscript.compile.Names.Named;
+import hxscript.compile.Types.Fit;
+import hxscript.syntax.Expr;
+import hxscript.syntax.ExprTools;
+import hxscript.types.ScriptedAbstract;
+import hxscript.types.ScriptedClass;
+import hxscript.types.ScriptedEnum;
+import hxscript.types.ScriptedInterface;
+import hxscript.types.ScriptedTypedef;
+import hxscript.types.TypeCollection;
+import hxscript.types.TypeTools;
+
+/** What a call is given, once it is known where each argument belongs. */
+typedef Given = {
+	/** The arguments, one for each parameter, or the ones that were written where nothing is known of the function. */
+	var args:Array<Expr>;
+
+	/** All that is left, when the last parameter takes that. */
+	var ?rest:Array<Expr>;
+
+	/** What was found out about the type parameters. */
+	var bound:Map<String, Kind>;
+
+	/** A list that is handed on behind all others. */
+	var ?spread:Expr;
+
+	/** How many arguments a function of the host takes, when only the values can tell which ones are left out. */
+	var ?takes:Int;
+}
+
+/** Makes calls: finds what is called, puts the arguments where they belong and fills in what is left out. */
+@:access(hxscript.types.ScriptedClass)
+@:access(hxscript.types.ScriptedInterface)
+@:access(hxscript.types.ScriptedAbstract)
+@:access(hxscript.types.ScriptedEnum)
+@:access(hxscript.runtime.Interp)
+class Calls {
+	var body:Body;
+
+	/** @param body The function it works for. */
+	public function new(body:Body) {
+		this.body = body;
+	}
+
+	/**
+	 * Reads a call.
+	 *
+	 * @param callee What is called.
+	 * @param args What it is given.
+	 * @param want What is wanted in this place, if that is known.
+	 * @return What it answers.
+	 */
+	public function call(callee:Expr, args:Array<Expr>, want:Null<Kind>):Term {
+		if (Access.isSafe(callee))
+			return body.access.safely({e: ECall(callee, args), pos: body.at}, want);
+
+		return switch (callee.e) {
+			case EParent(inner): call(inner, args, want);
+			case EIdent('super'): baseConstructor(args);
+			case EIdent(name): byName(name, args, want);
+			case EField({e: EIdent('super')}, name, _): ofBase(name, args);
+			case EField(owner, name, _): byField(owner, name, args, want);
+			case EMeta(_, _, inner): call(inner, args, want);
+			case _: ofValue(body.value(callee), args);
+		}
+	}
+
+	/** Calls what a name stands for. */
+	function byName(name:String, args:Array<Expr>, want:Null<Kind>):Term {
+		if (body.local(name) != null)
+			return ofValue(body.access.local(body.local(name)).read(), args);
+
+		var own:Null<Named> = body.names.own(name);
+		if (own == null && want != null) {
+			var found = body.access.enumIn(want, name);
+			if (found != null && !(found.type is ScriptedAbstract))
+				return ofConstructor(found.type, name, args, found.params);
+		}
+
+		return switch (own ?? body.names.find(name)) {
+			case null: throw new Unsupported('Unknown identifier: $name', body.at);
+			case NMember(holder, field): ofMember(body.self(), holder, field, args, []);
+			case NStatic(holder, field): ofStatic(holder, field, args);
+			case NHosted(field): ofHosted(body.self(), body.shape.host, field, args);
+			case NType(type): throw new Unsupported('$name is a type and called', body.at);
+			case NField(type, field): ofHostStatic(type, field, args);
+			case NConstructor(type, constructor): ofConstructor(type, constructor, args, null);
+			case NBound:
+				var given:Given = open(args, [], name == 'trace');
+				var held:Term = body.make(EIdent(name), KUnknown, false);
+				if (given.spread != null)
+					handOn(body.nothing(), held, given, KUnknown);
+				else if (name == 'trace')
+					body.helper('trace', [held, body.make(EArrayDecl(given.args), KUnknown, false), position()], KVoid);
+				else
+					body.make(ECall(held.e, given.args), KUnknown, false);
+		}
+	}
+
+	/** Calls what stands behind a dot. */
+	function byField(owner:Expr, name:String, args:Array<Expr>, want:Null<Kind>):Term {
+		var from:Position = body.at;
+		var type:Dynamic = body.access.typeNamedBy(owner);
+		if (type != null)
+			return ofType(type, name, args);
+
+		var mark:Int = body.out.length;
+		var held:Term = body.value(owner);
+		body.at = from;
+		if (held.kind == KNever)
+			return held;
+
+		if (body.abstracts.isChanging(held.kind, name)) {
+			body.out.resize(mark);
+			return body.abstracts.callAt(owner, held.kind, name, args);
+		}
+		return ofMethod(held, name, args, owner);
+	}
+
+	/** Calls a static of a type. */
+	function ofType(type:Dynamic, name:String, args:Array<Expr>):Term {
+		type = Access.unalias(type);
+		return switch (body.names.staticOf(type, name)) {
+			case null: extension(body.access.typeTerm(type), name, args) ?? throw new Unsupported('${TypeTools.pathOf(type)} has no field $name', body.at);
+			case NStatic(holder, field): ofStatic(holder, field, args);
+			case NField(host, field): ofHostStatic(host, field, args);
+			case NConstructor(of, constructor): ofConstructor(of, constructor, args, null);
+			case _: throw new Unsupported('$name is called', body.at);
+		}
+	}
+
+	/**
+	 * Calls a method of a value.
+	 *
+	 * @param owner The value.
+	 * @param name The method.
+	 * @param args What it is given.
+	 * @param from What the value was read from.
+	 * @return What it answers.
+	 */
+	public function ofMethod(owner:Term, name:String, args:Array<Expr>, from:Expr):Term {
+		if (name == 'match' && args.length == 1 && isEnumValue(owner.kind))
+			return body.patterns.test(owner, args[0]);
+		if (name == 'bind' && owner.kind.match(KCallable(_, _)))
+			return body.literals.bind(owner, args);
+
+		switch (Types.solid(owner.kind)) {
+			case KType(type):
+				return ofType(type, name, args);
+
+			case KClass(type, params):
+				var shape:Shape = body.world.shapeOf(type);
+				var holder:Null<Shape> = shape.holderOf(name);
+				if (holder != null)
+					return ofMember(owner, holder, holder.members.get(name), args, Types.asBase(type, params, holder.type) ?? []);
+				if (hasHosted(shape.host, name))
+					return ofHosted(owner, shape.host, name, args);
+				return extension(owner, name, args) ?? throw new Unsupported('${type.path} has no field $name', body.at);
+
+			case KInterface(type, params):
+				var found = body.world.required(type, name);
+				if (found == null)
+					return extension(owner, name, args) ?? ofHosted(owner, null, name, args);
+
+				switch (found.field.kind) {
+					case KFunction(fn):
+						var bound:Map<String, Kind> = found.by == type ? Types.bind(type.decl.params, params) : [];
+						var held:Array<Term> = [owner];
+						var given:Given = arrange(Types.parameters(fn.args, found.by.interp, bound), args, held);
+						var gives:Kind = Types.substitute(Types.kindOf(fn.ret, found.by.interp, bound), given.bound);
+						return loosely(held[0], name, given, gives);
+					case KVar(_):
+						return ofValue(body.access.member(owner, name).read(), args);
+				}
+
+			case KAbstract(_, _):
+				return body.abstracts.call(owner, name, args, from);
+
+			case KStructure(shape):
+				if (shape.kindOf(name) != null)
+					return ofValue(body.access.member(owner, name).read(), args);
+				return extension(owner, name, args) ?? ofHosted(owner, null, name, args);
+
+			case KEnum(_, _):
+				return extension(owner, name, args) ?? ofEnumValue(owner, name, args);
+
+			case KHost(path, _) if (Type.resolveEnum(path) != null || path == 'EnumValue'):
+				return extension(owner, name, args) ?? ofEnumValue(owner, name, args);
+
+			case KNothing:
+				var made:Null<Term> = extension(owner, name, args);
+				if (made != null)
+					return made;
+				body.doubtful('a call through null');
+				return ofUnknown(owner.as(KUnknown, false), name, args);
+
+			case KVoid:
+				throw new Unsupported('a call on something that has no value', body.at);
+
+			case KCaught(raised) if (Patterns.answersCaught(name)):
+				var asked:Term = body.helper('raised', [owner.as(KUnknown, false), body.make(EIdent(raised), KUnknown, false), body.text(name)], KUnknown, false);
+				return ofHosted(asked, null, name, args);
+
+			case kind:
+				var known:Null<Kind> = Known.fieldOf(kind, name);
+				if (known != null)
+					return ofKnown(owner, name, known, args, from);
+
+				var cls:Null<Class<Dynamic>> = kind.match(KHost(_, _)) ? Type.resolveClass(kind.getParameters()[0]) : null;
+				if (cls != null && hasHosted(cls, name))
+					return ofHosted(owner, cls, name, args);
+
+				if (cls != null)
+					return extension(owner, name, args) ?? ofHosted(owner, cls, name, args);
+				if (Known.isWhole(kind) && owner.isSure)
+					return extension(owner, name, args) ?? ofRest(owner, kind, name, args)
+						?? throw new Unsupported('${Types.describe(kind)} has no field $name', body.at);
+
+				return ofUnknown(owner, name, args);
+		}
+	}
+
+	/** Calls what the list of all arguments that are left has on top of other lists. */
+	function ofRest(owner:Term, kind:Kind, name:String, args:Array<Expr>):Null<Term> {
+		var of:Kind = switch (Types.solid(kind)) {
+			case KArray(of, _): of;
+			case _: return null;
+		}
+
+		if (name == 'toArray' && args.length == 0)
+			return body.make(ECall(body.mk(EField(owner.e, 'copy', false)), []), KArray(of, false), owner.isSure);
+		if (name != 'append' && name != 'prepend' || args.length != 1)
+			return null;
+
+		var list:Term = name == 'prepend' ? body.hold(owner) : owner;
+		var terms:Array<Term> = [list];
+		var mark:Int = body.out.length;
+		terms.push(body.convert.to(body.value(args[0], of), of));
+		body.keep(terms, 1, mark);
+
+		var one:Expr = body.make(EArrayDecl([terms[1].e]), KArray(of, false)).e;
+		var first:Expr = name == 'append' ? terms[0].e : one;
+		return body.make(ECall(body.mk(EField(first, 'concat', false)), [name == 'append' ? one : terms[0].e]), KArray(of, false), owner.isSure);
+	}
+
+	static function isEnumValue(kind:Kind):Bool {
+		return switch (Types.solid(kind)) {
+			case KEnum(_, _): true;
+			case KHost(path, _): path == 'EnumValue' || Type.resolveEnum(path) != null;
+			case _: false;
+		}
+	}
+
+	/** @return Whether instances of a class of the host have a member of that name. */
+	static function hasHosted(type:Null<Class<Dynamic>>, name:String):Bool {
+		return type != null && Type.getInstanceFields(type).indexOf(name) >= 0;
+	}
+
+	/** Asks an enum value for what every one of them answers. */
+	function ofEnumValue(owner:Term, name:String, args:Array<Expr>):Term {
+		inline function ask(by:String, kind:Kind):Term {
+			return body.make(ECall(body.mk(EField(body.mk(EIdent('@Type')), by, false)), [owner.e]), kind);
+		}
+
+		return switch (name) {
+			case 'getName' if (args.length == 0): ask('enumConstructor', KText);
+			case 'getIndex' if (args.length == 0): ask('enumIndex', KInt);
+			case 'getParameters' if (args.length == 0): ask('enumParameters', KArray(KUnknown, false));
+			case 'equals' if (args.length == 1):
+				var given:Given = open(args, [owner]);
+				body.make(ECall(body.mk(EField(body.mk(EIdent('@Type')), 'enumEq', false)), [owner.e, given.args[0]]), KBool);
+			case _: throw new Unsupported('$name of an enum value', body.at);
+		}
+	}
+
+	/** Calls a method of a list, a text or another type whose members are known. */
+	function ofKnown(owner:Term, name:String, known:Kind, args:Array<Expr>, from:Expr):Term {
+		switch (known) {
+			case KCallable(params, gives):
+				var isLoose:Bool = switch (Types.solid(owner.kind)) {
+					case KArray(_, isFixed): !isFixed || !owner.isSure;
+					case KMap(_, _): !owner.isSure;
+					case _: false;
+				}
+
+				var terms:Array<Term> = [];
+				var held:Array<Term> = [owner];
+				var given:Given = arrange(params, args, held, isLoose, terms);
+				learn(from, owner.kind, name, terms);
+
+				var kind:Kind = Types.substitute(gives, given.bound);
+				var isSure:Bool = owner.isSure && !holdsElement(gives, name) || kind == KVoid;
+				if (isLoose || name == 'map' || !owner.kind.match(KArray(_, _) | KNull(KArray(_, _))))
+					kind = Types.loosened(kind);
+				if (name == 'sort' && !owner.kind.match(KHost(_, _)))
+					body.put(ECall(body.mk(EField(held[0].e, name, false)), given.args));
+				else
+					return body.make(ECall(body.mk(EField(held[0].e, name, false)), given.args), kind, isSure);
+				return body.make(EIdent('null'), KVoid);
+
+			case _:
+				return ofValue(body.access.member(owner, name).read(), args);
+		}
+	}
+
+	/** @return Whether a method answers one of the elements, which only a list with a written type keeps as what they are. */
+	static function holdsElement(gives:Kind, name:String):Bool {
+		return name == 'pop' || name == 'shift' || name == 'get';
+	}
+
+	/** Takes note of what is put into a list or a map no type was written for. */
+	function learn(from:Expr, kind:Kind, name:String, terms:Array<Term>):Void {
+		var held:Null<Frame.Local> = switch (ExprTools.expr(from)) {
+			case EIdent(id): body.local(id);
+			case _: null;
+		}
+		if (held == null || held.isWritten)
+			return;
+
+		switch ([Types.solid(kind), name]) {
+			case [KArray(of, false), 'push' | 'unshift' | 'insert']:
+				put(held, of, terms[terms.length - 1].kind, joined -> KArray(joined, false));
+			case [KMap(key, of), 'set'] if (terms.length == 2):
+				put(held, key, terms[0].kind, joined -> KMap(joined, of));
+				put(held, of, terms[1].kind, joined -> KMap(key, joined));
+			case _:
+		}
+	}
+
+	/** Takes note that something else is put into a local's list. */
+	public function put(held:Frame.Local, of:Kind, given:Kind, make:Kind->Kind):Void {
+		if (given == KNothing || given == KNever)
+			return;
+
+		var joined:Kind = Types.join(of, given);
+		if (!Types.same(joined, of)) {
+			body.frame.decide(held.from, make(joined), held.isSure);
+			held.kind = make(joined);
+		}
+	}
+
+	/**
+	 * Calls a member of an instance of a script's class.
+	 *
+	 * @param owner The instance.
+	 * @param holder The class that declares the member.
+	 * @param field The member.
+	 * @param args What it is given.
+	 * @param params What is given for the type parameters of that class.
+	 * @return What it answers.
+	 */
+	function ofMember(owner:Term, holder:Shape, field:FieldDecl, args:Array<Expr>, params:Array<Kind>):Term {
+		switch (field.kind) {
+			case KVar(_):
+				return ofValue(body.access.ofInstance(owner, holder, field, params).read(), args);
+
+			case KFunction(fn):
+				body.access.ofInstance(owner, holder, field, params);
+				var bound:Map<String, Kind> = Types.bind(holder.declaration().params, params);
+				var held:Array<Term> = [owner];
+				var given:Given = arrange(body.world.parameters(fn.args, holder.scope), args, held, false, null, bound);
+				return finish(held[0].e, field.name, given, body.world.gives(holder, field), body.world.isGiven(holder, field));
+		}
+	}
+
+	/** Calls a static of a script's class. */
+	public function ofStatic(holder:Shape, field:FieldDecl, args:Array<Expr>):Term {
+		if (holder.isReceiver(field.name))
+			return body.abstracts.ofOwn(holder, field, args);
+
+		switch (field.kind) {
+			case KVar(_):
+				return ofValue(body.access.ofClass(holder, field).read(), args);
+
+			case KFunction(fn):
+				body.access.ofClass(holder, field);
+				var given:Given = arrange(body.world.parameters(fn.args, holder.scope), args, []);
+				var owner:Expr = body.mk(EIdent(World.nameOf(holder.declared)));
+				return finish(owner, field.name, given, body.world.gives(holder, field), body.world.isGiven(holder, field));
+		}
+	}
+
+	/**
+	 * Puts a call of a function of a script together. One that takes any number of arguments is given them in a list, and has
+	 * a name of its own for that.
+	 */
+	public function finish(owner:Expr, name:String, given:Given, gives:Kind, isGiven:Bool):Term {
+		var args:Array<Expr> = given.rest == null ? given.args : given.args.concat([listed(given.rest, given.spread)]);
+		var callee:Expr = body.mk(EField(owner, given.rest == null ? name : name + Lower.REST, false));
+		var kind:Kind = Types.loosened(Types.substitute(gives, given.bound));
+		var isSure:Bool = isGiven && !Types.isFree(gives);
+		return body.make(ECall(body.mk(callee.e), args), kind, isSure || kind == KVoid);
+	}
+
+	/** @return A list of some values, and of what another list holds behind them. */
+	function listed(list:Array<Expr>, more:Null<Expr>):Expr {
+		var made:Expr = body.mk(EArrayDecl(list));
+		return more == null ? made : (list.length == 0 ? more : body.mk(ECall(body.mk(EField(made, 'concat', false)), [more])));
+	}
+
+	/** Calls a method by its name, whatever the value has under it. */
+	function loosely(owner:Term, name:String, given:Given, gives:Kind):Term {
+		if (given.spread != null)
+			return handOn(owner, body.make(EField(owner.e, name, false), KUnknown, false), given, gives);
+		return body.make(ECall(body.mk(EField(owner.e, name, false)), given.rest == null ? given.args : given.args.concat(given.rest)), gives, gives == KVoid);
+	}
+
+	/** Calls something with arguments that end in a list. */
+	function handOn(owner:Term, callee:Term, given:Given, gives:Kind):Term {
+		var list:Expr = listed(given.rest == null ? given.args : given.args.concat(given.rest), given.spread);
+		return body.helper('apply', [owner, callee, body.make(list.e, KUnknown, false)], gives, gives == KVoid);
+	}
+
+	/** Calls a static of a class of the host. */
+	function ofHostStatic(type:Dynamic, name:String, args:Array<Expr>):Term {
+		var path:String = World.nameOf(type);
+		var callee:Expr = body.mk(EField(body.mk(EIdent(path)), name, false));
+
+		if (path == '@Std' && name == 'string' && args.length == 1) {
+			var given:Term = body.value(args[0]);
+			var made:Null<Term> = Types.isAbstract(given.kind) ? body.abstracts.asString(given) : null;
+			return made ?? body.make(ECall(callee, [body.convert.open(given).e]), KText);
+		}
+
+		var known:Null<Kind> = Known.staticOf(path.substr(1), name);
+		if (known != null)
+			switch (known) {
+				case KCallable(params, gives):
+					var given:Given = arrange(params, args, []);
+					var kind:Kind = Types.loosened(Types.substitute(gives, given.bound));
+					return body.make(ECall(callee, given.args), kind, kind == KVoid || !Types.isFree(gives) && !Types.isOpen(gives));
+				case _:
+			}
+
+		var shape:Null<Array<Parameter>> = skipShape(type, name);
+		var given:Given = shape == null ? open(args, []) : arrangeHost(shape, args, []);
+		if (given.spread != null)
+			return handOn(body.access.typeTerm(type), body.make(callee.e, KUnknown, false), given, KUnknown);
+		if (given.takes != null)
+			return invoke(body.access.typeTerm(type), name, given.args, shape);
+		return body.make(ECall(callee, given.args), KUnknown, false);
+	}
+
+	/** Calls a method of the host that is left to find out which arguments were left out. */
+	function invoke(owner:Term, name:String, args:Array<Expr>, shape:Null<Array<Parameter>>):Term {
+		var given:Array<Term> = [owner, body.text(name), body.make(EArrayDecl(args), KUnknown, false)];
+		if (shape == null ? positioned.exists(name) : Lambda.exists(shape, part -> isPosition(part.kind)))
+			given.push(position());
+		return body.helper('invoke', given, KUnknown, false);
+	}
+
+	/** Every argument of a call that has to write down each of them, though only the values can tell which ones were left out. */
+	function completed(type:Class<Dynamic>, name:Null<String>, given:Given):Array<Expr> {
+		if (given.takes == null)
+			return given.args;
+
+		var args:Array<Term> = [
+			body.access.typeTerm(type),
+			name == null ? body.nothing() : body.text(name),
+			body.make(EArrayDecl(given.args), KUnknown, false),
+			body.whole(given.takes),
+			position()
+		];
+		var held:Term = body.hold(body.helper('completed', args, KUnknown, false));
+		return [for (i in 0...given.takes) body.mk(EArray(held.e, body.whole(i).e))];
+	}
+
+	/** Calls a method of an instance of the host, or of something only the value itself knows. */
+	function ofHosted(owner:Term, type:Null<Class<Dynamic>>, name:String, args:Array<Expr>):Term {
+		var held:Array<Term> = [owner];
+		var shape:Null<Array<Parameter>> = type == null ? null : skipShape(type, name);
+		if (shape == null || args.length >= shape.length) {
+			return loosely(held[0], name, open(args, held), KUnknown);
+		}
+
+		var given:Given = arrangeHost(shape, args, held);
+		if (given.takes != null)
+			return invoke(held[0], name, given.args, shape);
+		return body.make(ECall(body.mk(EField(held[0].e, name, false)), given.args), KUnknown, false);
+	}
+
+	/** Calls a method of something nothing is known about: its own, or one that a `using` brings. */
+	function ofUnknown(owner:Term, name:String, args:Array<Expr>):Term {
+		var holders:Array<Dynamic> = holdersOf(owner.kind, name);
+		var held:Array<Term> = [owner];
+		var given:Given = open(args, held);
+		if (holders.length > 0)
+			return eitherWay(held[0], name, given, holders);
+		if (given.spread == null && isSkippable(name, args.length))
+			return invoke(held[0], name, given.args, null).as(Types.within(owner.kind), false);
+		return loosely(held[0], name, given, Types.within(owner.kind));
+	}
+
+	/** Calls a method the value may have, or else the first function a `using` brings that takes it. */
+	function eitherWay(owner:Term, name:String, given:Given, holders:Array<Dynamic>):Term {
+		var takes:Array<Expr> = [
+			for (holder in holders) {
+				var kind:Kind = firstKind(holder, name);
+				var type:Null<String> = switch (Types.solid(kind)) {
+					case KInt: '@Int';
+					case KFloat: '@Float';
+					case KBool: '@Bool';
+					case KText: '@String';
+					case KArray(_, _): '@Array';
+					case KUnknown | KAny | KParameter(_) | KStructure(_): null;
+					case known: Convert.typeNameOf(known) ?? throw new Unsupported('$name, which a using brings for ${Types.describe(kind)}', body.at);
+				}
+				type == null ? body.nothing().e : body.mk(EIdent(type));
+			}
+		];
+
+		return body.helper('either', [
+			owner,
+			body.text(name),
+			body.make(listed(given.args, given.spread).e, KUnknown, false),
+			body.make(EArrayDecl([for (holder in holders) body.access.typeTerm(holder).e]), KUnknown, false),
+			body.make(EArrayDecl(takes), KUnknown, false)
+		].concat(isSkippable(name, given.args.length) && positioned.exists(name) ? [position()] : []), KUnknown, false);
+	}
+
+	/** The names of host methods with an argument in the middle that may be left out, and how many arguments they take. */
+	static var skippable:Null<Map<String, Int>> = null;
+
+	/** The names of methods of the host that are told where they are called. */
+	static var positioned:Map<String, Bool> = [];
+
+	/** @return Whether some class of the host has a method of that name that takes more, of which some may be left out. */
+	static function isSkippable(name:String, count:Int):Bool {
+		if (skippable == null) {
+			skippable = ['substr' => 2, 'substring' => 2, 'indexOf' => 2, 'lastIndexOf' => 2, 'slice' => 2];
+			for (info in TypeCollection.main.types.all)
+				if (info.methodSkip != null)
+					for (method => shape in info.methodSkip) {
+						var parts:Array<String> = shape.split('|');
+						if ((skippable.get(method) ?? 0) < parts.length)
+							skippable.set(method, parts.length);
+						if (parts.contains('?@'))
+							positioned.set(method, true);
+					}
+		}
+
+		return count < (skippable.get(name) ?? 0);
+	}
+
+	/** @return What a method of the host takes, when something in the middle of it may be left out. */
+	static function skipShape(type:Null<Class<Dynamic>>, name:String):Null<Array<Parameter>> {
+		while (type != null) {
+			var infos:Null<Array<TypeInfo>> = TypeCollection.main.fromCompilePath(Type.getClassName(type));
+			var shape:Null<String> = infos == null || infos.length == 0 ? null : infos[0].methodSkip?.get(name);
+			if (shape != null)
+				return readShape(shape);
+			type = Type.getSuperClass(type);
+		}
+
+		return null;
+	}
+
+	/** @return What a written shape says, see `TypeInfo.ctorSkip`. */
+	public static function readShape(shape:String):Array<Parameter> {
+		return [
+			for (i => part in shape.split('|')) {
+				var isOptional:Bool = part.charAt(0) == '?';
+				var key:String = isOptional ? part.substr(1) : part;
+				var kind:Kind = switch (key) {
+					case '': KUnknown;
+					case 'Int': KInt;
+					case 'Float' | 'Single': KFloat;
+					case 'Bool': KBool;
+					case 'String': KText;
+					case 'Array': KArray(KUnknown, false);
+					case '@': KHost('haxe.PosInfos', []);
+					case path: KHost(path, []);
+				}
+				{name: 'arg$i', kind: kind, opt: isOptional};
+			}
+		];
+	}
+
+	/** Puts arguments where a function of the host takes them, and hands the list on where only the values can tell. */
+	function arrangeHost(shape:Array<Parameter>, args:Array<Expr>, before:Array<Term>):Given {
+		var terms:Array<Term> = before.copy();
+		for (arg in args) {
+			var mark:Int = body.out.length;
+			terms.push(body.convert.open(body.value(arg)));
+			body.keep(terms, terms.length - 1, mark);
+		}
+		for (i in 0...before.length)
+			before[i] = terms[i];
+
+		var given:Array<Term> = terms.slice(before.length);
+		var placed:Array<Expr> = [];
+		var at:Int = 0;
+		var isSkipped:Bool = false;
+
+		for (part in shape) {
+			if (at >= given.length) {
+				if (!part.opt)
+					throw new Unsupported('too few arguments', body.at);
+				placed.push(blank(part).e);
+				isSkipped = isSkipped || part.kind.match(KHost('haxe.PosInfos', _));
+				continue;
+			}
+
+			var fit:Fit = given[at].kind == KNothing ? Yes : Types.fits(given[at].kind, part.kind);
+			if (fit == Yes && !given[at].isSure && !Types.isOpen(part.kind))
+				fit = Maybe;
+
+			if (!part.opt || fit == Yes)
+				placed.push(given[at++].e);
+			else if (fit == No) {
+				placed.push(blank(part).e);
+				isSkipped = true;
+			} else
+				return {args: [for (term in given) term.e], bound: [], takes: shape.length};
+		}
+
+		if (at < given.length)
+			return {args: [for (term in given) term.e], bound: []};
+		return {args: isSkipped ? placed : [for (term in given) term.e], bound: []};
+	}
+
+	/** @return What stands for an argument that is left out. */
+	public function blank(part:Parameter):Term {
+		return isPosition(part.kind) ? position() : body.nothing();
+	}
+
+	static function isPosition(kind:Kind):Bool {
+		return switch (Types.solid(kind)) {
+			case KHost('haxe.PosInfos', _): true;
+			case KStructure(shape): shape.fields.length == 5 && shape.isPosition();
+			case _: false;
+		}
+	}
+
+	/** @return The place of the call, the way `haxe.PosInfos` tells it. */
+	function position():Term {
+		return body.make(EObject([
+			{name: 'fileName', e: body.text(body.at.origin).e},
+			{name: 'lineNumber', e: body.whole(body.at.line).e},
+			{name: 'className', e: body.text(body.shape.type.path).e},
+			{name: 'methodName', e: body.text(body.name).e}
+		]), KUnknown, false);
+	}
+
+	/** Reads arguments for something of which nothing is known. */
+	public function open(args:Array<Expr>, before:Array<Term>, isShown:Bool = false):Given {
+		var terms:Array<Term> = before.copy();
+		var spread:Null<Term> = null;
+
+		for (i => arg in args) {
+			var mark:Int = body.out.length;
+			switch (arg.e) {
+				case EUnop('...', true, inner):
+					if (i < args.length - 1)
+						throw new Unsupported('... before another argument', arg.pos);
+					spread = body.value(inner);
+				case _:
+					var given:Term = body.value(arg);
+					var shown:Null<Term> = isShown && Types.isAbstract(given.kind) ? body.abstracts.asString(given) : null;
+					terms.push(shown ?? body.convert.open(given));
+			}
+			body.keep(terms, spread == null ? terms.length - 1 : terms.length, mark);
+		}
+
+		for (i in 0...before.length)
+			before[i] = terms[i];
+		return {args: [for (term in terms.slice(before.length)) term.e], bound: [], spread: spread?.e};
+	}
+
+	/**
+	 * Reads arguments and puts them where a function takes them.
+	 *
+	 * @param params What the function takes.
+	 * @param args What it is given.
+	 * @param before What was read already, which must not be overtaken. It is kept in locals where that is needed.
+	 * @param isLoose Whether what is given is only stored the way the function stores it, without a check.
+	 * @param read Where what was read goes, if anybody asks for it.
+	 * @param bound What is known already of the type parameters.
+	 * @return The arguments in the order the function takes them.
+	 */
+	public function arrange(params:Array<Parameter>, args:Array<Expr>, before:Array<Term>, isLoose:Bool = false, ?read:Array<Term>,
+			?bound:Map<String, Kind>):Given {
+		var from:Position = body.at;
+		var known:Map<String, Kind> = bound == null ? [] : bound.copy();
+		var terms:Array<Term> = before.copy();
+		var spread:Null<Term> = null;
+		var fixed:Null<Int> = null;
+		var at:Int = 0;
+
+		var spare:Int = args.length;
+		for (param in params)
+			if (!param.opt && param.rest != true)
+				spare--;
+		if (spare < 0)
+			throw new Unsupported('Invalid number of parameters. Got ${args.length}, required ${args.length - spare}', from);
+
+		for (param in params) {
+			var kind:Kind = Types.substitute(param.kind, known);
+
+			if (param.rest == true) {
+				var of:Kind = Types.elementOf(kind);
+				fixed = terms.length;
+				while (at < args.length) {
+					var mark:Int = body.out.length;
+					switch (args[at].e) {
+						case EUnop('...', true, inner):
+							if (at < args.length - 1)
+								throw new Unsupported('... before another argument', args[at].pos);
+							spread = body.convert.to(body.value(inner), KArray(KUnknown, false));
+							body.at = from;
+							body.keep(terms, terms.length, mark);
+						case _:
+							terms.push(body.convert.to(body.value(args[at], of), of));
+							body.keep(terms, terms.length - 1, mark);
+					}
+					at++;
+				}
+				break;
+			}
+
+			if (at >= args.length || param.opt && spare <= 0) {
+				terms.push(blank(param));
+				continue;
+			}
+
+			var mark:Int = body.out.length;
+			var given:Term = body.value(args[at], kind);
+			body.at = from;
+			if (param.opt && !isTaken(given, kind)) {
+				body.out.resize(mark);
+				terms.push(blank(param));
+				continue;
+			}
+
+			if (learned(param, given.kind))
+				kind = given.kind;
+			if (read != null)
+				read.push(given);
+			Types.infer(param.kind, given.kind, known);
+			terms.push(isLoose ? body.convert.towards(given, kind) : body.convert.to(given, kind));
+			body.keep(terms, terms.length - 1, mark);
+			at++;
+			if (param.opt)
+				spare--;
+		}
+
+		if (at < args.length)
+			throw new Unsupported('too many arguments', from);
+
+		for (i in 0...before.length)
+			before[i] = terms[i];
+		return {
+			args: [for (term in terms.slice(before.length, fixed ?? terms.length)) term.e],
+			rest: fixed == null ? null : [for (term in terms.slice(fixed)) term.e],
+			bound: known,
+			spread: spread?.e
+		};
+	}
+
+	/**
+	 * Notes which abstract a parameter without a written type is given a value of.
+	 *
+	 * @param param The parameter.
+	 * @param kind The kind of the value.
+	 * @return Whether that says what the parameter takes.
+	 */
+	public function learned(param:Parameter, kind:Kind):Bool {
+		if (param.from == null || !Types.isUnknown(param.kind) || !Types.isAbstract(kind))
+			return false;
+		body.world.teach(param.from, kind);
+		return true;
+	}
+
+	/** @return Whether an argument that may be left out is meant by a value. */
+	function isTaken(given:Term, kind:Kind):Bool {
+		return given.kind == KNothing || given.kind == KNever || !given.isSure || body.abstracts.fits(given.kind, kind) != No;
+	}
+
+	/** Calls a value. */
+	public function ofValue(callee:Term, args:Array<Expr>):Term {
+		if (callee.kind == KNever)
+			return callee;
+		if (Types.isAbstract(callee.kind)) {
+			var made:Null<Term> = body.abstracts.invoke(callee, args);
+			if (made != null)
+				return made;
+			callee = body.convert.open(callee);
+		}
+
+		var held:Array<Term> = [callee];
+		switch (Types.solid(callee.kind)) {
+			case KCallable(params, gives) if (callee.isSure):
+				var given:Given = arrange(params, args, held);
+				var kind:Kind = Types.substitute(gives, given.bound);
+				if (given.spread != null)
+					return handOn(body.nothing(), held[0], given, kind);
+				return body.make(ECall(held[0].e, given.rest == null ? given.args : given.args.concat(given.rest)), kind, kind == KVoid);
+
+			case KCallable(params, gives):
+				var given:Given = arrange(params, args, held, true);
+				return handOn(body.nothing(), held[0], given, Types.substitute(gives, given.bound));
+
+			case KUnknown | KAny | KParameter(_):
+				var given:Given = open(args, held);
+				return handOn(body.nothing(), held[0], given, Types.within(callee.kind));
+
+			case _:
+				throw new Unsupported('${Types.describe(callee.kind)} is not a function', body.at);
+		}
+	}
+
+	/** Makes an enum value. */
+	public function ofConstructor(type:Dynamic, name:String, args:Array<Expr>, params:Null<Array<Kind>>):Term {
+		if (TypeTools.isClass(type))
+			throw new Unsupported('$name is a constant and called', body.at);
+
+		var callee:Expr = body.mk(EField(body.mk(EIdent(World.nameOf(type))), name, false));
+		if (!(type is ScriptedEnum)) {
+			if (Access.isConstant(type, name))
+				throw new Unsupported('$name takes nothing', body.at);
+			var given:Given = open(args, []);
+			return body.make(ECall(callee, given.args), KHost(Type.getEnumName(type), params ?? []));
+		}
+
+		var owner:ScriptedEnum = cast type;
+		var takes:Array<Parameter> = Types.parameters(owner.constructs.get(name).arguments ?? [], owner.module?.interp);
+		if (takes.length == 0)
+			throw new Unsupported('$name takes nothing', body.at);
+
+		var names:Array<String> = owner.decl.params ?? [];
+		var given:Given = arrange(takes, args, [], false, null, params == null ? null : Types.bind(names, params));
+		return body.make(ECall(callee, given.args), KEnum(owner, [for (param in names) given.bound.get(param) ?? KUnknown]));
+	}
+
+	/** Runs the constructor of the base. */
+	function baseConstructor(args:Array<Expr>):Term {
+		if (body.name != 'new')
+			throw new Unsupported('super() outside of a constructor', body.at);
+
+		var holder:Null<Shape> = body.shape.above == null ? null : constructorOf(body.shape.above);
+		var callee:Expr = body.mk(EIdent('super'));
+		if (holder != null) {
+			var fn:Null<FunctionDecl> = switch (holder.members.get('new').kind) {
+				case KFunction(fn): fn;
+				case _: null;
+			}
+			var params:Array<Kind> = Types.asBase(body.shape.type, [for (param in body.shape.declaration().params ?? []) KParameter(param)], holder.type) ?? [];
+			var given:Given = arrange(body.world.parameters(fn.args, holder.scope), args, [], false, null, Types.bind(holder.declaration().params, params));
+			return body.make(ECall(callee, given.args), KVoid);
+		}
+
+		var host:Null<Class<Dynamic>> = body.shape.host;
+		if (host == null) {
+			if (args.length > 0)
+				throw new Unsupported('super() is given something the base does not take', body.at);
+			return body.make(ECall(callee, []), KVoid);
+		}
+
+		var infos:Null<Array<TypeInfo>> = TypeCollection.main.fromCompilePath(Type.getClassName(host));
+		var shape:Null<String> = infos == null || infos.length == 0 ? null : infos[0].ctorSkip;
+		var given:Given = shape == null || shape == '' ? open(args, []) : arrangeHost(readShape(shape), args, []);
+		if (given.spread != null)
+			throw new Unsupported('a list handed on to super()', body.at);
+		return body.make(ECall(callee, completed(host, null, given)), KVoid);
+	}
+
+	/** @return The class whose constructor runs for instances of one, or null when only the host has one. */
+	public static function constructorOf(shape:Shape):Null<Shape> {
+		return shape.holderOf('new');
+	}
+
+	/** Calls what a base makes of a method. */
+	function ofBase(name:String, args:Array<Expr>):Term {
+		if (body.isStatic)
+			throw new Unsupported('super in a static function', body.at);
+
+		var holder:Null<Shape> = body.shape.above == null ? null : body.shape.above.holderOf(name);
+		var callee:ExprDef = EField(body.mk(EIdent('super')), name, false);
+		if (holder == null) {
+			if (!hasHosted(body.shape.host, name))
+				throw new Unsupported('super.$name', body.at);
+
+			var shape:Null<Array<Parameter>> = skipShape(body.shape.host, name);
+			var given:Given = shape == null || args.length >= shape.length ? open(args, []) : arrangeHost(shape, args, []);
+			if (given.spread != null)
+				throw new Unsupported('a list handed on to super.$name', body.at);
+			return body.make(ECall(body.mk(callee), completed(body.shape.host, name, given)), KUnknown, false);
+		}
+
+		var field:FieldDecl = holder.members.get(name);
+		switch (field.kind) {
+			case KVar(_):
+				throw new Unsupported('super.$name', body.at);
+			case KFunction(fn):
+				var params:Array<Kind> = Types.asBase(body.shape.type, [], holder.type) ?? [];
+				var given:Given = arrange(body.world.parameters(fn.args, holder.scope), args, [], false, null, Types.bind(holder.declaration().params, params));
+				return finish(body.mk(EIdent('super')), name, given, body.world.gives(holder, field), body.world.isGiven(holder, field));
+		}
+	}
+
+	/**
+	 * Reads `new`.
+	 *
+	 * @param path The type, as it is written.
+	 * @param args What its constructor is given.
+	 * @param want What is wanted in this place, if that is known.
+	 * @return The instance.
+	 */
+	public function construct(path:String, args:Array<Expr>, want:Null<Kind>):Term {
+		var scope = body.shape.scope;
+		if ((path == 'Map' || path == 'haxe.ds.Map') && scope.ownMap(path) == null)
+			return body.helper('map', [], want != null && Types.solid(want).match(KMap(_, _)) ? Types.solid(want) : KMap(KNever, KNever));
+
+		var type:Dynamic = scope.typeNamed(path);
+		if (type is ScriptedTypedef)
+			type = Access.unalias(type);
+		if (type == null)
+			type = TypeTools.resolve(path, scope.environment);
+		if (type == null && path.indexOf('.') < 0)
+			switch (body.names.reached(path)) {
+				case NType(found): type = Access.unalias(found);
+				case _:
+			}
+		if (type == null)
+			throw new Unsupported('$path, which is no type', body.at);
+		return constructOf(type, path, args, want);
+	}
+
+	/**
+	 * Reads `new` with a type that was found already.
+	 *
+	 * @param type The type.
+	 * @param path What the script calls it.
+	 * @param args The arguments.
+	 * @param want What is wanted in this place, or null.
+	 * @return The new value.
+	 */
+	public function constructOf(type:Dynamic, path:String, args:Array<Expr>, want:Null<Kind>):Term {
+		if (type is ScriptedAbstract)
+			return body.abstracts.construct(cast type, args, want);
+		if (type is ScriptedClass)
+			return ofClass(cast type, args, want);
+		if (!TypeTools.isClass(type))
+			throw new Unsupported('new $path', body.at);
+
+		var name:String = World.nameOf(type);
+		var infos:Null<Array<TypeInfo>> = TypeCollection.main.fromCompilePath(Type.getClassName(type));
+		var written:Null<String> = infos == null || infos.length == 0 ? null : infos[0].ctorSkip;
+		var given:Given = written == null || written == '' ? open(args, []) : arrangeHost(readShape(written), args, []);
+		if (given.spread != null)
+			throw new Unsupported('a list handed on to the constructor of $path', body.at);
+		given.args = completed(type, null, given);
+
+		return switch (name) {
+			case '@Array': body.make(EArrayDecl([]), want != null && Types.solid(want).match(KArray(_, _)) ? Types.solid(want) : KArray(KNever, false));
+			case '@haxe.ds.StringMap': body.make(ENew(name, given.args), KMap(KText, elementOf(want)));
+			case '@haxe.ds.IntMap': body.make(ENew(name, given.args), KMap(KInt, elementOf(want)));
+			case '@haxe.ds.ObjectMap': body.make(ENew(name, given.args), KMap(KUnknown, elementOf(want)));
+			case '@haxe.ds.EnumValueMap': body.make(ENew('@hxscript.runtime.ScriptedEnumMap', given.args), KMap(KUnknown, elementOf(want)));
+			case _: body.make(ENew(name, given.args), KHost(name.substr(1), []));
+		}
+	}
+
+	/** @return What a map holds where one is wanted. */
+	static function elementOf(want:Null<Kind>):Kind {
+		return want == null ? KNever : switch (Types.solid(want)) {
+			case KMap(_, of): of;
+			case _: KNever;
+		}
+	}
+
+	/** Makes an instance of a script's class. */
+	function ofClass(type:ScriptedClass, args:Array<Expr>, want:Null<Kind>):Term {
+		if (type.decl.isAbstract == true || type.decl.isExtern)
+			throw new Unsupported('new ${type.path}', body.at);
+
+		var shape:Shape = body.world.shapeOf(type);
+		var holder:Null<Shape> = constructorOf(shape);
+		var names:Array<String> = type.decl.params ?? [];
+		var name:String = World.nameOf(type);
+
+		if (holder == null) {
+			var given:Given;
+			if (shape.host == null) {
+				if (args.length > 0)
+					throw new Unsupported('${type.path} takes no arguments', body.at);
+				given = {args: [], bound: []};
+			} else {
+				var infos:Null<Array<TypeInfo>> = TypeCollection.main.fromCompilePath(Type.getClassName(shape.host));
+				var written:Null<String> = infos == null || infos.length == 0 ? null : infos[0].ctorSkip;
+				given = written == null || written == '' ? open(args, []) : arrangeHost(readShape(written), args, []);
+				if (given.spread != null)
+					throw new Unsupported('a list handed on to the constructor of ${type.path}', body.at);
+				given.args = completed(shape.host, null, given);
+			}
+			return body.make(ENew(name, given.args), KClass(type, [for (param in names) KUnknown]));
+		}
+
+		var fn:FunctionDecl = switch (holder.members.get('new').kind) {
+			case KFunction(fn): fn;
+			case _: throw new Unsupported('${type.path} has no constructor', body.at);
+		}
+		var given:Given = arrange(body.world.parameters(fn.args, holder.scope), args, []);
+		if (given.spread != null)
+			throw new Unsupported('a list handed on to the constructor of ${type.path}', body.at);
+
+		var params:Array<Kind> = switch (want == null ? KUnknown : Types.solid(want)) {
+			case KClass(other, params) if (other == type): params;
+			case _: [for (param in names) holder == shape ? given.bound.get(param) ?? KUnknown : KUnknown];
+		}
+		return body.make(ENew(name, given.args), KClass(type, params));
+	}
+
+	/** @return The types a `using` brings that have a function of that name which may take such a value first. */
+	function holdersOf(kind:Kind, name:String):Array<Dynamic> {
+		var found:Array<Dynamic> = [];
+		var scope = body.shape.scope;
+		var bound:Null<Array<Dynamic>> = switch (Types.solid(kind)) {
+			case KClass(type, _): type.extensions(scope.environment);
+			case KInterface(type, _): type.extensions(scope.environment);
+			case KEnum(type, _): type.extensions(scope.environment);
+			case KAbstract(type, _): type.impl.extensions(scope.environment);
+			case _: null;
+		}
+
+		for (list in [bound, scope.usings, scope.outer?.usings])
+			if (list != null)
+				for (holder in list) {
+					var type:Dynamic = Access.unalias(holder);
+					if (found.indexOf(type) < 0 && firstOf(type, kind, name) != No)
+						found.push(type);
+				}
+		return found;
+	}
+
+	/** @return Whether a `using` brings a function of that name which may take such a value first. */
+	public inline function isBrought(kind:Kind, name:String):Bool {
+		return holdersOf(kind, name).length > 0;
+	}
+
+	/** @return What a static of a type takes first. */
+	function firstKind(type:Dynamic, name:String):Kind {
+		if (type is ScriptedClass || type is ScriptedAbstract) {
+			var holder:Shape = type is ScriptedClass ? body.world.shapeOf(cast type) : body.world.shapeOfAbstract(cast type);
+			return switch (holder.statics.get(name)?.kind) {
+				case KFunction({args: args}) if (args.length > 0): Types.kindOf(args[0].t, holder.scope);
+				case _: KUnknown;
+			}
+		}
+
+		return switch (Known.staticOf(World.nameOf(type).substr(1), name)) {
+			case KCallable(params, _) if (params.length > 0): params[0].kind;
+			case _: KUnknown;
+		}
+	}
+
+	/** @return Whether a static of a type takes such a value first. */
+	function firstOf(type:Dynamic, kind:Kind, name:String):Fit {
+		if (type is ScriptedClass || type is ScriptedAbstract) {
+			var holder:Shape = type is ScriptedClass ? body.world.shapeOf(cast type) : body.world.shapeOfAbstract(cast type);
+			var field:Null<FieldDecl> = holder.statics.get(name);
+			if (field == null || holder.isReceiver(name))
+				return No;
+			return switch (field.kind) {
+				case KFunction({args: args}) if (args.length > 0): kind == KNothing ? Yes : body.abstracts.fits(kind, Types.kindOf(args[0].t, holder.scope));
+				case _: No;
+			}
+		}
+
+		if (!TypeTools.isClass(type) || Type.getClassFields(type).indexOf(name) < 0)
+			return No;
+
+		return switch (Known.staticOf(World.nameOf(type).substr(1), name)) {
+			case KCallable(params, _) if (params.length > 0): body.abstracts.fits(kind, params[0].kind);
+			case _: Maybe;
+		}
+	}
+
+	/**
+	 * @param owner A value.
+	 * @param name A function that a `using` brings for it.
+	 * @return The function, with the value as its first argument.
+	 */
+	public function brought(owner:Term, name:String):Term {
+		var type:Dynamic = holdersOf(owner.kind, name)[0];
+		return body.literals.bindFirst(body.access.ofType(type, name).read(), owner);
+	}
+
+	/** Calls a function a `using` brings, or gives null when there is none. */
+	public function extension(owner:Term, name:String, args:Array<Expr>):Null<Term> {
+		var holders:Array<Dynamic> = holdersOf(owner.kind, name);
+		if (holders.length == 0)
+			return null;
+
+		var type:Dynamic = holders[0];
+		if (holders.length > 1 && firstOf(type, owner.kind, name) != Yes)
+			throw new Unsupported('$name, which more than one using brings', body.at);
+
+		var id:String = body.frame.name('first@');
+		var held:Term = body.hold(owner);
+		var mark:Int = body.mark();
+		var known:Expr = body.mk(EIdent(id));
+		body.declare(id, {id: nameOf(held), kind: held.kind, isSure: held.isSure, from: known, isWritten: true, isSteady: true});
+		var made:Term = ofType(type, name, [known].concat(args));
+		body.restore(mark);
+		return made;
+	}
+
+	/** @return What a value that is held is called, put into a local when it is a constant. */
+	function nameOf(held:Term):String {
+		return switch (held.e.e) {
+			case EIdent(id): id;
+			case _: nameOf(body.heldAt(held, body.out.length));
+		}
+	}
+}
+#end

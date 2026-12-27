@@ -32,6 +32,11 @@ import hxscript.compile.Unit;
 import hxscript.compile.Result;
 import hxscript.compile.Skip;
 import hxscript.syntax.Expr;
+#if hxscript_cppia
+import hxscript.compile.Batch;
+import hxscript.compile.Constants;
+import hxscript.compile.World;
+#end
 
 /**
  * Compiles hxscript modules to cppia bytecode, which hxcpp loads and JIT-compiles at runtime.
@@ -55,6 +60,9 @@ class Backend {
 
 	/** Names the host-bound name reader for the same reason. */
 	@:keep static var globalReader:Class<Dynamic> = hxscript.runtime.Globals;
+
+	/** Names everything else compiled code asks for the same reason. */
+	@:keep static var helpers:Class<Dynamic> = hxscript.runtime.Compiled;
 
 	/** Whether this build can compile at all. */
 	public static var available(get, never):Bool;
@@ -192,10 +200,11 @@ class Backend {
 	 * @param accepted The modules that compiled on their own.
 	 * @param skipped Receives each module dropped here, with its reason.
 	 * @param uses What each module referenced, by `moduleId`.
+	 * @param reasons Why an abstract of the standard library is not there, by the path of its class.
 	 * @return The modules that can be emitted together.
 	 */
-	static function dropDanglingUsers(accepted:Array<Unit>, skipped:Array<Skip>,
-			uses:Map<String, Array<String>>):Array<Unit> {
+	static function dropDanglingUsers(accepted:Array<Unit>, skipped:Array<Skip>, uses:Map<String, Array<String>>,
+			?reasons:Map<String, String>):Array<Unit> {
 		while (true) {
 			var present:Map<String, Bool> = new Map();
 			for (input in accepted)
@@ -221,7 +230,12 @@ class Backend {
 				if (missing == null) {
 					survivors.push(input);
 				} else {
-					skipped.push({name: input.name, reason: 'uses $missing, which is interpreted'});
+					var why:Null<String> = reasons == null ? null : reasons.get(missing);
+					var reason:String = 'uses $missing, which is interpreted' + (why == null ? '' : ' ($why)');
+					if (isLibrary(input))
+						reasons.set(declaredPaths(input.decls)[0], reason);
+					else
+						skipped.push({name: input.name, reason: reason});
 					dropped = true;
 				}
 			}
@@ -250,6 +264,13 @@ class Backend {
 	public static function compile(inputs:Array<Unit>, ?ambient:Array<String>, ?external:Array<String>,
 			?statics:Array<String>):Result {
 		#if hxscript_cppia
+		if (!Lambda.exists(inputs, input -> input.module == null))
+			return assemble(inputs, external ?? []);
+
+		inputs = [
+			for (input in inputs)
+				{name: input.name, decls: Constants.asClasses(input.decls), scope: input.scope, key: input.key, skip: input.skip}
+		];
 		var skipped:Array<Skip> = [];
 		var accepted:Array<Unit> = [];
 
@@ -320,6 +341,97 @@ class Backend {
 	}
 
 	#if hxscript_cppia
+	/** @return Whether a unit is an abstract of the standard library that others use. */
+	static inline function isLibrary(input:Unit):Bool {
+		return input.module == null;
+	}
+
+	/**
+	 * Compiles modules that have started, by what `compile.Lower` makes of them.
+	 *
+	 * Each is tried on its own first, so that one that cannot be written leaves the others alone.
+	 *
+	 * @param inputs The modules.
+	 * @param external The script types they may name that are not among them.
+	 * @return The bytecode, and which modules are in it.
+	 */
+	static function assemble(inputs:Array<Unit>, external:Array<String>):Result {
+		var skipped:Array<Skip> = [];
+		var ready:Array<Unit> = [];
+		var reasons:Map<String, String> = [];
+		var batch:Batch = new Batch([for (input in inputs) input.skip == null ? input.module : null]);
+
+		for (i => input in inputs) {
+			var made:Ready = batch.ready[i];
+			if (made.decls != null)
+				ready.push({name: input.name, decls: made.decls, scope: input.scope, key: input.key, module: input.module});
+			else
+				skipped.push(made.reason == null ? {name: input.name, reason: input.skip} : refusal(input.name, made.reason));
+		}
+
+		for (path => made in batch.library) {
+			var name:String = World.LIBRARY.join('.') + '.' + path;
+			if (made.decls != null)
+				ready.push({name: name, decls: made.decls, key: name});
+			else
+				reasons.set(name, made.reason.reason);
+		}
+
+		var layout:Layout = new Layout([for (input in ready) input.decls]);
+		var accepted:Array<Unit> = [];
+		var uses:Map<String, Array<String>> = [];
+		var mentions:Map<String, Array<String>> = [];
+		for (input in ready) {
+			var trial:Assembler = new Assembler(layout, external, globalNames);
+			var failure:Null<Skip> = null;
+			try {
+				trial.emit(input.decls, moduleId(input), input.scope);
+				trial.finish();
+				uses.set(moduleId(input), trial.references());
+				mentions.set(moduleId(input), trial.mentions());
+				accepted.push(input);
+			} catch (e:Unsupported) {
+				failure = refusal(input.name, e);
+			} catch (e:Dynamic) {
+				failure = {name: input.name, reason: 'the compiler failed on it: ' + Std.string(e)};
+			}
+
+			if (failure != null && isLibrary(input))
+				reasons.set(moduleId(input), failure.reason);
+			else if (failure != null)
+				skipped.push(failure);
+		}
+
+		accepted = dropDanglingUsers(accepted, skipped, uses, reasons);
+		if (!Lambda.exists(accepted, input -> !isLibrary(input)))
+			return {bytes: null, compiled: [], skipped: skipped};
+
+		var assembler:Assembler = new Assembler(layout, external, globalNames);
+		assembler.echoTarget = echoTarget;
+		for (input in accepted)
+			assembler.emit(input.decls, moduleId(input), input.scope);
+		if (assembler.echoed != null)
+			echoed = assembler.echoed;
+
+		return {
+			bytes: assembler.finish(),
+			compiled: [for (input in accepted) moduleId(input)],
+			skipped: skipped,
+			globals: assembler.globalUses,
+			mentions: mentions
+		};
+	}
+
+	/** @return Why a module is left out, with the line that is the reason. */
+	static function refusal(name:String, e:Unsupported):Skip {
+		return {
+			name: name,
+			reason: e.reason,
+			origin: e.pos == null ? null : e.pos.origin,
+			line: e.pos == null ? 0 : e.pos.line
+		};
+	}
+
 	/**
 	 * Builds an emitter that knows everything about a batch except which of it to write.
 	 *
@@ -519,6 +631,7 @@ class Backend {
 					decls: module.decls,
 					scope: module.interp,
 					key: module.path,
+					module: module,
 					skip: startFailure(module)
 				}
 		];
@@ -615,6 +728,7 @@ class Backend {
 						decls: module.decls,
 						scope: module.interp,
 						key: module.path,
+						module: module,
 						skip: startFailure(module)
 					}
 			];
@@ -796,6 +910,15 @@ class Backend {
 				env.compiled.set(path, cls);
 				report.compiled.push(path);
 			}
+
+			var fields:Null<hxscript.types.ScriptedClass> = module.moduleFields;
+			if (fields != null) {
+				var cls:Class<Dynamic> = loaded.resolveClass(World.pathOf(fields));
+				if (cls != null) {
+					built.set(fields.path, cls);
+					env.compiled.set(fields.path, cls);
+				}
+			}
 		}
 
 		return null;
@@ -970,6 +1093,8 @@ class Backend {
 
 		for (path in paths)
 			env.compiled.set(path, built.get(path));
+		if (module.moduleFields != null && built.exists(module.moduleFields.path))
+			env.compiled.set(module.moduleFields.path, built.get(module.moduleFields.path));
 
 		/**
 		 * Pointed at THIS world's interpreters, not the ones it was compiled for. A compiled class
@@ -996,10 +1121,15 @@ class Backend {
 		for (path in declaredPaths(module.decls)) {
 			var declared:hxscript.types.IScriptedType = env.resolve(path);
 
+			if (declared is hxscript.types.ScriptedAbstract)
+				declared = (cast declared : hxscript.types.ScriptedAbstract).impl;
 			if (declared is hxscript.types.ScriptedClass)
 				hxscript.runtime.Globals.bind(path, @:privateAccess cast(declared, hxscript.types.ScriptedClass)
 					.interp);
 		}
+
+		if (module.moduleFields != null)
+			hxscript.runtime.Globals.bind(World.pathOf(module.moduleFields), @:privateAccess module.moduleFields.interp);
 	}
 
 	/**

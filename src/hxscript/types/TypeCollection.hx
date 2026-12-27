@@ -64,6 +64,15 @@ typedef TypeInfo = {
 	var ?constants:Map<String, Dynamic>;
 
 	/**
+	 * How hxcpp calls the methods of a class a script can extend and of an interface, by name, in a build that compiles
+	 * scripts to cppia, and the static functions of this library that compiled scripts call.
+	 *
+	 * One letter for the result and one for each argument: `i` for an `Int`, `f` for a `Float`, `b` for a `Bool`, `s` for
+	 * a `String`, `v` for nothing and `o` for an object. A method that overrides another is left out.
+	 */
+	var ?signatures:Map<String, String>;
+
+	/**
 	 * The fields of a class holding an array of functions, by name, in a HashLink build, each with the signature of the
 	 * functions as `macro.Closures` writes it.
 	 *
@@ -189,6 +198,27 @@ class TypeCollection {
 		var constants:Map<String, Dynamic> = (infos == null ? null : infos[0].constants);
 		if (constants != null && constants.exists(name))
 			constants.set(name, value);
+	}
+
+	/**
+	 * @param path The compile path of a class or an interface.
+	 * @param name A method, or a static function of this library.
+	 * @return How hxcpp calls it, as `TypeInfo.signatures` writes it, or null when that is not known.
+	 */
+	public static function signature(path:String, name:String):Null<String> {
+		var at:Null<String> = path;
+		while (at != null) {
+			var infos:Null<Array<TypeInfo>> = main.fromCompilePath(at);
+			var signatures:Null<Map<String, String>> = infos == null || infos.length == 0 ? null : infos[0].signatures;
+			var letters:Null<String> = signatures == null ? null : signatures.get(name);
+			if (letters != null)
+				return letters;
+
+			var type:Null<Class<Dynamic>> = Type.resolveClass(at);
+			var above:Null<Class<Dynamic>> = type == null ? null : Type.getSuperClass(type);
+			at = above == null ? null : Type.getClassName(above);
+		}
+		return null;
 	}
 
 	/**

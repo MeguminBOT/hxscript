@@ -1714,8 +1714,7 @@ class Parser extends Lexer {
 	}
 
 	/**
-	 * Parses an `abstract` (or `enum abstract`) declaration, desugaring it into a class of static
-	 * constants tagged with the appropriate metadata.
+	 * Parses an `abstract` (or `enum abstract`) declaration.
 	 *
 	 * @param name The abstract's name.
 	 * @param meta Metadata already parsed for it.
@@ -1753,24 +1752,6 @@ class Parser extends Lexer {
 			fields.push(parseField(true));
 		liftStaticLocals(fields);
 
-		if (isEnum) {
-			nameConstants(fields, underlying);
-
-			return mkd(DClass({
-				name: name,
-				meta: meta.concat([{name: ':enumAbstract', params: []}]),
-				params: params,
-				extend: null,
-				implement: [],
-				fields: fields,
-				isPrivate: isPrivate,
-				isExtern: false,
-				underlying: underlying,
-				from: from,
-				to: to,
-			}), tokenMin, tokenMax);
-		}
-
 		return mkd(DAbstract({
 			name: name,
 			meta: meta,
@@ -1783,50 +1764,8 @@ class Parser extends Lexer {
 			underlying: underlying,
 			from: from,
 			to: to,
+			isEnum: isEnum,
 		}), tokenMin, tokenMax);
-	}
-
-	/**
-	 * Makes statics of an enum abstract's fields: its constants, and its methods with the value they are called on as a
-	 * first argument.
-	 *
-	 * A constant without a value gets the one Haxe gives it: its own name in one of `String`, and in one of `Int` the
-	 * number after the last one written down, from 0.
-	 *
-	 * @param fields The fields as declared.
-	 * @param underlying The type of the constants.
-	 */
-	function nameConstants(fields:Array<FieldDecl>, underlying:Null<CType>):Void {
-		var next:Int = 0;
-		var counted:Bool = underlying.match(CTPath(['Int'], _));
-		var named:Bool = underlying.match(CTPath(['String'], _));
-
-		for (f in fields) {
-			if (f.access.contains(AStatic))
-				continue;
-
-			f.access.push(AStatic);
-			switch (f.kind) {
-				case KFunction(fn):
-					if (f.name != 'new')
-						fn.args.unshift({name: 'this', t: underlying});
-
-				case KVar(v) if (v.get == null && v.set == null):
-					if (v.expr == null) {
-						if (counted)
-							v.expr = mk(EConst(CInt(next++)));
-						else if (named)
-							v.expr = mk(EConst(CString(f.name)));
-					} else {
-						switch (ExprTools.expr(v.expr)) {
-							case EConst(CInt(n)): next = n + 1;
-							case _:
-						}
-					}
-
-				case KVar(_):
-			}
-		}
 	}
 
 	/**

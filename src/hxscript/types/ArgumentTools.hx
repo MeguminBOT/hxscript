@@ -55,18 +55,16 @@ class ArgumentTools {
 	 * @param cl The class being constructed.
 	 * @param args The arguments as the call wrote them.
 	 * @param caller What makes the call, for a constructor that is told where.
+	 * @param place Where the call is written, when nothing is given that makes it.
 	 * @return The arguments to construct with: a longer array with a `null` where a parameter was
 	 *         skipped, or the array given when nothing was skipped or nothing could be decided.
 	 */
-	public static function forConstructor(cl:Dynamic, args:Array<Dynamic>, ?caller:Interp):Array<Dynamic> {
-		if (args == null || cl is ScriptedClass || (args.length == 0 && caller == null))
+	public static function forConstructor(cl:Dynamic, args:Array<Dynamic>, ?caller:Interp, ?place:Dynamic):Array<Dynamic> {
+		if (args == null || cl is ScriptedClass || (args.length == 0 && caller == null && place == null))
 			return args;
 
 		for (i => arg in args)
-			if (arg is AbstractValue)
-				args[i] = AbstractTools.underlying(arg);
-			else if (AbstractTools.nested)
-				AbstractTools.openInside(arg);
+			args[i] = AbstractTools.opened(arg);
 
 		if (!TypeTools.isClass(cl))
 			return args;
@@ -79,7 +77,25 @@ class ArgumentTools {
 		if (shape == null || args.length >= shape.opt.length)
 			return args;
 
-		return fit(shape, args, caller);
+		return fit(shape, args, caller, place);
+	}
+
+	/**
+	 * Prepares the arguments of a call that has to name every one of them.
+	 *
+	 * @param cl The host's class.
+	 * @param f The method, or null for the constructor.
+	 * @param args The arguments as the call wrote them.
+	 * @param count How many there have to be.
+	 * @param place Where the call is written.
+	 * @return As many as that, with null for the ones left out.
+	 */
+	public static function complete(cl:Class<Dynamic>, f:Null<String>, args:Array<Dynamic>, count:Int, ?place:Dynamic):Array<Dynamic> {
+		var shape:Null<Shape> = f == null ? shapeOf(Type.getClassName(cl)) : shapeOfMethod(cl, f);
+		var made:Array<Dynamic> = (shape == null ? args : fit(shape, args, null, place)).copy();
+		while (made.length < count)
+			made.push(null);
+		return made;
 	}
 
 	/**
@@ -104,9 +120,10 @@ class ArgumentTools {
 	 * @param f The method.
 	 * @param args The arguments as the call wrote them.
 	 * @param caller What makes the call.
+	 * @param place Where the call is written, when nothing is given that makes it.
 	 * @return The arguments to call with, as for a constructor.
 	 */
-	public static function forMethod(o:Dynamic, f:String, args:Array<Dynamic>, caller:Interp):Array<Dynamic> {
+	public static function forMethod(o:Dynamic, f:String, args:Array<Dynamic>, caller:Null<Interp>, ?place:Dynamic):Array<Dynamic> {
 		if (named == null) {
 			named = new Map();
 			for (info in TypeCollection.main.types.all)
@@ -127,7 +144,7 @@ class ArgumentTools {
 			methods.set(key, shapeOfMethod(c, f));
 
 		var shape:Null<Shape> = methods.get(key);
-		return (shape == null || args.length >= shape.opt.length) ? args : fit(shape, args, caller);
+		return (shape == null || args.length >= shape.opt.length) ? args : fit(shape, args, caller, place);
 	}
 
 	/** @return The shape of a method where the class nearest to an object's own recorded one, or null. */
@@ -149,10 +166,11 @@ class ArgumentTools {
 	 *
 	 * @param shape The parameters.
 	 * @param args The arguments as the call wrote them.
-	 * @param caller What makes the call, or null when nothing can say where it is.
+	 * @param caller What makes the call, or null.
+	 * @param place Where the call is written, or null when nothing can say that.
 	 * @return The placed arguments, or the ones given when the walk did not account for all of them.
 	 */
-	static function fit(shape:Shape, args:Array<Dynamic>, caller:Null<Interp>):Array<Dynamic> {
+	static function fit(shape:Shape, args:Array<Dynamic>, caller:Null<Interp>, place:Dynamic):Array<Dynamic> {
 		var out:Array<Dynamic> = [];
 		var at:Int = 0;
 		var skipped:Bool = false;
@@ -163,8 +181,8 @@ class ArgumentTools {
 				if (!shape.opt[i])
 					return args;
 
-				if (shape.key[i] == '@' && caller != null) {
-					out.push(caller.posInfos());
+				if (shape.key[i] == '@' && (caller != null || place != null)) {
+					out.push(caller == null ? place : caller.posInfos());
 					skipped = true;
 				} else {
 					out.push(null);
@@ -176,7 +194,7 @@ class ArgumentTools {
 				out.push(args[at]);
 				at++;
 			} else if (shape.opt[i]) {
-				out.push(shape.key[i] == '@' && caller != null ? caller.posInfos() : null);
+				out.push(shape.key[i] != '@' ? null : (caller == null ? place : caller.posInfos()));
 				skipped = true;
 			} else {
 				return args;

@@ -237,20 +237,9 @@ class Module {
 				var e:ScriptedEnum = cast type;
 
 				for (i => v in e.constructNames())
-					interp.bindConstructor(v, e, i);
-			} else if (type is ScriptedClass) {
-				var c:ScriptedClass = cast type;
-				var enumAbstract:Bool = false;
-				for (m in @:privateAccess c.decl.meta)
-					if (m.name == ':enumAbstract')
-						enumAbstract = true;
-
-				if (enumAbstract) {
-					for (field in @:privateAccess c.decl.fields)
-						if (field.access.contains(AStatic))
-							interp.imports.set(field.name, Reference.RProperty(c, field.name));
-				}
-			}
+					interp.bindConstructor(v, REnumValue(e, i));
+			} else if (type is ScriptedAbstract)
+				interp.bindConstants(cast type);
 		}
 	}
 
@@ -277,6 +266,7 @@ class Module {
 						interp.usings.push(u);
 					for (n => i in module.interp.imports)
 						interp.imports.set(n, i);
+					interp.typedefs = module.interp.typedefs?.copy();
 				} else {
 					var mainType:IScriptedType = module.types.get(module.path);
 

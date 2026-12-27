@@ -16,6 +16,9 @@ typedef Twin = {
 	/** The source, as the script gets it. */
 	var code:String;
 
+	/** Its first class alone, for a script that takes every other type of the file from the program, or null. */
+	var hosted:Null<String>;
+
 	/** The static functions to call, in the order they are written. */
 	var tests:Array<TwinTest>;
 }
@@ -39,6 +42,9 @@ typedef TwinTest = {
  * Every `public static function name():Void` of the class the file is named after is one question of the list. With
  * `@:judges(cpp, hl)` in front only those targets are asked: eval, for one, leaves an `Int` in a variable declared
  * `Float` an `Int`, and is no judge of what such a variable does.
+ *
+ * With `@:hosted` in front of that class every question is asked a second time, of a script that has only the class
+ * and takes the other types of the file from the program.
  */
 class Twins {
 	/** The targets asked where a test names none: those the library supports. */
@@ -59,6 +65,7 @@ class Twins {
 			var code:String = File.getContent(path).replace('\r', '');
 			var tests:Array<Expr> = [];
 			var rest:String = code;
+			var hosted:Null<String> = isHosted(code) ? code.substr(0, code.indexOf('\n}\n') + 3) : null;
 
 			while (declared.match(rest)) {
 				var test:String = declared.matched(3);
@@ -70,9 +77,21 @@ class Twins {
 
 			Context.addResource('twin $name', haxe.io.Bytes.ofString(code));
 			Context.registerModuleDependency('Twins', path);
-			twins.push(macro {name: $v{name}, code: haxe.Resource.getString($v{'twin $name'}), tests: $a{tests}});
+			twins.push(macro {
+				name: $v{name},
+				code: haxe.Resource.getString($v{'twin $name'}),
+				hosted: $v{hosted},
+				tests: $a{tests}
+			});
 		}
 
 		return macro ($a{twins} : Array<Twins.Twin>);
 	}
+
+	#if macro
+	/** @return Whether scripts take the types of a file from the program too. */
+	public static function isHosted(code:String):Bool {
+		return code.indexOf('\n@:hosted\nclass ') >= 0;
+	}
+	#end
 }

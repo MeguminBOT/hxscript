@@ -1,0 +1,510 @@
+package hxscript.compile;
+
+#if (hxscript_cppia || hxscript_hl)
+import hxscript.compile.Kind;
+import hxscript.compile.Literals.Composed;
+import hxscript.lib.stdlib.Abstracts;
+import hxscript.syntax.Expr;
+import hxscript.types.IScriptedType;
+import hxscript.types.ScriptedAbstract;
+import hxscript.types.ScriptedClass;
+import hxscript.types.ScriptedEnum;
+import hxscript.types.ScriptedInterface;
+import hxscript.types.TypeCollection;
+import hxscript.types.TypeTools;
+
+/**
+ * Makes the declarations of a module ready for a compiler. What comes out needs no imports and no guessing: every name is
+ * spelled in full, every type that is written down holds, and every class has a constructor.
+ */
+@:access(hxscript.types.ScriptedClass)
+@:access(hxscript.types.ScriptedInterface)
+@:access(hxscript.types.ScriptedEnum)
+@:access(hxscript.Module)
+class Lower {
+	/** What is added to the name of a function that takes any number of arguments, for the one that takes them in a list. */
+	public static inline var REST:String = '@rest';
+
+	/** The types of the batch. */
+	var world:World;
+
+	/** The module. */
+	var module:Module;
+
+	/** The declarations that are ready. */
+	var made:Array<ModuleDecl> = [];
+
+	/**
+	 * @param world The types of the batch.
+	 * @param module The module.
+	 */
+	function new(world:World, module:Module) {
+		this.world = world;
+		this.module = module;
+	}
+
+	/**
+	 * @param world The types of the batch.
+	 * @param module A module that has started.
+	 * @return Its declarations, ready for a compiler.
+	 */
+	public static function run(world:World, module:Module):Array<ModuleDecl> {
+		return new Lower(world, module).work();
+	}
+
+	/** What the name of a function ends in that takes lists stored in another way than their types say. */
+	public static inline var LOOSE:String = '@loose';
+
+	function work():Array<ModuleDecl> {
+		var hasFields:Bool = false;
+		var from:Null<Position> = null;
+
+		var isLibrary:Bool = false;
+		for (type in module.declared)
+			isLibrary = isLibrary || Abstracts.owns(type);
+		if (isLibrary)
+			made.push({d: DPackage(World.LIBRARY.concat(module.pack)), pos: module.decls[0].pos});
+
+		for (decl in module.decls)
+			switch (decl.d) {
+				case DPackage(_):
+					if (!isLibrary)
+						made.push(decl);
+				case DClass(c):
+					classOf(cast find(c.name), c, decl.pos);
+				case DInterface(c):
+					interfaceOf(cast find(c.name), c, decl.pos);
+				case DEnum(e):
+					enumOf(cast find(e.name), e, decl.pos);
+				case DAbstract(a):
+					abstractOf(cast find(a.name), a.name, a.isPrivate, decl.pos);
+				case DField(_):
+					hasFields = true;
+					from ??= decl.pos;
+				case DImport(_, _) | DUsing(_) | DTypedef(_):
+			}
+
+		if (hasFields)
+			classOf(module.moduleFields, module.moduleFields.decl, from);
+		return made;
+	}
+
+	/** @return The type a declaration of the module stands for. */
+	function find(name:String):IScriptedType {
+		var type:Null<IScriptedType> = module.types.get(TypeTools.pathToString(name, module.pack));
+		if (type == null)
+			throw new Unsupported('$name, which the module does not know');
+		if (type.failed)
+			throw new Unsupported('$name, which did not start');
+		return type;
+	}
+
+	/** @return A type as the compilers read it. */
+	static inline function named(type:Dynamic):CType {
+		return CTPath([World.nameOf(type)], null);
+	}
+
+	/** Makes an abstract ready, which becomes the class of its functions. Its values are what lies underneath them. */
+	function abstractOf(type:ScriptedAbstract, name:String, isPrivate:Bool, pos:Position):Void {
+		var shape:Shape = world.rulesOf(type).shape;
+		var fields:Array<FieldDecl> = [];
+		for (field in shape.declaration().fields)
+			switch (field.kind) {
+				case KFunction(fn):
+					if (fn.expr != null)
+						method(shape, field, fn, fields, [], pos);
+				case KVar(v):
+					if (!shape.isReceiver(field.name))
+						kept(shape, field, v, fields, pos);
+			}
+
+		made.push({
+			d: DClass({
+				name: name,
+				params: [],
+				meta: [],
+				isPrivate: isPrivate,
+				extend: null,
+				implement: [],
+				fields: [for (field in fields) {name: field.name, meta: field.meta, access: [APublic, AStatic], kind: field.kind}],
+				isExtern: false
+			}),
+			pos: pos
+		});
+	}
+
+	/** Makes a class ready. */
+	function classOf(type:ScriptedClass, c:ClassDecl, pos:Position):Void {
+		if (c.isExtern)
+			throw new Unsupported('the extern class ${c.name}', pos);
+
+		var shape:Shape = world.shapeOf(type);
+		var above:Null<CType> = null;
+		if (c.extend != null)
+			above = named(shape.above != null ? shape.above.type : shape.host ?? throw new Unsupported('extends something that is no class to extend', pos));
+
+		var fields:Array<FieldDecl> = [];
+		var filled:Array<FieldDecl> = [];
+		for (field in c.fields)
+			switch (field.kind) {
+				case KFunction(fn):
+					if (field.name != 'new')
+						method(shape, field, fn, fields, filled, pos);
+				case KVar(v):
+					if (field.access.contains(AStatic))
+						kept(shape, field, v, fields, pos);
+					else {
+						fields.push(variable(shape, field, v));
+						if (v.expr != null)
+							filled.push(field);
+					}
+			}
+
+		if (type != module.moduleFields)
+			fields.push(constructor(shape, filled, fields, pos));
+
+		made.push({
+			d: DClass({
+				name: c.name,
+				params: [],
+				meta: c.meta,
+				isPrivate: c.isPrivate,
+				extend: above,
+				implement: [for (parent in type.interfaces) named(parent)],
+				fields: fields,
+				isExtern: false
+			}),
+			pos: pos
+		});
+	}
+
+	/** Makes a method or a static function ready. */
+	function method(shape:Shape, field:FieldDecl, fn:FunctionDecl, fields:Array<FieldDecl>, filled:Array<FieldDecl>, pos:Position):Void {
+		var isStatic:Bool = field.access.contains(AStatic);
+		var expr:Expr = fn.expr ?? {
+			e: EThrow({e: EConst(CString('Abstract method ${shape.type.path}.${field.name} is not implemented')), pos: pos}),
+			pos: pos
+		};
+
+		var args:Array<Argument> = fn.args;
+		var isMaker:Bool = field.name == ScriptedAbstract.CTOR;
+		if (isMaker) {
+			args = args.slice(1);
+			expr = answering(expr);
+		}
+
+		var body:Body = new Body(world, shape, isStatic, field.name);
+		var gives:Null<Kind> = world.written(shape, field);
+		var ret:Null<CType> = gives == null ? null : Types.written(Types.loosened(gives));
+		var params:Array<Parameter> = world.parameters(args, shape.scope);
+		inline function compose(body:Body):Composed
+			return body.settled(expr, () -> body.literals.compose(args, params, expr, gives, null, isMaker ? () -> body.literals.unmade(fn.args[0], gives) : null));
+
+		body.isLoose = false;
+		var composed:Composed = compose(body);
+		if (body.packed.length > 0) {
+			var loose:Body = new Body(world, shape, isStatic, field.name);
+			var other:Composed = compose(loose);
+			append(fields, loose.frame.statics);
+			composed = guarded(shape, field, gives, ret, composed, other, body.packed, fields);
+		} else
+			append(fields, body.frame.statics);
+
+		var hasRest:Bool = Lambda.exists(params, param -> param.rest == true);
+		fields.push({
+			name: hasRest ? field.name + REST : field.name,
+			meta: field.meta,
+			access: field.access,
+			kind: KFunction({args: composed.args, expr: composed.e, ret: ret})
+		});
+
+		if (!hasRest)
+			return;
+
+		var owner:Expr = {e: EIdent(isStatic ? World.nameOf(shape.declared) : 'this'), pos: pos};
+		var gathered:Expr = gathering({e: EField(owner, field.name + REST, false), pos: pos}, composed.args.length - 1, pos);
+		fields.push({
+			name: field.name,
+			meta: [],
+			access: isStatic ? [AStatic, APublic] : [APublic],
+			kind: KVar({get: null, set: null, expr: isStatic ? gathered : null, type: null, isFinal: null})
+		});
+		if (!isStatic)
+			filled.push({name: field.name, meta: [], access: [], kind: KVar({get: null, set: null, expr: gathered, type: null, isFinal: true})});
+	}
+
+	/** @return The body of the constructor of an abstract, which answers the value it made. */
+	static function answering(e:Expr):Expr {
+		return switch (e.e) {
+			case EBlock([work, self]): {e: EBlock([work, {e: EReturn(self), pos: self.pos}]), pos: e.pos};
+			case _: throw new Unsupported('a constructor in another form', e.pos);
+		}
+	}
+
+	/** Makes a function that works on packed lists hand on what it is given to another version of it, when a list is stored in another way. */
+	function guarded(shape:Shape, field:FieldDecl, gives:Null<Kind>, ret:Null<CType>, composed:Composed, other:Composed,
+			packed:Array<{id:String, of:Kind}>, fields:Array<FieldDecl>):Composed {
+		var isStatic:Bool = field.access.contains(AStatic);
+		var name:String = field.name + LOOSE + (isStatic ? '' : '@' + shape.path);
+		fields.push({
+			name: name,
+			meta: [],
+			access: isStatic ? [AStatic, APrivate] : [APrivate],
+			kind: KFunction({args: other.args, expr: other.e, ret: ret})
+		});
+
+		var pos:Position = composed.e.pos;
+		inline function mk(def:ExprDef):Expr
+			return {e: def, pos: pos};
+
+		var test:Null<Expr> = null;
+		for (one in packed) {
+			var of:Expr = mk(EConst(CString(Types.describe(Types.plain(one.of)))));
+			var held:Expr = mk(ECall(mk(EField(mk(EIdent('@hxscript.runtime.Compiled')), 'isPacked', false)), [mk(EIdent(one.id)), of]));
+			held.t = CTPath(['Bool'], null);
+			test = test == null ? held : mk(EBinop('&&', test, held));
+		}
+		test.t = CTPath(['Bool'], null);
+
+		var owner:Expr = mk(EIdent(isStatic ? World.nameOf(shape.declared) : 'this'));
+		var call:Expr = mk(ECall(mk(EField(owner, name, false)), [for (arg in composed.args) mk(EIdent(arg.name))]));
+		var isEmpty:Bool = gives == KVoid || gives == null && other.gives.kind == KVoid;
+		var refuse:Expr = mk(EUnop('!', true, test));
+		refuse.t = CTPath(['Bool'], null);
+		var hand:Expr = mk(EIf(refuse, mk(EBlock(isEmpty ? [call, mk(EReturn(null))] : [mk(EReturn(call))])), null));
+		return {args: composed.args, e: mk(EBlock([hand, composed.e])), gives: composed.gives};
+	}
+
+	/** @return A function that takes any number of arguments, and hands them to the one that takes them in a list. */
+	public static function gathering(fn:Expr, count:Int, pos:Position):Expr {
+		inline function mk(def:ExprDef):Expr
+			return {e: def, pos: pos};
+
+		var list:Expr = mk(EIdent('given@'));
+		var args:Array<Expr> = [for (i in 0...count) mk(EArray(list, mk(EConst(CInt(i)))))];
+		args.push(mk(ECall(mk(EField(list, 'slice', false)), [mk(EConst(CInt(count)))])));
+
+		var work:Expr = mk(EBlock([mk(EReturn(mk(ECall(fn, args))))]));
+		return mk(ECall(mk(EField(mk(EIdent('@hxscript.runtime.Compiled')), 'gathering', false)), [mk(EFunction([{name: 'given@'}], work, null, null))]));
+	}
+
+	static function append(fields:Array<FieldDecl>, more:Array<FieldDecl>):Void {
+		for (field in more)
+			fields.push(field);
+	}
+
+	/** @return A variable of an instance, whose first value is written into the constructor. */
+	function variable(shape:Shape, field:FieldDecl, v:VarDecl):FieldDecl {
+		return {
+			name: field.name,
+			meta: field.meta,
+			access: field.access,
+			kind: KVar({get: v.get, set: v.set, expr: null, type: v.type == null ? null : Types.written(world.held(shape, field)), isFinal: null})
+		};
+	}
+
+	/** Makes a static variable ready. A first value that takes more than one step is worked out by a function of its own. */
+	function kept(shape:Shape, field:FieldDecl, v:VarDecl, fields:Array<FieldDecl>, pos:Position):Void {
+		var type:Null<CType> = v.type == null ? null : Types.written(world.held(shape, field));
+		var expr:Null<Expr> = null;
+
+		if (v.expr != null) {
+			var body:Body = new Body(world, shape, true, field.name);
+			var kind:Null<Kind> = v.type == null ? null : world.held(shape, field);
+			var given:Term = body.settled(v.expr, function():Term {
+				var term:Term = body.value(v.expr, kind);
+				term = kind == null ? body.convert.open(term) : body.convert.to(term, kind);
+				if (kind != null && Types.isLoose(term.kind, kind))
+					world.loosen(shape, field);
+				return term;
+			});
+			append(fields, body.frame.statics);
+
+			expr = given.e;
+			if (body.out.length > 0 || given.kind == KNever) {
+				var name:String = field.name + '@first';
+				fields.push({
+					name: name,
+					meta: [],
+					access: [AStatic, APrivate],
+					kind: KFunction({args: [], expr: {e: EBlock(body.out.concat([{e: EReturn(given.e), pos: pos}])), pos: pos}, ret: type})
+				});
+				expr = {e: ECall({e: EField({e: EIdent(World.nameOf(shape.declared)), pos: pos}, name, false), pos: pos}, []), pos: v.expr.pos, t: given.e.t};
+			}
+		}
+
+		fields.push({
+			name: field.name,
+			meta: field.meta,
+			access: field.access,
+			kind: KVar({get: v.get, set: v.set, expr: expr, type: type, isFinal: null})
+		});
+	}
+
+	/** Makes the constructor ready: the one that is written, or one that hands everything to the base. */
+	function constructor(shape:Shape, filled:Array<FieldDecl>, fields:Array<FieldDecl>, pos:Position):FieldDecl {
+		var body:Body = new Body(world, shape, false, 'new');
+		var fn:Null<FunctionDecl> = shape.type.constructorDeclared();
+		var composed:Composed;
+
+		if (fn != null) {
+			var params:Array<Parameter> = world.parameters(fn.args, shape.scope);
+			if (Lambda.exists(params, param -> param.rest == true))
+				throw new Unsupported('a constructor that takes any number of arguments', pos);
+			if (fn.expr == null)
+				throw new Unsupported('a constructor that does nothing', pos);
+			composed = body.settled(outline(fn.expr, filled), () -> body.literals.compose(fn.args, params, fn.expr, KVoid, null, () -> fill(body, shape, filled, pos)));
+		} else {
+			var args:Array<Argument> = passed(shape, pos);
+			composed = body.settled(outline(null, filled), function():Composed {
+				var list:Array<Expr> = body.aside(() -> fill(body, shape, filled, pos));
+				if (shape.above != null || shape.host != null)
+					list.push({e: ECall({e: EIdent('super'), pos: pos}, [for (arg in args) {e: EIdent(arg.name), pos: pos}]), pos: pos});
+				return {args: args, e: {e: EBlock(list), pos: pos}, gives: {kind: KVoid, isSure: true}};
+			});
+		}
+
+		append(fields, body.frame.statics);
+		return {
+			name: 'new',
+			meta: constructorMeta(shape),
+			access: [APublic],
+			kind: KFunction({args: composed.args, expr: composed.e, ret: null})
+		};
+	}
+
+	/** @return The metadata of the constructor a class declares. */
+	static function constructorMeta(shape:Shape):Metadata {
+		for (field in shape.type.decl.fields)
+			if (field.name == 'new')
+				return field.meta;
+		return [];
+	}
+
+	/** @return The first values and the body of a constructor in one, so that what they assign is known before either is read. */
+	static function outline(expr:Null<Expr>, filled:Array<FieldDecl>):Null<Expr> {
+		var list:Array<Expr> = [];
+		for (field in filled)
+			switch (field.kind) {
+				case KVar(v) if (v.expr != null): list.push(v.expr);
+				case _:
+			}
+		if (expr != null)
+			list.push(expr);
+		return list.length == 0 ? null : {e: EBlock(list), pos: list[0].pos};
+	}
+
+	/** Writes the first values of the variables of an instance. */
+	function fill(body:Body, shape:Shape, filled:Array<FieldDecl>, pos:Position):Void {
+		for (field in filled)
+			switch (field.kind) {
+				case KVar(v):
+					body.at = v.expr.pos;
+					var isMade:Bool = !shape.members.exists(field.name) || shape.members.get(field.name).kind.match(KFunction(_));
+					var kind:Null<Kind> = v.type == null || isMade ? null : world.held(shape, field);
+					var given:Term = isMade ? new Term(v.expr.e, v.expr.pos, KUnknown, false) : body.value(v.expr, kind);
+					body.at = v.expr.pos;
+					if (given.kind == KNever)
+						continue;
+
+					given = kind == null ? body.convert.open(given) : body.convert.to(given, kind);
+					if (kind != null && Types.isLoose(given.kind, kind))
+						world.loosen(shape, field);
+					var target:Expr = body.mk(EField(body.mk(EIdent('this')), field.name, false));
+					if (v.get != null && v.get != 'default' || v.set != null && v.set != 'default')
+						target = body.mk(EMeta(':bypassAccessor', null, target));
+					body.put(EBinop('=', target, given.e));
+				case KFunction(_):
+			}
+	}
+
+	/** @return What a constructor takes that nobody wrote: what the next one above takes. */
+	function passed(shape:Shape, pos:Position):Array<Argument> {
+		var holder:Null<Shape> = shape.above == null ? null : Calls.constructorOf(shape.above);
+		if (holder != null)
+			return switch (holder.members.get('new').kind) {
+				case KFunction(fn):
+					[
+						for (param in Types.parameters(fn.args, holder.scope)) {
+							if (param.rest == true)
+								throw new Unsupported('a constructor that takes any number of arguments', pos);
+							var isKnown:Bool = !param.opt && !Types.isFree(param.kind) && !Types.isOpen(param.kind);
+							{name: param.name, t: isKnown ? Types.written(param.kind) : null, opt: param.opt};
+						}
+					];
+				case KVar(_): [];
+			}
+
+		if (shape.host == null)
+			return [];
+
+		var infos:Null<Array<TypeInfo>> = TypeCollection.main.fromCompilePath(Type.getClassName(shape.host));
+		var count:Null<Int> = infos == null || infos.length == 0 ? null : infos[0].ctorArgs;
+		if (count == null)
+			throw new Unsupported('no constructor of its own, over ${Type.getClassName(shape.host)}, whose constructor shape is unknown', pos);
+		return [for (i in 0...count) {name: 'passed@$i', opt: true}];
+	}
+
+	/** Makes an interface ready. */
+	function interfaceOf(type:ScriptedInterface, c:ClassDecl, pos:Position):Void {
+		var fields:Array<FieldDecl> = [
+			for (field in c.fields)
+				{
+					name: field.name,
+					meta: field.meta,
+					access: field.access,
+					kind: switch (field.kind) {
+						case KVar(v):
+							KVar({get: v.get, set: v.set, expr: null, type: v.type == null ? null : Types.written(Types.kindOf(v.type, type.interp)), isFinal: null});
+						case KFunction(fn):
+							KFunction({args: [
+								for (param in Types.parameters(fn.args, type.interp))
+									{name: param.name, t: param.opt || Types.isOpen(param.kind) ? null : Types.written(param.kind), opt: param.opt}
+							], expr: null, ret: fn.ret == null ? null : Types.written(Types.kindOf(fn.ret, type.interp))});
+					}
+				}
+		];
+
+		made.push({
+			d: DInterface({
+				name: c.name,
+				params: [],
+				meta: c.meta,
+				isPrivate: c.isPrivate,
+				extend: null,
+				implement: [for (parent in type.parents) if (parent != null) named(parent)],
+				fields: fields,
+				isExtern: false
+			}),
+			pos: pos
+		});
+	}
+
+	/** Makes an enum ready. */
+	function enumOf(type:ScriptedEnum, e:EnumDecl, pos:Position):Void {
+		var constructs:Map<String, EnumFieldDecl> = [
+			for (name => construct in e.constructs)
+				name => {
+					name: construct.name,
+					meta: construct.meta,
+					arguments: construct.arguments == null ? null : [
+						for (param in Types.parameters(construct.arguments, module.interp))
+							{name: param.name, t: Types.isOpen(param.kind) ? null : Types.written(param.kind), opt: param.opt}
+					]
+				}
+		];
+
+		made.push({
+			d: DEnum({
+				name: e.name,
+				params: [],
+				meta: e.meta,
+				isPrivate: e.isPrivate,
+				constructs: constructs,
+				names: e.names
+			}),
+			pos: pos
+		});
+	}
+}
+#end
