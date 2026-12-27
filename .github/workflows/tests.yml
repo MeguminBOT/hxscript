@@ -1,7 +1,7 @@
 name: tests
 
-# hxcpp with the compilers of Linux and macOS, which not every machine has. Everything else is run by
-# `sh test/all.sh`.
+# Every supported way of running a script on every supported system, the build steps, and the two sandboxes.
+# The same can be run by hand with `sh test/all.sh`.
 on:
   push:
     branches: [main]
@@ -19,22 +19,70 @@ jobs:
   test:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
     env:
       # Up to C++14 a compiler may read `??=` in a script text as `#`.
       HXCPP_CPP17: 1
+      HXCPP_COMPILE_THREADS: 4
+      HXCPP_CACHE_MB: 2000
     strategy:
       fail-fast: false
       matrix:
         include:
-          - name: hxcpp on Linux
+          - name: Haxe's own answers
             os: ubuntu-latest
+            runtime: hxcpp
+            judge: true
+          - name: eval js neko
+            os: ubuntu-latest
+            suites: eval js neko js-full
+            columns: eval-interp js-interp neko-interp
+          - name: hxcpp suites Windows
+            os: windows-latest
+            runtime: hxcpp
             suites: cpp
+          - name: hxcpp interpreted Windows
+            os: windows-latest
+            runtime: hxcpp
+            columns: hxcpp-interp
+          - name: hxcpp compiled Windows
+            os: windows-latest
+            runtime: hxcpp
+            columns: hxcpp-cppia hxcpp-cppia-jit
+          - name: hxcpp full dce Linux
+            os: ubuntu-latest
+            runtime: hxcpp
+            suites: cpp-full cpp-checked
+            full: true
+          - name: hxcpp suites Linux
+            os: ubuntu-latest
+            runtime: hxcpp
+            suites: cpp
+          - name: hxcpp columns Linux
+            os: ubuntu-latest
+            runtime: hxcpp
             columns: hxcpp-interp hxcpp-cppia hxcpp-cppia-jit
-          - name: hxcpp on macOS
+          - name: hxcpp suites macOS
             os: macos-latest
+            runtime: hxcpp
             suites: cpp
+          - name: hxcpp columns macOS
+            os: macos-latest
+            runtime: hxcpp
             columns: hxcpp-interp hxcpp-cppia hxcpp-cppia-jit
+          - name: HashLink Windows
+            os: windows-latest
+            runtime: hashlink
+            suites: hl hlc
+            columns: hl-interp hl-bytecode hlvm-interp
+          - name: HashLink Linux
+            os: ubuntu-latest
+            runtime: hashlink
+            suites: hl hlc
+            columns: hl-interp hl-bytecode hlvm-interp
     steps:
       - uses: actions/checkout@v7
 
@@ -43,27 +91,227 @@ jobs:
           haxe-version: 4.3.7
 
       - name: Install libhxcpp
+        if: matrix.runtime == 'hxcpp'
         run: |
           haxelib install libhxcpp --quiet
           haxelib run libhxcpp setup
+          mkdir -p "$HOME/hxcpp-cache"
+          if command -v cygpath > /dev/null; then where=$(cygpath -m "$HOME/hxcpp-cache"); else where=$HOME/hxcpp-cache; fi
+          echo "HXCPP_COMPILE_CACHE=$where" >> "$GITHUB_ENV"
+
+      - uses: actions/cache/restore@v6
+        if: matrix.runtime == 'hxcpp'
+        with:
+          path: ~/hxcpp-cache
+          key: ${{ matrix.name }}-${{ github.sha }}
+          restore-keys: ${{ matrix.name }}-
+
+      - name: Install HashLink
+        if: matrix.runtime == 'hashlink'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/hashlink" && cd "$RUNNER_TEMP/hashlink"
+          if [ "$RUNNER_OS" = Windows ]; then
+            gh release download 1.16 --repo HaxeFoundation/hashlink -p hashlink-1.16.0-win.zip
+            7z x -y hashlink-1.16.0-win.zip > /dev/null
+            echo "CC=gcc" >> "$GITHUB_ENV"
+          else
+            gh release download 1.16 --repo HaxeFoundation/hashlink -p hashlink-1.16.0-linux-amd64.tar.gz
+            tar -xzf hashlink-1.16.0-linux-amd64.tar.gz
+          fi
+          hl=$(cd "$(dirname "$(find "$PWD" -name hl.h | head -1)")/.." && pwd)
+          ls "$hl"
+          echo "LD_LIBRARY_PATH=$hl:$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
+          if command -v cygpath > /dev/null; then hl=$(cygpath -m "$hl"); fi
+          echo "HLPATH=$hl" >> "$GITHUB_ENV"
+          echo "$hl" >> "$GITHUB_PATH"
+
+      - name: Haxe's own tests
+        if: matrix.columns
+        run: sh test/lib/haxe-tests.sh
+
+      - name: Judge
+        if: matrix.judge
+        run: haxe test/lib/judge.hxml
 
       - name: Suites
+        if: matrix.suites
         run: sh test/run.sh ${{ matrix.suites }}
 
       - name: Conformance
-        if: always()
+        if: ${{ !cancelled() && matrix.columns }}
+        run: sh test/lib/conformance.sh ${{ matrix.columns }}
+
+      - name: Table
+        if: ${{ !cancelled() && matrix.columns }}
+        run: haxe test/lib/table.hxml
+
+      - name: Conformance with full dead code elimination
+        if: ${{ !cancelled() && matrix.full }}
         run: |
-          sh test/lib/conformance.sh ${{ matrix.columns }}
+          sh test/lib/haxe-tests.sh
+          DCE=full sh test/lib/conformance.sh hxcpp-interp
           haxe test/lib/table.hxml
 
+      - uses: actions/cache/save@v6
+        if: ${{ !cancelled() && matrix.runtime == 'hxcpp' }}
+        with:
+          path: ~/hxcpp-cache
+          key: ${{ matrix.name }}-${{ github.sha }}
+
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: ${{ !cancelled() }}
         with:
           name: ${{ matrix.name }}
           path: |
             bin_test/results
             bin_test/conformance/*.tsv
+            bin_test/conformance/*.source
+            bin_test/conformance/*.list
             bin_test/conformance/*.log
             bin_test/conformance/*.build
             bin_test/*.out
             bin_test/*.log
+
+  steps:
+    name: Build steps
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      HXCPP_CPP17: 1
+      HXCPP_COMPILE_THREADS: 4
+    steps:
+      - uses: actions/checkout@v7
+      - uses: krdlab/setup-haxe@18e4b483cfffca2fb8881530bf8a6cec39dac8fb # v2.1.1
+        with:
+          haxe-version: 4.3.7
+      - name: Install libraries
+        run: |
+          haxelib install libhxcpp --quiet
+          haxelib run libhxcpp setup
+          haxelib install lime 8.3.2 --quiet --always --skip-dependencies
+          haxelib install openfl 9.5.2 --quiet --always --skip-dependencies
+          haxelib install flixel 6.2.0 --quiet --always --skip-dependencies
+      - name: Install HashLink
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/hashlink" && cd "$RUNNER_TEMP/hashlink"
+          gh release download 1.16 --repo HaxeFoundation/hashlink -p hashlink-1.16.0-linux-amd64.tar.gz
+          tar -xzf hashlink-1.16.0-linux-amd64.tar.gz
+          hl=$(cd "$(dirname "$(find "$PWD" -name hl.h | head -1)")/.." && pwd)
+          echo "LD_LIBRARY_PATH=$hl:$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
+          echo "HLPATH=$hl" >> "$GITHUB_ENV"
+          echo "$hl" >> "$GITHUB_PATH"
+      - name: Steps
+        run: sh test/steps.sh
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: Build steps
+          path: |
+            bin_test/step-*.log
+            bin_test/results
+
+  lime:
+    name: lime sandbox
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      HXCPP_CPP17: 1
+      HXCPP_COMPILE_THREADS: 4
+      HXCPP_CACHE_MB: 4000
+      LIBGL_ALWAYS_SOFTWARE: 1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: krdlab/setup-haxe@18e4b483cfffca2fb8881530bf8a6cec39dac8fb # v2.1.1
+        with:
+          haxe-version: 4.3.7
+      - name: Install libraries
+        run: |
+          haxelib install libhxcpp --quiet
+          haxelib run libhxcpp setup
+          haxelib install lime 8.3.2 --quiet --always --skip-dependencies
+          haxelib install openfl 9.5.2 --quiet --always --skip-dependencies
+          haxelib install flixel 6.2.0 --quiet --always --skip-dependencies
+          haxelib install flixel-addons 4.0.1 --quiet --always --skip-dependencies
+          haxelib install flixel-ui 2.6.5 --quiet --always --skip-dependencies
+          haxelib install hscript 2.7.0 --quiet --always --skip-dependencies
+          haxelib git smidr https://github.com/MeguminBOT/SmidrUI --skip-dependencies
+          haxelib dev hxscript "$PWD"
+          mkdir -p "$HOME/hxcpp-cache"
+          echo "HXCPP_COMPILE_CACHE=$HOME/hxcpp-cache" >> "$GITHUB_ENV"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libgl-dev libegl1 libgles2 > /dev/null
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/hxcpp-cache
+          key: lime-${{ github.sha }}
+          restore-keys: lime-
+      - name: Build
+        run: cd apps/sandbox && haxelib run lime build Project.xml linux
+      - uses: actions/cache/save@v6
+        if: always()
+        with:
+          path: ~/hxcpp-cache
+          key: lime-${{ github.sha }}
+      - name: Projects
+        run: SANDBOX="$PWD/apps/sandbox/export/linux/bin" sh test/sandbox.sh
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: lime sandbox
+          path: bin_test/sandbox/*.txt
+
+  heaps:
+    name: heaps sandbox
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      LIBGL_ALWAYS_SOFTWARE: 1
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: krdlab/setup-haxe@18e4b483cfffca2fb8881530bf8a6cec39dac8fb # v2.1.1
+        with:
+          haxe-version: 4.3.7
+      - name: Install HashLink and libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libsdl3-0 libuv1t64 > /dev/null
+          mkdir -p "$RUNNER_TEMP/hashlink" && cd "$RUNNER_TEMP/hashlink"
+          gh release download 1.16 --repo HaxeFoundation/hashlink -p hashlink-1.16.0-linux-amd64.tar.gz
+          tar -xzf hashlink-1.16.0-linux-amd64.tar.gz
+          hl=$(cd "$(dirname "$(find "$PWD" -name hl.h | head -1)")/.." && pwd)
+          ls "$hl"
+          for lib in sdl fmt ui uv; do echo "$lib:"; ldd "$hl/$lib.hdll" | grep "not found" || true; done
+          echo "LD_LIBRARY_PATH=$hl:$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
+          echo "HLPATH=$hl" >> "$GITHUB_ENV"
+          cd "$GITHUB_WORKSPACE"
+          cd apps/sandbox-heaps
+          haxelib newrepo
+          haxelib install heaps 2.1.0 --quiet --always --skip-dependencies
+          haxelib install format 3.8.0 --quiet --always --skip-dependencies
+          haxelib install hlsdl 1.15.0 --quiet --always --skip-dependencies
+          haxelib install hlopenal 1.5.0 --quiet --always --skip-dependencies
+          haxelib dev hxscript "$GITHUB_WORKSPACE"
+      - name: Build
+        run: cd apps/sandbox-heaps && bash ./build.sh --with-tests
+      - name: Projects
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/bin_test/heaps"
+          cd apps/sandbox-heaps/export/hlc
+          failed=0
+          for project in conform widgets heaps3d; do
+            code=0
+            xvfb-run -a timeout 240 ./Sandbox.exe --conform "$project" > "$GITHUB_WORKSPACE/bin_test/heaps/$project.txt" 2>&1 || code=$?
+            echo "$project ended with $code: $(grep -a '^== ' "$GITHUB_WORKSPACE/bin_test/heaps/$project.txt" | tail -1)"
+            [ "$code" -eq 0 ] || { failed=1; tail -5 "$GITHUB_WORKSPACE/bin_test/heaps/$project.txt"; }
+          done
+          exit $failed
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: heaps sandbox
+          path: bin_test/heaps/*.txt
