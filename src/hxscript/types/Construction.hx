@@ -158,6 +158,11 @@ class Construction {
 
 		var tables:Array<Map<String, Variable>> = [];
 		var constructor:Dynamic = null;
+		var valued:Bool = filled || own != null;
+		var isLoose:Bool = false;
+		if (valued)
+			for (t in lineage)
+				isLoose = isLoose || t.firstValues.names != null;
 
 		for (level => t in lineage) {
 			/** Its members are evaluated and built seeing the names of the module that declares them. */
@@ -181,9 +186,14 @@ class Construction {
 				table.set(name, slot);
 			tables.push(table);
 
-			constructor = bindMethods(instance, t, interp, table, names, members, fields, own) ?? constructor;
-			if (filled || own != null)
-				bindValues(instance, t, interp, table);
+			var inherited:Dynamic = constructor;
+			var declared:Dynamic = bindMethods(instance, t, interp, table, names, members, fields, own);
+			constructor = declared ?? constructor;
+			if (valued) {
+				bindValues(t, interp, table, isLoose);
+				if (!isLoose && own == null)
+					constructor = opened(interp, lineage, tables, level, declared, inherited, hostConstructor, hostClass) ?? constructor;
+			}
 
 			if (t != base)
 				bindSuper(names, members,
@@ -191,7 +201,51 @@ class Construction {
 		}
 
 		pointAtOverrides(lineage, tables, members);
+
+		if (valued && !isLoose && own != null) {
+			var level:Int = lineage.length;
+			while (level-- > 0)
+				interp.fillAll(lineage[level], tables[level]);
+		}
+
 		return constructor ?? hostConstructor;
+	}
+
+	/**
+	 * Makes the constructor of one class of an instance give the variables of that class their first values before it does
+	 * anything else. One that never runs the constructor above it gives those of the classes above theirs too.
+	 *
+	 * @param interp The interpreter the values are evaluated on.
+	 * @param lineage The script's classes from the topmost down.
+	 * @param tables The names each of them sees.
+	 * @param level Which of them it is.
+	 * @param declared The constructor the class declares, or null.
+	 * @param above The constructor of the nearest class above that has one, or null.
+	 * @param host The host class's constructor, or null.
+	 * @param hostClass The host class, or null.
+	 * @return The constructor, or null when nothing has a first value.
+	 */
+	static function opened(interp:Interp, lineage:Array<ScriptedClass>, tables:Array<Map<String, Variable>>, level:Int, declared:Dynamic,
+			above:Dynamic, host:Dynamic, hostClass:Dynamic):Dynamic {
+		var last:Int = declared == null || lineage[level].firstValues.asksAbove ? level : 0;
+		var levels:Array<Int> = [];
+		var at:Int = level + 1;
+		while (at-- > last)
+			if (lineage[at].firstValues.fields.length > 0)
+				levels.push(at);
+		if (levels.length == 0)
+			return null;
+
+		return Interp.closure(function(args:Array<Dynamic>):Dynamic {
+			interp.keepCall(function():Void {
+				for (at in levels)
+					interp.fillAll(lineage[at], tables[at]);
+			});
+
+			if (declared != null || above != null)
+				return Interp.ask(null, declared ?? above, args);
+			return host == null ? null : Reflect.callMethod(null, host, hostClass == null ? args : ArgumentTools.forConstructor(hostClass, args, interp));
+		});
 	}
 
 	/**
@@ -286,21 +340,21 @@ class Construction {
 	}
 
 	/**
-	 * Gives a class's variables their first values.
+	 * Notes the types of a class's variables.
 	 *
-	 * @param instance The instance.
 	 * @param t The class.
-	 * @param interp The interpreter the values are evaluated on.
+	 * @param interp The interpreter their values are evaluated on.
 	 * @param table The names they see.
+	 * @param isFilled Whether they get their first values at once.
 	 */
-	static function bindValues(instance:Dynamic, t:ScriptedClass, interp:Interp, table:Map<String, Variable>):Void {
+	static function bindValues(t:ScriptedClass, interp:Interp, table:Map<String, Variable>, isFilled:Bool):Void {
 		for (field in t.decl.fields) {
 			if (field.access.contains(AStatic))
 				continue;
 
 			switch (field.kind) {
 				case KVar(v):
-					interp.fill(table.get(field.name), v, table, ScriptedClass.isStored(field, v));
+					interp.fill(table.get(field.name), v, table, ScriptedClass.isStored(field, v), !isFilled);
 				case KFunction(_):
 			}
 		}
@@ -410,11 +464,17 @@ class Construction {
 	 * @param instance The instance.
 	 * @param receiver What the override is called on.
 	 * @param name The method.
-	 * @param args The arguments.
+	 * @param args The arguments, with the host's own default values for those it left out.
+	 * @param out Which of them those are, one bit for each.
 	 * @return What it answered, or null when it failed in an instance whose errors are reported instead.
 	 */
 	@:access(hxscript.types.IScriptedInstance)
-	public static function callOverride(instance:IScriptedInstance, receiver:Dynamic, name:String, args:Array<Dynamic>):Dynamic {
+	public static function callOverride(instance:IScriptedInstance, receiver:Dynamic, name:String, args:Array<Dynamic>, out:Int = 0):Dynamic {
+		if (out != 0)
+			for (i in 0...args.length)
+				if (out & (1 << i) != 0 && instance.__base.isOptional(name, i))
+					args[i] = null;
+
 		var before:String = instance.__func;
 		var answer:Dynamic = null;
 		var failure:Null<haxe.Exception> = null;

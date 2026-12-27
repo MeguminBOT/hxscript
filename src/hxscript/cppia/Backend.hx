@@ -203,8 +203,7 @@ class Backend {
 	 * @param reasons Why an abstract of the standard library is not there, by the path of its class.
 	 * @return The modules that can be emitted together.
 	 */
-	static function dropDanglingUsers(accepted:Array<Unit>, skipped:Array<Skip>, uses:Map<String, Array<String>>,
-			?reasons:Map<String, String>):Array<Unit> {
+	static function dropDanglingUsers(accepted:Array<Unit>, skipped:Array<Skip>, uses:Map<String, Array<String>>):Array<Unit> {
 		while (true) {
 			var present:Map<String, Bool> = new Map();
 			for (input in accepted)
@@ -230,12 +229,7 @@ class Backend {
 				if (missing == null) {
 					survivors.push(input);
 				} else {
-					var why:Null<String> = reasons == null ? null : reasons.get(missing);
-					var reason:String = 'uses $missing, which is interpreted' + (why == null ? '' : ' ($why)');
-					if (isLibrary(input))
-						reasons.set(declaredPaths(input.decls)[0], reason);
-					else
-						skipped.push({name: input.name, reason: reason});
+					skipped.push({name: input.name, reason: 'uses $missing, which is interpreted'});
 					dropped = true;
 				}
 			}
@@ -349,7 +343,8 @@ class Backend {
 	/**
 	 * Compiles modules that have started, by what `compile.Lower` makes of them.
 	 *
-	 * Each is tried on its own first, so that one that cannot be written leaves the others alone.
+	 * What one module is written like depends on the others, and one that cannot be written takes along those that name
+	 * its types, so this starts over without them until everything that is left can be written.
 	 *
 	 * @param inputs The modules.
 	 * @param external The script types they may name that are not among them.
@@ -358,15 +353,23 @@ class Backend {
 	static function assemble(inputs:Array<Unit>, external:Array<String>):Result {
 		var skipped:Array<Skip> = [];
 		var ready:Array<Unit> = [];
-		var reasons:Map<String, String> = [];
-		var batch:Batch = new Batch([for (input in inputs) input.skip == null ? input.module : null]);
+		var missing:Map<String, String> = [for (path in external) path => null];
+		var world:Null<Environment> = inputs.length == 0 ? null : inputs[0].module.interp.environment;
 
+		function leave(name:String, decls:Array<ModuleDecl>, why:Skip, isShown:Bool):Void {
+			for (path in declaredPaths(decls))
+				missing.set(path, why.reason);
+			if (isShown)
+				skipped.push(why);
+		}
+
+		var batch:Batch = new Batch([for (input in inputs) input.skip == null ? input.module : null]);
 		for (i => input in inputs) {
 			var made:Ready = batch.ready[i];
 			if (made.decls != null)
 				ready.push({name: input.name, decls: made.decls, scope: input.scope, key: input.key, module: input.module});
 			else
-				skipped.push(made.reason == null ? {name: input.name, reason: input.skip} : refusal(input.name, made.reason));
+				leave(input.name, input.decls, made.reason == null ? {name: input.name, reason: input.skip} : Skip.from(input.name, made.reason), true);
 		}
 
 		for (path => made in batch.library) {
@@ -374,62 +377,95 @@ class Backend {
 			if (made.decls != null)
 				ready.push({name: name, decls: made.decls, key: name});
 			else
-				reasons.set(name, made.reason.reason);
+				missing.set(name, made.reason.reason);
 		}
 
-		var layout:Layout = new Layout([for (input in ready) input.decls]);
-		var accepted:Array<Unit> = [];
-		var uses:Map<String, Array<String>> = [];
-		var mentions:Map<String, Array<String>> = [];
-		for (input in ready) {
-			var trial:Assembler = new Assembler(layout, external, globalNames);
-			var failure:Null<Skip> = null;
-			try {
-				trial.emit(input.decls, moduleId(input), input.scope);
-				trial.finish();
-				uses.set(moduleId(input), trial.references());
-				mentions.set(moduleId(input), trial.mentions());
-				accepted.push(input);
-			} catch (e:Unsupported) {
-				failure = refusal(input.name, e);
-			} catch (e:Dynamic) {
-				failure = {name: input.name, reason: 'the compiler failed on it: ' + Std.string(e)};
+		while (Lambda.exists(ready, input -> !isLibrary(input))) {
+			var apart:Array<Module> = interpreted(world, ready);
+			var extended:Map<String, String> = extendedBy(apart);
+			var layout:Layout = new Layout([for (input in ready) input.decls], [for (module in apart) module.decls]);
+			var assembler:Assembler = new Assembler(layout, missing, globalNames);
+			assembler.echoTarget = echoTarget;
+
+			var kept:Array<Unit> = [];
+			for (input in ready) {
+				var failure:Null<Skip> = null;
+				for (path in declaredPaths(input.decls))
+					if (extended.exists(path))
+						failure = {name: input.name, reason: '${extended.get(path)}, which is interpreted, extends $path'};
+
+				if (failure == null)
+					failure = written(assembler, input);
+				if (failure == null)
+					kept.push(input);
+				else
+					leave(input.name, input.decls, failure, !isLibrary(input));
 			}
 
-			if (failure != null && isLibrary(input))
-				reasons.set(moduleId(input), failure.reason);
-			else if (failure != null)
-				skipped.push(failure);
+			if (kept.length < ready.length) {
+				ready = kept;
+				continue;
+			}
+
+			if (assembler.echoed != null)
+				echoed = assembler.echoed;
+			return {
+				bytes: assembler.finish(),
+				compiled: [for (input in ready) moduleId(input)],
+				skipped: skipped,
+				globals: assembler.globalUses,
+				mentioning: () -> [for (input in ready) moduleId(input) => mentioned(new Assembler(layout, missing, globalNames), input)]
+			};
 		}
 
-		accepted = dropDanglingUsers(accepted, skipped, uses, reasons);
-		if (!Lambda.exists(accepted, input -> !isLibrary(input)))
-			return {bytes: null, compiled: [], skipped: skipped};
-
-		var assembler:Assembler = new Assembler(layout, external, globalNames);
-		assembler.echoTarget = echoTarget;
-		for (input in accepted)
-			assembler.emit(input.decls, moduleId(input), input.scope);
-		if (assembler.echoed != null)
-			echoed = assembler.echoed;
-
-		return {
-			bytes: assembler.finish(),
-			compiled: [for (input in accepted) moduleId(input)],
-			skipped: skipped,
-			globals: assembler.globalUses,
-			mentions: mentions
-		};
+		return {bytes: null, compiled: [], skipped: skipped};
 	}
 
-	/** @return Why a module is left out, with the line that is the reason. */
-	static function refusal(name:String, e:Unsupported):Skip {
-		return {
-			name: name,
-			reason: e.reason,
-			origin: e.pos == null ? null : e.pos.origin,
-			line: e.pos == null ? 0 : e.pos.line
-		};
+	/** @return Why a module cannot be written, or null once it is. */
+	static function written(assembler:Assembler, input:Unit):Null<Skip> {
+		try {
+			assembler.emit(input.decls, moduleId(input), input.scope);
+			return null;
+		} catch (e:Unsupported) {
+			return Skip.from(input.name, e);
+		} catch (e:Dynamic) {
+			return {name: input.name, reason: 'the compiler failed on it: ' + Std.string(e)};
+		}
+	}
+
+	/** @return The strings and types a module writes. */
+	static function mentioned(assembler:Assembler, input:Unit):Array<String> {
+		written(assembler, input);
+		return assembler.mentions();
+	}
+
+	/**
+	 * @param world A world.
+	 * @param ready What is about to be compiled.
+	 * @return The modules of the world that are neither among that nor compiled already.
+	 */
+	static function interpreted(world:Null<Environment>, ready:Array<Unit>):Array<Module> {
+		if (world == null)
+			return [];
+		return [
+			for (module in world.modules)
+				if (module.decls != null && !Lambda.exists(ready, input -> input.module == module)
+					&& !Lambda.exists(declaredPaths(module.decls), path -> world.compiled.exists(path)))
+					module
+		];
+	}
+
+	/** @return The script classes that classes of these modules extend, each with the path of one that does. */
+	static function extendedBy(modules:Array<Module>):Map<String, String> {
+		var found:Map<String, String> = [];
+		for (module in modules)
+			for (type in module.types)
+				if (type is hxscript.types.ScriptedClass && !type.failed) {
+					var above:Dynamic = (cast type : hxscript.types.ScriptedClass).extending;
+					if (above is hxscript.types.ScriptedClass)
+						found.set((cast above : hxscript.types.ScriptedClass).path, type.path);
+				}
+		return found;
 	}
 
 	/**
@@ -761,6 +797,7 @@ class Backend {
 	 */
 	static function suspects(group:Array<Module>, result:Result, fault:String):Array<Module> {
 		var scored:Array<{module:Module, score:Int, at:Int}> = [];
+		var mentions:Map<String, Array<String>> = result.mentioning == null ? result.mentions : result.mentioning();
 
 		for (i in 0...group.length) {
 			var module:Module = group[i];
@@ -768,7 +805,7 @@ class Backend {
 				continue;
 
 			var score:Int = 0;
-			var names:Null<Array<String>> = result.mentions.get(module.path);
+			var names:Null<Array<String>> = mentions.get(module.path);
 			if (names != null)
 				for (name in names)
 					if (named(fault, name))

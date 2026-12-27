@@ -67,14 +67,20 @@ class Layout {
 	/** The names of members that are given another value on something nobody knows the type of. */
 	var assigned:Map<String, Bool> = [];
 
+	/** The names of members that modules which stay interpreted give another value. */
+	var apart:Map<String, Bool> = [];
+
 	/** The names of methods that are called as those of a base class. */
 	var inherited:Map<String, Bool> = [];
 
 	/** The members each class of the host has, by its path. */
 	var hosted:Map<String, Map<String, Bool>> = [];
 
-	/** @param modules The declarations of every module of the batch. */
-	public function new(modules:Array<Array<ModuleDecl>>) {
+	/**
+	 * @param modules The declarations of every module of the batch, as they are written.
+	 * @param left Those of the modules that stay interpreted, as they were read.
+	 */
+	public function new(modules:Array<Array<ModuleDecl>>, left:Array<Array<ModuleDecl>>) {
 		var types:Array<{plan:Plan, fields:Array<FieldDecl>}> = [];
 		for (decls in modules)
 			collect(decls, types);
@@ -83,6 +89,17 @@ class Layout {
 			for (field in type.fields)
 				switch (field.kind) {
 					case KFunction({expr: e}) | KVar({expr: e}) if (e != null): walk(e, type.plan);
+					case _:
+				}
+
+		for (decls in left)
+			for (decl in decls)
+				switch (decl.d) {
+					case DClass({fields: fields}) | DAbstract({fields: fields}):
+						for (field in fields)
+							written(field.kind);
+					case DField(field):
+						written(field.kind);
 					case _:
 				}
 
@@ -142,7 +159,7 @@ class Layout {
 				(isStatic ? plan.values : plan.fields).set(field.name, place);
 			case KFunction(fn):
 				if (isStatic || field.name == 'new') {
-					var isDynamic:Bool = field.access.contains(ADynamic) || rebound.exists(plan.path + '.' + field.name);
+					var isDynamic:Bool = field.access.contains(ADynamic) || rebound.exists(plan.path + '.' + field.name) || apart.exists(field.name);
 					var machine:Machine = machineOf(fn, isDynamic, null);
 					if (field.name == 'new' || field.name == '__init__')
 						machine.gives = 'Void';
@@ -150,8 +167,28 @@ class Layout {
 				} else {
 					var letters:Null<String> = lettersOf(plan, field.name);
 					var isDynamic:Bool = !isHosted(plan, field.name) && (field.access.contains(ADynamic) || isRebound(plan, field.name));
-					plan.methods.set(field.name, machineOf(fn, isDynamic, letters));
+					var machine:Machine = machineOf(fn, isDynamic, letters);
+					if (field.name == 'toString' && fn.args.length == 0)
+						machine.gives = 'String';
+					plan.methods.set(field.name, machine);
 				}
+		}
+	}
+
+	/** Notes every name an interpreted module assigns to as a field. */
+	function written(kind:FieldKind):Void {
+		function search(e:Expr):Void {
+			switch (e.e) {
+				case EBinop('=', {e: EField(_, name, _)}, _):
+					apart.set(name, true);
+				case _:
+			}
+			ExprTools.iter(e, search);
+		}
+
+		switch (kind) {
+			case KFunction({expr: e}) | KVar({expr: e}) if (e != null): search(e);
+			case _:
 		}
 	}
 
@@ -185,7 +222,7 @@ class Layout {
 
 	/** @return Whether a method of a class is given another value anywhere in the batch. */
 	function isRebound(plan:Plan, name:String):Bool {
-		return rebound.exists(root(plan, name).path + '.' + name) || assigned.exists(name) && !inherited.exists(name);
+		return rebound.exists(root(plan, name).path + '.' + name) || (assigned.exists(name) || apart.exists(name)) && !inherited.exists(name);
 	}
 
 	/** Compares a method with what its overrides and the method it overrides look like. */
@@ -338,7 +375,7 @@ class Layout {
 			case 'i'.code: 'Int';
 			case 'f'.code: 'Float';
 			case 'b'.code: 'Bool';
-			case 's'.code: 'String';
+			case 's'.code | 'S'.code: 'String';
 			case _: 'Dynamic';
 		}
 	}

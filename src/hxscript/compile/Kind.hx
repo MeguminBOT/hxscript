@@ -95,5 +95,8 @@ typedef Parameter = {
 
 	/** Its declaration in a script, when no type is written there. */
 	var ?from:Argument;
+
+	/** What the value it has when it is left out says about it, when no type is written there. */
+	var ?hint:Kind;
 }
 #end

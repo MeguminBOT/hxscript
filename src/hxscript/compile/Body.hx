@@ -65,8 +65,14 @@ class Body {
 	/** Where what is being read was written. */
 	public var at:Position;
 
-	/** Whether the next access goes to what lies behind a property. */
-	public var isBypassing:Bool = false;
+	/** How many accesses are still to be made straight to the storage, one for each `@:bypassAccessor` around. */
+	public var bare:Int = 0;
+
+	/** Whether `@:privateAccess` stands around what is read. */
+	public var isAdmitted:Bool = false;
+
+	/** The names of the type parameters of the function, which stand for no type. */
+	public var params:Array<String> = [];
 
 	/** The locals in reach. */
 	var locals:Map<String, Local> = [];
@@ -137,7 +143,8 @@ class Body {
 		for (_ in 0...ROUNDS) {
 			frame.start();
 			this.isLoose = isLoose;
-			isBypassing = false;
+			bare = 0;
+			isAdmitted = false;
 			gives = null;
 			returned = null;
 			looping = 0;
@@ -481,7 +488,7 @@ class Body {
 			case ETernary(cond, yes, no):
 				run({e: EIf(cond, yes, no), pos: e.pos});
 			case EMeta(name, _, inner) if (name != ':bypassAccessor'):
-				run(inner);
+				admitted(name, () -> run(inner));
 			case EUnop(op = '++' | '--', isPrefix, target):
 				drop(access.step(target, isPrefix, op == '++' ? 1 : -1, true));
 			case EDecl(_) | EImport(_, _) | EUsing(_):
@@ -514,7 +521,8 @@ class Body {
 			return;
 		}
 
-		var given:Term = value(e, gives);
+		var wanted:Null<Kind> = gives == null ? null : Types.loosened(gives);
+		var given:Term = value(e, wanted);
 		at = from;
 		if (given.kind == KNever)
 			return;
@@ -530,7 +538,7 @@ class Body {
 			note(given.kind, given.isSure);
 			put(EReturn(convert.open(given).e));
 		} else {
-			put(EReturn(convert.to(given, gives).e));
+			put(EReturn(convert.to(given, wanted).e));
 		}
 	}
 
@@ -622,6 +630,9 @@ class Body {
 			}
 			return given;
 		}
+
+		if (Types.isAbstract(given.kind) && !Types.isAbstract(local.kind) && !Types.isOpen(local.kind) && abstracts.fits(given.kind, local.kind) == Yes)
+			given = convert.to(given, local.kind);
 
 		if (local.kind == KNothing) {
 			if (given.kind != KNothing) {
@@ -733,22 +744,25 @@ class Body {
 		}
 	}
 
+	/** @return What `work` gives, which may use what is private when the metadata around it says so. */
+	function admitted<T>(name:String, work:Void->T):T {
+		var before:Bool = isAdmitted;
+		isAdmitted = before || name == ':privateAccess';
+		var made:T = work();
+		isAdmitted = before;
+		return made;
+	}
+
 	/** Reads what is marked with metadata. */
 	function marked(name:String, inner:Expr, want:Null<Kind>):Term {
 		if (name != ':bypassAccessor')
-			return value(inner, want);
+			return admitted(name, () -> value(inner, want));
 
-		return switch (ExprTools.expr(inner)) {
-			case EField(_, _, _) | EIdent(_):
-				isBypassing = true;
-				var made:Term = value(inner, want);
-				isBypassing = false;
-				made;
-			case EBinop('=', target, given):
-				isBypassing = true;
-				access.assign(target, given);
-			case _: value(inner, want);
-		}
+		var before:Int = bare;
+		bare = before + 1;
+		var made:Term = value(inner, want);
+		bare = before;
+		return made;
 	}
 
 	/** Reads a list of statements for the value of the last one. */
@@ -792,7 +806,15 @@ class Body {
 				return expected;
 		}
 
-		return access.named(name, own ?? names.find(name)).read();
+		return access.named(name, own ?? names.value(name)).read();
+	}
+
+	/** @return Whether the access being made is one that goes straight to the storage. */
+	public function takeBare():Bool {
+		if (bare == 0)
+			return false;
+		bare--;
+		return true;
 	}
 
 	/** @return The instance the function runs on. */

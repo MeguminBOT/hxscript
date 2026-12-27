@@ -81,6 +81,53 @@ class Index {
 	}
 
 	/**
+	 * Records what static functions take first that more than one class has under the same name.
+	 *
+	 * @param types Every type of the build.
+	 * @param find Gives the entry of a type by its module and name.
+	 */
+	static function recordTaken(types:Array<haxe.macro.Type.ModuleType>, find:(module:String, name:String) -> TypeInfo):Void {
+		var first:Map<String, {info:TypeInfo, key:String}> = [];
+		for (type in types)
+			switch (type) {
+				case TClassDecl(_.get() => cls) if (cls.pack[0] != 'hxscript' && !cls.kind.match(KAbstractImpl(_))):
+					for (field in cls.statics.get()) {
+						if (!field.isPublic || !field.kind.match(FMethod(MethNormal | MethInline | MethDynamic)))
+							continue;
+
+						switch (Context.follow(field.type)) {
+							case TFun(args, _) if (args.length > 0):
+								var own:{info:TypeInfo, key:String} = {info: find(cls.module, cls.name), key: takenBy(args[0].t)};
+								var other:Null<{info:TypeInfo, key:String}> = first.get(field.name);
+								if (other == null) {
+									first.set(field.name, own);
+									continue;
+								}
+
+								for (one in [other, own])
+									(one.info.taken ??= new Map()).set(field.name, one.key);
+							case _:
+						}
+					}
+				case _:
+			}
+	}
+
+	/** @return What a value can be tested against to tell whether a function takes it first, see `TypeInfo.taken`. */
+	static function takenBy(t:haxe.macro.Type):String {
+		return switch (t) {
+			case TLazy(f): takenBy(f());
+			case TMono(r): r.get() == null ? '' : takenBy(r.get());
+			case TType(_, _): takenBy(TypeTools.follow(t, true));
+			case TAbstract(_.get() => {name: 'Null', pack: []}, [inner]): takenBy(inner);
+			case TFun(_, _): '()';
+			case TAnonymous(_.get() => shape): '{' + [for (field in shape.fields) if (!field.meta.has(':optional')) field.name].join(',') + '}';
+			case TInst(_.get() => {kind: KTypeParameter([constraint])}, _): takenBy(constraint);
+			case _: testable(t);
+		}
+	}
+
+	/**
 	 * Records the `static inline` constants of a class, for hxcpp, where a read of one by name is null.
 	 *
 	 * The class behind an abstract is left out: a script reaches its constants through the wrapper.
@@ -186,7 +233,7 @@ class Index {
 				switch (Context.follow(field.type)) {
 					case TFun(args, ret):
 						info.signatures ??= new Map();
-						info.signatures.set(field.name, letterOf(ret, false) + [for (arg in args) letterOf(arg.t, arg.opt)].join(''));
+						info.signatures.set(field.name, letterOf(ret, false) + [for (arg in args) arg.opt ? letterOf(arg.t, true).toUpperCase() : letterOf(arg.t, false)].join(''));
 					case _:
 				}
 	}
@@ -393,6 +440,7 @@ class Index {
 
 			for (type in types)
 				map.push(getTypeInfo(type));
+			recordTaken(types, findTypeInfo);
 			if (Context.defined('hxscript_cppia'))
 				recordSignatures(types, findTypeInfo);
 

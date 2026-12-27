@@ -39,6 +39,9 @@ class Rules {
 	/** The functions that serve each operator, in the order declared. */
 	public var operators(default, null):Map<String, Array<AbstractOperator>>;
 
+	/** Whether a value goes into another abstract through what lies underneath, as `@:transitive` says. */
+	public var isTransitive(default, null):Bool;
+
 	/** The functions that may put another value in the place of the one they are called on. */
 	var changing:Map<String, Bool> = [];
 
@@ -64,6 +67,7 @@ class Rules {
 					else if (entry.name == ':to' && shape.isReceiver(field.name))
 						givers.push(shape.statics.get(field.name));
 
+		isTransitive = Lambda.exists(type.decl.meta ?? [], entry -> entry.name == ':transitive');
 		readChanges();
 	}
 

@@ -125,6 +125,9 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	/** Whether `_extending` has been resolved yet. */
 	var _extendingResolved:Bool = false;
 
+	/** The first values of its variables, looked for when the first instance is made. */
+	public var firstValues(get, null):Null<FirstValues> = null;
+
 	/** The host class whose constructor an instance is made with, when no script class of its lineage declares one. */
 	var hostConstructed:Dynamic = null;
 
@@ -188,6 +191,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		_extendingResolved = false;
 		hostConstructed = null;
 		hostConstructedKnown = false;
+		firstValues = null;
 		boundResolved = false;
 		staticFailure = null;
 		usable = false;
@@ -489,6 +493,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 							if (fields.exists(f)) {
 								__vars.get(f).r = fields.get(f);
 								unfilled.remove(f);
+								ranks.set(f, ranked++);
 								continue;
 							}
 						}
@@ -498,6 +503,12 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 			}
 		}
 	}
+
+	/** How many statics of all classes have got their first value. */
+	static var ranked:Int = 0;
+
+	/** The place of each static among all of them, in the order they got their first values. */
+	public var ranks(default, null):Map<String, Int> = new Map();
 
 	/**
 	 * Runs a part of what makes the class ready, and again later when it needs a type that waits for this one.
@@ -519,6 +530,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 			}
 
 			unfilled.remove(name);
+			ranks.set(name, ranked++);
 			if (failure == null)
 				return;
 
@@ -608,6 +620,19 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 				return true;
 
 		return false;
+	}
+
+	/**
+	 * @param name A name.
+	 * @return Whether an instance has a member called that, one of the host class's included.
+	 */
+	public function hasMember(name:String):Bool {
+		for (field in decl.fields)
+			if (field.name == name)
+				return name != 'new' && !field.access.contains(AStatic);
+
+		var above:Dynamic = extending;
+		return above is ScriptedClass ? (cast above : ScriptedClass).hasMember(name) : @:privateAccess Construction.membersOf(above)?.exists(name) == true;
 	}
 
 	/**
@@ -717,6 +742,19 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		return above == null || declares(field) ? null : above;
 	}
 
+	/** @return The class that declares a variable only it may write, or that nobody may write once it is set, or null. */
+	public function keeperOf(field:String):Null<ScriptedClass> {
+		for (f in decl.fields)
+			if (f.name == field)
+				return switch (f.kind) {
+					case KVar(v) if (v.isFinal == true || v.set == 'null' || v.set == 'never'): this;
+					case _: null;
+				}
+
+		var ext:Dynamic = extending;
+		return ext is ScriptedClass ? (cast ext : ScriptedClass).keeperOf(field) : null;
+	}
+
 	/**
 	 * Whether `@:access` on this class, or on the method running, names what a private field is of.
 	 *
@@ -759,6 +797,22 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 				}
 
 		return (extending is ScriptedClass) ? (cast extending : ScriptedClass).argumentType(method, at) : null;
+	}
+
+	/**
+	 * @param method The name of a method.
+	 * @param at Which of its arguments.
+	 * @return Whether the version of it an object of this class runs lets that argument be left out.
+	 */
+	public function isOptional(method:String, at:Int):Bool {
+		for (field in decl.fields)
+			if (field.name == method)
+				return switch (field.kind) {
+					case KFunction(fun): at < fun.args.length && (fun.args[at].opt == true || fun.args[at].value != null);
+					case KVar(_): false;
+				}
+
+		return (extending is ScriptedClass) && (cast extending : ScriptedClass).isOptional(method, at);
 	}
 
 	/**
@@ -1041,6 +1095,10 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 
 		if (above != null)
 			hostConstructed = Type.getSuperClass(above);
+	}
+
+	function get_firstValues():FirstValues {
+		return firstValues ??= new FirstValues(this);
 	}
 
 	/** @return The constructor this class declares, or null when it declares none. */

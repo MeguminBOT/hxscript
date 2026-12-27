@@ -261,6 +261,13 @@ class Globals {
 		refill(key);
 	}
 
+	/** Tells what looks types up by their names that the world of a compiled class is the one that asks. */
+	public static function enter(at:Int):Void {
+		var world:Null<hxscript.Environment> = sites[at].scope?.environment;
+		if (world != null)
+			hxscript.proxy.TypeProxy.environment = world;
+	}
+
 	/** Unbinds every site, for a host starting its scripts over. */
 	public static function reset():Void {
 		for (site in sites)

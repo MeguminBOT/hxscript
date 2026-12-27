@@ -21,6 +21,15 @@ typedef Conversion = {
 	var rules:Null<Rules>;
 }
 
+/** A function that is declared for an operator, and which way round it takes the operands. */
+typedef Choice = {
+	/** The function. */
+	var by:AbstractOperator;
+
+	/** Whether it takes the second operand first. */
+	var isSwapped:Bool;
+}
+
 /** What a loop walks when it is given a value of an abstract. */
 typedef Walk = {
 	/** What it walks. */
@@ -159,6 +168,11 @@ class Abstracts {
 			for (wanted in right)
 				if (Types.fits(kind, wanted) == Yes)
 					return {fit: Yes, by: null, rules: into};
+		if (out != null && out.isTransitive)
+			for (kind in left)
+				for (i => wanted in takes)
+					if (Types.fits(kind, wanted) == Yes)
+						return {fit: Yes, by: into.makers[i], rules: into};
 
 		return perhaps ?? {fit: No, by: null, rules: null};
 	}
@@ -268,6 +282,16 @@ class Abstracts {
 		return raw;
 	}
 
+	/** @return A value of an abstract as something declared `Dynamic` gets it, which its own conversion may say. */
+	public function asDynamic(term:Term):Term {
+		var rules:Null<Rules> = rulesOf(term.kind);
+		for (giver in rules.givers)
+			if (functionOf(giver).ret?.match(CTPath(['Dynamic'], null | [])) == true)
+				return present(term, null, held -> apply(rules, giver, [held]));
+
+		return body.convert.open(term);
+	}
+
 	/** Works with a value unless it is null, which gives `otherwise` or null. */
 	function present(term:Term, otherwise:Null<Term>, work:Term->Term):Term {
 		if (!term.kind.match(KNull(_)))
@@ -313,19 +337,11 @@ class Abstracts {
 
 	/** Works out an operator by one of the functions declared for it, or answers null when it works on what lies underneath. */
 	function byOne(rules:Rules, list:Array<AbstractOperator>, op:String, terms:Array<Term>, at:Int):Null<Term> {
-		var found:Null<{by:AbstractOperator, terms:Array<Term>}> = chosen(rules, list, terms);
-		if (found != null) {
-			if (!found.by.isBuiltin)
-				return isOwnWork(rules, found.by, terms) ? null : apply(rules, rules.shape.statics.get(found.by.name), found.terms);
-
-			var opened:Array<Term> = [for (term in terms) body.convert.open(term)];
-			var made:Term = opened.length == 2 ? body.operators.plainly(op, opened[0], opened[1]) : body.operators.alone(op.substr(1), opened[0]);
-			if (found.by.returns == null)
-				return made;
-
-			var gives:Kind = Types.kindOf(found.by.returns, rules.shape.scope);
-			return Types.isAbstract(gives) ? asItIs(made, gives) : body.convert.to(made, gives);
-		}
+		var ways:Array<Choice> = chosen(rules, list, terms);
+		if (ways.length == 1 && !ways[0].by.isBuiltin && isOwnWork(rules, ways[0].by, terms))
+			return null;
+		if (ways.length > 0)
+			return serve(rules, ways, terms, (by, given) -> served(rules, by, op, given));
 
 		var last:AbstractOperator = list[list.length - 1];
 		if (last.isBuiltin || isOwnWork(rules, last, terms))
@@ -340,28 +356,81 @@ class Abstracts {
 		return apply(rules, field, swapped(terms));
 	}
 
+	/** @return What a function that is declared for an operator gives, or the operator underneath where it has no body. */
+	function served(rules:Rules, by:AbstractOperator, op:String, terms:Array<Term>):Term {
+		if (!by.isBuiltin)
+			return apply(rules, rules.shape.statics.get(by.name), terms);
+
+		var opened:Array<Term> = [for (term in terms) body.convert.open(term)];
+		var made:Term = opened.length == 2 ? body.operators.plainly(op, opened[0], opened[1]) : body.operators.alone(op.substr(1), opened[0]);
+		if (by.returns == null)
+			return made;
+
+		var gives:Kind = Types.kindOf(by.returns, rules.shape.scope);
+		return Types.isAbstract(gives) ? asItIs(made, gives) : body.convert.to(made, gives);
+	}
+
+	/**
+	 * Runs the first of several functions whose arguments the operands are, which shows only once they are there when
+	 * nobody knows what they are before.
+	 *
+	 * @param rules The abstract.
+	 * @param ways The functions, in the order they are asked.
+	 * @param terms The operands.
+	 * @param work Runs one of them.
+	 * @return What it gives.
+	 */
+	function serve(rules:Rules, ways:Array<Choice>, terms:Array<Term>, work:(by:AbstractOperator, terms:Array<Term>) -> Term):Term {
+		if (ways.length == 1)
+			return work(ways[0].by, ways[0].isSwapped ? swapped(terms) : terms);
+
+		var held:Array<Term> = [for (term in terms) body.hold(term)];
+		function by(i:Int):Term {
+			var one:Choice = ways[i];
+			var given:Array<Term> = one.isSwapped ? [held[1], held[0]] : held;
+			if (i == ways.length - 1)
+				return work(one.by, given);
+
+			var test:Null<Expr> = null;
+			for (at => t in one.by.takes) {
+				var term:Term = given[at + (one.by.isStatic ? 0 : 1)];
+				if (takesOperand(rules, term, t) == Yes)
+					continue;
+				var type:Expr = testOf(Types.solid(Types.plain(Types.kindOf(t, rules.shape.scope))));
+				var way:Term = body.helper('wayFor', [body.convert.open(term), body.make(EArrayDecl([type]), KUnknown, false), body.whole(1)], KInt);
+				var isTaken:Expr = body.make(EBinop('==', way.e, body.whole(0).e), KBool).e;
+				test = test == null ? isTaken : body.make(EBinop('&&', test, isTaken), KBool).e;
+			}
+			if (test == null)
+				return work(one.by, given);
+
+			var yes:Null<Term> = null;
+			var no:Null<Term> = null;
+			var first:Array<Expr> = body.aside(() -> yes = work(one.by, given));
+			var second:Array<Expr> = body.aside(() -> no = by(i + 1));
+			return body.joined(test, {out: first, term: yes}, {out: second, term: no}, null);
+		}
+		return by(0);
+	}
+
 	/** @return Two operands the other way round, worked out in the order they are written. */
 	function swapped(terms:Array<Term>):Array<Term> {
 		var first:Term = body.hold(terms[0]);
 		return [body.hold(terms[1]), first];
 	}
 
-	/** Finds the first function declared for an operator whose parameters take what there is. */
-	function chosen(rules:Rules, list:Array<AbstractOperator>, terms:Array<Term>):Null<{by:AbstractOperator, terms:Array<Term>}> {
-		var perhaps:Null<{by:AbstractOperator, isSwapped:Bool}> = null;
+	/** @return The functions declared for an operator that may take the operands, up to the first that does so in any case. */
+	function chosen(rules:Rules, list:Array<AbstractOperator>, terms:Array<Term>):Array<Choice> {
+		var ways:Array<Choice> = [];
 		for (o in list) {
 			var made:{fit:Fit, isSwapped:Bool} = arranged(rules, o, terms);
 			if (made.fit == No)
 				continue;
-			if (perhaps != null)
-				throw new Unsupported('an operator that ${perhaps.by.name} and ${o.name} may serve', body.at);
-
-			perhaps = {by: o, isSwapped: made.isSwapped};
+			ways.push({by: o, isSwapped: made.isSwapped});
 			if (made.fit == Yes)
 				break;
 		}
-
-		return perhaps == null ? null : {by: perhaps.by, terms: perhaps.isSwapped ? swapped(terms) : terms};
+		return ways;
 	}
 
 	/** Tells whether the parameters of an operator take what there is, the other way round where it says it may. */
@@ -480,31 +549,25 @@ class Abstracts {
 	}
 
 	/**
-	 * Works out an operator that changes what it stands on, such as `+=`, when one is declared.
+	 * Reads `a op= b` where the abstract declares a function for just that.
 	 *
-	 * @param op The operator without the `=`.
-	 * @param place What it stands on.
-	 * @param now What that holds.
-	 * @param e The other operand.
-	 * @return What it gives, or null when it is the operator and an assignment.
+	 * @param op The operator, without the `=`.
+	 * @param place What is assigned to.
+	 * @param terms What is there now, and what stands on the right.
+	 * @return What it gives, or null when no function serves.
 	 */
-	public function change(op:String, place:Place, now:Term, e:Expr):Null<Term> {
-		var rules:Null<Rules> = rulesOf(now.kind);
+	public function change(op:String, place:Place, terms:Array<Term>):Null<Term> {
+		var rules:Null<Rules> = rulesOf(terms[0].kind);
 		var list:Null<Array<AbstractOperator>> = rules == null ? null : rules.operators.get('$op=');
-		if (list == null)
+		var ways:Array<Choice> = list == null ? [] : chosen(rules, list, terms);
+		if (ways.length == 0)
 			return null;
 
-		var from:Position = body.at;
-		var terms:Array<Term> = [now];
-		var mark:Int = body.out.length;
-		terms.push(body.value(e));
-		body.at = from;
-		body.keep(terms, 1, mark);
-
-		var found:Null<{by:AbstractOperator, terms:Array<Term>}> = chosen(rules, list, terms);
-		if (found == null || found.by.isBuiltin)
-			throw new Unsupported('$op= of ${rules.path}', from);
-		return apply(rules, rules.shape.statics.get(found.by.name), found.terms, place);
+		return serve(rules, ways, terms, function(by:AbstractOperator, given:Array<Term>):Term {
+			if (!by.isBuiltin)
+				return apply(rules, rules.shape.statics.get(by.name), given, place);
+			return place.write(place.fitted(served(rules, by, op, given)));
+		});
 	}
 
 	/**
@@ -646,7 +709,7 @@ class Abstracts {
 		var params:Array<Parameter> = body.world.parameters(functionOf(field).args, rules.shape.scope).slice(1);
 		var known:Map<String, Kind> = boundOf(owner.kind);
 		if (!rules.isChanging(field.name)) {
-			var held:Array<Term> = [body.convert.to(body.convert.open(owner), Types.solid(Types.plain(owner.kind)))];
+			var held:Array<Term> = [body.convert.to(body.convert.open(owner), Types.plain(Types.solid(owner.kind)))];
 			var given:Given = body.calls.arrange(params, args, held, false, null, known);
 			given.args.unshift(held[0].e);
 			return finish(rules, field, given);
@@ -736,16 +799,14 @@ class Abstracts {
 		var gets:Null<Array<AbstractOperator>> = rules.operators.get('.');
 		var sets:Null<Array<AbstractOperator>> = rules.operators.get('.=');
 		var isNamed:Bool = gets != null || sets != null;
-		if (rules.forwards(name) && isNamed)
-			throw new Unsupported('$name, which is forwarded or resolved', body.at);
-		if (rules.forwards(name))
-			return body.access.member(body.convert.open(owner), name);
-		if (isNamed)
-			return resolved(rules, owner, name, gets, sets, at);
+		if (passesOn(rules, owner.kind, name))
+			return body.access.memberOf(body.convert.open(owner), name);
 		if (body.calls.isBrought(owner.kind, name))
 			return body.access.fixed(body.calls.brought(owner, name));
-		if (isInside(rules))
-			return body.access.member(body.convert.open(owner), name);
+		if (isNamed)
+			return resolved(rules, owner, name, gets, sets, at);
+		if (rules.forwards(name) || isInside(rules))
+			return body.access.memberOf(body.convert.open(owner), name);
 
 		throw new Unsupported('${rules.path} has no field $name', body.at);
 	}
@@ -865,11 +926,14 @@ class Abstracts {
 
 	/** @return The first function declared for elements that takes what there is. */
 	function byIndex(rules:Rules, list:Array<AbstractOperator>, terms:Array<Term>):Null<FieldDecl> {
-		var found:Null<{by:AbstractOperator, terms:Array<Term>}> = chosen(rules, list, terms);
-		if (found == null && terms.length > 2)
+		var ways:Array<Choice> = chosen(rules, list, terms);
+		if (ways.length == 0 && terms.length > 2)
 			throw new Unsupported('an element of ${rules.path} cannot be given this', body.at);
-		return found == null ? null : rules.shape.statics.get(found.by.name);
+		if (ways.length > 1)
+			throw new Unsupported('an index that ${ways[0].by.name} and ${ways[1].by.name} may serve', body.at);
+		return ways.length == 0 ? null : rules.shape.statics.get(ways[0].by.name);
 	}
+
 
 	/** @return The text of a value where it is joined with another one. */
 	public function asText(term:Term):Term {
@@ -916,7 +980,7 @@ class Abstracts {
 		var field:Null<FieldDecl> = rules.member(name);
 		if (field != null)
 			return field.kind.match(KFunction(_)) ? ask(rules, owner, field, args, null) : body.calls.ofValue(member(owner, name).read(), args);
-		if (rules.forwards(name))
+		if (passesOn(rules, owner.kind, name))
 			return onUnderlying(owner, name, args);
 
 		var brought:Null<Term> = body.calls.extension(owner, name, args);
@@ -924,10 +988,34 @@ class Abstracts {
 			return brought;
 		if (rules.operators.exists('.'))
 			return body.calls.ofValue(member(owner, name).read(), args);
-		if (isInside(rules))
+		if (rules.forwards(name) || isInside(rules))
 			return onUnderlying(owner, name, args);
 
 		throw new Unsupported('${rules.path} has no field $name', body.at);
+	}
+
+	/** @return Whether a name is one that is forwarded and that what lies underneath has itself. */
+	function passesOn(rules:Rules, kind:Kind, name:String):Bool {
+		return rules.forwards(name) && declares(Types.underneath(rules.type, switch (Types.solid(kind)) {
+			case KAbstract(_, params): params;
+			case _: [];
+		}), name);
+	}
+
+	/** @return Whether a kind has a member of its own, or may have it as nothing is known about it. */
+	function declares(kind:Kind, name:String):Bool {
+		return switch (Types.solid(kind)) {
+			case KAbstract(type, _): body.world.rulesOf(type).member(name) != null || passesOn(body.world.rulesOf(type), kind, name);
+			case KClass(type, _):
+				var shape:Shape = body.world.shapeOf(type);
+				shape.holderOf(name) != null || shape.host != null && Calls.hasHosted(shape.host, name);
+			case KInterface(type, _): body.world.required(type, name) != null;
+			case KStructure(shape): shape.kindOf(name) != null;
+			case KHost(path, _): Known.fieldOf(kind, name) != null || Type.resolveEnum(path) != null || Type.resolveClass(path) == null || Calls.hasHosted(Type.resolveClass(path), name);
+			case KArray(_, _) | KMap(_, _) | KText: Known.fieldOf(kind, name) != null;
+			case KInt | KFloat | KBool | KCallable(_, _): false;
+			case _: true;
+		}
 	}
 
 	function onUnderlying(owner:Term, name:String, args:Array<Expr>):Term {
@@ -950,6 +1038,19 @@ class Abstracts {
 		if (field.kind.match(KVar(_)))
 			return body.calls.ofValue(ofSelf(holder, field).read(), args);
 		return ask(body.world.rulesOf(holder.of), self(), field, args, body.access.local(held));
+	}
+
+	/** @return What makes values of an abstract, as a function, or null when what lies underneath is made instead. */
+	public function maker(of:ScriptedAbstract):Null<Term> {
+		var rules:Rules = body.world.rulesOf(of);
+		var field:Null<FieldDecl> = rules.shape.statics.get(ScriptedAbstract.CTOR);
+		if (field == null)
+			return of.forwardsNew ? null : throw new Unsupported('${rules.path} has no constructor', body.at);
+		if (!isInside(rules))
+			body.access.reach(rules.shape, field.name);
+
+		var params:Array<Parameter> = body.world.parameters(functionOf(field).args, rules.shape.scope).slice(1);
+		return body.make(EField(holderOf(rules), field.name, false), KCallable(params, KAbstract(of, [for (_ in rules.params) KUnknown])));
 	}
 
 	/**
@@ -976,8 +1077,13 @@ class Abstracts {
 			return finish(rules, field, given).as(kind, !Types.isFree(kind) && !Types.isOpen(Types.plain(kind)));
 		}
 
-		if (of.maker != null)
-			throw new Unsupported('new of an abstract with a type for each parameter', body.at);
+		if (of.maker != null) {
+			var by:FieldDecl = rules.shape.statics.get(of.maker);
+			var params:Array<Parameter> = body.world.parameters(functionOf(by).args, rules.shape.scope).slice(1);
+			var given:Given = body.calls.arrange(params, args, []);
+			given.args.unshift(body.nothing().e);
+			return asItIs(finish(rules, by, given), kind);
+		}
 		if (isWanted)
 			kind = Types.solid(want);
 		if (!of.forwardsNew)
@@ -1020,19 +1126,13 @@ class Abstracts {
 			return want;
 
 		var bound:Map<String, Kind> = boundOf(want);
-		for (t in rules.from) {
-			var kind:Kind = Types.solid(Types.kindOf(t, rules.shape.scope, bound));
-			if (isMeant(kind))
-				return kind;
-		}
-		for (maker in rules.makers) {
-			var kind:Kind = takenBy(rules, maker);
-			if (isMeant(kind) && !Types.isFree(kind))
-				return kind;
-		}
-
-		return want;
+		var found:Array<Kind> = [for (t in rules.from) Types.solid(Types.kindOf(t, rules.shape.scope, bound))];
+		for (maker in rules.makers)
+			found.push(takenBy(rules, maker));
+		found = found.filter(isMeant);
+		return found.length == 1 && !Types.isFree(found[0]) ? found[0] : (found.length == 0 ? want : null);
 	}
+
 
 	/**
 	 * Finds what a loop walks when it is given a value of an abstract.
@@ -1052,6 +1152,12 @@ class Abstracts {
 		if (field != null) {
 			var made:Term = ask(rules, term, field, [], null);
 			return Types.isAbstract(made.kind) ? walked(made, isPairs) : {it: made};
+		}
+
+		if (!passesOn(rules, term.kind, name)) {
+			var brought:Null<Term> = body.calls.extension(term, name, []);
+			if (brought != null)
+				return {it: brought};
 		}
 
 		var gets:Null<Array<AbstractOperator>> = isPairs || rules.forwards(name) ? null : rules.operators.get('[]');

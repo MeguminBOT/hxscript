@@ -20,6 +20,23 @@ class TypeTools {
 		'indexOf', 'lastIndexOf', 'copy', 'iterator', 'keyValueIterator', 'map', 'filter', 'resize'
 	];
 
+	/** @return Whether nothing says that a value has a member of a name. */
+	public static function lacks(v:Dynamic, name:String):Bool {
+		if (v is IScriptedInstance) {
+			var kind:Dynamic = TypeProxy.getClass(v);
+			return kind is ScriptedClass && !(cast kind : ScriptedClass).hasMember(name);
+		}
+		if (v is String || v is Array || v is Float || v is Bool || ReflectProxy.hasField(v, name))
+			return !answers(v, name);
+
+		var kind:Null<Class<Dynamic>> = Type.getClass(v);
+		if (kind == null)
+			return true;
+
+		var members:Array<String> = Type.getInstanceFields(kind);
+		return members.indexOf(name) < 0 && members.indexOf('get_$name') < 0;
+	}
+
 	/** @return Whether what a value has shows in its fields: a structure, or an object of a script's class. */
 	public static function isPlain(v:Dynamic):Bool {
 		return !(v is String || v is Array) && (v is IScriptedInstance || Type.getClass(v) == null);
@@ -41,8 +58,7 @@ class TypeTools {
 		if (ReflectProxy.hasField(v, name))
 			return true;
 
-		var kind:Dynamic = Type.getClass(v);
-		return kind != null && (!(kind is ScriptedClass) || Type.getInstanceFields(kind).contains(name));
+		return v is IScriptedInstance || Type.getClass(v) != null;
 	}
 
 	/**

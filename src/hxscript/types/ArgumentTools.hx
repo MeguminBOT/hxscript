@@ -162,6 +162,27 @@ class ArgumentTools {
 	}
 
 	/**
+	 * @param c A class of the host.
+	 * @param f One of its static functions.
+	 * @return What it takes first, as `TypeInfo.taken` has it, or null when no other class has a function of that name.
+	 */
+	public static function takenFirst(c:Class<Dynamic>, f:String):Null<String> {
+		var infos:Null<Array<TypeInfo>> = TypeCollection.main.fromCompilePath(Type.getClassName(c));
+		return infos == null || infos.length == 0 ? null : infos[0].taken?.get(f);
+	}
+
+	/**
+	 * @param c A class of the host.
+	 * @param f One of its static functions.
+	 * @param v A value.
+	 * @return Whether the function may be called with it first, as a `using` would.
+	 */
+	public static function takesFirst(c:Class<Dynamic>, f:String, v:Dynamic):Bool {
+		var key:Null<String> = takenFirst(c, f);
+		return key == null || accepts(key, AbstractTools.underlying(v));
+	}
+
+	/**
 	 * Walks parameters and arguments together, the way the compiler does.
 	 *
 	 * @param shape The parameters.
@@ -238,6 +259,10 @@ class ArgumentTools {
 				return (v is Array);
 			case '@':
 				return Type.typeof(v).match(TObject) && Reflect.hasField(v, 'lineNumber');
+			case '()':
+				return Reflect.isFunction(v);
+			case _ if (key.charAt(0) == '{'):
+				return key.length == 2 || Lambda.foreach(key.substring(1, key.length - 1).split(','), name -> !TypeTools.lacks(v, name));
 			case _:
 		}
 

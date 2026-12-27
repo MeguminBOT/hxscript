@@ -161,10 +161,12 @@ class Loops {
 				});
 
 			case kind:
-				byStep(walker(walked, false), function(item:Term):Void {
-					give(name, e, kind.match(KText) ? item.as(KInt, true) : item);
+				var steps:Term = walker(walked, false);
+				var isBrought:Bool = steps.kind != walked.kind && !isPlain(steps);
+				byStep(steps, function(item:Term):Void {
+					give(name, e, kind.match(KText) && !isBrought ? item.as(KInt, true) : item);
 					work();
-				}, by?.of ?? Types.elementOf(kind));
+				}, isBrought ? KUnknown : by?.of ?? Types.elementOf(kind));
 		}
 	}
 
@@ -198,7 +200,9 @@ class Loops {
 					work();
 				});
 
-			case kind:
+			case walks:
+				var steps:Term = walker(walked, true);
+				var kind:Kind = steps.kind == walked.kind || isPlain(steps) ? walks : Types.solid(steps.kind);
 				var keys:Kind = switch (kind) {
 					case KMap(k, _): k;
 					case KText | KHost('haxe.ds.List', _): KInt;
@@ -211,7 +215,7 @@ class Loops {
 					case _: Types.elementOf(kind);
 				}
 
-				byStep(walker(walked, true), function(item:Term):Void {
+				byStep(steps, function(item:Term):Void {
 					var pair:Term = body.hold(item);
 					give(key, items, body.make(EField(pair.e, 'key', false), keys, false));
 					give(name, e, body.make(EField(pair.e, 'value', false), of, false));
@@ -281,35 +285,42 @@ class Loops {
 		}
 	}
 
+	/** @return Whether a value is walked the way every one of its kind is, not by what a `using` brings. */
+	static function isPlain(steps:Term):Bool {
+		return steps.kind.match(KHost('hxscript.runtime.Walker', _)) && steps.e.e.match(ECall(_, [_]));
+	}
+
 	/** @return What walks a value that is no list. */
 	function walker(walked:Term, isPairs:Bool):Term {
 		var name:String = isPairs ? 'keyValueIterator' : 'iterator';
 
-		switch (Types.solid(walked.kind)) {
+		var kind:Kind = Types.solid(walked.kind);
+		var holders:Array<Dynamic> = [];
+		switch (kind) {
 			case KHost('hxscript.runtime.Walker', _):
 				return walked;
-			case KStructure(_):
-				if (!has(walked.kind, name) && !(has(walked.kind, 'hasNext') && has(walked.kind, 'next'))) {
+
+			case KClass(_, _) | KInterface(_, _) | KStructure(_):
+				if (has(kind, 'hasNext') && has(kind, 'next'))
+					return walked;
+				if (!has(kind, name)) {
 					var made:Null<Term> = body.calls.extension(walked, name, []);
 					if (made != null)
 						return made;
-				}
-			case KClass(_, _) | KInterface(_, _):
-				if (has(walked.kind, name))
+				} else if (!kind.match(KStructure(_)))
 					return body.calls.ofMethod(walked, name, [], walked.e);
-				if (has(walked.kind, 'hasNext') && has(walked.kind, 'next'))
-					return walked;
 
-				var made:Null<Term> = body.calls.extension(walked, name, []);
-				if (made != null)
-					return made;
-			case KHost(_, _) | KUnknown | KAny | KParameter(_) | KCaught(_) | KInt | KFloat | KBool:
-				if (body.calls.isBrought(walked.kind, name))
-					throw new Unsupported('$name, which a using brings', body.at);
+			case KHost(_, _) | KUnknown | KAny | KParameter(_) | KCaught(_) | KInt | KFloat | KBool | KText | KEnum(_, _) | KType(_) | KCallable(_, _):
+				holders = body.calls.holdersOf(kind, name);
+				if (kind == KText)
+					holders.remove(StringTools);
+				if (holders.length > 0 && walked.isSure && !kind.match(KHost(_, _)))
+					return body.calls.extension(walked, name, [], holders);
 			case _:
 		}
 
-		return body.helper(isPairs ? 'walkPairs' : 'walk', [walked], KHost('hxscript.runtime.Walker', []));
+		var given:Array<Term> = holders.length == 0 ? [] : body.calls.asked(name, holders);
+		return body.helper(isPairs ? 'walkPairs' : 'walk', [walked].concat(given), KHost('hxscript.runtime.Walker', []));
 	}
 
 	/** @return Whether everything of a kind surely has a member. */

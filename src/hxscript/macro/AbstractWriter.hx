@@ -358,7 +358,7 @@ class AbstractWriter {
 			],
 			ret: signature.ret,
 			isAsked: isAsked,
-			isChanging: isAsked && changes(body)
+			isChanging: isAsked && (changes(body) || isCounting(field))
 		};
 	}
 
@@ -393,6 +393,11 @@ class AbstractWriter {
 		}
 		look(e);
 		return found;
+	}
+
+	/** @return Whether a function counts up or down, which it may leave to a function of the target that changes what it is given. */
+	static function isCounting(field:ClassField):Bool {
+		return operatorOf(field)?.expr.match(EUnop(OpIncrement | OpDecrement, _, _)) == true;
 	}
 
 	/** @return What an `@:op` in front of a function shows. */

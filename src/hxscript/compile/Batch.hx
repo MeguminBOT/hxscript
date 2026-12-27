@@ -32,6 +32,10 @@ class Batch {
 
 	/** @param modules The modules, which have started. Null stands for one that is left out in any case. */
 	public function new(modules:Array<Null<Module>>) {
+		for (module in modules)
+			if (module != null)
+				world.gather(module);
+
 		for (_ in 0...ROUNDS) {
 			world.start();
 			ready = [for (module in modules) module == null ? {decls: null, reason: null} : lowered(module)];
@@ -59,8 +63,16 @@ class Batch {
 		}
 	}
 
+	/** Whatever else goes wrong with a module leaves it to the interpreter as well. */
 	function lowered(module:Module):Ready {
-		return try {decls: Lower.run(world, module), reason: null} catch (e:Unsupported) {decls: null, reason: e};
+		Types.restart();
+		try {
+			return {decls: Lower.run(world, module), reason: null};
+		} catch (e:Unsupported) {
+			return {decls: null, reason: e};
+		} catch (e:haxe.Exception) {
+			return {decls: null, reason: new Unsupported('the compiler failed on it: ' + e.message)};
+		}
 	}
 }
 #end

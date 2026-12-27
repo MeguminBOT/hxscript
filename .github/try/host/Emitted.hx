@@ -28,7 +28,10 @@ class Emitted {
 		var to:Null<String> = Sys.getEnv('HXS_RECORD_TO');
 		if (to != null) {
 			writing ??= File.write(to);
-			writing.writeString(key + '\t' + Serializer.run(result) + '\n');
+			var mentioning:Null<Void->Map<String, Array<String>>> = result.mentioning;
+			result.mentioning = null;
+			writing.writeString(key + "\t" + (Sys.getEnv("HXS_OLD_HOST") == null ? Serializer.run(result) : StringTools.replace(Serializer.run(result), "y10:mentioningn", "")) + "\n");
+			result.mentioning = mentioning;
 			writing.flush();
 		}
 

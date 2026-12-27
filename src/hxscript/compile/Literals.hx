@@ -368,7 +368,7 @@ class Literals {
 			case KText: body.make(ENew('@haxe.ds.StringMap', []), kind);
 			case KInt: body.make(ENew('@haxe.ds.IntMap', []), kind);
 			case KStructure(_) | KClass(_, _) | KInterface(_, _): body.make(ENew('@haxe.ds.ObjectMap', []), kind);
-			case KHost(path, _) if (Type.resolveClass(path) != null): body.make(ENew('@haxe.ds.ObjectMap', []), kind);
+			case KHost(path, _) if (Type.resolveEnum(path) == null && Type.resolveClass(path) != null): body.make(ENew('@haxe.ds.ObjectMap', []), kind);
 			case _: body.helper('map', [], kind);
 		}
 	}

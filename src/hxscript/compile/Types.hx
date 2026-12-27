@@ -41,11 +41,47 @@ enum abstract Fit(Int) {
 @:access(hxscript.types.ScriptedTypedef)
 @:access(hxscript.runtime.Interp)
 class Types {
-	/** How often a typedef may lead to another one. */
-	static inline var TYPEDEF_DEPTH:Int = 32;
+	/** How often a type may stand inside itself before what is further in counts as unknown. */
+	static inline var DEPTH:Int = 3;
 
-	/** How many typedefs are being followed. */
-	static var following:Int = 0;
+	/** The typedefs that are being followed. */
+	static var following:Array<ScriptedTypedef> = [];
+
+	/** The abstracts that are being opened. */
+	static var opening:Array<ScriptedAbstract> = [];
+
+	/** The structures that are being compared, each followed by the one it is compared with. */
+	static var comparing:Array<Structure> = [];
+
+	/** Forgets what was being followed when something went wrong. */
+	public static function restart():Void {
+		following = [];
+		opening = [];
+		comparing = [];
+	}
+
+	/** @return Whether something stands as often in a list as a type may stand inside itself. */
+	static function isDeep<T>(list:Array<T>, one:T):Bool {
+		var count:Int = 0;
+		for (other in list)
+			if (other == one)
+				count++;
+		return count >= DEPTH;
+	}
+
+	/** @return What comes of comparing two structures, or `known` when they are being compared already. */
+	static function comparison<T>(a:Structure, b:Structure, known:T, compare:Void->T):T {
+		for (i in 0...comparing.length >> 1)
+			if (comparing[i * 2].fields == a.fields && comparing[i * 2 + 1].fields == b.fields)
+				return known;
+
+		comparing.push(a);
+		comparing.push(b);
+		var found:T = compare();
+		comparing.pop();
+		comparing.pop();
+		return found;
+	}
 
 	/**
 	 * @param t A type as it is written.
@@ -89,7 +125,8 @@ class Types {
 			case CTOpt(inner): {name: 'arg$at', kind: nullable(kindOf(inner, within, bound)), opt: true};
 			case CTNamed(name, inner):
 				var made:Parameter = takes(inner, at, within, bound);
-				{name: name, kind: made.kind, opt: made.opt};
+				{name: name, kind: made.kind, opt: made.opt, rest: made.rest};
+			case CTPath(['Rest'] | ['haxe', 'Rest'], [of]): {name: 'arg$at', kind: KArray(kindOf(of, within, bound), false), opt: false, rest: true};
 			case _: {name: 'arg$at', kind: kindOf(arg, within, bound), opt: false};
 		}
 	}
@@ -116,10 +153,12 @@ class Types {
 	/** What a path leads to. */
 	static function named(path:String, params:Array<Kind>, within:Interp):Kind {
 		var alias:Null<ScriptedTypedef> = within.typedefNamed(path);
-		if (alias != null && following < TYPEDEF_DEPTH) {
-			following++;
+		if (alias != null) {
+			if (isDeep(following, alias))
+				return KUnknown;
+			following.push(alias);
 			var found:Kind = meant(alias, params, within);
-			following--;
+			following.pop();
 			return found;
 		}
 
@@ -196,6 +235,7 @@ class Types {
 			case 'Array': KArray(params.length > 0 ? params[0] : KUnknown, params.length > 0);
 			case 'Int': KInt;
 			case 'Float': KFloat;
+			case 'haxe.IMap' if (params.length == 2): KMap(params[0], params[1]);
 			case path: KHost(path, params);
 		}
 	}
@@ -243,11 +283,21 @@ class Types {
 	public static function plain(kind:Kind):Kind {
 		return switch (kind) {
 			case KNull(of): nullable(plain(of));
-			case KAbstract(type, params): loosened(plain(underneath(type, params)));
+			case KAbstract(type, params): loosened(opened(type, params));
 			case KArray(of, fixed): KArray(plain(of), fixed);
 			case KMap(key, of): KMap(plain(key), plain(of));
 			case _: kind;
 		}
+	}
+
+	/** @return What a value of an abstract is in the end. */
+	static function opened(type:ScriptedAbstract, params:Array<Kind>):Kind {
+		if (isDeep(opening, type))
+			return KUnknown;
+		opening.push(type);
+		var found:Kind = plain(underneath(type, params));
+		opening.pop();
+		return found;
 	}
 
 	/**
@@ -358,7 +408,7 @@ class Types {
 			case KArray(of, fixed): KArray(substitute(of, put), fixed);
 			case KMap(key, of): KMap(substitute(key, put), substitute(of, put));
 			case KCallable(args, gives):
-				KCallable([for (arg in args) {name: arg.name, kind: substitute(arg.kind, put), opt: arg.opt, rest: arg.rest, value: arg.value, from: arg.from}],
+				KCallable([for (arg in args) {name: arg.name, kind: substitute(arg.kind, put), opt: arg.opt, rest: arg.rest, value: arg.value, from: arg.from, hint: arg.hint}],
 					substitute(gives, put));
 			case KStructure(shape): KStructure(shape.with(put));
 			case KClass(type, params): KClass(type, all(params, put));
@@ -400,11 +450,14 @@ class Types {
 						infer(arg.kind, others[i].kind, into);
 				infer(gives, given, into);
 			case [KStructure(a), KStructure(b)]:
-				for (field in a.fields) {
-					var held:Null<Kind> = b.kindOf(field.name);
-					if (held != null)
-						infer(a.kindOf(field.name), held, into);
-				}
+				comparison(a, b, true, function():Bool {
+					for (field in a.fields) {
+						var held:Null<Kind> = b.kindOf(field.name);
+						if (held != null)
+							infer(a.kindOf(field.name), held, into);
+					}
+					return true;
+				});
 			case [KStructure(a), KArray(_, _) | KMap(_, _) | KHost(_, _)]:
 				switch (a.kindOf('iterator')) {
 					case KCallable(_, by): infer(by, steps(elementOf(given)), into);
@@ -512,9 +565,11 @@ class Types {
 			case [KArray(a, _), KArray(b, _)]: alike(a, b);
 			case [KMap(k, a), KMap(l, b)]: alike(k, l).and(alike(a, b));
 			case [KHost('haxe.ds.StringMap' | 'haxe.ds.IntMap' | 'haxe.ds.ObjectMap' | 'haxe.ds.EnumValueMap' | 'haxe.IMap' | 'haxe.Constraints.IMap', _), KMap(_, _)]: Yes;
+			case [KMap(_, _), KHost('haxe.IMap' | 'haxe.Constraints.IMap', _)]: Yes;
+			case [KClass(_, _), KMap(_, _)]: Maybe;
 			case [KMap(_, _), KHost('haxe.ds.StringMap' | 'haxe.ds.IntMap' | 'haxe.ds.ObjectMap' | 'haxe.ds.EnumValueMap' | 'haxe.IMap' | 'haxe.Constraints.IMap', _)]: Maybe;
 			case [KCallable(p, _), KCallable(q, _)]: p.length == q.length ? Yes : Maybe;
-			case [KStructure(a), KStructure(b)]: fitsShape(a, b);
+			case [KStructure(a), KStructure(b)]: comparison(a, b, Yes, () -> fitsShape(a, b));
 			case [KStructure(_), _]: No;
 			case [KArray(_, _) | KMap(_, _) | KText, KStructure(shape)]: hasAll(from, shape) ? Yes : No;
 			case [KClass(a, _), KClass(b, _)]: a.isOrExtends(b) ? Yes : No;
@@ -526,7 +581,7 @@ class Types {
 			case [KEnum(_, _), KHost('EnumValue', _)]: Yes;
 			case [KAbstract(a, _), KAbstract(b, _)]: a == b ? Yes : No;
 			case [KHost(a, _), KHost(b, _)]: a == b ? Yes : fitsHost(Type.resolveClass(a), b);
-			case [KHost(_, _), KStructure(_)] | [KClass(_, _), KStructure(_)] | [KInterface(_, _), KStructure(_)]: Maybe;
+			case [KHost(_, _) | KClass(_, _) | KInterface(_, _), KStructure(shape)]: answers(from, shape);
 			case [KType(_), KClass(_, _) | KInt | KFloat | KBool | KText | KArray(_, _) | KMap(_, _)]: No;
 			case [KType(_), _]: Maybe;
 			case _: No;
@@ -537,7 +592,11 @@ class Types {
 	static function alike(a:Kind, b:Kind):Fit {
 		if (a == KNever || same(a, b))
 			return Yes;
-		return isOpen(a) || isOpen(b) ? Maybe : (switch ([solid(a), solid(b)]) {
+		if (isOpen(b))
+			return Yes;
+		if (isAbstract(a) || isAbstract(b))
+			return alike(plain(a), plain(b));
+		return isOpen(a) ? Maybe : (switch ([solid(a), solid(b)]) {
 			case [KArray(x, _), KArray(y, _)]: alike(x, y);
 			case [KClass(_, _), KClass(_, _) | KInterface(_, _) | KHost(_, _)] | [KHost(_, _), KHost(_, _)] | [KStructure(_), KStructure(_)]: fits(a, b);
 			case [KInt, KInt] | [KFloat, KFloat] | [KBool, KBool] | [KText, KText]: Yes;
@@ -553,6 +612,39 @@ class Types {
 		return true;
 	}
 
+	/** @return How surely an object has everything a structure asks for. */
+	static function answers(kind:Kind, shape:Structure):Fit {
+		var found:Fit = Yes;
+		for (field in shape.fields)
+			if (!shape.isOptional(field.name))
+				found = found.and(hasMember(kind, field.name));
+		return found;
+	}
+
+	/** @return How surely an object has a member of a name. An interface of the host does not tell what it asks for. */
+	static function hasMember(kind:Kind, name:String):Fit {
+		return switch (kind) {
+			case KClass(type, _): type.hasMember(name) ? Yes : No;
+			case KInterface(type, _): asksFor(type, name) ? Yes : No;
+			case KHost(path, _):
+				var type:Null<Class<Dynamic>> = Type.resolveEnum(path) != null ? null : Type.resolveClass(path);
+				var members:Array<String> = type == null ? [] : Type.getInstanceFields(type);
+				members.length == 0 ? Maybe : (members.indexOf(name) >= 0 || members.indexOf('get_$name') >= 0 ? Yes : No);
+			case _: Maybe;
+		}
+	}
+
+	/** @return Whether an interface or one it extends has a member of a name. */
+	static function asksFor(type:ScriptedInterface, name:String):Bool {
+		for (field in type.decl.fields)
+			if (field.name == name)
+				return true;
+		for (parent in type.parents)
+			if (parent is ScriptedInterface && asksFor(cast parent, name))
+				return true;
+		return false;
+	}
+
 	static function fitsShape(a:Structure, b:Structure):Fit {
 		var found:Fit = Yes;
 		for (field in b.fields) {
@@ -560,7 +652,7 @@ class Types {
 			if (held == null) {
 				if (!b.isOptional(field.name))
 					return No;
-			} else
+			} else if (!isAbstract(held) && !isAbstract(b.kindOf(field.name)))
 				found = found.and(fits(held, b.kindOf(field.name)));
 		}
 		return found;
@@ -681,9 +773,20 @@ class Types {
 				if (!rest && opt && (arg.value == null || arg.value.e.match(EIdent('null'))))
 					kind = nullable(kind);
 
-				{name: arg.name, kind: kind, opt: opt, rest: rest, value: arg.value};
+				{name: arg.name, kind: kind, opt: opt, rest: rest, value: arg.value, hint: arg.t == null && arg.value != null ? hintOf(arg.value) : null};
 			}
 		];
+	}
+
+	/** @return What a value that is written down is, or null for any other. */
+	static function hintOf(e:Expr):Null<Kind> {
+		return switch (e.e) {
+			case EConst(CInt(_)): KNull(KInt);
+			case EConst(CFloat(_)): KNull(KFloat);
+			case EConst(CString(_, _)): KNull(KText);
+			case EIdent('true' | 'false'): KNull(KBool);
+			case _: null;
+		}
 	}
 
 	/** What each value of rest arguments is. */

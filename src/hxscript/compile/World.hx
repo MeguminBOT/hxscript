@@ -41,6 +41,15 @@ class World {
 	/** What is put into parameters and variables no type is written at, where that is a value of an abstract. */
 	var taught:ObjectMap<{}, Kind> = new ObjectMap();
 
+	/** What the variable is called that keeps an instance's own value of a name the host puts into reach, behind that name. */
+	public static inline var OWN:String = '@own';
+
+	/** The names of the host's that methods give another value, each behind the path of the topmost class of the instance. */
+	var rebound:Map<String, Bool> = [];
+
+	/** The classes that are made ready together. */
+	var together:Map<String, ScriptedClass> = [];
+
 	/** Whether something was learned that what is made already did not know. */
 	public var isOutdated(default, null):Bool = false;
 
@@ -65,6 +74,69 @@ class World {
 			return;
 		loose.set(key, true);
 		isOutdated = true;
+	}
+
+	/** Notes the classes of a module that is made ready together with the others. */
+	public function gather(module:Module):Void {
+		for (type in module.types)
+			if (type is ScriptedClass)
+				together.set(type.path, cast type);
+	}
+
+	/** @return The topmost class of a script an instance of a class is made of. */
+	static function topOf(shape:Shape):Shape {
+		while (shape.above != null)
+			shape = shape.above;
+		return shape;
+	}
+
+	/**
+	 * Notes that a method gives a name the host puts into reach another value, which only its instance gets to see.
+	 *
+	 * @param shape The class with the method.
+	 * @param name The name.
+	 */
+	public function rebind(shape:Shape, name:String):Void {
+		if (keepsOwn(shape, name))
+			return;
+
+		var top:Shape = topOf(shape);
+		if (together.get(top.type.path) != top.type)
+			throw new Unsupported('$name, which the host has put into reach, is given another value over ${top.path}, which was compiled before');
+		rebound.set(top.path + ' ' + name, true);
+		isOutdated = true;
+	}
+
+	/**
+	 * @param shape A class.
+	 * @param name A name the host puts into reach.
+	 * @return Whether its instances may have a value of their own for it.
+	 */
+	public function keepsOwn(shape:Shape, name:String):Bool {
+		var top:Shape = topOf(shape);
+		if (together.get(top.type.path) == top.type)
+			return rebound.exists(top.path + ' ' + name);
+
+		var made:Null<Class<Dynamic>> = top.scope.environment?.compiled.get(top.type.path);
+		return made != null && Type.getInstanceFields(made).indexOf(name + OWN) >= 0;
+	}
+
+	/** @return The names of the host's of which the instances of a class have a value of their own, when it is the topmost. */
+	public function ownNames(shape:Shape):Array<String> {
+		var start:String = shape.path + ' ';
+		var names:Array<String> = shape.above != null ? [] : [for (at in rebound.keys()) if (StringTools.startsWith(at, start)) at.substr(start.length)];
+		names.sort(Reflect.compare);
+		return names;
+	}
+
+	/** @return Whether a class has another class of a script above or below it. */
+	public function hasRelatives(shape:Shape):Bool {
+		if (shape.above != null)
+			return true;
+		for (type in together)
+			if (type != shape.type && type.isOrExtends(shape.type))
+				return true;
+		return false;
 	}
 
 	/**
@@ -242,7 +314,9 @@ class World {
 			case KVar(_): KUnknown;
 			case KFunction(fn):
 				written(holder, field) ?? (fn.expr == null ? KUnknown : ask(holder, field, function():Kind {
-					return new Body(this, holder, field.access.contains(AStatic), field.name).answerOf(fn);
+					var body:Body = new Body(this, holder, field.access.contains(AStatic), field.name);
+				body.params = fn.params ?? [];
+				return body.answerOf(fn);
 				}));
 		}
 	}

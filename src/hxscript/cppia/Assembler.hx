@@ -39,6 +39,13 @@ class Assembler {
 	/** The class that reads and writes fields by their names. */
 	static inline var FIELDS:String = 'hxscript.runtime.Fields';
 
+	/** The functions that look a type up by its name, which depends on the world that asks. */
+	static final WORLDLY:Map<String, Array<String>> = [
+		'Type' => ['resolveClass', 'resolveEnum'],
+		'haxe.rtti.Meta' => ['getType', 'getStatics', 'getFields'],
+		'haxe.Unserializer' => ['run', 'new']
+	];
+
 	/** The class that holds copies of names the host has put into reach. */
 	static inline var COPIES:String = 'hxscript.runtime.GlobalSlots';
 
@@ -57,8 +64,8 @@ class Assembler {
 	/** What the types of the batch look like. */
 	var layout:Layout;
 
-	/** Script types that are compiled already or stay interpreted, which this batch cannot name. */
-	var external:Map<String, Bool>;
+	/** Script types that are compiled already or stay interpreted, which this batch cannot name, with the reason where one is known. */
+	var missing:Map<String, Null<String>>;
 
 	/** The types the host has promised for names it puts into reach. */
 	var pins:Map<String, String>;
@@ -87,6 +94,12 @@ class Assembler {
 	/** The type being written. */
 	var plan:Null<Plan> = null;
 
+	/** The first values of the static variables, each with the place it has among them. */
+	var firsts:Array<{rank:Int, at:Int, node:Node}> = [];
+
+	/** How many classes were made that hand out first values. */
+	static var starters:Int = 0;
+
 	/** Whether the first value of a static variable is being written, which is worked out while the module is loaded. */
 	var isBooting:Bool = false;
 
@@ -107,12 +120,12 @@ class Assembler {
 
 	/**
 	 * @param layout What the types of the batch look like.
-	 * @param external The paths of script types that are not in the batch.
+	 * @param missing The paths of script types that are not in the batch, with the reason where one is known.
 	 * @param pins What the host has promised for names it puts into reach, each `name` or `name:Type`.
 	 */
-	public function new(layout:Layout, external:Array<String>, pins:Array<String>) {
+	public function new(layout:Layout, missing:Map<String, Null<String>>, pins:Array<String>) {
 		this.layout = layout;
-		this.external = [for (path in external) path => true];
+		this.missing = missing;
 		this.pins = [for (entry in pins) entry.split(':')[0] => entry.split(':')[1] ?? 'Dynamic'];
 	}
 
@@ -123,11 +136,45 @@ class Assembler {
 
 	/** @return Every text and type written, to tell which module a complaint of the loader is about. */
 	public function mentions():Array<String> {
+		start();
 		return w.names();
+	}
+
+	/**
+	 * Writes a class whose static variables give all the others their first values while the module is loaded, in the order
+	 * the interpreter did it. The loader itself would do it class by class.
+	 */
+	function start():Void {
+		if (firsts.length == 0)
+			return;
+
+		firsts.sort((a, b) -> a.rank == b.rank ? a.at - b.at : a.rank - b.rank);
+		w.newline();
+		w.token('CLASS');
+		w.type('hxscript.compiled.Start' + starters++);
+		w.type('');
+		w.int(0);
+		w.int(firsts.length);
+		w.newline();
+		for (i => first in firsts) {
+			w.token('VAR');
+			w.bool(true);
+			w.token('N');
+			w.token('N');
+			w.bool(false);
+			w.str('first' + i);
+			w.type('');
+			w.int(1);
+			first.node.write(w);
+			w.newline();
+		}
+		count++;
+		firsts = [];
 	}
 
 	/** @return The finished bytecode. */
 	public function finish():Bytes {
+		start();
 		w.token('NOMAIN');
 		w.newline();
 		w.token('RESOURCES');
@@ -258,6 +305,10 @@ class Assembler {
 		var letters:Null<String> = layout.lettersOf(plan, field.name);
 		if (letters != null && fn.args.length > letters.length - 1)
 			throw refusal('${field.name} with more arguments than the host hands over');
+		if (letters != null)
+			for (i => arg in fn.args)
+				if (arg.opt != true && arg.value == null && letters.charCodeAt(i + 1) < 'a'.code)
+					throw refusal('${field.name} without ${arg.name}, which the host may leave out');
 	}
 
 	/** Writes a variable of a class. */
@@ -271,16 +322,17 @@ class Assembler {
 		w.bool(!isStored(field, v));
 		w.str(field.name);
 		w.type(place);
-		if (!isShared || v.expr == null) {
-			w.int(0);
+		w.int(0);
+		if (!isShared || v.expr == null)
 			return;
-		}
 
-		w.int(1);
 		isBooting = true;
 		settle([], v.expr);
 		slots = [];
-		fitted(value(v.expr), place).write(w);
+		var line:Int = lineOf(v.expr);
+		var into:Node = new Node('FSTATIC', line, givenBy(place), [PType(plan.path), PText(field.name)]);
+		var put:Node = set(into, place, value(v.expr), line);
+		firsts.push({rank: v.rank ?? -1, at: firsts.length, node: new Node('BLOCK', line, GObject, [PNumber(2), PNode(put), PNode(new Node('NULL', line, GObject))])});
 		isBooting = false;
 	}
 
@@ -831,13 +883,13 @@ class Assembler {
 				var type:Null<String> = Layout.typeNamed(owner);
 				if (type != null && layout.of(type) == null && !isDirect) {
 					var native:String = used(type);
-					if (isReachedBy(native, name, 'set_'))
+					if (!hasStatic(native, name) && hasStatic(native, 'set_' + name))
 						return hosted(type, 'set_' + name, [boxed(value(given))], line);
-					return set(new Node('FSTATIC', line, GObject, [PType(native), PText(name)]), 'Dynamic', value(given), line);
+					return helper('assign', [new Node('CLASSOF', line, GObject, [PType(native)]), text(name, line), value(given)], line);
 				}
 
-				var holder:Node = boxed(value(owner));
-				return foreign(FIELDS, isDirect ? 'store' : 'set', [holder, text(name, line), value(given)], line);
+				var put:Array<Node> = [boxed(value(owner)), text(name, line), value(given)];
+				return isDirect ? foreign(FIELDS, 'store', put, line) : helper('assign', put, line);
 
 			case _:
 				throw refusal('a value put into something that is no place');
@@ -933,9 +985,6 @@ class Assembler {
 		var type:Null<String> = Layout.typeNamed(owner);
 		if (type != null)
 			return ofType(type, name, line);
-		if (owner.e.match(EIdent('this')))
-			return new Node('FTHISNAME', line, GObject, [PType(''), PText(name)]);
-
 		var held:Node = value(owner);
 		if (name == 'length') {
 			var kind:Null<String> = Layout.listOf(owner.t);
@@ -959,20 +1008,20 @@ class Assembler {
 
 		if (Type.resolveEnum(native) != null)
 			return new Node('FENUM', line, GObject, [PType(native), PText(name)]);
-		if (isReachedBy(native, name, 'get_'))
-			return hosted(type, 'get_' + name, [], line);
+		if (hasStatic(native, 'get_' + name))
+			return hasStatic(native, name) ? foreign(FIELDS, 'get', [new Node('CLASSOF', line, GObject, [PType(native)]), text(name, line)], line) : hosted(type, 'get_' + name, [], line);
 		return new Node('FSTATIC', line, GObject, [PType(native), PText(name)]);
 	}
 
-	/** @return Whether a static of the host has no place of its own, but a function to read or write it with. */
-	function isReachedBy(native:String, name:String, prefix:String):Bool {
+	/** @return Whether a class of the host has a static of that name. */
+	function hasStatic(native:String, name:String):Bool {
 		var names:Null<Map<String, Bool>> = statics.get(native);
 		if (names == null) {
 			var type:Null<Class<Dynamic>> = Type.resolveClass(native);
 			names = type == null ? [] : [for (member in Type.getClassFields(type)) member => true];
 			statics.set(native, names);
 		}
-		return !names.exists(name) && names.exists(prefix + name);
+		return names.exists(name);
 	}
 
 	/** @return The name the loader finds a type under. */
@@ -988,8 +1037,10 @@ class Assembler {
 
 		var stand:Null<Dynamic> = Config.typeProxy.get(path);
 		native = stand == null ? path : Type.getClassName(stand) ?? path;
-		if (external.exists(native))
-			throw refusal('uses $native, which is compiled elsewhere');
+		if (missing.exists(native)) {
+			var why:Null<String> = missing.get(native);
+			throw refusal('uses $native, which is interpreted' + (why == null ? '' : ' ($why)'));
+		}
 		if (TypeCollection.main.fromCompilePath(native) == null && TypeCollection.main.fromPath(native) == null)
 			throw refusal('uses $native, which nothing at runtime answers to');
 		natives.set(path, native);
@@ -1128,7 +1179,7 @@ class Assembler {
 	function construct(path:String, args:Array<Expr>, line:Int):Node {
 		var held:Null<Plan> = layout.of(path);
 		if (held == null)
-			return new Node('NEW', line, GObject, [PType(used(path)), PNumber(args.length)].concat(loose(args)));
+			return within(path, 'new', new Node('NEW', line, GObject, [PType(used(path)), PNumber(args.length)].concat(loose(args))), line);
 
 		var machine:Null<Machine> = layout.constructorOf(held);
 		if (machine == null)
@@ -1141,10 +1192,19 @@ class Assembler {
 	function hosted(type:String, name:String, args:Array<Node>, line:Int):Node {
 		var native:String = used(type);
 		if (TypeCollection.signature(native, name) != null)
-			return foreign(native, name, args, line);
+			return within(type, name, foreign(native, name, args, line), line);
 
 		var callee:Node = new Node('FSTATIC', line, GObject, [PType(native), PText(name)]);
 		return new Node('CALL', line, GObject, [PNumber(args.length), PNode(callee)].concat([for (arg in args) PNode(boxed(arg))]));
+	}
+
+	/** Says which world asks, in front of a call whose answer depends on it. */
+	function within(type:String, name:String, call:Node, line:Int):Node {
+		var names:Null<Array<String>> = WORLDLY.get(type);
+		if (names == null || !names.contains(name))
+			return call;
+		var enter:Node = foreign('hxscript.runtime.Globals', 'enter', [new Node('i', line, GInt, [PNumber(Globals.reserve(plan.path, '@world'))])], line);
+		return new Node('BLOCK', line, call.gives, [PNumber(2), PNode(enter), PNode(call)]);
 	}
 
 	inline function helper(name:String, args:Array<Node>, line:Int):Node {

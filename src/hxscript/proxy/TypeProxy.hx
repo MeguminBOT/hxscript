@@ -17,6 +17,30 @@ class TypeProxy {
 	public static var environment:Environment = null;
 
 	/**
+	 * @param t What a script gives where a class or an enum is wanted.
+	 * @return It. hxcpp would end the process over anything else, where the other targets raise an error.
+	 */
+	static inline function aClass(t:Dynamic):Dynamic {
+		#if cpp
+		if (!TypeTools.isClass(t))
+			throw 'Not a type: ' + Std.string(t);
+		#end
+		return t;
+	}
+
+	/**
+	 * @param v What a script gives where a value of an enum is wanted.
+	 * @return It, for the same reason.
+	 */
+	static inline function anEnumValue(v:Dynamic):Dynamic {
+		#if cpp
+		if (!Reflect.isEnumValue(v))
+			throw 'Not a value of an enum: ' + Std.string(v);
+		#end
+		return v;
+	}
+
+	/**
 	 * Returns the class of a value.
 	 *
 	 * @param o The value to inspect.
@@ -79,9 +103,14 @@ class TypeProxy {
 			c = above;
 		}
 
-		var c:Class<Dynamic> = Type.getSuperClass(c);
+		var c:Class<Dynamic> = Type.getSuperClass(aClass(c));
 		if (c == null)
 			return null;
+		#if cpp
+		/** What cppia puts above a class that extends nothing. */
+		if (Type.getClassName(c) == 'Dynamic')
+			return null;
+		#end
 
 		return (ConfigUtil.assertBlacklisted(Config.typeProxy.get(Type.getClassName(c)) ?? c));
 	}
@@ -125,7 +154,7 @@ class TypeProxy {
 		if (e is ScriptedEnum)
 			return cast(e, ScriptedEnum).path;
 
-		return Type.getEnumName(e);
+		return Type.getEnumName(aClass(e));
 	}
 
 	/**
@@ -162,6 +191,11 @@ class TypeProxy {
 		return t;
 	}
 
+	/** @return A class as it runs, for one that is compared with another. */
+	public static function inForce(t:Dynamic):Dynamic {
+		return t is ScriptedClass ? standing(cast t) : t;
+	}
+
 	/**
 	 * Resolves an enum by name, preferring a scripted enum in the environment.
 	 *
@@ -192,9 +226,47 @@ class TypeProxy {
 			var cl:ICustomClassType = cast cl;
 			return cl.typeCreateInstance(args);
 		} else {
+			#if (hxscript_cppia || hxscript_hl)
+			return Type.createInstance(cl, environment != null && environment.substituting && cl is Class ? gathered(cl, args) : args);
+			#else
 			return Type.createInstance(cl, args);
+			#end
 		}
 	}
+
+	#if (hxscript_cppia || hxscript_hl)
+	/**
+	 * Hands the arguments of a constructor that takes any number of them to a compiled class the way it takes them,
+	 * which is in a list.
+	 *
+	 * @param cl A class of the host or a compiled one.
+	 * @param args The arguments as they are given.
+	 * @return The arguments to hand on.
+	 */
+	@:access(hxscript.runtime.Interp.isRestType)
+	public static function gathered(cl:Class<Dynamic>, args:Array<Dynamic>):Array<Dynamic> {
+		var path:String = Type.getClassName(cl);
+		if (environment.compiled.get(path) != cl)
+			return args;
+
+		var type:Dynamic = environment.resolve(path);
+		var made:Null<hxscript.syntax.Expr.FunctionDecl> = null;
+		while (made == null && type is hxscript.types.ScriptedClass) {
+			made = (cast type : hxscript.types.ScriptedClass).constructorDeclared();
+			type = (cast type : hxscript.types.ScriptedClass).extending;
+		}
+
+		var count:Int = made == null ? 0 : made.args.length - 1;
+		if (made == null || count < 0 || !(made.args[count].rest == true || hxscript.runtime.Interp.isRestType(made.args[count].t)))
+			return args;
+
+		var first:Array<Dynamic> = args.slice(0, count);
+		while (first.length < count)
+			first.push(null);
+		first.push(args.slice(count));
+		return first;
+	}
+	#end
 
 	/**
 	 * Constructs an instance without running its constructor.
@@ -207,7 +279,7 @@ class TypeProxy {
 			var cl:ICustomClassType = cast cl;
 			return cl.typeCreateEmptyInstance();
 		} else {
-			return Type.createEmptyInstance(cl);
+			return Type.createEmptyInstance(aClass(cl));
 		}
 	}
 
@@ -226,7 +298,7 @@ class TypeProxy {
 		} else if (namesScript(e, params)) {
 			return new HostEnumValue(ValueType, constr, params);
 		} else {
-			return Type.createEnum(e, constr, params);
+			return Type.createEnum(aClass(e), constr, params);
 		}
 	}
 
@@ -250,7 +322,7 @@ class TypeProxy {
 		} else if (namesScript(e, params)) {
 			return new HostEnumValue(ValueType, Type.getEnumConstructs(e)[index], params);
 		} else {
-			return Type.createEnumIndex(e, index, params);
+			return Type.createEnumIndex(aClass(e), index, params);
 		}
 	}
 
@@ -265,7 +337,7 @@ class TypeProxy {
 			var c:ICustomClassType = cast c;
 			return c.typeGetInstanceFields();
 		} else {
-			return shown(Type.getInstanceFields(c));
+			return shown(Type.getInstanceFields(aClass(c)));
 		}
 	}
 
@@ -289,7 +361,7 @@ class TypeProxy {
 			var c:ICustomClassType = cast c;
 			return c.typeGetClassFields();
 		} else {
-			return shown(Type.getClassFields(c));
+			return shown(Type.getClassFields(aClass(c)));
 		}
 	}
 
@@ -304,7 +376,7 @@ class TypeProxy {
 			var e:ICustomEnumType = cast e;
 			return e.typeGetEnumConstructs();
 		} else {
-			return Type.getEnumConstructs(e);
+			return Type.getEnumConstructs(aClass(e));
 		}
 	}
 
@@ -351,7 +423,7 @@ class TypeProxy {
 		if (e is ICustomEnumValueType)
 			return cast(e, ICustomEnumValueType).constructor;
 
-		return Type.enumConstructor(e);
+		return Type.enumConstructor(anEnumValue(e));
 	}
 
 	/**
@@ -364,7 +436,7 @@ class TypeProxy {
 		if (e is ICustomEnumValueType)
 			return (cast(e, ICustomEnumValueType).arguments ?? []);
 
-		return Type.enumParameters(e);
+		return Type.enumParameters(anEnumValue(e));
 	}
 
 	/**
@@ -377,7 +449,7 @@ class TypeProxy {
 		if (e is ICustomEnumValueType)
 			return cast(e, ICustomEnumValueType).index;
 
-		return Type.enumIndex(e);
+		return Type.enumIndex(anEnumValue(e));
 	}
 
 	/**
@@ -391,7 +463,7 @@ class TypeProxy {
 			var e:ICustomEnumType = cast e;
 			return e.typeAllEnums();
 		} else {
-			return Type.allEnums(e);
+			return Type.allEnums(aClass(e));
 		}
 	}
 }

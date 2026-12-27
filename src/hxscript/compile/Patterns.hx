@@ -30,17 +30,30 @@ typedef Subject = {
 	var ?parts:Array<Term>;
 }
 
+/** Raised when a pattern or a guard turns out to take more than one step. */
+private enum Steps {
+	/** Everything is worked out again, with statements between the conditions. */
+	MoreSteps;
+}
+
 /** What the patterns of one line give names to. */
 private class Captures {
 	/** Whether the names are given something while it is still looked whether the pattern fits. */
 	public var isEarly(default, null):Bool;
 
+	/** Whether statements may stand between the conditions, each as a block in the list of them. */
+	public var isStepwise(default, null):Bool;
+
 	/** The names, in the order they appear. */
 	public var names:Array<{name:String, from:Expr, term:Term, slot:Null<Term>}> = [];
 
-	/** @param isEarly Whether the names are given something while it is still looked whether the pattern fits. */
-	public function new(isEarly:Bool) {
+	/**
+	 * @param isEarly Whether the names are given something while it is still looked whether the pattern fits.
+	 * @param isStepwise Whether statements may stand between the conditions.
+	 */
+	public function new(isEarly:Bool, isStepwise:Bool) {
 		this.isEarly = isEarly;
+		this.isStepwise = isStepwise;
 	}
 
 	/** @return What a name stands for so far, or null. */
@@ -148,24 +161,13 @@ class Patterns {
 
 		var one:Case = cases[index];
 		var mark:Int = body.mark();
-		var captures:Captures = new Captures(one.guard != null || one.values.length > 1 || hasChoice(one.values[0]));
-		var test:Null<Expr> = null;
-
-		for (value in one.values) {
-			var made:Null<Expr> = all(tests(value, looked, captures));
-			if (one.guard != null) {
-				body.at = one.guard.pos;
-				made = both(made, inline_(() -> body.condition(one.guard)));
-			}
-			test = value == one.values[0] ? made : either(test, made);
-			if (made == null)
-				break;
-		}
+		var asked:{test:Null<Expr>, captures:Captures} = ask(one.guard != null || one.values.length > 1 || hasChoice(one.values[0]),
+			captures -> ways(one, looked, captures));
 
 		body.at = from;
 		var then:Expr = body.block(function():Void {
-			if (!captures.isEarly)
-				for (capture in captures.names) {
+			if (!asked.captures.isEarly)
+				for (capture in asked.captures.names) {
 					body.at = capture.from.pos;
 					var local:Local = body.newLocal(capture.name, capture.from, capture.term.kind, capture.term.isSure, false);
 					body.put(EVar(local.id, body.slotOf(local), body.fitted(local, capture.term).e));
@@ -175,23 +177,81 @@ class Patterns {
 		body.restore(mark);
 		body.at = from;
 
-		if (test == null) {
+		if (asked.test == null) {
 			body.out.push(then);
 			return;
 		}
 
 		var rest:Expr = body.block(() -> line(looked, cases, index + 1, otherwise, run, from));
 		body.at = from;
-		body.put(EIf(test, then, rest.e.match(EBlock([])) ? null : rest));
+		body.put(EIf(asked.test, then, rest.e.match(EBlock([])) ? null : rest));
 	}
 
-	/** @return What `read` gives, which must not need statements, as they would run before it is known whether they should. */
-	function inline_(read:Void->Expr):Expr {
+	/** @return For every pattern of a line what has to hold for it to fit, one after the other. */
+	function ways(one:Case, looked:Subject, captures:Captures):Array<Array<Expr>> {
+		return [
+			for (value in one.values) {
+				var made:Array<Expr> = tests(value, looked, captures);
+				if (one.guard != null) {
+					body.at = one.guard.pos;
+					add(() -> body.condition(one.guard), captures, made);
+				}
+				made;
+			}
+		];
+	}
+
+	/**
+	 * Works out what has to hold, as one condition where that is possible.
+	 *
+	 * @param isEarly Whether the names have to be given something on the way.
+	 * @param work Gives what has to hold for each way to fit.
+	 * @return The condition, or null when something fits in any case, and the names.
+	 */
+	function ask(isEarly:Bool, work:Captures->Array<Array<Expr>>):{test:Null<Expr>, captures:Captures} {
+		var out:Array<Expr> = body.out;
+		var length:Int = out.length;
+		var mark:Int = body.mark();
+		var captures:Captures = new Captures(isEarly, false);
+		var made:Array<Expr> = [];
+		try {
+			either(work(captures), made);
+		} catch (e:Steps) {
+			body.out = out;
+			out.resize(length);
+			body.restore(mark);
+			captures = new Captures(true, true);
+			made = [];
+			either(work(captures), made);
+		}
+
+		var test:Null<Expr> = null;
+		for (part in made)
+			switch (part.e) {
+				case EBlock(steps):
+					for (step in steps)
+						body.out.push(step);
+				case _:
+					test = both(test, part);
+			}
+		return {test: test, captures: captures};
+	}
+
+	/** Adds what `read` gives to what has to hold, with what has to be done before that. */
+	function add(read:Void->Expr, captures:Captures, into:Array<Expr>):Void {
 		var made:Null<Expr> = null;
 		var before:Array<Expr> = body.aside(() -> made = read());
-		if (before.length > 0)
-			throw new Unsupported('a pattern or a guard that takes more than one step', body.at);
-		return made;
+		prepare(before, captures, into);
+		into.push(made);
+	}
+
+	/** Adds what has to be done before what comes next. */
+	function prepare(before:Array<Expr>, captures:Captures, into:Array<Expr>):Void {
+		if (before.length == 0)
+			return;
+		if (!captures.isStepwise)
+			throw MoreSteps;
+		into.push(body.mk(EBlock(before)));
 	}
 
 	/** @return Whether a pattern offers several ways to fit. */
@@ -210,17 +270,37 @@ class Patterns {
 		return a == null ? b : (b == null ? a : body.make(EBinop('&&', a, b), KBool).e);
 	}
 
-	/** @return Two tests of which one has to hold, where null always holds. */
-	function either(a:Null<Expr>, b:Null<Expr>):Null<Expr> {
-		return a == null || b == null ? null : body.make(EBinop('||', a, b), KBool).e;
-	}
+	/** Adds that one of several ways has to fit. */
+	function either(ways:Array<Array<Expr>>, into:Array<Expr>):Void {
+		if (!Lambda.exists(ways, way -> Lambda.exists(way, part -> part.e.match(EBlock(_))))) {
+			var made:Null<Expr> = null;
+			for (i => way in ways) {
+				var all:Null<Expr> = null;
+				for (part in way)
+					all = both(all, part);
+				if (all == null)
+					return;
+				made = i == 0 ? all : body.make(EBinop('||', made, all), KBool).e;
+			}
+			if (made != null)
+				into.push(made);
+			return;
+		}
 
-	/** @return Tests that all have to hold, or null when there are none. */
-	function all(list:Array<Expr>):Null<Expr> {
-		var made:Null<Expr> = null;
-		for (test in list)
-			made = both(made, test);
-		return made;
+		var found:Term = body.later(KBool, true);
+		var steps:Array<Expr> = [];
+		for (i => way in ways) {
+			var made:Array<Expr> = [body.mk(EBinop('=', found.e, body.truth(true).e))];
+			var at:Int = way.length;
+			while (--at >= 0)
+				made = switch (way[at].e) {
+					case EBlock(before): before.concat(made);
+					case _: [{e: EIf(way[at], {e: EBlock(made), pos: way[at].pos}, null), pos: way[at].pos}];
+				}
+			steps = i == 0 ? made : steps.concat([body.mk(EIf(body.make(EUnop('!', true, found.e), KBool).e, body.mk(EBlock(made)), null))]);
+		}
+		into.push(body.mk(EBlock(steps)));
+		into.push(found.e);
 	}
 
 	/** @return What has to hold for a pattern to fit, one after the other. */
@@ -237,8 +317,9 @@ class Patterns {
 			case EIdent('_'):
 				return [];
 			case EBinop('|', a, b):
-				var made:Null<Expr> = either(all(tests(a, looked, captures)), all(tests(b, looked, captures)));
-				return made == null ? [] : [made];
+				var made:Array<Expr> = [];
+				either([tests(a, looked, captures), tests(b, looked, captures)], made);
+				return made;
 			case EArrayDecl(list):
 				var made:Array<Expr> = [];
 				for (i => part in list)
@@ -266,7 +347,7 @@ class Patterns {
 				fit(inner, v, captures, into);
 
 			case EConst(_) | EUnop('-' | '~' | '!', true, _):
-				into.push(isValue(v, constant(e, v.kind)));
+				add(() -> isValue(v, body.value(e, v.kind)), captures, into);
 
 			case EField(owner, name, _):
 				var type:Dynamic = body.access.typeNamedBy(owner);
@@ -275,9 +356,9 @@ class Patterns {
 					case NConstructor(of, constructor) if (Types.isOpen(v.kind) || isOf(v.kind, of)):
 						into.push(isMade(v, constructor));
 						if (Types.isOpen(v.kind))
-							into.push(isValue(v, body.access.constructor(of, constructor, null)));
+							add(() -> isValue(v, body.access.constructor(of, constructor, null)), captures, into);
 					case _:
-						into.push(isValue(v, constant(e, v.kind)));
+						add(() -> isValue(v, body.value(e, v.kind)), captures, into);
 				}
 
 			case EBinop('=', {e: EIdent(name)}, inner):
@@ -292,9 +373,7 @@ class Patterns {
 				var right:Array<Expr> = [];
 				fit(a, v, captures, left);
 				fit(b, v, captures, right);
-				var made:Null<Expr> = either(all(left), all(right));
-				if (made != null)
-					into.push(made);
+				either([left, right], into);
 
 			case EObject(fields):
 				byFields(fields, v, captures, into);
@@ -308,16 +387,6 @@ class Patterns {
 			case _:
 				throw new Unsupported('a pattern that is not known', e.pos);
 		}
-	}
-
-	/** @return What a pattern names, which is worked out where the value is looked at. */
-	function constant(e:Expr, kind:Kind):Term {
-		var made:Null<Term> = null;
-		inline_(function():Expr {
-			made = body.value(e, kind);
-			return made.e;
-		});
-		return made;
 	}
 
 	/** @return A test whether two values are the same. */
@@ -376,7 +445,7 @@ class Patterns {
 	/** Reads a pattern that is one name. */
 	function byName(e:Expr, name:String, v:Term, captures:Captures, into:Array<Expr>):Void {
 		if (name == 'null' || name == 'true' || name == 'false') {
-			into.push(isValue(v, name == 'null' ? body.nothing() : body.truth(name == 'true')));
+			add(() -> isValue(v, name == 'null' ? body.nothing() : body.truth(name == 'true')), captures, into);
 			return;
 		}
 
@@ -384,7 +453,7 @@ class Patterns {
 		if (wanted != null) {
 			switch (body.access.constructorIn(v.kind, name)) {
 				case {kind: KEnum(_, _) | KHost(_, _) | KCallable(_, _)}: into.push(isMade(v, name));
-				case with: into.push(isValue(v, with));
+				case with: add(() -> isValue(v, with), captures, into);
 			}
 			return;
 		}
@@ -399,9 +468,13 @@ class Patterns {
 			case NConstructor(_, constructor) if (constructor == name):
 				into.push(isMade(v, name));
 			case _:
-				var with:Term = body.access.named(name, found).read();
-				var test:Expr = isValue(v, with);
-				into.push(isType && Types.isOpen(v.kind) ? either(isMade(v, name), test) : test);
+				var test:Array<Expr> = [];
+				add(() -> isValue(v, body.access.named(name, found).read()), captures, test);
+				if (isType && Types.isOpen(v.kind))
+					either([[isMade(v, name)], test], into);
+				else
+					for (part in test)
+						into.push(part);
 		}
 	}
 
@@ -433,10 +506,7 @@ class Patterns {
 		}
 
 		var made:Null<Term> = null;
-		inline_(function():Expr {
-			made = body.value(extractor);
-			return made.e;
-		});
+		prepare(body.aside(() -> made = body.value(extractor)), captures, into);
 		body.restore(mark);
 		body.at = inner.pos;
 
@@ -452,23 +522,24 @@ class Patterns {
 
 	/** Reads `{field: pattern}`. */
 	function byFields(fields:Array<{name:String, e:Expr}>, v:Term, captures:Captures, into:Array<Expr>):Void {
-		into.push(body.helper('isStructure', [body.convert.open(v)], KBool).e);
+		var isKnown:String->Bool = switch (Types.solid(v.kind)) {
+			case KStructure(shape): name -> shape.kindOf(name) != null;
+			case KClass(type, _): name -> body.world.shapeOf(type).holderOf(name) != null;
+			case KAbstract(type, _): name -> body.world.rulesOf(type).member(name) != null || body.world.rulesOf(type).forwards(name);
+			case _: name -> false;
+		}
+		if (!Types.isAbstract(v.kind) || !Lambda.foreach(fields, field -> isKnown(field.name)))
+			into.push(body.helper('isStructure', [body.convert.open(v)], KBool).e);
+		else if (!Types.isBasic(Types.plain(v.kind)))
+			into.push(body.make(EBinop('!=', body.convert.open(v).e, body.nothing().e), KBool).e);
 
 		for (field in fields) {
 			body.at = field.e.pos;
-			var isKnown:Bool = switch (Types.solid(v.kind)) {
-				case KStructure(shape): shape.kindOf(field.name) != null;
-				case KClass(type, _): body.world.shapeOf(type).holderOf(field.name) != null;
-				case _: false;
-			}
-			if (!isKnown)
+			if (!isKnown(field.name))
 				into.push(body.helper('has', [body.convert.open(v), body.text(field.name)], KBool).e);
 
 			var held:Null<Term> = null;
-			inline_(function():Expr {
-				held = body.access.member(v, field.name).read();
-				return held.e;
-			});
+			prepare(body.aside(() -> held = body.access.member(v, field.name).read()), captures, into);
 			fit(field.e, held, captures, into);
 		}
 	}
@@ -481,7 +552,9 @@ class Patterns {
 		var of:Kind = Types.elementOf(v.kind);
 		for (i => part in list) {
 			body.at = part.pos;
-			fit(part, body.access.elementOf(opened, body.whole(i)).read().as(of, false), captures, into);
+			var held:Null<Term> = null;
+			prepare(body.aside(() -> held = body.access.elementOf(opened, body.whole(i)).read()), captures, into);
+			fit(part, held.as(of, false), captures, into);
 		}
 	}
 
@@ -528,7 +601,9 @@ class Patterns {
 				throw new Unsupported('${of.path} has no constructor $name', callee.pos);
 			var bound:Map<String, Kind> = Types.bind(of.decl.params, given);
 			takes = Types.parameters(of.constructs.get(name).arguments ?? [], of.module?.interp, bound);
-			if (takes.length != params.length)
+			if (params.length > 0 && params.length < takes.length && params[params.length - 1].e.match(EIdent('_')))
+				params = params.slice(0, params.length - 1);
+			else if (takes.length != params.length)
 				throw new Unsupported('$name takes ${takes.length} values', callee.pos);
 		}
 
@@ -668,12 +743,12 @@ class Patterns {
 		var from:Position = body.at;
 		var held:Term = body.hold(v);
 		var mark:Int = body.mark();
-		var captures:Captures = new Captures(hasChoice(pattern));
-		var made:Null<Expr> = all(tests(pattern, {whole: held}, captures));
+		var made:Null<Expr> = ask(hasChoice(pattern), captures -> [tests(pattern, {whole: held}, captures)]).test;
 		body.restore(mark);
 		body.at = from;
 		return made == null ? body.truth(true) : new Term(made.e, from, KBool);
 	}
+
 
 	/**
 	 * Reads `try`.
@@ -733,26 +808,27 @@ class Patterns {
 			case _: '';
 		}
 
-		switch (kind) {
+		var tested:Null<Kind> = kind == null ? null : Types.solid(Types.plain(kind));
+		switch (tested) {
 			case null:
 				handle(raw.as(KCaught(raisedName), false));
 			case KAny | KUnknown | KStructure(_):
-				handle(raw.as(KAny, false));
+				handle(raw.as(Types.isAbstract(kind) ? kind : KAny, false));
 			case KHost('haxe.Exception', _):
 				handle(raised.as(kind, true));
 			case KInt | KFloat | KBool | KText | KClass(_, _) | KInterface(_, _) | KEnum(_, _) | KHost(_, _):
-				var type:String = switch (kind) {
+				var type:String = switch (tested) {
 					case KInt: '@Int';
 					case KFloat: '@Float';
 					case KBool: '@Bool';
 					case KText: '@String';
-					case _: Convert.typeNameOf(kind);
+					case _: Convert.typeNameOf(tested);
 				}
 				if (type == null)
 					throw new Unsupported('a catch of ${Types.describe(kind)}', from);
 
 				var held:Term = body.hold(body.helper('caught', [raw, raised, body.make(EIdent(type), KUnknown, false)], KUnknown, false));
-				var then:Expr = body.block(() -> handle(Types.isBasic(kind) ? body.convert.to(held, kind) : held.as(kind, true)));
+				var then:Expr = body.block(() -> handle((Types.isBasic(tested) ? body.convert.to(held, tested) : held).as(kind, true)));
 				var rest:Expr = body.block(() -> clause(clauses, index + 1, raw, raised, given, run, from));
 				body.at = from;
 				body.put(EIf(body.mk(EBinop('!=', held.e, body.nothing().e)), then, rest));

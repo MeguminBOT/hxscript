@@ -79,6 +79,19 @@ class Names {
 	}
 
 	/**
+	 * @param name A bare name that is used as a value, not in front of a dot.
+	 * @return What it stands for: a constructor or a constant, when a type has the same name.
+	 */
+	public function value(name:String):Null<Named> {
+		var found:Null<Named> = find(name);
+		if (found == null || !found.match(NType(_)))
+			return found;
+
+		var beside:Dynamic = scope.imports.get(name + Interp.BESIDE_TYPE);
+		return beside == null ? found : named(beside);
+	}
+
+	/**
 	 * @param name A name that no local has.
 	 * @return The member of the own class it stands for, or of a base that is a script's too, or null.
 	 */

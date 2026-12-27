@@ -48,7 +48,7 @@ jobs:
       - name: Build
         run: |
           sh .github/try/shadow.sh "$PWD" .github/try/shadow
-          haxe test/lib/host.hxml -cp .github/try/shadow -cp .github/try/host -main TryHost -D scriptable -dce no -D hxscript_cppia -D HXCPP_CPPIA_CHECK_POINTER -cpp bin_test/try
+          haxe test/lib/host.hxml -cp .github/try/shadow -cp .github/try/host -main TryHost -D scriptable -dce no -D hxscript_cppia -cpp bin_test/try
       - uses: actions/cache/save@v6
         if: always()
         with:
@@ -79,7 +79,7 @@ jobs:
       - name: Build
         run: |
           mkdir -p bin_test
-          sh src/hxscript/hl/native/build.sh --hl "$RUNNER_TEMP/hashlink/hashlink-1.16.0-win" --out bin_test/hxscript.hdll
+          CC=gcc sh src/hxscript/hl/native/build.sh --hl "$RUNNER_TEMP/hashlink/hashlink-1.16.0-win" --out bin_test/hxscript.hdll
           ls -l bin_test
       - uses: actions/upload-artifact@v7
         with:

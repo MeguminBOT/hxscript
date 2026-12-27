@@ -46,13 +46,18 @@ class Structure {
 
 	/** @return The structure `haxe.PosInfos` stands for. */
 	public static function position():Structure {
-		return placed ??= of([
+		if (placed != null)
+			return placed;
+
+		placed = of([
 			{name: 'fileName', kind: KText},
 			{name: 'lineNumber', kind: KInt},
 			{name: 'className', kind: KText},
 			{name: 'methodName', kind: KText},
 			{name: 'customParams', kind: KNull(KArray(KAny, true))}
 		]);
+		placed.fields[4].meta = [{name: ':optional', params: null}];
+		return placed;
 	}
 
 	/**

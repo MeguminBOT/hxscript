@@ -235,10 +235,31 @@ class Compiled {
 			throw new InterpException(null, 'Null access to field ' + f, null, ENullAccess(f));
 
 		var fun:Dynamic = ReflectProxy.getProperty(o, f);
-		if (!Reflect.isFunction(fun))
-			return ReflectProxy.callMethod(o, callee(fun), args);
+		if (!Reflect.isFunction(fun)) {
+			var standIn:Null<(Dynamic, Array<Dynamic>) -> Dynamic> = @:privateAccess Interp.resolveCallShim(o, f);
+			return standIn == null ? ReflectProxy.callMethod(o, callee(fun), args) : standIn(o, args);
+		}
 
 		return ReflectProxy.callMethod(o, fun, ArgumentTools.isShort(fun, args) ? ArgumentTools.forMethod(o, f, args, null, place) : args);
+	}
+
+	/** Calls what `Config.callShims` has in place of a static function of the host. */
+	public static function replaced(type:Dynamic, f:String, args:Array<Dynamic>):Dynamic {
+		var standIn:Null<(Dynamic, Array<Dynamic>) -> Dynamic> = @:privateAccess Interp.resolveCallShim(type, f);
+		return standIn == null ? invoke(type, f, args) : standIn(type, args);
+	}
+
+	/** Calls one of the functions every enum value has, on something that may as well be an object with a method of that name. */
+	public static function ofEnum(o:Dynamic, f:String, args:Array<Dynamic>):Dynamic {
+		if (constructor(o) == null)
+			return invoke(o, f, args);
+
+		return switch (f) {
+			case 'getName': TypeProxy.enumConstructor(o);
+			case 'getIndex': TypeProxy.enumIndex(o);
+			case 'getParameters': TypeProxy.enumParameters(o);
+			case _: TypeProxy.enumEq(o, args[0]);
+		}
 	}
 
 	/** See `ArgumentTools.complete`. */
@@ -277,7 +298,7 @@ class Compiled {
 			return invoke(o, f, args, place);
 
 		for (i => holder in holders)
-			if (o == null || takes[i] == null || StdProxy.isOfType(o, takes[i])) {
+			if (isTaken(o, f, holder, takes[i])) {
 				var fun:Dynamic = ReflectProxy.field(holder, f);
 				var given:Array<Dynamic> = [o].concat(args);
 				return ReflectProxy.callMethod(holder, fun, ArgumentTools.isShort(fun, given) ? ArgumentTools.forMethod(holder, f, given, null, place) : given);
@@ -287,10 +308,34 @@ class Compiled {
 	}
 
 	/**
+	 * @param o The value a `using` is asked for.
+	 * @param f The name.
+	 * @param holder The type the `using` names.
+	 * @param takes What its function takes first: a type, the names of the fields of a structure, or `()` for a function.
+	 *        Null when only the host may know.
+	 * @return Whether the function takes the value.
+	 */
+	static function isTaken(o:Dynamic, f:String, holder:Dynamic, takes:Dynamic):Bool {
+		if (o == null)
+			return true;
+		if (takes == null)
+			return !(holder is Class) || ArgumentTools.takesFirst(holder, f, o);
+		if (!(takes is Array))
+			return StdProxy.isOfType(o, takes);
+
+		for (name in (takes : Array<String>))
+			if (name == '()' ? !ReflectProxy.isFunction(o) : TypeTools.lacks(o, name))
+				return false;
+		return true;
+	}
+
+	/**
 	 * @param v Anything a `for` can walk.
+	 * @param holders The types a `using` names that have an `iterator`, if any.
+	 * @param takes What the function of each takes first, see `isTaken`.
 	 * @return What walks it.
 	 */
-	public static function walk(v:Dynamic):Walker {
+	public static function walk(v:Dynamic, ?holders:Array<Dynamic>, ?takes:Array<Dynamic>):Walker {
 		if (v is Array)
 			return new Walker((v : Array<Dynamic>).iterator());
 		if (v is IntIterator) {
@@ -298,15 +343,17 @@ class Compiled {
 			return new Walker(cast range);
 		}
 
-		return new Walker(Iterators.of(v) ?? stepping(v, 'iterator'));
+		return new Walker((v is String && holders != null ? null : Iterators.of(v)) ?? stepping(v, 'iterator', holders, takes));
 	}
 
 	/**
 	 * @param v Anything a `for` with a key and a value can walk.
+	 * @param holders The types a `using` names that have a `keyValueIterator`, if any.
+	 * @param takes What the function of each takes first, see `isTaken`.
 	 * @return What walks it.
 	 */
-	public static function walkPairs(v:Dynamic):Walker {
-		return new Walker(cast Iterators.ofPairs(v) ?? stepping(v, 'keyValueIterator'));
+	public static function walkPairs(v:Dynamic, ?holders:Array<Dynamic>, ?takes:Array<Dynamic>):Walker {
+		return new Walker((v is String && holders != null ? null : cast Iterators.ofPairs(v)) ?? stepping(v, 'keyValueIterator', holders, takes));
 	}
 
 	/**
@@ -341,11 +388,25 @@ class Compiled {
 		return -1;
 	}
 
-	static function stepping(v:Dynamic, by:String):Iterator<Dynamic> {
-		var make:Dynamic = v == null ? null : ReflectProxy.field(v, by);
-		var it:Dynamic = make == null ? v : ReflectProxy.callMethod(v, make, []);
-		var has:Dynamic = it == null ? null : ReflectProxy.field(it, 'hasNext');
-		var next:Dynamic = it == null ? null : ReflectProxy.field(it, 'next');
+	static function stepping(v:Dynamic, by:String, holders:Null<Array<Dynamic>>, takes:Null<Array<Dynamic>>):Iterator<Dynamic> {
+		var isPlain:Bool = v == null || v is String || v is Float || v is Bool;
+		var it:Dynamic = v;
+		if (isPlain || ReflectProxy.field(v, 'hasNext') == null || ReflectProxy.field(v, 'next') == null) {
+			var make:Dynamic = isPlain ? null : ReflectProxy.field(v, by);
+			if (make != null)
+				it = ReflectProxy.callMethod(v, make, []);
+			else if (holders != null)
+				for (i => holder in holders)
+					if (isTaken(v, by, holder, takes[i])) {
+						it = ReflectProxy.callMethod(holder, ReflectProxy.field(holder, by), [v]);
+						break;
+					}
+			if (it is String)
+				return by == 'iterator' ? Iterators.of(it) : cast Iterators.ofPairs(it);
+		}
+
+		var has:Dynamic = it == null || it is Float || it is Bool ? null : ReflectProxy.field(it, 'hasNext');
+		var next:Dynamic = has == null ? null : ReflectProxy.field(it, 'next');
 
 		if (has == null || next == null)
 			throw new InterpException(null, 'Invalid iterator ' + it, null, EInvalidIterator(it));
@@ -479,6 +540,24 @@ class Compiled {
 	/** @return A function that takes any number of arguments and hands them on in a list. */
 	public static function gathering(f:Array<Dynamic>->Dynamic):Dynamic {
 		return Reflect.makeVarArgs(f);
+	}
+
+	/**
+	 * @param type A class, of the host or of a script.
+	 * @return A function that makes objects of it.
+	 */
+	public static function maker(type:Dynamic):Dynamic {
+		return Reflect.makeVarArgs(args -> TypeProxy.createInstance(type, args));
+	}
+
+	/**
+	 * Stands where a script names something that does not exist when it runs.
+	 *
+	 * @param name What it names.
+	 * @throws InterpException Always.
+	 */
+	public static function unknown(name:String):Dynamic {
+		throw new InterpException(null, 'Unknown identifier: $name', null, EUnknownVariable(name));
 	}
 
 	/** @return The type at a path, as the host knows it. */

@@ -103,3 +103,19 @@ refusals/a catch variable shadowing a local property|a local variable may be a p
 refusals/mixed array and map literal|the error Haxe gives when it compiles, given when it is reached|does not compile
 refusals/super as a value, not a call|super can be read as a value|does not compile
 refusals/a static extension on an unknown receiver|an extension is found whatever the type of the value is|threw Cannot call null on eval, threw Null Function Pointer on hxcpp
+overrides/open, parameter without a type*|an override that leaves a type out has the one the base wrote|does not compile
+overrides/maybeWhole, parameter Null<Int>, result without a type|an override that leaves a type out has the one the base wrote|does not compile
+overrides/maybeWhole, parameter without a type, result without a type|an override that leaves a type out has the one the base wrote|does not compile
+overrides/maybeWhole, parameter Dynamic*|a parameter declared Dynamic takes what the base hands over|does not compile
+overrides/maybeBroken, parameter Null<Float>, result without a type|an override that leaves a type out has the one the base wrote|does not compile
+overrides/maybeBroken, parameter without a type*|an override that leaves a type out has the one the base wrote|does not compile
+overrides/maybeBroken, parameter Dynamic*|a parameter declared Dynamic takes what the base hands over|does not compile
+overrides/maybeFlag, parameter Null<Bool>, result without a type|an override that leaves a type out has the one the base wrote|does not compile
+overrides/maybeFlag, parameter without a type, result without a type|an override that leaves a type out has the one the base wrote|does not compile
+overrides/maybeFlag, parameter Dynamic*|a parameter declared Dynamic takes what the base hands over|does not compile
+overrides/table, parameter without a type*|an override that leaves a type out has the one the base wrote|does not compile
+overrides/nothing given back|an override that leaves a type out has the one the base wrote|does not compile
+overrides/parameters of every kind, none typed|an override that leaves a type out has the one the base wrote|does not compile
+overrides/parameters of every kind, every other one typed|an override that leaves a type out has the one the base wrote|does not compile
+overrides/parameters of every kind, the others typed|an override that leaves a type out has the one the base wrote|does not compile
+overrides/a base with a type parameter, without types|an override that leaves a type out has the one the base wrote|does not compile

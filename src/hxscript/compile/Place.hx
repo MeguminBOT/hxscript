@@ -20,6 +20,9 @@ class Place {
 	/** The declaration of the field it is, when no type is written there. */
 	public var from:Null<{}> = null;
 
+	/** Whether it is read and written without its accessors, which `@:bypassAccessor` asks for. */
+	public var isBare:Bool = false;
+
 	var body:Body;
 	var reader:Array<Term>->Term;
 	var writer:Null<(Array<Term>, Term)->Term>;

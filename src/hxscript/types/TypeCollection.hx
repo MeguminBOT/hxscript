@@ -56,6 +56,15 @@ typedef TypeInfo = {
 	var ?methodSkip:Map<String, String>;
 
 	/**
+	 * What static functions take first, by name, for those another class of the build has one of the same name as: only
+	 * that tells which of them a `using` means.
+	 *
+	 * A type to test a value against, as in `ctorSkip`, or `{a,b}` for a structure, which has to have those fields, or
+	 * `()` for a function.
+	 */
+	var ?taken:Map<String, String>;
+
+	/**
 	 * The `static inline` constants of a class, by name, in an hxcpp build.
 	 *
 	 * hxcpp keeps each as a static and lists it among the class's fields, but a read by name answers
@@ -68,7 +77,8 @@ typedef TypeInfo = {
 	 * scripts to cppia, and the static functions of this library that compiled scripts call.
 	 *
 	 * One letter for the result and one for each argument: `i` for an `Int`, `f` for a `Float`, `b` for a `Bool`, `s` for
-	 * a `String`, `v` for nothing and `o` for an object. A method that overrides another is left out.
+	 * a `String`, `v` for nothing and `o` for an object, a capital for an argument that may be left out. A method that
+	 * overrides another is not among them.
 	 */
 	var ?signatures:Map<String, String>;
 

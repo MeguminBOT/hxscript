@@ -36,9 +36,12 @@ class Access {
 		return switch (e.e) {
 			case EParent(inner): placeOf(inner);
 			case EMeta(name, _, inner):
+				var before:Int = body.bare;
 				if (name == ':bypassAccessor')
-					body.isBypassing = true;
-				placeOf(inner);
+					body.bare = before + 1;
+				var made:Place = placeOf(inner);
+				body.bare = before;
+				made;
 			case EIdent('this') if (body.local('this') == null): throw new Unsupported('an assignment to this', e.pos);
 			case EIdent(name):
 				var known:Null<Local> = body.local(name);
@@ -56,9 +59,6 @@ class Access {
 			return safely({e: EBinop('=', target, e), pos: from}, null);
 
 		var place:Place = placeOf(target);
-		var isBypassing:Bool = body.isBypassing;
-		body.isBypassing = false;
-
 		var mark:Int = body.out.length;
 		var given:Term = body.value(e, place.takes ?? place.kind);
 		body.at = from;
@@ -67,10 +67,7 @@ class Access {
 
 		given = place.fitted(given);
 		place.keep(mark);
-		body.isBypassing = isBypassing;
-		var made:Term = place.write(given);
-		body.isBypassing = false;
-		return made;
+		return place.write(given);
 	}
 
 	/** Works out something with what a place holds, and puts it back there. */
@@ -82,23 +79,28 @@ class Access {
 		var place:Place = placeOf(target);
 		body.at = from;
 		place.hold();
-		var now:Term = place.read();
+		var now:Term = present(place);
 
 		if (op == '??')
 			return fillIn(place, now, e);
-
-		if (Types.isAbstract(now.kind)) {
-			var made:Null<Term> = body.abstracts.change(op, place, now, e);
-			if (made != null)
-				return made;
-		}
 
 		var terms:Array<Term> = [now];
 		var mark:Int = body.out.length;
 		terms.push(body.value(e));
 		body.at = from;
 		body.keep(terms, 1, mark);
-		return place.write(place.fitted(body.operators.apply(op, terms[0], terms[1])));
+
+		var made:Null<Term> = Types.isAbstract(now.kind) ? body.abstracts.change(op, place, terms) : null;
+		return made ?? place.write(place.fitted(body.operators.apply(op, terms[0], terms[1])));
+	}
+
+	/** @return What a place that is about to be changed holds. Of two direct accesses the write is the first. */
+	function present(place:Place):Term {
+		var isBare:Bool = place.isBare;
+		place.isBare = isBare && body.takeBare();
+		var now:Term = place.read();
+		place.isBare = isBare;
+		return now;
 	}
 
 	/** Reads `??=`, which only writes where nothing is yet. */
@@ -129,7 +131,7 @@ class Access {
 		body.at = from;
 		place.hold();
 
-		var now:Term = place.read();
+		var now:Term = present(place);
 		if (Types.isAbstract(now.kind)) {
 			var made:Null<Term> = body.abstracts.step(place, now, isPrefix, by, isDropped);
 			if (made != null)
@@ -180,7 +182,9 @@ class Access {
 	 * @return The place it means.
 	 */
 	public function named(name:String, what:Null<Named>):Place {
-		return switch (what) {
+		var isBare:Bool = what != null && what.match(NMember(_, _) | NStatic(_, _) | NHosted(_) | NField(_, _)) && body.takeBare();
+		var made:Place = switch (what) {
+			case null if (name == 'Class' || name == 'Enum' || name == 'Dynamic'): fixed(body.helper('type', [body.text(name)], KUnknown, false));
 			case null: throw new Unsupported('Unknown identifier: $name', body.at);
 			case NMember(holder, field): ofInstance(body.self(), holder, field, []);
 			case NStatic(holder, field): ofClass(holder, field);
@@ -190,12 +194,34 @@ class Access {
 			case NConstructor(type, constructor): fixed(this.constructor(type, constructor, null));
 			case NBound: global(name);
 		}
+		made.isBare = isBare;
+		return made;
 	}
 
-	/** @return Something the host has put into reach by its name. */
+	/** @return Something the host has put into reach by its name, of which an instance that gives it another value has its own. */
 	function global(name:String):Place {
-		return new Place(body, [], KUnknown, parts -> body.make(EIdent(name), KUnknown, false), function(parts:Array<Term>, v:Term):Term {
-			throw new Unsupported('$name, which the host has put into reach, is given another value', body.at);
+		if (body.isStatic)
+			return new Place(body, [], KUnknown, parts -> body.make(EIdent(name), KUnknown, false), function(parts:Array<Term>, v:Term):Term {
+				if (body.world.hasRelatives(body.shape))
+					throw new Unsupported('$name, which the host has put into reach, is given another value by a class with others above or below it', body.at);
+				return body.make(EBinop('=', body.mk(EIdent(name)), v.e), v.kind, v.isSure);
+			});
+
+		inline function own():Expr
+			return body.mk(EField(body.mk(EIdent('this')), name + World.OWN, false));
+
+		return new Place(body, [], KUnknown, function(parts:Array<Term>):Term {
+			var given:Expr = body.mk(EIdent(name));
+			if (!body.world.keepsOwn(body.shape, name))
+				return new Term(given.e, given.pos, KUnknown, false);
+
+			var isPlain:Expr = body.mk(EBinop('==', own(), body.mk(EIdent('null'))));
+			return body.make(ETernary(isPlain, given, body.mk(EArray(own(), body.whole(0).e))), KUnknown, false);
+		}, function(parts:Array<Term>, v:Term):Term {
+			body.world.rebind(body.shape, name);
+			var held:Term = body.hold(body.convert.open(v));
+			body.put(EBinop('=', own(), body.mk(EArrayDecl([held.e]))));
+			return held;
 		});
 	}
 
@@ -294,15 +320,14 @@ class Access {
 		if (type != null)
 			return ofType(type, name);
 
-		var isBypassing:Bool = body.isBypassing;
-		body.isBypassing = false;
+		var bare:Int = body.bare;
 		var mark:Int = body.out.length;
 		var held:Term = body.value(owner);
 		body.at = from;
-		body.isBypassing = isBypassing;
 
 		if (body.abstracts.isChangedBySetting(held.kind, name)) {
 			body.out.resize(mark);
+			body.bare = bare;
 			var home:Null<Place> = body.abstracts.homeOf(owner);
 			if (home != null)
 				home.hold();
@@ -314,7 +339,7 @@ class Access {
 	}
 
 	/** @return What a base makes of a member. */
-	function ofBase(name:String):Place {
+	public function ofBase(name:String):Place {
 		var above:Null<Shape> = body.shape.above;
 		var holder:Null<Shape> = above == null ? null : above.holderOf(name);
 		if (holder == null)
@@ -343,6 +368,8 @@ class Access {
 	 */
 	public function ofType(type:Dynamic, name:String):Place {
 		type = unalias(type);
+		if (name == 'new')
+			return fixed(body.calls.maker(type));
 		var found:Null<Named> = body.names.staticOf(type, name);
 		if (found == null)
 			throw new Unsupported('${TypeTools.pathOf(type)} has no field $name', body.at);
@@ -355,6 +382,17 @@ class Access {
 	 * @return The place that is.
 	 */
 	public function member(owner:Term, name:String):Place {
+		if (Types.solid(owner.kind).match(KType(_)))
+			return memberOf(owner, name);
+
+		var isBare:Bool = body.takeBare();
+		var made:Place = memberOf(owner, name);
+		made.isBare = isBare;
+		return made;
+	}
+
+	/** Finds a field like `member`, for one that is no access of its own. */
+	public function memberOf(owner:Term, name:String):Place {
 		switch (Types.solid(owner.kind)) {
 			case KNever:
 				return fixed(owner);
@@ -407,7 +445,10 @@ class Access {
 			return fixed(body.calls.brought(owner, name));
 
 		var kind:Kind = known ?? Types.within(owner.kind);
-		return new Place(body, [owner], kind, parts -> body.make(EField(parts[0].e, name, false), kind, false), (parts, v) -> store(parts[0], name, v, KUnknown));
+		var made:Place = null;
+		made = new Place(body, [owner], kind, parts -> straight(made, body.make(EField(parts[0].e, name, false), kind, false)),
+			(parts, v) -> made.isBare ? body.make(EBinop('=', straight(made, body.make(EField(parts[0].e, name, false), v.kind)).e, v.e), v.kind, v.isSure) : store(parts[0], name, v, KUnknown));
+		return made;
 	}
 
 	/** Writes a field of something that only the value itself knows, which must not be null. */
@@ -419,15 +460,21 @@ class Access {
 
 	/** Refuses what the script may not reach. */
 	public function reach(holder:Shape, name:String):Void {
-		var declaring:Null<ScriptedClass> = holder.type.privateOwnerOf(name);
+		var declaring:Null<ScriptedClass> = body.isAdmitted ? null : holder.type.privateOwnerOf(name);
 		var own:ScriptedClass = body.shape.type;
-		if (declaring != null && !own.isOrExtends(declaring) && !declaring.allows(own, name) && !own.reaches(declaring, name, body.name))
+		var isBeside:Bool = declaring != null && declaring.module != null && declaring.module == own.module && declaring.module.moduleFields == declaring;
+		if (declaring != null && !isBeside && !own.isOrExtends(declaring) && !declaring.allows(own, name) && !own.reaches(declaring, name, body.name))
 			throw new Unsupported('Cannot access private field $name of ${declaring.path}', body.at);
 	}
 
 	/** @return Whether the function being read is the accessor `prefix` of a property, for which the property is what lies behind it. */
-	function isAccessor(prefix:String, name:String, isOwn:Bool):Bool {
-		return body.isBypassing || isOwn && body.name == prefix + name;
+	function isAccessor(place:Place, prefix:String, name:String, isOwn:Bool):Bool {
+		return place.isBare || isOwn && body.name == prefix + name;
+	}
+
+	/** @return A field of something the host has, read or written without its accessors when the access is a direct one. */
+	function straight(place:Place, term:Term):Term {
+		return place.isBare ? new Term(EMeta(':bypassAccessor', null, term.e), term.e.pos, term.kind, term.isSure) : term;
 	}
 
 	/**
@@ -456,8 +503,9 @@ class Access {
 				var isSure:Bool = v.type != null && !Types.isFree(written);
 				var isStored:Bool = ScriptedClass.isStored(field, v);
 
-				var made:Place = new Place(body, [owner], kind, function(parts:Array<Term>):Term {
-					if ((v.get == 'get' || v.get == 'dynamic') && !isAccessor('get_', name, isOwn))
+				var made:Place = null;
+				made = new Place(body, [owner], kind, function(parts:Array<Term>):Term {
+					if ((v.get == 'get' || v.get == 'dynamic') && !isAccessor(made, 'get_', name, isOwn))
 						return guarded(parts[0], o -> body.make(ECall(body.mk(EField(o.e, 'get_$name', false)), []), Types.loosened(kind), isSure));
 					if (v.get == 'never' || v.get == 'null' && !body.shape.type.isOrExtends(holder.type))
 						throw new Unsupported('$name cannot be read here', body.at);
@@ -465,7 +513,7 @@ class Access {
 						throw new Unsupported('$name has nothing behind it', body.at);
 					return guarded(parts[0], o -> direct(body.make(EField(o.e, name, false), kind, isSure), v.get));
 				}, function(parts:Array<Term>, given:Term):Term {
-					if ((v.set == 'set' || v.set == 'dynamic') && !isAccessor('set_', name, isOwn))
+					if ((v.set == 'set' || v.set == 'dynamic') && !isAccessor(made, 'set_', name, isOwn))
 						return body.make(ECall(body.mk(EField(parts[0].e, 'set_$name', false)), [given.e]), Types.loosened(kind), isSure);
 					if (v.set == 'never' || v.set == 'null' && !body.shape.type.isOrExtends(holder.type) || v.isFinal == true && body.name != 'new')
 						throw new Unsupported('$name cannot be written here', body.at);
@@ -549,14 +597,15 @@ class Access {
 				var isStored:Bool = ScriptedClass.isStored(field, v);
 				var isOwn:Bool = holder == body.shape;
 
-				var made:Place = new Place(body, [], kind, function(parts:Array<Term>):Term {
-					if ((v.get == 'get' || v.get == 'dynamic') && !isAccessor('get_', name, isOwn))
+				var made:Place = null;
+				made = new Place(body, [], kind, function(parts:Array<Term>):Term {
+					if ((v.get == 'get' || v.get == 'dynamic') && !isAccessor(made, 'get_', name, isOwn))
 						return body.make(ECall(body.mk(EField(owner, 'get_$name', false)), []), Types.loosened(kind), isSure);
 					if (v.get == 'never' || v.get == 'null' && !isOwn || !isStored)
 						throw new Unsupported('$name cannot be read here', body.at);
 					return direct(body.make(EField(owner, name, false), kind, isSure), v.get);
 				}, function(parts:Array<Term>, given:Term):Term {
-					if ((v.set == 'set' || v.set == 'dynamic') && !isAccessor('set_', name, isOwn))
+					if ((v.set == 'set' || v.set == 'dynamic') && !isAccessor(made, 'set_', name, isOwn))
 						return body.make(ECall(body.mk(EField(owner, 'set_$name', false)), [given.e]), Types.loosened(kind), isSure);
 					if (isConstant || v.set == 'null' && !isOwn || !isStored)
 						throw new Unsupported('$name cannot be written here', body.at);
@@ -583,8 +632,10 @@ class Access {
 		var path:String = World.nameOf(type);
 		var owner:Expr = body.mk(EIdent(path));
 		var kind:Kind = Known.staticOf(path.substr(1), name) ?? KUnknown;
-		return new Place(body, [], KUnknown, parts -> body.make(EField(owner, name, false), kind, kind != KUnknown),
-			(parts, v) -> body.make(EBinop('=', body.mk(EField(owner, name, false)), v.e), v.kind, v.isSure));
+		var made:Place = null;
+		made = new Place(body, [], KUnknown, parts -> straight(made, body.make(EField(owner, name, false), kind, kind != KUnknown)),
+			(parts, v) -> body.make(EBinop('=', straight(made, body.make(EField(owner, name, false), v.kind)).e, v.e), v.kind, v.isSure));
+		return made;
 	}
 
 	/** @return A number, a text or a condition written down, or null for anything else. */

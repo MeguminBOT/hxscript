@@ -2483,11 +2483,12 @@ class Interp {
 	 * @param v Its declaration.
 	 * @param names The names of its class.
 	 * @param stored Whether it holds a value of its own, which not every property does.
+	 * @param isLater Whether the value comes later, and only the type is noted now.
 	 */
-	function fill(l:Variable, v:VarDecl, names:Map<String, Variable>, stored:Bool):Void {
+	function fill(l:Variable, v:VarDecl, names:Map<String, Variable>, stored:Bool, isLater:Bool = false):Void {
 		var value:Dynamic = null;
 
-		if (v.expr == null) {
+		if (v.expr == null || isLater) {
 			if (!stored) {
 				l.t = v.type;
 				return;
@@ -2522,6 +2523,85 @@ class Interp {
 			l.t = bound.t;
 		else if (Numbers.VAGUE && v.expr != null)
 			noteNumbers(l, v.expr);
+	}
+
+	/**
+	 * Gives the variables of one class of an instance their first values, which is how its constructor begins.
+	 *
+	 * @param t The class.
+	 * @param names The names it sees.
+	 */
+	function fillAll(t:ScriptedClass, names:Map<String, Variable>):Void {
+		var caller:ScriptedClass = viewed;
+		var calledAt:Position = position;
+		var callerInterp:Interp = running;
+		var level:Int = stack.length;
+		var old:Int = declaredNames.length;
+		var constructing:Bool = superConstructorAllowed;
+		var wasReading:Null<String> = reading;
+		var wasWriting:Null<String> = writing;
+		var wasReturning:Null<CType> = returns;
+		var outerMetas:Metadata = metas;
+		var failure:Null<haxe.Exception> = null;
+
+		Blame.depth++;
+		if (t != caller)
+			see(t);
+		pushStack(SMethod(t.path, 'new'), null, names);
+		superConstructorAllowed = false;
+		reading = null;
+		writing = null;
+		returns = null;
+		metas = [];
+		running = this;
+		if (callerInterp != null)
+			position = callerInterp.position;
+
+		try {
+			for (field in t.firstValues.fields)
+				switch (field.kind) {
+					case KVar(v): fill(names.get(field.name), v, names, ScriptedClass.isStored(field, v));
+					case KFunction(_):
+				}
+		} catch (e:haxe.Exception) {
+			failure = e;
+		}
+
+		if (failure != null) {
+			converting = null;
+			pushStack();
+			Blame.note(failure, stack);
+		}
+
+		restore(old);
+		if (stack.length > level)
+			shiftStack();
+		superConstructorAllowed = constructing;
+		reading = wasReading;
+		writing = wasWriting;
+		returns = wasReturning;
+		metas = outerMetas;
+		position = calledAt;
+		running = callerInterp;
+		Blame.depth--;
+		if (t != caller)
+			see(caller);
+
+		if (failure != null)
+			rethrow(failure);
+	}
+
+	/** Does something before a function is called, without what the call notes about its arguments getting lost. */
+	function keepCall(work:Void->Void):Void {
+		var boxes:Null<Array<Dynamic>> = passing;
+		var given:Null<Array<Expr>> = written;
+		var from:Null<Interp> = writtenBy;
+		passing = null;
+		written = null;
+		work();
+		passing = boxes;
+		written = given;
+		writtenBy = from;
 	}
 
 	/**
@@ -3960,14 +4040,16 @@ class Interp {
 		error(EUnknownType(path.join('.')));
 	}
 
-	/** Adds a type to those whose static functions are called as methods. */
+	/** Adds a type to those whose static functions are called as methods. The one named last is asked first. */
 	function useType(t:Dynamic):Void {
 		if (canInit && t is IScriptedType && t.module != null && !t.initializing && !t.initialized && !t.failed)
 			t.module.startType(environment, t);
 
 		var holder:Dynamic = (t is ScriptedAbstract) ? (cast t : ScriptedAbstract).impl : t;
-		if ((holder is Class || holder is ScriptedClass) && !usings.contains(holder))
-			usings.push(holder);
+		if (holder is Class || holder is ScriptedClass) {
+			usings.remove(holder);
+			usings.unshift(holder);
+		}
 	}
 
 	/**
@@ -5172,18 +5254,23 @@ class Interp {
 			default:
 		}
 
+		var isDirect:Bool = meta == ':bypassAccessor';
 		var r:Dynamic = null, old:Int = metas.length;
+		var bareBefore:Int = bare;
 		var failure:Null<haxe.Exception> = null;
-		var access:Null<Void->Dynamic> = meta == ':bypassAccessor' ? bareAccess(e) : null;
-		metas.push({name: meta, params: args});
+		if (isDirect)
+			bare++;
+		else
+			metas.push({name: meta, params: args});
 
 		try {
-			r = access == null ? expr(e, t) : access();
+			r = isDirect ? bared(e, t) : expr(e, t);
 		} catch (e:haxe.Exception) {
 			failure = e;
 		}
 
 		metas.resize(old);
+		bare = bareBefore;
 		if (failure != null)
 			rethrow(failure);
 
@@ -5193,35 +5280,183 @@ class Interp {
 		return r;
 	}
 
+	/** How many accesses are still to be made straight to the storage. */
+	var bare:Int = 0;
+
 	/**
-	 * Evaluates what surrounds the one access `@:bypassAccessor` is about: the object it is made on and the value written.
+	 * Evaluates what `@:bypassAccessor` stands before. Each one is about one access, and they are taken in the order in
+	 * which the accesses are made: `@:bypassAccessor a.b` is about `a` when that is a field itself, and about `b` when `a` is
+	 * a local. Of a change such as `a += 1` the write comes first.
 	 *
-	 * @param e What follows the metadata.
-	 * @return What makes the access, or null when all of it is one.
+	 * @param e The expression.
+	 * @param t The type the result is expected to take.
+	 * @return Its value.
 	 */
-	function bareAccess(e:Expr):Null<Void->Dynamic> {
-		switch (ExprTools.expr(e)) {
-			case EField(owner, f, m):
+	function bared(e:Expr, ?t:CType):Dynamic {
+		if (bare == 0)
+			return expr(e, t);
+
+		switch (e.e) {
+			case EParent(inner):
+				return bared(inner, t);
+
+			case EMeta(':bypassAccessor', _, inner):
+				bare++;
+				return bared(inner, t);
+
+			case EIdent(id) if (isAccess(id)):
+				return directly(() -> expr(e, t));
+
+			case EField(owner, f, maybe) if (!startsAtPackage(e)):
+				var o:Dynamic = bared(owner);
+				return bare == 0 ? fromType(o, f, maybe) : directly(() -> fromType(o, f, maybe));
+
+			case EField(owner, f, maybe):
 				var o:Dynamic = expr(owner);
-				return () -> fromType(o, f, m);
+				return directly(() -> fromType(o, f, maybe));
 
-			case EBinop('=', target, value):
-				switch (ExprTools.expr(target)) {
-					case EIdent(id):
-						var v:Dynamic = expr(value);
-						return () -> slot(id) != null ? writeLocal(slot(id), id, v) : setVar(id, v);
+			case EBinop('=', target, value) if (!target.e.match(EArray(_, _))):
+				return change(target, null, value, 0, false);
 
-					case EField(owner, f, _):
-						var o:Dynamic = expr(owner);
-						var v:Dynamic = expr(value);
-						return () -> set(o, f, v);
+			case EBinop(op, target, value) if (changes(op) && !target.e.match(EArray(_, _))):
+				return change(target, op, value, 0, false);
 
-					case _:
-						return null;
-				}
+			case EUnop(op = '++' | '--', isPrefix, target) if (!target.e.match(EArray(_, _))):
+				return change(target, '+=', null, op == '++' ? 1 : -1, !isPrefix);
+
+			case ECall({e: EIdent(_) | EField(_, _, _)}, _):
+				bare--;
+				return unbared(e, t);
 
 			case _:
-				return null;
+				return unbared(e, t);
+		}
+	}
+
+	/** @return The value of an expression whose accesses are the usual ones. */
+	function unbared(e:Expr, ?t:CType):Dynamic {
+		var left:Int = bare;
+		bare = 0;
+		var v:Dynamic = expr(e, t);
+		bare = left;
+		return v;
+	}
+
+	/** Makes one access straight to the storage. */
+	function directly(access:Void->Dynamic):Dynamic {
+		var left:Int = bare - 1;
+		bare = 0;
+		metas.push({name: ':bypassAccessor', params: null});
+		var v:Dynamic = access();
+		metas.pop();
+		bare = left;
+		return v;
+	}
+
+	/**
+	 * Writes a variable or a field, the first access of which goes straight to the storage.
+	 *
+	 * @param target What is written.
+	 * @param op The operator of a change such as `+=`, or null when it is an assignment.
+	 * @param value What is written or stands on the right side, or null when it is counted.
+	 * @param by What it is counted by.
+	 * @param isOld Whether what was there before is the answer.
+	 * @return What the assignment gives.
+	 */
+	function change(target:Expr, op:Null<String>, value:Null<Expr>, by:Int, isOld:Bool):Dynamic {
+		var owner:Dynamic = null;
+		var from:Null<Expr> = null;
+		var name:String = '';
+		var isBare:Bool = false;
+
+		switch (target.e) {
+			case EParent(inner):
+				return change(inner, op, value, by, isOld);
+			case EIdent(id):
+				name = id;
+				isBare = isAccess(id);
+			case EField(e, f, _):
+				owner = startsAtPackage(e) ? expr(e) : bared(e);
+				from = e;
+				name = f;
+				isBare = bare > 0;
+			case _:
+				return op == null ? assign(target, value) : (value == null ? increment(target, !isOld, by) : evalAssignOp(op, target, value));
+		}
+
+		if (isBare)
+			bare--;
+
+		var held:Null<Variable> = from == null ? slot(name) : null;
+		function reads():Dynamic
+			return from != null ? get(owner, name) : (held != null ? readLocal(held, name) : resolve(name));
+
+		var before:Dynamic = null;
+		if (op != null) {
+			before = isBare && bare > 0 ? directly(reads) : reads();
+			if (fillsIn(op) && before != null)
+				return before;
+			if (before is AbstractValue) {
+				if (value == null)
+					return stepAbstract(target, before, !isOld, by);
+				var changed:Dynamic = operateOn(op, target, before, value);
+				if (changed != undeclared)
+					return changed;
+			}
+		}
+
+		var given:Dynamic = null;
+		if (value != null)
+			given = bared(value, op != null ? null : from != null ? (wantsType(value) ? targetType(owner, name) : null) : held?.t);
+		if (unwinding)
+			return null;
+
+		if (op != null)
+			given = value == null ? numAdd(before, by) : combine(op, before, given, target, value);
+		else if (given != null && from != null && !(owner is IScriptedInstance || owner is AbstractValue))
+			given = asDeclared(given, fieldType(declaredType(from), name), value);
+
+		function writes():Dynamic
+			return from != null ? set(owner, name, given) : (held != null ? writeLocal(held, name, given) : setVar(name, given));
+
+		var made:Dynamic = null;
+		converting = op == null ? value : null;
+		if (isBare) {
+			bare++;
+			made = directly(writes);
+		} else
+			made = writes();
+		converting = null;
+		return isOld ? before : made;
+	}
+
+	/** @return Whether an operator changes what stands on its left side. */
+	static function changes(op:String):Bool {
+		return op.length > 1 && StringTools.endsWith(op, '=') && op != '==' && op != '!=' && op != '<=' && op != '>=';
+	}
+
+	/** @return Whether a bare name is an access to a field, and not a local, a type or a constructor. */
+	function isAccess(id:String):Bool {
+		if (id == 'this' || id == 'super' || frameLocals.get(id) != null)
+			return false;
+		if (frameMembers != null && frameMembers.get(id) != null)
+			return true;
+
+		var held:Dynamic = imports.get(id);
+		if (held is Reference)
+			return switch (cast(held, Reference)) {
+				case RProperty(_, _): true;
+				case _: false;
+			}
+		return held == null && !variables.exists(id) && parent != null && parentFields.exists(id);
+	}
+
+	/** @return Whether a chain of names begins with a package, which leads to a type before there is a field. */
+	function startsAtPackage(e:Expr):Bool {
+		return switch (e.e) {
+			case EField(owner, _, _): startsAtPackage(owner);
+			case EIdent(id): id != 'this' && id != 'super' && slot(id) == null && !isResolvable(id);
+			case _: false;
 		}
 	}
 
@@ -6384,6 +6619,11 @@ class Interp {
 		v = AbstractTools.underlying(v);
 		with = AbstractTools.underlying(with);
 
+		#if (hxscript_cppia || hxscript_hl)
+		if (v is ScriptedClass || with is ScriptedClass)
+			return Type.inForce(v) == Type.inForce(with);
+		#end
+
 		if (asNumbers(v, with) ? (v : Float) == (with : Float) : v == with) {
 			return true;
 		} else if (v is ICustomEnumValueType && with is ICustomEnumValueType) {
@@ -6565,6 +6805,33 @@ class Interp {
 		if (t != null)
 			l.t = t;
 		return l;
+	}
+
+	/**
+	 * @param v What a method is called on.
+	 * @param t What an extension of that name takes first.
+	 * @return Whether it takes that value.
+	 */
+	function receives(v:Dynamic, t:CType):Bool {
+		if (v == null)
+			return true;
+		if (!typeMatches(v, t))
+			return false;
+
+		return switch (t) {
+			case CTParent(inner) | CTOpt(inner) | CTPath(['Null'], [inner]): receives(v, inner);
+			case CTPath(['Float'], _): v is Float;
+			case CTAnon(fields):
+				for (field in fields)
+					if (!ExprTools.isOptionalField(field) && TypeTools.lacks(v, field.name))
+						return false;
+				true;
+			case CTPath(path, _):
+				var named:Dynamic = typeNamed(path.join('.'));
+				var stands:Null<CType> = named is ScriptedTypedef ? (cast named : ScriptedTypedef).stands : null;
+				stands == null || (cast named : ScriptedTypedef).checker.receives(v, stands);
+			case _: true;
+		}
 	}
 
 	/**
@@ -6947,6 +7214,44 @@ class Interp {
 	}
 
 	/**
+	 * Asks a value for what walks it: nothing when it does that itself, or else its own method, or one a `using` brings.
+	 *
+	 * @param v The value.
+	 * @param by The method.
+	 * @return What the method gave, or the value.
+	 */
+	function walkedBy(v:Dynamic, by:String):Dynamic {
+		if (v == null)
+			return v;
+
+		if (!(v is Float || v is Bool)) {
+			if (Reflect.field(v, 'hasNext') != null && Reflect.field(v, 'next') != null)
+				return v;
+
+			var own:Dynamic = Reflect.field(v, by);
+			if (own != null)
+				return ask(v, own, []);
+		}
+
+		var holders:Null<Array<Dynamic>> = extensionsOf(v, by);
+		return holders == null ? v : callExtension(holders, v, by, []);
+	}
+
+	/**
+	 * @param v A text. Haxe has no way of its own to walk one.
+	 * @param by The method that walks something.
+	 * @return What a `using` other than that of `StringTools` walks it with, or null.
+	 */
+	function broughtWalk(v:Dynamic, by:String):Dynamic {
+		var holders:Null<Array<Dynamic>> = extensionsOf(v, by);
+		if (holders == null)
+			return null;
+
+		holders.remove(StringTools);
+		return holders.length == 0 ? null : callExtension(holders, v, by, []);
+	}
+
+	/**
 	 * Produces an iterator for a value, accepting arrays, iterables, and iterators.
 	 *
 	 * @param v The value to iterate.
@@ -6965,18 +7270,17 @@ class Interp {
 		if (v is ScriptedAbstractValue)
 			return makeIterator(Iterators.ofAbstract(cast v, false) ?? AbstractTools.underlying(v));
 
+		if (v is String) {
+			var brought:Null<Iterator<Dynamic>> = broughtWalk(v, 'iterator');
+			if (brought != null)
+				return brought;
+		}
+
 		var known:Null<Iterator<Dynamic>> = Iterators.of(v);
 		if (known != null)
 			return known;
 
-		var iter = Reflect.field(v, 'iterator');
-		if (iter != null) {
-			v = ask(v, iter, []);
-		} else {
-			var holders:Null<Array<Dynamic>> = extensionsOf(v, 'iterator');
-			if (holders != null)
-				v = callExtension(holders, v, 'iterator', []);
-		}
+		v = walkedBy(v, 'iterator');
 
 		var has:Dynamic = Reflect.field(v, 'hasNext');
 		var next:Dynamic = Reflect.field(v, 'next');
@@ -7007,18 +7311,17 @@ class Interp {
 			return makeKeyValueIterator(Iterators.ofAbstract(cast v, true) ?? AbstractTools.underlying(v));
 		}
 
+		if (v is String) {
+			var brought:Null<KeyValueIterator<Dynamic, Dynamic>> = broughtWalk(v, 'keyValueIterator');
+			if (brought != null)
+				return brought;
+		}
+
 		var known:Null<KeyValueIterator<Dynamic, Dynamic>> = Iterators.ofPairs(v);
 		if (known != null)
 			return known;
 
-		var iter = Reflect.field(v, 'keyValueIterator');
-		if (iter != null) {
-			v = ask(v, iter, []);
-		} else {
-			var holders:Null<Array<Dynamic>> = extensionsOf(v, 'keyValueIterator');
-			if (holders != null)
-				v = callExtension(holders, v, 'keyValueIterator', []);
-		}
+		v = walkedBy(v, 'keyValueIterator');
 
 		var has:Dynamic = Reflect.field(v, 'hasNext');
 		var next:Dynamic = Reflect.field(v, 'next');
@@ -7276,6 +7579,32 @@ class Interp {
 			error(ECustom('Cannot access private field $f of ${declaring.path}'));
 	}
 
+	#if (hxscript_cppia || hxscript_hl)
+	/**
+	 * Rejects a write from outside to a variable of a compiled class that only its own class may write, which the
+	 * compiled class itself says nothing about.
+	 *
+	 * @param o The class or the object.
+	 * @param f The field.
+	 */
+	function checkWritable(o:Dynamic, f:String):Void {
+		var type:Dynamic = (o is Class || o is ScriptedClass) ? o : HaxeType.getClass(o);
+		if (type is Class) {
+			var path:String = HaxeType.getClassName(type);
+			type = environment.compiled.get(path) == type ? environment.resolve(path) : null;
+		}
+		if (!(type is ScriptedClass))
+			return;
+
+		var keeper:Null<ScriptedClass> = (cast type : ScriptedClass).keeperOf(f);
+		if (keeper == null || !environment.compiled.exists(keeper.path) || getMeta(':privateAccess') != null
+			|| (ownerClass != null && (ownerClass.isOrExtends(keeper) || keeper.allows(ownerClass, f))))
+			return;
+
+		throw 'This expression cannot be accessed for writing';
+	}
+	#end
+
 	/** @return The name of the method running, or null outside of one. */
 	function runningMethod():Null<String> {
 		return switch (stack.length == 0 ? null : stack.first().within) {
@@ -7334,6 +7663,11 @@ class Interp {
 			} else {
 				return null;
 			}
+		}
+
+		if (f == 'new' && (o is ScriptedClass || o is Class || o is ScriptedTypedef)) {
+			var made:Dynamic = o;
+			return closure(args -> construct(made, args));
 		}
 
 		o = staticHost(o);
@@ -7578,6 +7912,10 @@ class Interp {
 			ready(o);
 
 		checkAccess(o, f);
+		#if (hxscript_cppia || hxscript_hl)
+		if (environment != null && environment.substituting)
+			checkWritable(o, f);
+		#end
 
 		o = staticHost(o);
 
@@ -7680,7 +8018,7 @@ class Interp {
 	 * @param f The method name.
 	 * @return The shim closure, or null if none is registered.
 	 */
-	function resolveCallShim(o:Dynamic, f:String):(Dynamic, Array<Dynamic>) -> Dynamic {
+	static function resolveCallShim(o:Dynamic, f:String):(Dynamic, Array<Dynamic>) -> Dynamic {
 		if (o == null)
 			return null;
 
@@ -7830,9 +8168,10 @@ class Interp {
 				if (t is ScriptedClass) {
 					var kind:ScriptedClass = cast t;
 					var expected:Null<CType> = kind.staticArgType(f);
-					if ((kind.receivers != null && kind.receivers.exists(f)) || (expected != null && !typeMatches(o, expected)))
+					if ((kind.receivers != null && kind.receivers.exists(f)) || (expected != null && !kind.interp.receives(o, expected)))
 						continue;
-				}
+				} else if (o != null && !ArgumentTools.takesFirst(t, f, o))
+					continue;
 
 				holders ??= [];
 				holders.push(t);
@@ -8108,6 +8447,17 @@ class Interp {
 			}
 		}
 
+		return construct(c, args);
+	}
+
+	/**
+	 * Builds an instance of a type.
+	 *
+	 * @param c The type.
+	 * @param args Constructor arguments.
+	 * @return The new instance.
+	 */
+	function construct(c:Dynamic, args:Array<Dynamic>):Dynamic {
 		if (c is ScriptedTypedef)
 			c = (cast c : ScriptedTypedef).alias ?? c;
 
@@ -8118,7 +8468,7 @@ class Interp {
 		if (c is ScriptedClass && environment != null && environment.substituting) {
 			var native:Class<Dynamic> = environment.compiled.get((cast c : ScriptedClass).path);
 			if (native != null)
-				return HaxeType.createInstance(native, args);
+				return Type.createInstance(native, args);
 		}
 		#end
 

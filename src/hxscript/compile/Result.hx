@@ -19,4 +19,7 @@ class Result {
 
 	/** The strings and types each compiled module writes, by its name, to tell which a loader's complaint names. */
 	public var mentions:Map<String, Array<String>> = new Map();
+
+	/** Finds `mentions` out, for a compile that does not note them on the way. */
+	public var mentioning:Null<Void->Map<String, Array<String>>> = null;
 }

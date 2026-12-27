@@ -2210,6 +2210,7 @@ class Parser extends Lexer {
 							args: inf.args,
 							expr: inf.body,
 							ret: inf.ret,
+							params: inf.params
 						}),
 					};
 				case "var", "final":

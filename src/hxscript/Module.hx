@@ -232,7 +232,7 @@ class Module {
 		for (type in types)
 			interp.imports.set(type.name, type);
 
-		for (type in types) {
+		for (type in declared) {
 			if (type is ScriptedEnum) {
 				var e:ScriptedEnum = cast type;
 
@@ -262,8 +262,10 @@ class Module {
 				if (module is ImportModule) {
 					module.start(environment);
 
-					for (u in module.interp.usings)
-						interp.usings.push(u);
+					var before:Array<Dynamic> = interp.usings.splice(0, interp.usings.length);
+					for (u in module.interp.usings.concat(before))
+						if (!interp.usings.contains(u))
+							interp.usings.push(u);
 					for (n => i in module.interp.imports)
 						interp.imports.set(n, i);
 					interp.typedefs = module.interp.typedefs?.copy();

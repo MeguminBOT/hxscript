@@ -433,6 +433,12 @@ typedef VarDecl = {
 
 	/** Whether it is `final`. */
 	var isFinal:Null<Bool>;
+
+	/**
+	 * For a static that is made ready for a compiler: its place among all statics in the order they got their first values,
+	 * or null when it does not need any other.
+	 */
+	var ?rank:Int;
 }
 
 /** How an `import` brings names into scope. */

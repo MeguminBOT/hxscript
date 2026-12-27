@@ -73,7 +73,7 @@ class Convert {
 			case KUnknown | KParameter(_) | KNothing | KVoid | KNever | KCaught(_):
 				return open(term);
 			case KAny:
-				return open(term).as(KAny, false);
+				return (Types.isAbstract(term.kind) ? body.abstracts.asDynamic(term) : term).as(KAny, false);
 			case KNull(of):
 				return orNull(term, of);
 			case KAbstract(_, _):

@@ -114,6 +114,8 @@ class Conformance {
 		Inheritance.run(world);
 		section('host classes');
 		HostClasses.run(world);
+		section('overrides');
+		Overrides.run(world);
 		section('host statics');
 		HostStatics.run(world);
 		section('statics');
@@ -245,11 +247,15 @@ class Conformance {
 
 	/** Adds one function of a file that is a script and a part of this program both. */
 	static function twinned(twin:Twins.Twin, test:Twins.TwinTest, code:String, whose:String):Void {
+		var own:String = StringTools.replace(code, 'package twins;', 'package world;');
+		if (whose == '')
+			own = StringTools.replace(own, 'using twins.', 'using world.');
+
 		add({
 			id: '$part/${twin.name}$whose.${test.name}',
 			part: part,
 			want: 'as Haxe',
-			modules: [{path: 'world.${twin.name}', code: StringTools.replace(code, 'package twins;', 'package world;')}],
+			modules: [{path: 'world.${twin.name}', code: own}],
 			entry: 'world.${twin.name}',
 			method: test.name,
 			interpreted: [],

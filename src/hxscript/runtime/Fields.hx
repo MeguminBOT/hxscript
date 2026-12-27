@@ -68,7 +68,8 @@ class Fields {
 			Elements.fitArray(v, o, f);
 		#end
 
-		if (o is Class || HaxeType.getClass(o) != null) {
+		var isAccessed:Bool = #if cpp o is Class && HaxeType.getClassFields(o).contains('set_' + f) #else o is Class || HaxeType.getClass(o) != null #end;
+		if (isAccessed) {
 			var setter:Dynamic = HaxeReflect.field(o, 'set_' + f);
 			if (HaxeReflect.isFunction(setter))
 				return HaxeReflect.callMethod(o, setter, [v]);

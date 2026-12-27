@@ -22,6 +22,9 @@ import hxscript.types.TypeTools;
 @:access(hxscript.types.ScriptedEnum)
 @:access(hxscript.Module)
 class Lower {
+	/** What `static function __init__` is called once a class is ready. */
+	public static inline var START:String = 'start@';
+
 	/** What is added to the name of a function that takes any number of arguments, for the one that takes them in a list. */
 	public static inline var REST:String = '@rest';
 
@@ -135,9 +138,6 @@ class Lower {
 
 	/** Makes a class ready. */
 	function classOf(type:ScriptedClass, c:ClassDecl, pos:Position):Void {
-		if (c.isExtern)
-			throw new Unsupported('the extern class ${c.name}', pos);
-
 		var shape:Shape = world.shapeOf(type);
 		var above:Null<CType> = null;
 		if (c.extend != null)
@@ -155,13 +155,21 @@ class Lower {
 						kept(shape, field, v, fields, pos);
 					else {
 						fields.push(variable(shape, field, v));
-						if (v.expr != null)
-							filled.push(field);
 					}
 			}
 
+		for (name in world.ownNames(shape))
+			fields.push({name: name + World.OWN, meta: [], access: [APublic], kind: KVar({get: null, set: null, expr: null, type: null, isFinal: null})});
+
+		if (isUnordered(shape))
+			throw new Unsupported('first values that name members of the instance, in more than one class', pos);
+		for (field in type.firstValues.fields)
+			filled.push(field);
+
 		if (type != module.moduleFields)
 			fields.push(constructor(shape, filled, fields, pos));
+
+		starting(shape, fields, pos);
 
 		made.push({
 			d: DClass({
@@ -172,7 +180,8 @@ class Lower {
 				extend: above,
 				implement: [for (parent in type.interfaces) named(parent)],
 				fields: fields,
-				isExtern: false
+				isExtern: false,
+				isAbstract: c.isAbstract
 			}),
 			pos: pos
 		});
@@ -181,10 +190,7 @@ class Lower {
 	/** Makes a method or a static function ready. */
 	function method(shape:Shape, field:FieldDecl, fn:FunctionDecl, fields:Array<FieldDecl>, filled:Array<FieldDecl>, pos:Position):Void {
 		var isStatic:Bool = field.access.contains(AStatic);
-		var expr:Expr = fn.expr ?? {
-			e: EThrow({e: EConst(CString('Abstract method ${shape.type.path}.${field.name} is not implemented')), pos: pos}),
-			pos: pos
-		};
+		var expr:Expr = fn.expr ?? unimplemented(shape, field.name, pos);
 
 		var args:Array<Argument> = fn.args;
 		var isMaker:Bool = field.name == ScriptedAbstract.CTOR;
@@ -194,6 +200,7 @@ class Lower {
 		}
 
 		var body:Body = new Body(world, shape, isStatic, field.name);
+		body.params = fn.params ?? [];
 		var gives:Null<Kind> = world.written(shape, field);
 		var ret:Null<CType> = gives == null ? null : Types.written(Types.loosened(gives));
 		var params:Array<Parameter> = world.parameters(args, shape.scope);
@@ -204,13 +211,21 @@ class Lower {
 		var composed:Composed = compose(body);
 		if (body.packed.length > 0) {
 			var loose:Body = new Body(world, shape, isStatic, field.name);
+			loose.params = body.params;
 			var other:Composed = compose(loose);
 			append(fields, loose.frame.statics);
 			composed = guarded(shape, field, gives, ret, composed, other, body.packed, fields);
 		} else
 			append(fields, body.frame.statics);
 
-		var hasRest:Bool = Lambda.exists(params, param -> param.rest == true);
+		var hasRest:Bool = takesRest(params);
+		var above:Null<Shape> = isStatic ? null : shape.above?.holderOf(field.name);
+		var isGathered:Bool = switch (above?.members.get(field.name).kind) {
+			case KFunction(over): takesRest(Types.parameters(over.args, above.scope));
+			case _: hasRest;
+		}
+		if (above != null && isGathered != hasRest || hasRest && !isStatic && above == null && shape.host != null && Calls.hasHosted(shape.host, field.name))
+			throw new Unsupported('${field.name}, which takes any number of arguments and overrides a function that does not, or the other way round', pos);
 		fields.push({
 			name: hasRest ? field.name + REST : field.name,
 			meta: field.meta,
@@ -218,7 +233,7 @@ class Lower {
 			kind: KFunction({args: composed.args, expr: composed.e, ret: ret})
 		});
 
-		if (!hasRest)
+		if (!hasRest || above != null)
 			return;
 
 		var owner:Expr = {e: EIdent(isStatic ? World.nameOf(shape.declared) : 'this'), pos: pos};
@@ -337,8 +352,38 @@ class Lower {
 			name: field.name,
 			meta: field.meta,
 			access: field.access,
-			kind: KVar({get: v.get, set: v.set, expr: expr, type: type, isFinal: null})
+			kind: KVar({get: v.get, set: v.set, expr: expr, type: type, isFinal: null, rank: shape.type.ranks.get(field.name)})
 		});
+	}
+
+	/** Lets `static function __init__` run when the statics get their first values, as a loader may run it in another order. */
+	static function starting(shape:Shape, fields:Array<FieldDecl>, pos:Position):Void {
+		for (field in fields)
+			switch (field.kind) {
+				case KFunction(fn) if (field.name == '__init__' && field.access.contains(AStatic)):
+					field.name = START;
+					fn.ret = null;
+					fields.unshift({
+						name: START + 'ed',
+						meta: [],
+						access: [AStatic, APrivate],
+						kind: KVar({
+							get: null,
+							set: null,
+							expr: {e: ECall({e: EField({e: EIdent(World.nameOf(shape.declared)), pos: pos}, START, false), pos: pos}, []), pos: pos},
+							type: null,
+							isFinal: null,
+							rank: shape.type.ranks.get('__init__')
+						})
+					});
+					return;
+				case _:
+			}
+	}
+
+	/** @return Whether the last parameter takes everything that is left. */
+	static function takesRest(params:Array<Parameter>):Bool {
+		return Lambda.exists(params, param -> param.rest == true);
 	}
 
 	/** Makes the constructor ready: the one that is written, or one that hands everything to the base. */
@@ -349,11 +394,17 @@ class Lower {
 
 		if (fn != null) {
 			var params:Array<Parameter> = world.parameters(fn.args, shape.scope);
-			if (Lambda.exists(params, param -> param.rest == true))
-				throw new Unsupported('a constructor that takes any number of arguments', pos);
-			if (fn.expr == null)
+			if (fn.expr == null && !shape.type.decl.isExtern)
 				throw new Unsupported('a constructor that does nothing', pos);
-			composed = body.settled(outline(fn.expr, filled), () -> body.literals.compose(fn.args, params, fn.expr, KVoid, null, () -> fill(body, shape, filled, pos)));
+			var does:Expr = fn.expr ?? unimplemented(shape, 'new', pos);
+			var isUnasked:Bool = shape.above != null && !shape.type.firstValues.asksAbove;
+			if (isUnasked && Calls.constructorOf(shape.above) != null)
+				throw new Unsupported('a constructor that leaves out super()', pos);
+			composed = body.settled(outline(does, filled), () -> body.literals.compose(fn.args, params, does, KVoid, null, function():Void {
+				fill(body, shape, filled, pos);
+				if (isUnasked)
+					body.put(ECall({e: EIdent('super'), pos: pos}, []));
+			}));
 		} else {
 			var args:Array<Argument> = passed(shape, pos);
 			composed = body.settled(outline(null, filled), function():Composed {
@@ -371,6 +422,46 @@ class Lower {
 			access: [APublic],
 			kind: KFunction({args: composed.args, expr: composed.e, ret: null})
 		};
+	}
+
+	/**
+	 * @param shape A class.
+	 * @return Whether its instances get their first values before any constructor runs, which one of them asks for by naming
+	 *         a member, and whether that can be told from every class giving its own at the start of its constructor.
+	 */
+	static function isUnordered(shape:Shape):Bool {
+		var isNaming:Bool = false;
+		var count:Int = 0;
+		var at:Null<Shape> = shape;
+		while (at != null) {
+			if (at.type.firstValues.fields.length > 0)
+				count++;
+			isNaming = isNaming || at.type.firstValues.names != null;
+			at = at.above;
+		}
+
+		if (!isNaming || shape.above == null)
+			return false;
+		if (count > 1)
+			return true;
+
+		var made:Null<FunctionDecl> = shape.type.constructorDeclared();
+		return shape.type.firstValues.fields.length == 0 && made != null && !beginsAbove(made.expr);
+	}
+
+	/** @return Whether the first thing a constructor does is to run the one above. */
+	static function beginsAbove(e:Null<Expr>):Bool {
+		return switch (e?.e) {
+			case EBlock(list) if (list.length > 0): beginsAbove(list[0]);
+			case ECall({e: EIdent('super')}, _): true;
+			case _: false;
+		}
+	}
+
+	/** @return What a function does that is declared without a body. */
+	static function unimplemented(shape:Shape, name:String, pos:Position):Expr {
+		var kind:String = shape.type.decl.isExtern ? 'Extern function' : 'Abstract method';
+		return {e: EThrow({e: EConst(CString('$kind ${shape.type.path}.$name is not implemented')), pos: pos}), pos: pos};
 	}
 
 	/** @return The metadata of the constructor a class declares. */
@@ -426,9 +517,7 @@ class Lower {
 				case KFunction(fn):
 					[
 						for (param in Types.parameters(fn.args, holder.scope)) {
-							if (param.rest == true)
-								throw new Unsupported('a constructor that takes any number of arguments', pos);
-							var isKnown:Bool = !param.opt && !Types.isFree(param.kind) && !Types.isOpen(param.kind);
+							var isKnown:Bool = param.rest != true && !param.opt && !Types.isFree(param.kind) && !Types.isOpen(param.kind);
 							{name: param.name, t: isKnown ? Types.written(param.kind) : null, opt: param.opt};
 						}
 					];
