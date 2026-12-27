@@ -65,7 +65,7 @@ class ConformanceProbe {
 
 		if (rows && from == 0)
 			for (i in 0...list.length)
-				if (list[i].borrowed)
+				if (list[i].borrowed && Conformance.asks(list[i], TARGET, !interpretOnly))
 					Shell.line('#list\t' + i + '\t' + list[i].id);
 
 		for (i in from...list.length) {

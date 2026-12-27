@@ -4636,10 +4636,16 @@ class Interp {
 			?into:Comprehension):Dynamic {
 		var subject:Dynamic = expr(e);
 		var old:Int = declaredNames.length;
-		var kind:Null<CType> = Shapes.any ? inFull(e) : null;
+		var asked:Bool = Shapes.any;
+		var kind:Null<CType> = asked ? inFull(e) : null;
 
 		for (c in cases) {
 			for (pattern in c.values) {
+				if (!asked && namesFields(pattern)) {
+					asked = true;
+					kind = inFull(e);
+				}
+
 				if (matches(pattern, subject, kind) && (c.guard == null || holds(c.guard))) {
 					var v:Dynamic = (into == null) ? expr(c.expr, t) : null;
 					if (into != null)
@@ -4702,7 +4708,7 @@ class Interp {
 				var mark:Int = declaredNames.length;
 				declare('_', bindDeclared(v));
 				var extracted:Dynamic = expr(extractor);
-				var kind:Null<CType> = Shapes.any ? inFull(extractor) : null;
+				var kind:Null<CType> = Shapes.any || namesFields(inner) ? inFull(extractor) : null;
 				restore(mark);
 				return matches(inner, extracted, kind);
 
@@ -4719,6 +4725,8 @@ class Interp {
 				for (field in fields) {
 					var held:Dynamic = v is AbstractValue ? get(v, field.name) : Reflect.getProperty(v, field.name);
 					var kind:Null<CType> = memberKind(t, field.name);
+					if (held == null && kind == null && !hasMember(bare, field.name))
+						return false;
 					if (!matches(field.e, kind == null ? held : boxedAs(held, kind), kind))
 						return false;
 				}
@@ -4752,6 +4760,29 @@ class Interp {
 				error(EUnrecognizedPattern(e));
 				return false;
 		}
+	}
+
+	/**
+	 * @param e A pattern.
+	 * @return Whether it looks at the fields of a structure, which the declared type may say can be missing.
+	 */
+	static function namesFields(e:Expr):Bool {
+		return switch (e.e) {
+			case EObject(_): true;
+			case EParent(inner) | EMeta(_, _, inner) | EBinop('=', _, inner) | EBinop('=>', _, inner): namesFields(inner);
+			case EBinop('|', left, right): namesFields(left) || namesFields(right);
+			case EArrayDecl(parts): Lambda.exists(parts, namesFields);
+			case _: false;
+		}
+	}
+
+	/** @return Whether an object has a field of a name, whatever is in it. */
+	function hasMember(v:Dynamic, name:String):Bool {
+		if (Reflect.hasField(v, name) || slotOf(v, name) != null)
+			return true;
+
+		var of:Dynamic = Type.getClass(v);
+		return of != null && Type.getInstanceFields(of).indexOf(name) >= 0;
 	}
 
 	/**

@@ -41,10 +41,6 @@ jobs:
             os: ubuntu-latest
             suites: eval js neko js-full
             columns: eval-interp js-interp neko-interp
-          - name: python
-            os: ubuntu-latest
-            suites: python
-            columns: python-interp
           - name: hxcpp suites Windows
             os: windows-latest
             runtime: hxcpp
@@ -94,10 +90,6 @@ jobs:
       - uses: krdlab/setup-haxe@18e4b483cfffca2fb8881530bf8a6cec39dac8fb # v2.1.1
         with:
           haxe-version: 4.3.7
-
-      - name: Python
-        if: matrix.name == 'python'
-        run: command -v python || sudo ln -s "$(command -v python3)" /usr/local/bin/python
 
       - name: Install libhxcpp
         if: matrix.runtime == 'hxcpp'

@@ -72,7 +72,7 @@ class Table {
 
 		for (column in Columns.ALL) {
 			if (!FileSystem.exists('$DIR/${column.name}.tsv')) {
-				if (!column.hosted)
+				if (!column.named)
 					missing.push(column.name + ' was not collected');
 				continue;
 			}
@@ -147,6 +147,16 @@ class Table {
 			if (!borrowed.get(id).targets.contains(column.haxe))
 				borrowed.get(id).targets.push(column.haxe);
 		}
+	}
+
+	/** @return Whether a line of the list is about a column, on every system or on this one: `hxcpp-cppia@Windows`. */
+	static function covers(line:Known, column:String):Bool {
+		return line.columns.contains(column) || line.columns.contains(here(column));
+	}
+
+	/** @return How the list names a column on this system alone. */
+	static function here(column:String):String {
+		return column + '@' + Sys.systemName();
 	}
 
 	/** @return Whether a line of the list is about a test of Haxe's own that this column was not asked at all. */
@@ -232,7 +242,7 @@ class Table {
 		if (own.exists(WHOLE))
 			return unanswered(column, own.get(WHOLE), known, source);
 
-		var lines:Array<Known> = known.filter(line -> line.columns.contains(column.name));
+		var lines:Array<Known> = known.filter(line -> covers(line, column.name));
 		var fresh:Array<String> = [];
 		var listed:Int = 0;
 
@@ -288,7 +298,7 @@ class Table {
 	 * @return 1, or 0 when the list says that the column does not run.
 	 */
 	static function unanswered(column:Column, what:String, known:Array<Known>, source:String):Int {
-		var isListed:Bool = known.exists(line -> line.columns.contains(column.name) && line.id == WHOLE);
+		var isListed:Bool = known.exists(line -> covers(line, column.name) && line.id == WHOLE);
 		if (!isListed)
 			Sys.println('  ${column.name}: $what');
 
@@ -378,7 +388,7 @@ class Table {
 
 			for (name in names) {
 				var what:Null<String> = wrong.get(name).get(id);
-				if (what == null)
+				if (what == null || known.exists(line -> line.columns.contains(here(name)) && Listing.names(line.id, id)))
 					continue;
 
 				var before:Null<Known> = known.find(line -> line.columns.contains(name) && Listing.names(line.id, id));
@@ -459,7 +469,7 @@ class Table {
 		out.add('\n## Known to be wrong\n\n');
 
 		var names:Array<String> = [for (column in columns) column.name];
-		var open:Array<Known> = known.filter(line -> line.columns.exists(name -> names.contains(name)));
+		var open:Array<Known> = known.filter(line -> line.columns.exists(name -> names.contains(name.split('@')[0])));
 
 		if (open.length == 0) {
 			out.add('Nothing.\n');

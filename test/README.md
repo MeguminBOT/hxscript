@@ -86,7 +86,8 @@ Two lists stand beside the cases:
   These hold for every column alike.
 - [`known-failing.txt`](known-failing.txt): what is wrong today, one case per line. A failure it does not name fails
   the run, and so does a line whose case answers right, so it only gets shorter. After a fix,
-  `HXS_RECORD=1 haxe test/lib/table.hxml` takes the lines out.
+  `HXS_RECORD=1 haxe test/lib/table.hxml` takes the lines out. What is wrong on one system only names it behind
+  the column: `hxcpp-cppia@Windows`.
 
 ## The suites
 
