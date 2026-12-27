@@ -61,12 +61,23 @@ class Unsigned {
 			}
 	}
 
+	/** Small whole numbers, which hxcpp keeps no differently from an `Int` when a value has no type. */
+	public static function withWrittenFloats():Void {
+		for (a in values) {
+			Say.that([a > 1.0, a >= 1.0, a < 1.0, a <= 1.0, a > -1.0, a >= -1.0, a < -1.0, a <= -1.0]);
+			Say.that([1.0 < a, -1.0 < a, 1.0 >= a, -1.0 >= a, (-1.0) > a]);
+			Say.that(['' + (a + 1.0), '' + (a - 2.0), '' + (a * 3.0), '' + (a / -1.0 + 0.5), '' + (a % 3.0), '' + (-1.0 - a)]);
+		}
+	}
+
 	/** HashLink takes 0xFFFFFFFF and 4294967295.0 for different numbers. */
 	@:judges(eval, cpp)
 	public static function equalToFloats():Void {
-		for (a in values)
+		for (a in values) {
+			Say.that([a == 1.0, a == -1.0, a != 1.0, a != -1.0, -1.0 == a]);
 			for (b in floats)
 				Say.that([a == b, a != b, b == a]);
+		}
 	}
 
 	public static function texts():Void {

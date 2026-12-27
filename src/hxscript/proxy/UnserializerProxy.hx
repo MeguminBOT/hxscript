@@ -6,6 +6,7 @@ import hxscript.types.ScriptedClass;
 import hxscript.types.ScriptedEnum;
 
 /** Stands in for `haxe.Unserializer`, so that what `SerializerProxy` wrote down becomes objects of scripts again. */
+@:keep
 class UnserializerProxy extends Unserializer {
 	/** `haxe.Unserializer.DEFAULT_RESOLVER`. */
 	public static var DEFAULT_RESOLVER(get, set):TypeResolver;

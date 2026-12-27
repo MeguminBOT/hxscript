@@ -279,6 +279,7 @@ public function read():Dynamic { return function() { return held; }; }');
 }
 
 /** A static extension, for the case that reaches one through a receiver of unknown type. */
+@:keep
 class Ext {
 	public static function twice(s:String):String {
 		return s + s;

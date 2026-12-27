@@ -12,11 +12,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: tests-${{ github.ref }}
+  group: tests-${{ github.ref }}-${{ contains(github.event.head_commit.message || '', '[try]') && 'try' || 'all' }}
   cancel-in-progress: true
 
 jobs:
   test:
+    if: ${{ !contains(github.event.head_commit.message || '', '[try]') }}
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
@@ -107,7 +108,7 @@ jobs:
           if command -v cygpath > /dev/null; then where=$(cygpath -m "$HOME/hxcpp-cache"); else where=$HOME/hxcpp-cache; fi
           echo "HXCPP_COMPILE_CACHE=$where" >> "$GITHUB_ENV"
 
-      - uses: actions/cache@v6
+      - uses: actions/cache/restore@v6
         if: matrix.runtime == 'hxcpp'
         with:
           path: ~/hxcpp-cache
@@ -130,7 +131,7 @@ jobs:
           fi
           hl=$(cd "$(dirname "$(find "$PWD" -name hl.h | head -1)")/.." && pwd)
           ls "$hl"
-          echo "LD_LIBRARY_PATH=$hl" >> "$GITHUB_ENV"
+          echo "LD_LIBRARY_PATH=$hl:$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
           if command -v cygpath > /dev/null; then hl=$(cygpath -m "$hl"); fi
           echo "HLPATH=$hl" >> "$GITHUB_ENV"
           echo "$hl" >> "$GITHUB_PATH"
@@ -158,6 +159,12 @@ jobs:
       - name: Table
         if: ${{ !cancelled() && matrix.columns }}
         run: haxe test/lib/table.hxml
+
+      - uses: actions/cache/save@v6
+        if: ${{ !cancelled() && matrix.runtime == 'hxcpp' }}
+        with:
+          path: ~/hxcpp-cache
+          key: ${{ matrix.name }}-${{ github.sha }}
 
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}

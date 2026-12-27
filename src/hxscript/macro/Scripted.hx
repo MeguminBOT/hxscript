@@ -72,6 +72,7 @@ class Scripted {
 		if (traceBuild)
 			Context.info('Preparing ${cls.name}', pos);
 
+		cls.meta.add(':keep', [], pos);
 		cls.meta.add(':access', [macro hxscript.Module], pos);
 		cls.meta.add(':access', [macro hxscript.runtime.Interp], pos);
 		cls.meta.add(':access', [macro hxscript.types.ScriptedClass], pos);

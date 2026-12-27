@@ -10,11 +10,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: applications-${{ github.ref }}
+  group: applications-${{ contains(github.event.head_commit.message || '', '[try]') && 'try' || 'all' }}
   cancel-in-progress: true
 
 jobs:
   steps:
+    if: ${{ !contains(github.event.head_commit.message || '', '[try]') }}
     name: Build steps
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -41,7 +42,7 @@ jobs:
           gh release download 1.16 --repo HaxeFoundation/hashlink -p hashlink-1.16.0-linux-amd64.tar.gz
           tar -xzf hashlink-1.16.0-linux-amd64.tar.gz
           hl=$(cd "$(dirname "$(find "$PWD" -name hl.h | head -1)")/.." && pwd)
-          echo "LD_LIBRARY_PATH=$hl" >> "$GITHUB_ENV"
+          echo "LD_LIBRARY_PATH=$hl:$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
           echo "HLPATH=$hl" >> "$GITHUB_ENV"
           echo "$hl" >> "$GITHUB_PATH"
       - name: Steps
@@ -55,6 +56,7 @@ jobs:
             bin_test/results
 
   lime:
+    if: ${{ !contains(github.event.head_commit.message || '', '[try]') }}
     name: lime sandbox ${{ matrix.tree }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -95,7 +97,7 @@ jobs:
           echo "HXCPP_COMPILE_CACHE=$HOME/hxcpp-cache" >> "$GITHUB_ENV"
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri libgl-dev libegl1 libgles2 > /dev/null
-      - uses: actions/cache@v6
+      - uses: actions/cache/restore@v6
         with:
           path: ~/hxcpp-cache
           key: lime-${{ matrix.tree }}-${{ github.sha }}
@@ -104,6 +106,11 @@ jobs:
             lime-
       - name: Build
         run: cd "$TREE/apps/sandbox" && haxelib run lime build Project.xml linux
+      - uses: actions/cache/save@v6
+        if: always()
+        with:
+          path: ~/hxcpp-cache
+          key: lime-${{ matrix.tree }}-${{ github.sha }}
       - name: Projects
         run: SANDBOX="$TREE/apps/sandbox/export/linux/bin" sh test/sandbox.sh
       - uses: actions/upload-artifact@v7
@@ -113,6 +120,7 @@ jobs:
           path: bin_test/sandbox/*.txt
 
   heaps:
+    if: ${{ !contains(github.event.head_commit.message || '', '[try]') }}
     name: heaps sandbox ${{ matrix.tree }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -143,7 +151,7 @@ jobs:
           hl=$(cd "$(dirname "$(find "$PWD" -name hl.h | head -1)")/.." && pwd)
           ls "$hl"
           for lib in sdl fmt ui uv; do echo "$lib:"; ldd "$hl/$lib.hdll" | grep "not found" || true; done
-          echo "LD_LIBRARY_PATH=$hl" >> "$GITHUB_ENV"
+          echo "LD_LIBRARY_PATH=$hl:$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
           echo "HLPATH=$hl" >> "$GITHUB_ENV"
           cd "$GITHUB_WORKSPACE"
           tree=$PWD; if [ "${{ matrix.tree }}" = main ]; then tree=$PWD/main; fi

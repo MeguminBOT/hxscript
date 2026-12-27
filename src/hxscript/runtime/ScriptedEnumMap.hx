@@ -6,6 +6,7 @@ import hxscript.proxy.TypeProxy;
 import hxscript.proxy.TypeProxy.ICustomEnumValueType;
 
 /** Haxe's map of enum values, which takes those of a script's enum as well. */
+@:keep
 class ScriptedEnumMap extends EnumValueMap<Dynamic, Dynamic> {
 	override function compare(k1:EnumValue, k2:EnumValue):Int {
 		return compareAny(k1, k2);

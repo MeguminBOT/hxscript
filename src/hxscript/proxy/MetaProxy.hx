@@ -8,6 +8,7 @@ import hxscript.types.*;
  * A stand-in for `haxe.rtti.Meta` inside scripts, which answers for the types the host was compiled with. What a script
  * tagged its own types with is read from their declarations.
  */
+@:keep
 @:access(hxscript.types)
 class MetaProxy {
 	/**

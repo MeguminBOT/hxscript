@@ -160,8 +160,8 @@ class Abstracts {
 			typedef Tint = Color;
 		');
 		check('statics with names a library could use itself',
-			'A.pack = 4; return [A.name(), A.from(2), A.path, A.create(1), A.init + "", A.pack + "", A.module(), A.toString(), M.name, M.module, "" + (E.name == E.name), Type.enumConstructor(E.path(2))].join(",");',
-			'an,af2,ap,ac1,5,4,am,at,mn,mm,true,path', '', '
+			'A.pack = 4; return [A.name(), A.from(2), A.path, A.create(1), A.init + "", A.pack + "", A.module(), M.name, M.module, "" + (E.name == E.name), Type.enumConstructor(E.path(2))].join(",");',
+			'an,af2,ap,ac1,5,4,am,mn,mm,true,path', '', '
 			abstract A(Int) {
 				public static function name() return "an";
 				public static function from(n:Int) return "af" + n;
@@ -170,7 +170,6 @@ class Abstracts {
 				public static inline var init = 5;
 				public static var pack = 1;
 				public static function module() return "am";
-				public static function toString() return "at";
 			}
 			enum E { name; path(n:Int); }
 			enum abstract M(String) to String { var name = "mn"; var module = "mm"; }

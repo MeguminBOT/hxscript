@@ -691,6 +691,24 @@ class Interp {
 	}
 
 	/**
+	 * Runs the function an abstract has for an operator, which a whole number is given to as a `Float` where it is written
+	 * as one.
+	 *
+	 * @param op The operator symbol.
+	 * @param a The left operand.
+	 * @param b The right operand.
+	 * @param e1 The expression `a` came from, or null.
+	 * @param e2 The expression `b` came from, or null.
+	 * @return What it answered, or `undeclared`.
+	 */
+	function operateAsWritten(op:String, a:Dynamic, b:Dynamic, e1:Null<Expr>, e2:Null<Expr>):Dynamic {
+		broad = (!Numbers.VAGUE || e1 == null || e2 == null) ? 0 : (isBroad(a, e1) ? 1 : 0) | (isBroad(b, e2) ? 2 : 0);
+		var result:Dynamic = operate(op, [a, b]);
+		broad = 0;
+		return result;
+	}
+
+	/**
 	 * Evaluates `a op b` where an operand is a wrapped abstract: through the abstract's `@:op` method when it
 	 * declares one for this operator, otherwise on the values the operands box, which matches what an
 	 * abstract with an implicit cast to its underlying type does in Haxe.
@@ -703,9 +721,7 @@ class Interp {
 	 * @return The operator's result.
 	 */
 	function abstractArith(op:String, a:Dynamic, b:Dynamic, ?e1:Expr, ?e2:Expr):Dynamic {
-		broad = (e1 == null || e2 == null) ? 0 : (isBroad(a, e1) ? 1 : 0) | (isBroad(b, e2) ? 2 : 0);
-		var result:Dynamic = operate(op, [a, b]);
-		broad = 0;
+		var result:Dynamic = operateAsWritten(op, a, b, e1, e2);
 		if (result != undeclared)
 			return result;
 
@@ -745,10 +761,12 @@ class Interp {
 	 * @param op The operator symbol.
 	 * @param a The left operand.
 	 * @param b The right operand.
+	 * @param e1 The expression `a` came from.
+	 * @param e2 The expression `b` came from.
 	 * @return The comparison's result.
 	 */
-	function abstractCmp(op:String, a:Dynamic, b:Dynamic):Bool {
-		var result:Dynamic = operate(op, [a, b]);
+	function abstractCmp(op:String, a:Dynamic, b:Dynamic, e1:Expr, e2:Expr):Bool {
+		var result:Dynamic = operateAsWritten(op, a, b, e1, e2);
 		if (result != undeclared)
 			return result == true;
 
@@ -859,10 +877,12 @@ class Interp {
 	 *
 	 * @param a The left operand.
 	 * @param b The right operand.
+	 * @param e1 The expression `a` came from, when they are written as such.
+	 * @param e2 The expression `b` came from.
 	 * @return Whether the operands are equal.
 	 */
-	function abstractEq(a:Dynamic, b:Dynamic):Bool {
-		var result:Dynamic = (a == null || b == null) ? undeclared : operate("==", [a, b]);
+	function abstractEq(a:Dynamic, b:Dynamic, ?e1:Expr, ?e2:Expr):Bool {
+		var result:Dynamic = (a == null || b == null) ? undeclared : operateAsWritten("==", a, b, e1, e2);
 		if (result != undeclared)
 			return result == true;
 
@@ -883,11 +903,13 @@ class Interp {
 	 *
 	 * @param a The left operand.
 	 * @param b The right operand.
+	 * @param e1 The expression `a` came from.
+	 * @param e2 The expression `b` came from.
 	 * @return Whether they differ.
 	 */
-	function unequal(a:Dynamic, b:Dynamic):Bool {
+	function unequal(a:Dynamic, b:Dynamic, e1:Expr, e2:Expr):Bool {
 		if (a is AbstractValue || b is AbstractValue) {
-			var result:Dynamic = (a == null || b == null) ? undeclared : operate("!=", [a, b]);
+			var result:Dynamic = (a == null || b == null) ? undeclared : operateAsWritten("!=", a, b, e1, e2);
 			if (result != undeclared)
 				return result == true;
 
@@ -1717,6 +1739,9 @@ class Interp {
 	 * @return The remainder.
 	 */
 	function modValues(a:Dynamic, b:Dynamic, e1:Expr, e2:Expr):Dynamic {
+		if (isVague(a, b))
+			return abstractArith("%", a, b, e1, e2);
+
 		if (Numbers.VAGUE && Numbers.kind(a) == Numbers.INT && Numbers.kind(b) == Numbers.INT && (b : Int) == 0 && isEitherFloat(e1, e2, a, b))
 			return Math.NaN;
 
@@ -1728,11 +1753,13 @@ class Interp {
 	 *
 	 * @param a The dividend.
 	 * @param b The divisor.
+	 * @param e1 The expression `a` came from, when there is one.
+	 * @param e2 The expression `b` came from.
 	 * @return The `Float` quotient.
 	 */
-	inline function numDiv(a:Dynamic, b:Dynamic):Dynamic {
+	inline function numDiv(a:Dynamic, b:Dynamic, ?e1:Expr, ?e2:Expr):Dynamic {
 		if (a is AbstractValue || b is AbstractValue)
-			return abstractArith("/", a, b);
+			return abstractArith("/", a, b, e1, e2);
 		return (a : Float) / (b : Float);
 	}
 
@@ -1775,15 +1802,15 @@ class Interp {
 						var a:Dynamic = expr(e1);
 						return multiplyValues(a, expr(e2), e1, e2);
 					case '/'.code:
-						return numDiv(expr(e1), expr(e2));
+						return numDiv(expr(e1), expr(e2), e1, e2);
 					case '%'.code:
 						return modValues(expr(e1), expr(e2), e1, e2);
 					case '<'.code:
 						var a:Dynamic = expr(e1), b:Dynamic = expr(e2);
-						return (a is AbstractValue || b is AbstractValue) ? abstractCmp("<", a, b) : isLess(a, b);
+						return (a is AbstractValue || b is AbstractValue) ? abstractCmp("<", a, b, e1, e2) : isLess(a, b);
 					case '>'.code:
 						var a:Dynamic = expr(e1), b:Dynamic = expr(e2);
-						return (a is AbstractValue || b is AbstractValue) ? abstractCmp(">", a, b) : isGreater(a, b);
+						return (a is AbstractValue || b is AbstractValue) ? abstractCmp(">", a, b, e1, e2) : isGreater(a, b);
 					case '='.code:
 						return assign(e1, e2);
 					case '&'.code:
@@ -1802,13 +1829,16 @@ class Interp {
 
 				switch (c) {
 					case '='.code:
-						if (d == '='.code) return eqValues(expr(e1), expr(e2));
+						if (d == '='.code) {
+							var a:Dynamic = expr(e1), b:Dynamic = expr(e2);
+							return isVague(a, b) ? abstractEq(a, b, e1, e2) : eqValues(a, b);
+						}
 					case '!'.code:
-						if (d == '='.code) return unequal(expr(e1), expr(e2));
+						if (d == '='.code) return unequal(expr(e1), expr(e2), e1, e2);
 					case '<'.code:
 						if (d == '='.code) {
 							var a:Dynamic = expr(e1), b:Dynamic = expr(e2);
-							return (a is AbstractValue || b is AbstractValue) ? abstractCmp("<=", a, b) : isAtMost(a, b);
+							return (a is AbstractValue || b is AbstractValue) ? abstractCmp("<=", a, b, e1, e2) : isAtMost(a, b);
 						}
 						if (d == '<'.code) {
 							var a:Dynamic = expr(e1), b:Dynamic = expr(e2);
@@ -1817,7 +1847,7 @@ class Interp {
 					case '>'.code:
 						if (d == '='.code) {
 							var a:Dynamic = expr(e1), b:Dynamic = expr(e2);
-							return (a is AbstractValue || b is AbstractValue) ? abstractCmp(">=", a, b) : isAtLeast(a, b);
+							return (a is AbstractValue || b is AbstractValue) ? abstractCmp(">=", a, b, e1, e2) : isAtLeast(a, b);
 						}
 						if (d == '>'.code) {
 							var a:Dynamic = expr(e1), b:Dynamic = expr(e2);
@@ -1905,7 +1935,7 @@ class Interp {
 			case "*=":
 				return multiplyValues(v1, v2, e1, e2);
 			case "/=":
-				return numDiv(v1, v2);
+				return numDiv(v1, v2, e1, e2);
 			case "%=":
 				return modValues(v1, v2, e1, e2);
 			case "&=":
@@ -4107,6 +4137,8 @@ class Interp {
 				writing = writes;
 				returns = ret;
 				running = this;
+				if (callerInterp != null)
+					position = callerInterp.position;
 				if (outerMetas.length > 0)
 					metas = [];
 
@@ -7746,6 +7778,9 @@ class Interp {
 				default:
 			}
 		}
+
+		if (f != null && !Reflect.isFunction(f))
+			error(ECustom(hxscript.error.Hint.typeName(f) + ' is not a function'));
 
 		if (f != Std.string) {
 			unboxed(args);

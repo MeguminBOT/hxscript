@@ -6,6 +6,7 @@ using StringTools;
 using hxscript.types.TypeCollection;
 
 /** One value of a script-declared enum: its enum, constructor index/name, and any arguments. */
+@:keep
 class ScriptedEnumValue implements ICustomEnumValueType {
 	/** The enum this value belongs to. */
 	var base:ScriptedEnum;

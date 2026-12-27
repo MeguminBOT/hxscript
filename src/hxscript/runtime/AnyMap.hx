@@ -11,6 +11,7 @@ import hxscript.proxy.TypeProxy.ICustomEnumValueType;
 /**
  * The map a bare `new Map()` produces, where the key type was never written.
  */
+@:keep
 class AnyMap implements IMap<Dynamic, Dynamic> {
 	/** The real map, chosen from the first key written and null until then. */
 	var inner:IMap<Dynamic, Dynamic>;

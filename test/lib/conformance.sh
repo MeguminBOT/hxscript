@@ -4,6 +4,7 @@
 #   sh test/lib/conformance.sh                               every supported column that can run on this machine
 #   sh test/lib/conformance.sh hxcpp-cppia hxcpp-cppia-jit   just those
 #   NOBUILD=1 sh test/lib/conformance.sh hxcpp-cppia         run what is already built
+#   DCE=full sh test/lib/conformance.sh hxcpp-interp         with full dead code elimination
 #
 # The columns are named in Columns.hx. `-interp` is the tree-walking interpreter on that target; the others
 # compile scripts:
@@ -29,8 +30,9 @@ HL=${HLPATH:-/c/hashlink/hashlink-1.16.0-win}
 LIMIT=${LIMIT:-600}
 
 # `-dce no` on hxcpp is for the compiled columns: cppia resolves host classes by name while it loads. The
-# interpreted column is built the same way, so that what the two can reach is the same.
-CPP="-D scriptable -dce no"
+# interpreted column is built the same way, so that what the two can reach is the same. `DCE=full` builds it as
+# a host that drops what no compiled code calls, and wants the same answers.
+CPP="-D scriptable -dce ${DCE:-no}"
 
 cd "$ROOT"
 mkdir -p "$OUT"

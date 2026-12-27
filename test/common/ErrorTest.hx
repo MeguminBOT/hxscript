@@ -25,7 +25,7 @@ class ErrorTest {
 		raised('a field written through null', 'var o:Dynamic = null; o.x = 1;', 'x');
 		raised('a method called through null', 'var o:Dynamic = null; o.f();', 'f');
 		raised('a method that is not there', 'var o = new Other(); o.nothing();', 'nothing');
-		raised('a value that is no function called', 'var n = 5; n();', '');
+		raised('a value that is no function called', 'var n = 5; n();', 'Int');
 		raised('a cast that does not hold', 'var d:Dynamic = "x"; var o = cast(d, Other);', 'Other');
 		raised('a text put in an Int', 'var n:Int = 1; var d:Dynamic = "x"; n = d;', 'Int');
 		raised('a text given to an Int argument', 'var d:Dynamic = "x"; Other.takes(d);', 'Int');

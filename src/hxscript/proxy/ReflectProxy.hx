@@ -7,6 +7,7 @@ import hxscript.proxy.TypeProxy;
  * access and listing dispatch to an object's own `ICustomReflection` implementation when present
  * (so scripted instances expose their script fields); everything else forwards to native `Reflect`.
  */
+@:keep
 class ReflectProxy {
 	/**
 	 * Tests whether an object has a field.

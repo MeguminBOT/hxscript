@@ -14,6 +14,7 @@ import hxscript.types.ScriptedEnumValue;
  * Stands in for `haxe.Serializer`, which looks at what an object is made of in the host. Here objects, enum values and
  * types of scripts are written down the way compiled ones are.
  */
+@:keep
 class SerializerProxy extends Serializer {
 	/** `haxe.Serializer.USE_CACHE`. */
 	public static var USE_CACHE(get, set):Bool;

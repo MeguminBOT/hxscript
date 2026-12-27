@@ -227,8 +227,10 @@ class Judge {
 				}
 			}
 
-			if (found == 0)
+			if (found == 0) {
+				Sys.println(said.trim().split('\n').slice(-20).join('\n'));
 				throw 'Haxe stopped on something that is not a case, see $DIR/$log';
+			}
 		}
 	}
 

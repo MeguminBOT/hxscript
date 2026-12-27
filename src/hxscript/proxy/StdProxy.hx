@@ -20,6 +20,7 @@ import hxscript.proxy.TypeProxy.ICustomEnumValueType;
  * awareness to `isOfType`/`downcast` (walking the scripted class/interface chain) and forwards the
  * rest to native `Std`.
  */
+@:keep
 class StdProxy {
 	/**
 	 * Deprecated alias for `isOfType`.

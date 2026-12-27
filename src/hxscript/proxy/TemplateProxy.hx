@@ -4,6 +4,7 @@ import haxe.Template;
 import hxscript.types.AbstractTools;
 
 /** Stands in for `haxe.Template`, which looks for a name in what an object is made of in the host. */
+@:keep
 class TemplateProxy extends Template {
 	/** `haxe.Template.globals`. */
 	public static var globals(get, set):Dynamic;

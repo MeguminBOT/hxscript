@@ -1,0 +1,60 @@
+name: try
+
+# One program that asks any question or runs any world in every mode, for a quick look between two full runs.
+on:
+  push:
+    branches: [testing]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: try
+  cancel-in-progress: true
+
+jobs:
+  host:
+    if: contains(github.event.head_commit.message, '[try]')
+    name: try host Windows
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      HXCPP_CPP17: 1
+      HXCPP_COMPILE_THREADS: 4
+      HXCPP_CACHE_MB: 3000
+    steps:
+      - uses: actions/checkout@v7
+      - uses: krdlab/setup-haxe@18e4b483cfffca2fb8881530bf8a6cec39dac8fb # v2.1.1
+        with:
+          haxe-version: 4.3.7
+      - name: Install libhxcpp
+        run: |
+          haxelib install libhxcpp --quiet
+          haxelib run libhxcpp setup
+          mkdir -p "$HOME/hxcpp-cache"
+          echo "HXCPP_COMPILE_CACHE=$(cygpath -m "$HOME/hxcpp-cache")" >> "$GITHUB_ENV"
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/hxcpp-cache
+          key: try-${{ github.sha }}
+          restore-keys: |
+            try-
+            hxcpp compiled Windows-
+      - name: Haxe's own tests
+        run: sh test/lib/haxe-tests.sh
+      - name: Build
+        run: |
+          sh .github/try/shadow.sh "$PWD" .github/try/shadow
+          haxe test/lib/host.hxml -cp .github/try/shadow -cp .github/try/host -main TryHost -D scriptable -dce no -D hxscript_cppia -D HXCPP_CPPIA_CHECK_POINTER -cpp bin_test/try
+      - uses: actions/cache/save@v6
+        if: always()
+        with:
+          path: ~/hxcpp-cache
+          key: try-${{ github.sha }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: try host Windows
+          path: bin_test/try/TryHost.exe

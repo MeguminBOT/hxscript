@@ -11,6 +11,7 @@ import Type.ValueType;
  * a scripted type's own implementation when the value implements the matching `ICustom*` interface, and falls
  * back to native `haxe.Type` (through the `Config.typeProxy` and the blacklist) otherwise.
  */
+@:keep
 class TypeProxy {
 	/** The world used to resolve scripted types by name; set before interpreting. */
 	public static var environment:Environment = null;
