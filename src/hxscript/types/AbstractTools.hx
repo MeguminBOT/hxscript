@@ -445,13 +445,21 @@ class AbstractTools {
 
 			var kind:Dynamic = Type.getClass(v);
 			var under:Dynamic = underlying(held);
-			var isAlike:Bool = kind == null ? (v != null && Type.typeof(v) == TUnknown && Type.typeof(under) == TUnknown) : !(v is String || v is Array)
+			var isAlike:Bool = kind == null ? isKept(v) && Type.enumEq(Type.typeof(v), Type.typeof(under)) : !(v is String || v is Array)
 				&& kind == Type.getClass(under);
 			return isAlike ? owner.boxOf(v) : v;
 		}
 
 		var under:Dynamic = underlying(held);
 		return (under is Float && v is Float) || (under is String && v is String) ? Type.createInstance(Type.getClass(held), [v]) : v;
+	}
+
+	/** @return Whether a value is of a type the platform keeps values of without a class, as `haxe.Int64` can be. */
+	static function isKept(v:Dynamic):Bool {
+		return switch (Type.typeof(v)) {
+			case TUnknown | TClass(_): true;
+			case _: false;
+		}
 	}
 
 	/**

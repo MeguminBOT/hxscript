@@ -159,6 +159,18 @@ class Abstracts {
 			abstract Color(Int) from Int to Int { public var red(get, never):Int; function get_red():Int return (this >> 16) & 255; }
 			typedef Tint = Color;
 		');
+		check('operators told where they stand',
+			'var a = new A(3); return [a[1], a[1] = 2, a.x, a.x = "y", a(), a + 1].join(",");', 'get,set,read,write,call,add', '', '
+			abstract A(Int) {
+				public function new(v:Int) this = v;
+				@:op([]) function get(i:Int, ?p:haxe.PosInfos):String return p == null ? "nowhere" : "get";
+				@:op([]) function set(i:Int, v:Int, ?p:haxe.PosInfos):String return p == null ? "nowhere" : "set";
+				@:op(a.b) function read(f:String, ?p:haxe.PosInfos):String return p == null ? "nowhere" : "read";
+				@:op(a.b) function write(f:String, v:String, ?p:haxe.PosInfos):String return p == null ? "nowhere" : "write";
+				@:op(a()) function call(?p:haxe.PosInfos):String return p == null ? "nowhere" : "call";
+				@:op(A + B) function add(n:Int, ?p:haxe.PosInfos):String return p == null ? "nowhere" : "add";
+			}
+		');
 		check('static of an abstract written from outside',
 			'C.count = 5; C.more(); return C.count;', '6', '',
 			'abstract C(Int) { public static var count:Int = 1; public static function more():Void count++; }');

@@ -1,5 +1,6 @@
 package hxscript.types;
 
+import hxscript.runtime.Interp;
 import hxscript.syntax.Expr;
 
 /** A function of an abstract that serves one of its operators. */
@@ -7,7 +8,10 @@ class AbstractOperator {
 	/** Its name. */
 	public var name:String;
 
-	/** The types of its operands, the value it is called on left out for one that is not static. */
+	/**
+	 * The types of its operands. The value it is called on is left out for one that is not static, and so is a last
+	 * parameter that is told where the operator stands.
+	 */
 	public var takes:Array<Null<CType>>;
 
 	/** The names of its parameters. */
@@ -32,6 +36,8 @@ class AbstractOperator {
 	public function new(f:FieldDecl, fun:FunctionDecl) {
 		name = f.name;
 		takes = [for (a in fun.args) a.t];
+		if (takes.length > 0 && Interp.isPosInfos(takes[takes.length - 1]))
+			takes.pop();
 		names = [for (a in fun.args) a.name];
 		returns = fun.ret;
 		isStatic = f.access.contains(AStatic);

@@ -106,6 +106,12 @@ class ReflectProxy {
 	 * @return The call result.
 	 */
 	public inline static function callMethod(o:Dynamic, func:haxe.Constraints.Function, args:Array<Dynamic>):Dynamic {
+		#if cpp
+		/** hxcpp puts the receiver in place of the text a method was read from, a missing one too. */
+		if (o == null && Reflect.isFunction(func))
+			return untyped (func : Dynamic).__Run(args);
+		#end
+
 		return Reflect.callMethod(o, func, args);
 	}
 
@@ -137,8 +143,17 @@ class ReflectProxy {
 	 * @param f2 The second function.
 	 * @return True if they are the same method.
 	 */
-	public inline static function compareMethods(f1:Dynamic, f2:Dynamic):Bool {
-		return Reflect.compareMethods(f1, f2);
+	public static function compareMethods(f1:Dynamic, f2:Dynamic):Bool {
+		if (Reflect.compareMethods(f1, f2))
+			return true;
+
+		#if cpp
+		/** hxcpp does not compare the methods of an array of any kind of values, which are known by their array and name. */
+		if (Reflect.isFunction(f1) && Reflect.isFunction(f2) && Reflect.field([], Std.string(f1)) != null)
+			return (untyped __cpp__('({0}->__GetHandle() == {1}->__GetHandle())', f1, f2) : Bool) && Std.string(f1) == Std.string(f2);
+		#end
+
+		return false;
 	}
 
 	/**

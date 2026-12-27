@@ -21,6 +21,9 @@ class Shapes {
 	/** The types noted on variables. */
 	static var noted:Array<CType> = [];
 
+	/** The type of a variable of which only that is known. */
+	static var FLOAT:CType = CTPath(['Float'], null);
+
 	/** Where each is in `noted`, by the way it is written. */
 	static var places:Map<String, Int> = [];
 
@@ -30,10 +33,13 @@ class Shapes {
 	static var madeOf:Null<CType> = null;
 
 	/**
-	 * @param v A value just made out of values of abstracts.
+	 * @param v A value just made out of values of abstracts. A number or a text is none: two equal ones are the same.
 	 * @param t Its type.
 	 */
 	public static function note(v:Dynamic, t:CType):Void {
+		if (v is Float || v is String || v is Bool)
+			return;
+
 		any = true;
 		made = v;
 		madeOf = t;
@@ -68,9 +74,15 @@ class Shapes {
 	 */
 	public static function keep(l:Variable, v:Dynamic):Void {
 		var t:Null<CType> = of(v);
-		if (t == null || l.t != null || l.castState != -1)
-			return;
+		if (t != null && l.t == null && l.castState == -1)
+			l.castState = stateOf(t);
+	}
 
+	/**
+	 * @param t A type.
+	 * @return The `Variable.castState` of a variable whose value is of it.
+	 */
+	public static function stateOf(t:CType):Int {
 		var name:String = new Printer().typeToString(t);
 		var place:Null<Int> = places.get(name);
 		if (place == null) {
@@ -78,14 +90,18 @@ class Shapes {
 			places.set(name, place);
 		}
 
-		l.castState = FIRST - place;
+		return FIRST - place;
 	}
 
 	/**
 	 * @param l A variable.
 	 * @return The type it is declared with, or the one noted for its value, or null.
 	 */
-	public static inline function typeOf(l:Variable):Null<CType> {
-		return l.t != null ? l.t : (l.castState <= FIRST ? noted[FIRST - l.castState] : null);
+	public static function typeOf(l:Variable):Null<CType> {
+		if (l.t != null)
+			return l.t;
+		if (l.castState <= FIRST)
+			return noted[FIRST - l.castState];
+		return l.castState == Variable.FLOATING ? FLOAT : null;
 	}
 }

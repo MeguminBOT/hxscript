@@ -317,7 +317,8 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 
 			switch (field.kind) {
 				case KFunction(fun):
-					__vars.set(field.name, {ref: interp.buildFunction(field.name, fun.args, fun.expr, fun.ret, __vars)});
+					var body:Expr = fun.expr ?? Construction.unimplemented(this, field.name, interp);
+					__vars.set(field.name, {ref: interp.buildFunction(field.name, fun.args, body, fun.ret, __vars)});
 				case KVar(_):
 			}
 		}
@@ -391,7 +392,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 						}
 					}
 
-					attempt(f, v.expr, () -> interp.fill(__vars.get(f), v, __vars));
+					attempt(f, v.expr, () -> interp.fill(__vars.get(f), v, __vars, isStored(field, v)));
 			}
 		}
 

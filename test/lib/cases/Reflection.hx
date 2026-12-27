@@ -83,6 +83,9 @@ class Reflection {
 		check('super class of a class over one of the host',
 			'return Type.getClassName(Type.getSuperClass(C)) + "," + (Type.getSuperClass(C) == HostBase);',
 			'HostBase,true', '', 'class C extends HostBase { public function new() super(); }');
+		check('methods of one object are the same method',
+			'var a:Array<Int> = [1]; var b:Array<Dynamic> = [1, "x"]; var c = new C(); return [Reflect.compareMethods(a.push, a.push), Reflect.compareMethods(a.push, a.pop), Reflect.compareMethods(b.push, b.push), Reflect.compareMethods(c.f, c.f), Reflect.compareMethods(c.f, new C().f), Reflect.compareMethods(null, c.f)].join(",");',
+			'true,false,true,true,false,false', '', 'class C { public function new() {} public function f():Int return 1; }');
 		check('resolve an interface',
 			'var i = Type.resolveClass("world.I"); return (i == I) + "," + Type.getClassName(i);', 'true,world.I', '',
 			'interface I { function f():Int; }\n\t\t\tclass C implements I { public function new() {} public function f():Int return 1; }');

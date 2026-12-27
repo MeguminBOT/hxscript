@@ -144,15 +144,15 @@ jobs:
         run: sh test/run.sh ${{ matrix.suites }}
 
       - name: Conformance
-        if: always() && matrix.columns
+        if: ${{ !cancelled() && matrix.columns }}
         run: sh test/lib/conformance.sh ${{ matrix.columns }}
 
       - name: Table
-        if: always() && matrix.columns
+        if: ${{ !cancelled() && matrix.columns }}
         run: haxe test/lib/table.hxml
 
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: ${{ !cancelled() }}
         with:
           name: ${{ matrix.name }}
           path: |

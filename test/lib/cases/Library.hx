@@ -76,6 +76,12 @@ class Library {
 			'var d = new Date(2020, 1, 28, 0, 0, 0); return DateTools.delta(d, DateTools.days(2)).getDate() + "," + DateTools.getMonthDays(d);',
 			'1,29');
 		check('Date from text', 'return Date.fromString("2021-03-04 05:06:07").getMinutes();', '6');
+		check('template reading objects of a script',
+			'return new haxe.Template("::name:: ::twice:: ::foreach items::<::label::::name::>::end::::if (item == null)::none::end::").execute(new C("a", [new D("x"), new D("y")]));',
+			'a 2 <xa><ya>none', '', '
+			class C { public var name:String; public var items:Array<D>; public var item:D; public var twice(get, never):Int; public function new(n:String, i:Array<D>) { name = n; items = i; } function get_twice():Int return 2; }
+			class D { public var label:String; public function new(l:String) label = l; }
+		');
 		check('Template',
 			'return new haxe.Template("Hi ::name:: ::if (n > 1)::many::else::one::end::").execute({name: "Bo", n: 2});',
 			'Hi Bo many');

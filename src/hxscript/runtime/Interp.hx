@@ -1064,8 +1064,10 @@ class Interp {
 			case EIf(_, left, right): isFloat(left, unknown) || (right != null && isFloat(right, unknown));
 			case EBlock(list): list.length > 0 && isFloat(list[list.length - 1], unknown);
 			case EIdent(id): isFloatName(id, unknown);
-			case EField(owner, f, _): fieldWidens(owner, f, unknown);
-			case EArray(owner, _): isFloatType(elementType(declaredType(owner)));
+			case EField(owner, f, _): fieldWidens(e, owner, f, unknown);
+			case EArray(_, _):
+				var t:Null<CType> = declaredType(e);
+				writtenIn.isFloatType(t);
 			case ECall(callee, _): isFloatResult(callee);
 			case _: false;
 		}
@@ -1097,17 +1099,101 @@ class Interp {
 				}
 
 			case _:
-				isFloatType(resultType(callee));
+				var t:Null<CType> = resultType(callee);
+				writtenIn.isFloatType(t);
 		}
 	}
 
-	/** @return Whether a type is `Float`, one that may be null included. */
-	static function isFloatType(t:Null<CType>):Bool {
+	/** @return Whether a type is `Float`, one that may be null and a typedef of it included. */
+	function isFloatType(t:Null<CType>):Bool {
 		return switch (t) {
+			case null | CTPath(['Int'] | ['Bool'] | ['String'] | ['Dynamic'] | ['Array'] | ['Map'], _): false;
 			case CTPath(['Float'], _): true;
 			case CTPath(['Null'], [inner]) | CTParent(inner) | CTOpt(inner): isFloatType(inner);
+			case CTPath(path, _):
+				var named:Dynamic = typeNamed(path.length == 1 ? path[0] : path.join('.'));
+				var meant:Null<ScriptedTypedef> = named is ScriptedTypedef ? cast named : null;
+				meant != null && meant.stands != null && meant.checker.isFloatType(meant.stands);
 			case _: false;
 		}
+	}
+
+	/**
+	 * The type of what a literal makes, as far as it says which numbers are in it.
+	 *
+	 * @param e The literal.
+	 * @return The type, with only the fields known of a structure, or null when it says nothing.
+	 */
+	function literalType(e:Expr):Null<CType> {
+		switch (ExprTools.expr(e)) {
+			case EObject(fields):
+				var known:Array<{name:String, t:CType, ?meta:Metadata}> = [];
+				for (field in fields) {
+					var t:Null<CType> = literalType(field.e);
+					if (t != null)
+						known.push({name: field.name, t: t});
+				}
+				return known.length == 0 ? null : CTAnon(known);
+
+			case EArrayDecl(items):
+				var isMap:Bool = false;
+				var held:Null<CType> = null;
+				for (item in items) {
+					var value:Expr = switch (ExprTools.expr(item)) {
+						case EBinop('=>', _, given):
+							isMap = true;
+							given;
+						case _: item;
+					}
+					var t:Null<CType> = literalType(value);
+					if (held == null || isFloatType(t))
+						held = t;
+				}
+				return held == null ? null : (isMap ? CTPath(['Map'], [CTPath(['Dynamic'], null), held]) : CTPath(['Array'], [held]));
+
+			case EFunction(params, _, _, ret, _):
+				return ret == null ? null : CTFun([for (p in params) p.t ?? CTPath(['Dynamic'], null)], ret);
+
+			case EFor(_, _, body) | EForGen(_, body) | EWhile(_, body) | EDoWhile(_, body) | EIf(_, body, null):
+				return literalType(body);
+
+			case EConst(CInt(_)):
+				return CTPath(['Int'], null);
+
+			case EConst(CString(_)):
+				return null;
+
+			case _:
+				if (isFloat(e, false))
+					return CTPath(['Float'], null);
+				return switch (declaredType(e)) {
+					case CTPath(['Int'], _): CTPath(['Int'], null);
+					case _: null;
+				}
+		}
+	}
+
+	/** What a variable is noted as that starts with what a literal of this module makes, by the literal. */
+	var literals:Null<haxe.ds.ObjectMap<Expr, Int>> = null;
+
+	/**
+	 * Notes on a variable what `literalType` says of the literal it starts with.
+	 *
+	 * @param l The variable.
+	 * @param e The literal.
+	 * @param key What it is known by, the literal itself where there is one.
+	 */
+	function noteLiteral(l:Variable, e:Expr, key:Expr):Void {
+		literals ??= new haxe.ds.ObjectMap();
+		var state:Null<Int> = literals.get(key);
+		if (state == null) {
+			var t:Null<CType> = literalType(e);
+			state = t == null ? -1 : Shapes.stateOf(t);
+			literals.set(key, state);
+		}
+
+		if (l.t == null && l.castState == -1)
+			l.castState = state;
 	}
 
 	/**
@@ -1357,7 +1443,7 @@ class Interp {
 		switch (ExprTools.expr(callee)) {
 			case EIdent(id):
 				var l:Null<Variable> = slot(id);
-				return switch (l == null ? null : l.t) {
+				return switch (l == null ? null : Shapes.typeOf(l)) {
 					case CTFun(_, ret): ret;
 					case _: resultOf(viewed ?? ownerClass, id);
 				}
@@ -1482,44 +1568,33 @@ class Interp {
 	 * field types at runtime. Where the value cannot tell either, `unknown` is true and the field counts as a `Float`:
 	 * a total kept in a host's field is what scripts write, and wrapping it is a wrong number without a word.
 	 *
-	 * @param owner The receiver expression.
+	 * @param e The whole expression.
+	 * @param owner The receiver expression, which is read rather than evaluated, so asking cannot run anything twice.
 	 * @param f The field being read.
 	 * @param unknown What to answer when nothing says.
 	 * @return Whether to compute in `Float`.
 	 */
-	function fieldWidens(owner:Expr, f:String, unknown:Bool):Bool {
-		var held:Null<Variable> = null;
+	function fieldWidens(e:Expr, owner:Expr, f:String, unknown:Bool):Bool {
+		var t:Null<CType> = declaredType(e);
+		if (t != null)
+			return isDynamicType(t) ? unknown : writtenIn.isFloatType(t);
 
-		switch (ExprTools.expr(owner)) {
-			case EIdent('this'):
-				/** A name its members lack is a field of the host class this one extends, as unknown as any. */
-				held = members == null ? null : members.get(f);
-
-			case EIdent(id):
-				/**
-				 * Read rather than evaluated, so asking cannot run anything twice. A receiver this
-				 * cannot read without evaluating falls through to the unknown answer.
-				 */
-				var l:Variable = slot(id);
-				if (l == null)
-					return unknown;
-
-				held = slotOf(l.r, f);
-
-			case _:
-				return unknown;
-		}
-
+		/** A name its members lack is a field of the host class this one extends, as unknown as any. */
+		var held:Null<Variable> = ExprTools.expr(owner).match(EIdent('this'))
+			? (members == null ? null : members.get(f))
+			: slotOf(namedBy(owner), f);
 		return held == null ? unknown : promoting(held);
 	}
 
 	/**
 	 * @param receiver A value a field is being read from.
 	 * @param f The field's name.
-	 * @return Its slot when the receiver is a scripted instance carrying one, or null when the
+	 * @return Its slot when the receiver is a class of a script or an instance carrying one, or null when the
 	 *         receiver is something the host compiled and nothing at runtime says what its fields hold.
 	 */
 	function slotOf(receiver:Dynamic, f:String):Null<Variable> {
+		if (receiver is ScriptedClass)
+			return @:privateAccess (cast receiver : ScriptedClass).__vars?.get(f);
 		if (!(receiver is IScriptedInstance))
 			return null;
 
@@ -1531,21 +1606,24 @@ class Interp {
 	 * @param l A slot.
 	 * @return Whether it is declared as a `Float`, or without a type and with a `Float` in it.
 	 */
-	static function promoting(l:Variable):Bool {
+	function promoting(l:Variable):Bool {
 		return l.t == null ? l.castState == Variable.FLOATING : isFloatType(l.t);
 	}
 
 	/**
-	 * Notes on a variable declared without a type that it is a `Float`, when its first value does not say so.
+	 * Notes on a variable declared without a type which numbers it holds, when its first value does not say so.
 	 *
 	 * @param l The variable.
 	 * @param init What the value was read from.
 	 */
-	inline function noteFloat(l:Variable, init:Expr):Void {
-		#if (cpp || js)
-		if (Numbers.kind(l.ref) == Numbers.INT && Numbers.isUnsure(l.ref) && isFloat(init, false))
-			l.castState = Variable.FLOATING;
-		#end
+	function noteNumbers(l:Variable, init:Expr):Void {
+		switch (ExprTools.expr(init)) {
+			case EArrayDecl(_) | EObject(_) | EFunction(_, _, _, _, _):
+				noteLiteral(l, init, init);
+			case _:
+				if (Numbers.kind(l.ref) == Numbers.INT && Numbers.isUnsure(l.ref) && isFloat(init, false))
+					l.castState = Variable.FLOATING;
+		}
 	}
 
 	/**
@@ -1580,6 +1658,23 @@ class Interp {
 		if ((left == Numbers.NONE || right == Numbers.NONE) && (a is AbstractValue || b is AbstractValue))
 			return abstractArith("%", a, b);
 		return (a : Float) % (b : Float);
+	}
+
+	/**
+	 * Takes the remainder of two values already in hand, on the same terms `addValues` gives: by zero there is none of an
+	 * `Int`, and that of a `Float` is not a number.
+	 *
+	 * @param a The left value.
+	 * @param b The right value.
+	 * @param e1 The expression `a` came from.
+	 * @param e2 The expression `b` came from.
+	 * @return The remainder.
+	 */
+	function modValues(a:Dynamic, b:Dynamic, e1:Expr, e2:Expr):Dynamic {
+		if (Numbers.VAGUE && Numbers.kind(a) == Numbers.INT && Numbers.kind(b) == Numbers.INT && (b : Int) == 0 && isEitherFloat(e1, e2, a, b))
+			return Math.NaN;
+
+		return numMod(a, b);
 	}
 
 	/**
@@ -1636,7 +1731,7 @@ class Interp {
 					case '/'.code:
 						return numDiv(expr(e1), expr(e2));
 					case '%'.code:
-						return numMod(expr(e1), expr(e2));
+						return modValues(expr(e1), expr(e2), e1, e2);
 					case '<'.code:
 						var a:Dynamic = expr(e1), b:Dynamic = expr(e2);
 						return (a is AbstractValue || b is AbstractValue) ? abstractCmp("<", a, b) : isLess(a, b);
@@ -1766,7 +1861,7 @@ class Interp {
 			case "/=":
 				return numDiv(v1, v2);
 			case "%=":
-				return numMod(v1, v2);
+				return modValues(v1, v2, e1, e2);
 			case "&=":
 				return (v1 : Int) & (v2 : Int);
 			case "|=":
@@ -2239,11 +2334,16 @@ class Interp {
 	 * @param l The variable.
 	 * @param v Its declaration.
 	 * @param names The names of its class.
+	 * @param stored Whether it holds a value of its own, which not every property does.
 	 */
-	function fill(l:Variable, v:VarDecl, names:Map<String, Variable>):Void {
+	function fill(l:Variable, v:VarDecl, names:Map<String, Variable>, stored:Bool):Void {
 		var value:Dynamic = null;
 
 		if (v.expr == null) {
+			if (!stored) {
+				l.t = v.type;
+				return;
+			}
 			value = l.r;
 		} else {
 			var frame:StackFrame = stack.first();
@@ -2272,8 +2372,8 @@ class Interp {
 		l.a = bound.a;
 		if (bound.t != null)
 			l.t = bound.t;
-		else if (v.expr != null)
-			noteFloat(l, v.expr);
+		else if (Numbers.VAGUE && v.expr != null)
+			noteNumbers(l, v.expr);
 	}
 
 	/**
@@ -2410,7 +2510,10 @@ class Interp {
 		if (isMap(held))
 			return getMapValue(held, at);
 
-		return (held is AbstractValue) ? abstractGetIndex(held, at) : held[at];
+		if (held is AbstractValue)
+			return abstractGetIndex(held, at);
+
+		return #if hl Elements.take(held, at) #else held[at] #end;
 	}
 
 	/**
@@ -3141,9 +3244,13 @@ class Interp {
 
 	/**
 	 * @param id The bare name of a type.
-	 * @return The class or enum of that name outside any package, which every module sees, or null.
+	 * @return The class or enum of that name outside any package, which every module sees, or null. A number and a
+	 * truth value have no class: what stands for theirs is a variable, see `Config.globalVariables`.
 	 */
 	function rootType(id:String):Dynamic {
+		if (Config.globalVariables.exists(id))
+			return null;
+
 		var t:Dynamic = TypeTools.resolve(id, environment);
 		if (t is IScriptedType || TypeTools.isEnumType(t))
 			return t;
@@ -3881,13 +3988,21 @@ class Interp {
 		var types:Array<Null<CType>> = params.map(parameterType);
 		var hasRest:Bool = false, wantsPosition:Bool = false, minParams:Int = 0;
 
-		for (p in params) {
+		/** Which parameters are a `Float` because their default is one, or null when none is. */
+		var guessed:Null<Array<Bool>> = null;
+
+		for (i => p in params) {
 			if (p.rest || isRestType(p.t))
 				hasRest = true;
 			else if (!p.opt)
 				minParams++;
 			else if (isPosInfos(p.t))
 				wantsPosition = true;
+
+			if (p.t == null && p.value != null && p.value.e.match(EConst(CFloat(_)))) {
+				guessed ??= [];
+				guessed[i] = true;
+			}
 		}
 
 		var f:Dynamic = Reflect.makeVarArgs(function(args:Array<Dynamic>):Dynamic {
@@ -3981,6 +4096,10 @@ class Interp {
 					}
 
 					var bound:Variable = arg is AbstractValue ? bindRewrapped(arg, p.t, params, args, i) : bindDeclared(arg, types[i]);
+					if (guessed != null && guessed[i] && Numbers.kind(arg) == Numbers.INT) {
+						bound.r = (arg : Int) + 0.0;
+						bound.castState = Variable.FLOATING;
+					}
 					declare(p.name, bound);
 
 					if (onValue && i == 0) {
@@ -4031,6 +4150,8 @@ class Interp {
 		if (name != null && !isMethod) {
 			if (stack.length > 1) {
 				var ref:Variable = {ref: f};
+				if (Numbers.VAGUE && ret != null)
+					noteLiteral(ref, {e: EFunction(params, fexpr, name, ret, id), pos: fexpr.pos}, fexpr);
 				declare(name, ref);
 				captured.set(name, ref);
 			} else if (defineGlobals) {
@@ -4085,7 +4206,7 @@ class Interp {
 	 * @param t A parameter's type.
 	 * @return Whether it is the type of a source position, which a call fills in.
 	 */
-	static function isPosInfos(t:Null<CType>):Bool {
+	public static function isPosInfos(t:Null<CType>):Bool {
 		return switch (t) {
 			case CTPath(['PosInfos'], _) | CTPath(['haxe', 'PosInfos'], _): true;
 			case CTOpt(inner) | CTParent(inner) | CTPath(['Null'], [inner]): isPosInfos(inner);
@@ -4205,9 +4326,14 @@ class Interp {
 				}
 			}
 
+			if (of == null)
+				alignNumbers(values);
 			made = makeMap(keys, values);
 		} else {
-			made = [for (e in arr) held(e, of)];
+			var list:Array<Dynamic> = [for (e in arr) held(e, of)];
+			if (of == null)
+				alignNumbers(list);
+			made = list;
 		}
 
 		if (holding != null) {
@@ -4216,6 +4342,27 @@ class Interp {
 		}
 
 		return made;
+	}
+
+	/**
+	 * Makes every number in a list a `Float` when one is, as a literal of both kinds is a list of `Float`s to Haxe.
+	 *
+	 * @param values The values of a literal, changed in place.
+	 */
+	static function alignNumbers(values:Array<Dynamic>):Void {
+		var hasFloat:Bool = false;
+		var hasInt:Bool = false;
+		for (v in values)
+			switch (Numbers.kind(v)) {
+				case Numbers.INT: hasInt = true;
+				case Numbers.FLOAT: hasFloat = true;
+				case _: if (v != null) return;
+			}
+
+		if (hasFloat && hasInt)
+			for (i => v in values)
+				if (Numbers.kind(v) == Numbers.INT)
+					values[i] = (v : Int) + 0.0;
 	}
 
 	/** What the array or map being made holds, when that is of an abstract or holds such values. */
@@ -5095,7 +5242,6 @@ class Interp {
 		var l:Variable = (t == null && (v is Float || v is String)) ? bindInferred(v, init) : bindDeclared(v, t);
 		converting = null;
 		if (t == null && init != null) {
-			noteFloat(l, init);
 			if (Shapes.any) {
 				if (v != null && !(v is AbstractValue || v is Float || v is String || v is Bool) && Shapes.of(v) == null) {
 					var known:Null<CType> = declaredType(init);
@@ -5104,6 +5250,8 @@ class Interp {
 				}
 				Shapes.keep(l, v);
 			}
+			if (Numbers.VAGUE)
+				noteNumbers(l, init);
 		}
 
 		if (get != null) {
@@ -5154,8 +5302,8 @@ class Interp {
 				switch (Numbers.kind(v)) {
 					case Numbers.INT:
 						var n:Int = v;
-						if (n == 0 && Numbers.isUnsure(n) && isFloat(e, false))
-							return -0.0;
+						if (Numbers.isUnsure(n) && isFloat(e, false))
+							return -(n + 0.0);
 						return -n;
 					case Numbers.FLOAT:
 						return -(v : Float);
@@ -5440,6 +5588,8 @@ class Interp {
 
 			if (declared != null && v != null && (v is AbstractValue || isAbstractType(declared)) && !isDynamicType(declared))
 				v = tryCast(v, declared);
+			else if (declared != null && Numbers.kind(v) == Numbers.INT && isFloatType(declared))
+				v = (v : Int) + 0.0;
 
 			if (v is AbstractValue) {
 				of ??= [];
@@ -5540,16 +5690,7 @@ class Interp {
 	 * @return The class of a script declaring its methods, or the enum of a script it names, or null.
 	 */
 	function holderOf(owner:Expr):Dynamic {
-		var named:Dynamic = switch (ExprTools.expr(owner)) {
-			case EIdent(id):
-				var l:Null<Variable> = slot(id);
-				l != null ? l.a ?? l.r : imports.get(id) ?? packageType(id);
-			case EField(_, _, _):
-				var path:Null<String> = ScriptedClass.dotted(owner);
-				path == null || !path.isTypeIdentifier() && path.indexOf('.') < 0 ? null : typeNamed(path);
-			case _:
-				null;
-		}
+		var named:Dynamic = namedBy(owner);
 
 		if (named is ScriptedAbstractValue)
 			return (cast named : ScriptedAbstractValue).owner.impl;
@@ -5558,6 +5699,23 @@ class Interp {
 		if (named is IScriptedInstance)
 			return @:privateAccess (cast named : IScriptedInstance).__base;
 		return named;
+	}
+
+	/**
+	 * @param e An expression.
+	 * @return What the variable it names holds or the type it names, found without evaluating it, or null for any other.
+	 */
+	function namedBy(e:Expr):Dynamic {
+		return switch (ExprTools.expr(e)) {
+			case EIdent(id):
+				var l:Null<Variable> = slot(id);
+				l != null ? l.a ?? l.r : imports.get(id) ?? packageType(id);
+			case EField(_, _, _):
+				var path:Null<String> = ScriptedClass.dotted(e);
+				path == null || !path.isTypeIdentifier() && path.indexOf('.') < 0 ? null : typeNamed(path);
+			case _:
+				null;
+		}
 	}
 
 	/**
@@ -6563,7 +6721,7 @@ class Interp {
 		var from:Interp = writtenIn;
 		var t:Null<CType> = from.isAbstractType(held) ? held : null;
 		var shape:Null<CType> = from.shapeOf(held);
-		var floats:Bool = isFloatType(held);
+		var floats:Bool = from.isFloatType(held);
 		declare(n, {ref: null});
 
 		while (items.hasNext()) {
@@ -6658,7 +6816,7 @@ class Interp {
 		var from:Interp = writtenIn;
 		var t:Null<CType> = from.isAbstractType(held) ? held : null;
 		var shape:Null<CType> = from.shapeOf(held);
-		var floats:Bool = isFloatType(held);
+		var floats:Bool = from.isFloatType(held);
 		declare(vk, {ref: null});
 		declare(vv, {ref: null});
 
@@ -7574,7 +7732,12 @@ class Interp {
 			if (c == null)
 				return new AnyMap();
 		} else {
-			c = typeNamed(cl) ?? TypeTools.resolve(cl, environment) ?? resolve(cl);
+			c = (cl == 'Dynamic') ? null : typeNamed(cl);
+			if (c == null) {
+				if (cl == 'Dynamic' || Config.globalVariables.exists(cl))
+					error(ECustom('$cl has no constructor'));
+				c = TypeTools.resolve(cl, environment) ?? resolve(cl);
+			}
 		}
 
 		if (c is ScriptedTypedef)

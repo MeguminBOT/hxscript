@@ -325,13 +325,10 @@ class TypeProxy {
 	 * @return True if both are equal; a scripted value only equals another scripted value.
 	 */
 	public static inline function enumEq(a:Dynamic, b:Dynamic):Bool {
-		if (a is ICustomEnumValueType) {
-			if (b is ICustomEnumValueType)
-				return cast(a, ICustomEnumValueType).eq(b);
-			return false;
-		} else {
-			return Type.enumEq(a, b);
-		}
+		if (a is ICustomEnumValueType || b is ICustomEnumValueType)
+			return a is ICustomEnumValueType && b is ICustomEnumValueType && cast(a, ICustomEnumValueType).eq(b);
+
+		return Type.enumEq(a, b);
 	}
 
 	/**

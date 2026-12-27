@@ -102,6 +102,22 @@ class Elements {
 		own.array = typed;
 	}
 
+	/** An index no array reaches. */
+	static inline var OUTSIDE:Int = 0x7FFFFFFF;
+
+	/**
+	 * Reads an element. Below the first there is none, and HashLink reads whatever is in memory there when the type of the
+	 * array is not known.
+	 *
+	 * @param held The array.
+	 * @param at Its index.
+	 * @return The element, or what an array of its type answers past its end.
+	 */
+	public static inline function take(held:Dynamic, at:Dynamic):Dynamic {
+		var pos:Int = at;
+		return held[pos < 0 ? OUTSIDE : pos];
+	}
+
 	/**
 	 * Stores an element.
 	 *
@@ -110,17 +126,32 @@ class Elements {
 	 * @param v The value.
 	 */
 	public static function put(held:Dynamic, at:Dynamic, v:Dynamic):Void {
+		var pos:Int = at;
+		if (pos < 0)
+			throw 'Invalid array index $pos';
+
 		var own:Null<ArrayObj<Dynamic>> = objects(held);
 		if (own == null || own.array.getType().kind == HDyn) {
-			held[at] = v;
+			held[pos] = v;
 			return;
 		}
 
-		var pos:UInt = (at : Int);
 		var fitting:Dynamic = fit(v, own.array.getType());
 		if (pos >= own.length)
 			own.__expand(pos);
 		own.array[pos] = fitting;
+	}
+
+	/**
+	 * Counts where a search starts from the end where it is negative, which HashLink leaves out for some arrays.
+	 *
+	 * @param held The array.
+	 * @param args What `indexOf` is called with, changed in place.
+	 */
+	static function startOf(held:Dynamic, args:Array<Dynamic>):Void {
+		var from:Null<Int> = args.length > 1 ? args[1] : null;
+		if (from != null && from < 0)
+			args[1] = from + (held.length : Int) < 0 ? 0 : from + (held.length : Int);
 	}
 
 	/**
@@ -136,6 +167,9 @@ class Elements {
 			case 'insert': 1;
 			case _: return;
 		}
+
+		if (method == 'indexOf')
+			startOf(held, args);
 
 		var own:Null<ArrayObj<Dynamic>> = at < args.length ? objects(held) : null;
 		if (own == null || own.array.getType().kind == HDyn)

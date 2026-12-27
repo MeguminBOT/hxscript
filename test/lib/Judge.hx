@@ -1,6 +1,7 @@
 import sys.FileSystem;
 import sys.io.File;
 
+using Lambda;
 using StringTools;
 
 /**
@@ -15,7 +16,7 @@ using StringTools;
  * Every case has a package named after a number made from its name, so that a new case does not make hxcpp
  * compile all the others again.
  *
- * `HXS_JUDGE=eval` leaves the hxcpp half out, and `HXS_JUDGE_ONLY=maps/` every case whose name starts otherwise.
+ * `HXS_JUDGE=eval` leaves the hxcpp half out, and `HXS_JUDGE_ONLY='maps/ ;; nulls/'` every case whose name starts otherwise.
  * What Haxe answered is left in `bin_test/judge/answers.tsv`.
  */
 class Judge {
@@ -37,7 +38,7 @@ class Judge {
 
 	public static function main():Void {
 		var both:Bool = Sys.getEnv('HXS_JUDGE') != 'eval';
-		var only:String = Sys.getEnv('HXS_JUDGE_ONLY') ?? '';
+		var only:Array<String> = (Sys.getEnv('HXS_JUDGE_ONLY') ?? '').split(' ;; ');
 		var source:String = Results.source();
 		var asked:Array<Int> = [];
 
@@ -48,7 +49,7 @@ class Judge {
 			if (question.haxe != null || question.borrowed)
 				continue;
 
-			if (!question.id.startsWith(only)
+			if (!only.exists(start -> question.id.startsWith(start))
 				|| question.asked != Everywhere
 				|| (question.targets.length > 0 && !(both && question.targets.contains('cpp')))) {
 				unasked.push(question.id);

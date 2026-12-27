@@ -52,7 +52,9 @@ class Abstracts {
 			#if (target.atomics && (!hl || hl_ver >= version("1.13.0")))
 			'haxe.atomic.AtomicBool',
 			'haxe.atomic.AtomicInt',
+			#if !(js || cpp)
 			'haxe.atomic.AtomicObject',
+			#end
 			#end
 			'haxe.ds.ReadOnlyArray',
 			'haxe.http.HttpMethod',

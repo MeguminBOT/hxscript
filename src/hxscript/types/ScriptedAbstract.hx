@@ -219,21 +219,24 @@ class ScriptedAbstract implements IScriptedType {
 			default: return;
 		}
 
+		var serving:AbstractOperator = new AbstractOperator(f, fun);
+		var operands:Int = serving.takes.length;
+
 		for (m in f.meta) {
 			var symbol:Null<String> = null;
 			if (m.name == ':arrayAccess')
-				symbol = fun.args.length > 1 ? '[]=' : '[]';
+				symbol = operands > 1 ? '[]=' : '[]';
 			else if (m.name == ':resolve')
-				symbol = fun.args.length > (f.access.contains(AStatic) ? 2 : 1) ? '.=' : '.';
+				symbol = operands > (serving.isStatic ? 2 : 1) ? '.=' : '.';
 			else if (m.name == ':op' && m.params != null && m.params.length > 0)
-				symbol = AbstractOperator.symbol(m.params[0], fun.args.length);
+				symbol = AbstractOperator.symbol(m.params[0], operands);
 
 			if (symbol == null)
 				continue;
 
 			if (!operators.exists(symbol))
 				operators.set(symbol, []);
-			operators.get(symbol).push(new AbstractOperator(f, fun));
+			operators.get(symbol).push(serving);
 
 			if (fun.expr != null)
 				ops.set(symbol, f.name);

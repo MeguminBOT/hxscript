@@ -267,6 +267,10 @@ class Index {
 						pack: d.pack
 					});
 					if (k == 'typedef') {
+						switch (d.type) {
+							case TAnonymous(_) | TFun(_, _) | TDynamic(_): info.structural = true;
+							default:
+						}
 						info.typedefType = switch (d.type) {
 							case TInst(r, _): makeTypeInfo('class', r.get());
 							case TType(r, _): makeTypeInfo('typedef', r.get());

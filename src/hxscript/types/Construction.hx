@@ -251,7 +251,7 @@ class Construction {
 					if (f == 'new') {
 						var rest:Null<Expr> = own?.rest.get(t.path);
 						if (rest == null)
-							constructor = interp.buildFunction(f, fun.args, fun.expr, fun.ret, table, true);
+							constructor = interp.buildFunction(f, fun.args, fun.expr ?? unimplemented(t, f, interp), fun.ret, table, true);
 						else
 							own.closing.push(interp.buildFunction(f, [], rest, null, table, false, own.names.get(t.path)));
 						continue;
@@ -273,9 +273,15 @@ class Construction {
 		return constructor;
 	}
 
-	/** @return The body of a method declared without one, for when no class below gives it another. */
-	static function unimplemented(t:ScriptedClass, name:String, interp:Interp):Expr {
-		var text:Expr = {e: EConst(CString('Abstract method ${t.path}.$name is not implemented')), pos: interp.position};
+	/**
+	 * @param t The class.
+	 * @param name One of its functions, declared without a body: in an `extern` class, or for a class below to give it one.
+	 * @param interp The class's interpreter.
+	 * @return A body that says so.
+	 */
+	public static function unimplemented(t:ScriptedClass, name:String, interp:Interp):Expr {
+		var kind:String = t.decl.isExtern ? 'Extern function' : 'Abstract method';
+		var text:Expr = {e: EConst(CString('$kind ${t.path}.$name is not implemented')), pos: interp.position};
 		return {e: EThrow(text), pos: interp.position};
 	}
 
@@ -294,7 +300,7 @@ class Construction {
 
 			switch (field.kind) {
 				case KVar(v):
-					interp.fill(table.get(field.name), v, table);
+					interp.fill(table.get(field.name), v, table, ScriptedClass.isStored(field, v));
 				case KFunction(_):
 			}
 		}

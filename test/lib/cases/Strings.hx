@@ -66,6 +66,9 @@ class Strings {
 		check('text joined from objects with toString', 'return [new P(1), new P(2)].join("+");', 'P1+P2', '',
 			'class P { var n:Int; public function new(n:Int) this.n = n; public function toString():String return "P" + n; }');
 		check('null in a text', 'var s:String = null; return "a" + s;', 'anull');
+		check('methods of a text kept as values',
+			'var low = "ABC".toLowerCase; var at = "xyz".charAt; var cut = "a-b".split; var all:Array<Dynamic> = [low]; return low() + at(1) + cut("-").length + all[0]() + Reflect.callMethod("QQ", "abc".indexOf, ["Q"]);',
+			'abcy2abc-1');
 		check('regular expression match',
 			'var r = ~/([a-z]+)([0-9]+)/; return r.match("--ab12--") + r.matched(1) + r.matched(2) + r.matchedLeft() + r.matchedRight() + r.matchedPos().pos + r.matchedPos().len;',
 			'trueab12----24');

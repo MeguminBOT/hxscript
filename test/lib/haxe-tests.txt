@@ -30,6 +30,9 @@ issues/Issue3725.testStaticFields|asks for what @:rtti has the compiler write do
 issues/Issue3725.testMemberArgs|asks for what @:rtti has the compiler write down
 issues/Issue3725.testMemberFields|asks for what @:rtti has the compiler write down
 issues/Issue5544.test|calls an extern class nothing stands behind
+issues/Issue9498.test|calls an extern class nothing stands behind
+issues/Issue3217.test|reads an object through an extern class written for C++
+issues/Issue9759.test|asks for the package it is in, which is another one here
 library/InlineXml|reads markup, which only a macro is given
 library/haxe.Log|asks for the file it is in, which a script has another name for
 library/haxe.rtti.Rtti|asks for what @:rtti has the compiler write down

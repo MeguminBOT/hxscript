@@ -79,6 +79,9 @@ class Enums {
 		check('null pattern',
 			'function f(s:Null<String>):String return switch (s) { case null: "none"; case "a": "A"; case v: v; }; return f(null) + f("a") + f("q");',
 			'noneAq');
+		check('comparing with an enum value that is null',
+			'var none:E = null; return [Type.enumEq(none, B(1)), Type.enumEq(B(1), none), Type.enumEq(none, none), Type.enumEq(B(1), B(1)), Type.enumEq(B(1), B(2)), Type.enumEq(A, B(1))].join(",");',
+			'false,false,true,true,false,false', '', 'enum E { A; B(n:Int); }');
 		check('regular expression in a guard',
 			'function f(s:String):Int return switch (s) { case v if (~/^[0-9]+$$/.match(v)): 1; case _: 0; }; return f("12") * 10 + f("a");',
 			'10');

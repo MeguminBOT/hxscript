@@ -87,6 +87,7 @@ class Config {
 		'haxe.EnumValueTools' => EnumValueToolsProxy,
 		'haxe.rtti.Meta' => MetaProxy,
 		'haxe.Serializer' => SerializerProxy,
+		'haxe.Template' => TemplateProxy,
 		'haxe.Unserializer' => UnserializerProxy,
 		'Reflect' => ReflectProxy,
 		'Type' => TypeProxy,

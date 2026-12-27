@@ -59,6 +59,12 @@ class Arrays {
 		check('array grows while looped',
 			'var a = [1, 2]; var n = 0; for (v in a) { n++; if (a.length < 4) a.push(v); } return n;', '4');
 		check('trailing comma in a literal', 'var a = [1, 2,]; return a.length;', '2');
+		check('searching from an index counted from the end',
+			'var a = [1, 2, 1, 2]; var b:Array<Dynamic> = [1, "x", 1, "x"]; var c = ["p", "q", "p"]; return [a.indexOf(1, -2), a.indexOf(1, -9), a.lastIndexOf(2, -2), a.lastIndexOf(2, -9), b.indexOf("x", -1), b.indexOf(1, -9), b.lastIndexOf("x", -2), c.indexOf("p", -1), c.lastIndexOf("q", -3)].join(",");',
+			'2,0,1,-1,3,0,1,2,-1');
+		check('elements outside an array of texts',
+			'var a = ["p", "q"]; var i = -1; return (a[i] == null) + "," + (a[2] == null) + "," + (a[-5] == null) + "," + a.length;',
+			'true,true,true,2');
 		check('array of Null<Int>', 'var a:Array<Null<Int>> = [1, null, 3]; return a[1] == null;', 'true');
 		check('array ending in null',
 			'var a:Array<Null<Int>> = [1, null]; a.push(null); var s = a.length + ":" + a.join(",") + ":" + [for (x in a) x == null].join(","); var last = a.pop(); return s + ":" + (last == null) + a.length + ":" + a.concat([null]).length + ":" + a.indexOf(null) + ":" + a.copy().length;',

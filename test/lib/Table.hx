@@ -229,6 +229,9 @@ class Table {
 	/** Says what is wrong in one column beyond the list, and keeps the outcome. */
 	static function verdict(column:Column, known:Array<Known>, source:String):Int {
 		var own:Map<String, String> = wrong.get(column.name);
+		if (own.exists(WHOLE))
+			return unanswered(column, own.get(WHOLE), known, source);
+
 		var lines:Array<Known> = known.filter(line -> line.columns.contains(column.name));
 		var fresh:Array<String> = [];
 		var listed:Int = 0;
@@ -277,6 +280,28 @@ class Table {
 			});
 
 		return fresh.length;
+	}
+
+	/**
+	 * Says that a column has no answers at all, which counts for nothing: what the list names in it was not asked.
+	 *
+	 * @return 1, or 0 when the list says that the column does not run.
+	 */
+	static function unanswered(column:Column, what:String, known:Array<Known>, source:String):Int {
+		var isListed:Bool = known.exists(line -> line.columns.contains(column.name) && line.id == WHOLE);
+		if (!isListed)
+			Sys.println('  ${column.name}: $what');
+
+		if (madeFrom(column.name) == source)
+			Results.write({
+				column: column.name,
+				source: source,
+				passed: false,
+				listed: 0,
+				summary: 'not asked: $what'
+			});
+
+		return isListed ? 0 : 1;
 	}
 
 	/** @return The lines an answer such as `answers fails at 3-5,7: ...` names. */

@@ -39,6 +39,9 @@ class Numbers {
 		#end
 	}
 
+	/** Whether there are numbers stored as an `Int` that may have been a `Float`, see `isUnsure`. */
+	public static inline var VAGUE:Bool = #if (cpp || js) true #else false #end;
+
 	/**
 	 * Whether a number stored as an `Int` may have been a `Float`: hxcpp stores the whole ones from -1 to 255 as an
 	 * `Int`, and JavaScript knows no difference.

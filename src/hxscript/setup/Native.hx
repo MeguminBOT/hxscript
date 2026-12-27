@@ -267,6 +267,7 @@ class Native {
 		var args:Array<String> = [
 			'-O3',
 			'-std=gnu11',
+			'-fno-strict-aliasing',
 			'-DHXS_NATIVE_TABLE',
 			'-include',
 			Path.join([vendor, 'hxs_vendor.h']),
@@ -316,13 +317,11 @@ class Native {
 			if (lib == 'std' || lib == 'hxscript')
 				continue;
 
-			if (windows()) {
-				var hdll:String = Path.join([hl, lib + '.hdll']);
-				if (FileSystem.exists(hdll))
-					args.push(hdll);
-			} else {
+			var hdll:Null<String> = extensionAt(hl, lib);
+			if (hdll != null)
+				args.push(hdll);
+			else if (!windows())
 				args.push('-l' + lib);
-			}
 		}
 
 		if (windows()) {
@@ -339,6 +338,21 @@ class Native {
 		}
 
 		return args;
+	}
+
+	/**
+	 * @param hl The HashLink installation.
+	 * @param lib The name of a library a program binds.
+	 * @return Its file, which a linker does not find by the name alone, or null when it is not where HashLink is.
+	 */
+	static function extensionAt(hl:String, lib:String):Null<String> {
+		for (folder in [hl, Path.join([hl, 'lib'])]) {
+			var file:String = Path.join([folder, lib + '.hdll']);
+			if (FileSystem.exists(file))
+				return file;
+		}
+
+		return null;
 	}
 
 	/**

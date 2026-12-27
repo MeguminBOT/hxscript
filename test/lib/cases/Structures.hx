@@ -54,5 +54,16 @@ class Structures {
 			'class S { public static function size(o:{var length(default, null):Int;}):Int return o.length; }');
 		check('typedef of a number', 'var a:Count = 3; var b:Seconds = a; return b / 2 + a;', '4.5', '',
 			'typedef Count = Int; typedef Seconds = Float;');
+		check('null into a typedef of a number',
+			'var n:Null<Int> = null; var c:Count = n; return [c, C.taken(n), C.given(n), C.read(new C())].join(",");', '0,0,0,0', '', '
+			typedef Count = Int;
+			class C {
+				public var n:Count;
+				public function new() {}
+				public static function taken(c:Count):Int return c;
+				public static function given(n:Null<Int>):Count return n;
+				public static function read(c:C):Int return c.n;
+			}
+		');
 	}
 }
