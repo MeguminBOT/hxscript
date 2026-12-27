@@ -1,0 +1,154 @@
+package hxscript.lib.stdlib;
+
+import hxscript.Module;
+import hxscript.types.IScriptedType;
+
+/**
+ * The abstracts of the standard library, as scripts have them.
+ *
+ * Each is declared the way a script would declare it, over the value the host uses, and calls the host for what its
+ * members do. `macro.Library` writes most declarations down. Those whose members work on what a script made itself, a
+ * value of its own enum or an object with a method of its own, are written out here. One is only read once a script
+ * names it.
+ */
+class Abstracts {
+	/** The declaration of each, by path, with the class its functions are in. */
+	static final declared:Map<String, {source:String, host:Dynamic}> = declare();
+
+	/** Those a script has named. */
+	static final read:Map<String, IScriptedType> = [];
+
+	/**
+	 * @param path The path of a type.
+	 * @return The type of the standard library at that path that nothing is left of in a compiled program, or null when
+	 *         there is none.
+	 */
+	public static function resolve(path:String):Null<IScriptedType> {
+		var known:Null<IScriptedType> = read.get(path);
+		if (known != null || !declared.exists(path))
+			return known;
+
+		var entry:{source:String, host:Dynamic} = declared.get(path);
+		var pack:Array<String> = path.split('.');
+		var module:Module = new Module(entry.source, pack.pop(), pack, path);
+		var found:Null<IScriptedType> = module.types.get(path);
+		if (found == null)
+			return null;
+
+		read.set(path, found);
+		hxscript.runtime.Shapes.expect();
+		module.init();
+		module.variables.set(hxscript.macro.Library.HOST, entry.host);
+		module.startType(found);
+		return found;
+	}
+
+	static function declare():Map<String, {source:String, host:Dynamic}> {
+		var all:Map<String, {source:String, host:Dynamic}> = hxscript.macro.Library.declare([
+			'haxe.CallStack',
+			'haxe.DynamicAccess',
+			'haxe.Int32',
+			'haxe.Int64',
+			#if (target.atomics && (!hl || hl_ver >= version("1.13.0")))
+			'haxe.atomic.AtomicBool',
+			'haxe.atomic.AtomicInt',
+			'haxe.atomic.AtomicObject',
+			#end
+			'haxe.ds.ReadOnlyArray',
+			'haxe.http.HttpMethod',
+			'haxe.http.HttpStatus',
+			'haxe.io.ArrayBufferView',
+			'haxe.io.Float32Array',
+			'haxe.io.Float64Array',
+			'haxe.io.Int32Array',
+			'haxe.io.Mime',
+			'haxe.io.Scheme',
+			'haxe.io.UInt16Array',
+			'haxe.io.UInt32Array',
+			'haxe.io.UInt8Array',
+			'haxe.xml.Access',
+			'UnicodeString'
+		], ['haxe.EnumFlags', 'haxe.Rest', 'haxe.ds.HashMap', 'haxe.ds.Vector', 'haxe.extern.EitherType']);
+
+		all.set('haxe.EnumFlags', {source: FLAGS, host: null});
+		all.set('haxe.Rest', {source: REST, host: null});
+		all.set('haxe.ds.HashMap', {source: HASH_MAP, host: HashMaps});
+		all.set('haxe.ds.Vector', {source: VECTOR, host: Vectors});
+		all.set('haxe.extern.EitherType', {source: 'package haxe.extern; typedef EitherType<T1, T2> = Dynamic;', host: null});
+		return all;
+	}
+
+	static inline var FLAGS:String = 'package haxe;
+abstract EnumFlags<T>(Int) {
+	public function new(i = 0) this = i;
+	@:from static function from(e:EnumValue):EnumFlags return new EnumFlags(1 << Type.enumIndex(e));
+	@:op(a | b) function or(f:EnumFlags):EnumFlags;
+	@:op(a & b) function and(f:EnumFlags):EnumFlags;
+	@:op(a ^ b) function xor(f:EnumFlags):EnumFlags;
+	public function has(v:T):Bool return this & (1 << Type.enumIndex(v)) != 0;
+	public function set(v:T):Void this |= 1 << Type.enumIndex(v);
+	public function unset(v:T):Void this &= 0xFFFFFFFF - (1 << Type.enumIndex(v));
+	public function setTo(v:T, condition:Bool):Void {
+		if (condition) this |= 1 << Type.enumIndex(v);
+		else this &= 0xFFFFFFFF - (1 << Type.enumIndex(v));
+	}
+	public static function ofInt(i:Int):EnumFlags return new EnumFlags(i);
+	public function toInt():Int return this;
+}';
+
+	static inline var REST:String = 'package haxe;
+abstract Rest<T>(Array<T>) {
+	public var length(get, never):Int;
+	function get_length():Int return this.length;
+	@:from public static function of(array:Array<T>):Rest return new Rest(array);
+	function new(array:Array<T>):Void this = array;
+	@:arrayAccess function get(index:Int):T return this[index];
+	@:to public function toArray():Array<T> return this.copy();
+	public function iterator():Iterator<T> return this.iterator();
+	public function keyValueIterator():KeyValueIterator<Int, T> return this.keyValueIterator();
+	public function append(item:T):Rest {
+		var result = this.copy();
+		result.push(item);
+		return new Rest(result);
+	}
+	public function prepend(item:T):Rest {
+		var result = this.copy();
+		result.unshift(item);
+		return new Rest(result);
+	}
+	public function toString():String return this.toString();
+}';
+
+	static inline var HASH_MAP:String = 'package haxe.ds;
+abstract HashMap<K, V>(Dynamic) {
+	public function new() this = __host.create();
+	@:arrayAccess public function set(k:K, v:V):Void __host.set(this, k.hashCode(), k, v);
+	@:arrayAccess public function get(k:K):V return __host.get(this, k.hashCode());
+	public function exists(k:K):Bool return __host.exists(this, k.hashCode());
+	public function remove(k:K):Bool return __host.remove(this, k.hashCode());
+	public function keys():Iterator<K> return __host.keys(this);
+	public function copy():HashMap return __host.copy(this);
+	public function iterator():Iterator<V> return __host.values(this);
+	public function keyValueIterator():KeyValueIterator<K, V> return __host.pairs(this);
+	public function clear():Void __host.clear(this);
+}';
+
+	static inline var VECTOR:String = 'package haxe.ds;
+abstract Vector<T>(Dynamic) {
+	public function new(length:Int, ?defaultValue:T) this = __host.create(length, defaultValue);
+	public var length(get, never):Int;
+	function get_length():Int return __host.length(this);
+	@:op([]) public function get(index:Int):T return __host.get(this, index);
+	@:op([]) public function set(index:Int, val:T):T return __host.set(this, index, val);
+	public function fill(value:T):Void __host.fill(this, value);
+	public static function blit(src:Vector, srcPos:Int, dest:Vector, destPos:Int, len:Int):Void __host.blit(src, srcPos, dest, destPos, len);
+	public function toArray():Array<T> return __host.toArray(this);
+	public function toData():Dynamic return this;
+	public static function fromData(data:Dynamic):Vector return data;
+	public static function fromArrayCopy(array:Array<T>):Vector return __host.fromArrayCopy(array);
+	public function copy():Vector return __host.copy(this);
+	public function join(sep:String):String return __host.toArray(this).join(sep);
+	public function map(f:Dynamic):Vector return __host.fromArrayCopy(__host.toArray(this).map(f));
+	public function sort(f:Dynamic):Void __host.sort(this, f);
+}';
+}

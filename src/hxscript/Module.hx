@@ -220,14 +220,15 @@ class Module {
 					variables.set(k, v);
 		}
 
-		for (type in types) {
+		for (type in types)
 			interp.imports.set(type.name, type);
 
+		for (type in types) {
 			if (type is ScriptedEnum) {
 				var e:ScriptedEnum = cast type;
 
 				for (i => v in e.constructNames())
-					interp.imports.set(v, Reference.REnumValue(e, i));
+					interp.bindConstructor(v, e, i);
 			} else if (type is ScriptedClass) {
 				var c:ScriptedClass = cast type;
 				var enumAbstract:Bool = false;

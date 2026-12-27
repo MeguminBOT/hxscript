@@ -228,7 +228,7 @@ class Native {
 		if (entry == null)
 			return Missing('no hlc.json was written beside ' + out, 'this build did not produce HL/C after all');
 
-		var args:Array<String> = ['-O2'];
+		var args:Array<String> = ['-O2', '-DHXS_PROGRAM'];
 
 		if (windows())
 			args.push('-municode');

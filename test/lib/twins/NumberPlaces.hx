@@ -118,7 +118,7 @@ class NumberPlaces {
 		Say.that([local(100.0) * big, named(100.0) * big, arrow(100.0) * big]);
 	}
 
-	public static function arguments():Void {
+	public static function parameters():Void {
 		Say.that([passedFloat(100.0), passedMaybe(100.0), byDefault(), byDefault(50.0), guessedByDefault(), guessedByDefault(50.0)]);
 		Say.that([passedInt(100), guessedIntByDefault(), guessedIntByDefault(50)]);
 	}

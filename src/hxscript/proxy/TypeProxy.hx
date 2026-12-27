@@ -2,6 +2,8 @@ package hxscript.proxy;
 
 import hxscript.types.*;
 import hxscript.Config;
+import hxscript.runtime.AnyMap;
+import hxscript.runtime.ScriptedEnumMap;
 import Type.ValueType;
 
 /**
@@ -25,8 +27,12 @@ class TypeProxy {
 			return o.typeGetClass();
 		} else {
 			var t:Class<Dynamic> = Type.getClass(o);
+			if (t == AnyMap)
+				t = Type.getClass((cast o : AnyMap).made()) ?? t;
 			if (t == null)
 				return null;
+			if (t == ScriptedEnumMap)
+				return haxe.ds.EnumValueMap;
 
 			/**
 			 * The class itself when nothing stands in for it, the way `getSuperClass` and
@@ -91,7 +97,21 @@ class TypeProxy {
 		if (c is ScriptedInterface)
 			return cast(c, ScriptedInterface).path;
 
-		return Type.getClassName(c);
+		var name:String = Type.getClassName(c);
+		return proxied().get(name) ?? name;
+	}
+
+	/** What the classes standing in for some of the standard library are called there, by their own names. */
+	static var standIns:Null<Map<String, String>> = null;
+
+	static function proxied():Map<String, String> {
+		if (standIns == null)
+			standIns = [
+				for (name => proxy in Config.typeProxy)
+					if (proxy != null && TypeTools.isClass(proxy)) Type.getClassName(proxy) => name
+			];
+
+		return standIns;
 	}
 
 	/**
@@ -120,11 +140,8 @@ class TypeProxy {
 		if (t != null && t is ScriptedInterface)
 			return t;
 
-		t = Type.resolveClass(name);
-		if (t == null)
-			return null;
-
-		return (ConfigUtil.assertBlacklisted(Config.typeProxy.get(name) ?? t));
+		t = Config.typeProxy.get(name) ?? Type.resolveClass(name);
+		return t == null ? null : ConfigUtil.assertBlacklisted(t);
 	}
 
 	/**
@@ -205,9 +222,16 @@ class TypeProxy {
 		if (e is ICustomEnumType) {
 			var e:ICustomEnumType = cast e;
 			return e.typeCreateEnum(constr, params);
+		} else if (namesScript(e, params)) {
+			return new HostEnumValue(ValueType, constr, params);
 		} else {
 			return Type.createEnum(e, constr, params);
 		}
+	}
+
+	/** @return Whether a constructor of `ValueType` is given a type of a script, where the enum wants one of the host. */
+	static function namesScript(e:Dynamic, params:Null<Array<Dynamic>>):Bool {
+		return params != null && params.length == 1 && params[0] is IScriptedType && e == ValueType;
 	}
 
 	/**
@@ -222,6 +246,8 @@ class TypeProxy {
 		if (e is ICustomEnumType) {
 			var e:ICustomEnumType = cast e;
 			return e.typeCreateEnumIndex(index, params);
+		} else if (namesScript(e, params)) {
+			return new HostEnumValue(ValueType, Type.getEnumConstructs(e)[index], params);
 		} else {
 			return Type.createEnumIndex(e, index, params);
 		}

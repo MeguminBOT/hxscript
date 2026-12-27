@@ -1,5 +1,6 @@
 package hxscript.types;
 
+import haxe.Constraints.IMap;
 import hxscript.types.TypeCollection;
 
 using hxscript.types.TypeCollection;
@@ -385,6 +386,72 @@ class AbstractTools {
 	 */
 	public static inline function underlying(v:Dynamic):Dynamic {
 		return (v is AbstractValue) ? v.__a : v;
+	}
+
+	/** Whether an array or a map made by a script has held a value in its box so far. */
+	public static var nested:Bool = false;
+
+	/**
+	 * Takes the boxes off what an array, a map or a structure holds, on its way to compiled code.
+	 *
+	 * @param v The value.
+	 * @param depth How many more values inside each other are looked into.
+	 */
+	public static function openInside(v:Dynamic, depth:Int = 3):Void {
+		if (#if hl v is hl.types.ArrayDyn #else v is Array #end) {
+			var list:Array<Dynamic> = v;
+			for (i in 0...list.length) {
+				var held:Dynamic = list[i];
+				if (held is AbstractValue)
+					list[i] = held.__a;
+				else if (depth > 0 && held != null)
+					openInside(held, depth - 1);
+			}
+		} else if (v is IMap) {
+			var map:IMap<Dynamic, Dynamic> = v;
+			for (key in [for (key in map.keys()) key]) {
+				var held:Dynamic = map.get(key);
+				if (held is AbstractValue)
+					map.set(key, held.__a);
+				else if (depth > 0 && held != null)
+					openInside(held, depth - 1);
+			}
+		} else if (isStructure(v)) {
+			for (name in Reflect.fields(v)) {
+				var held:Dynamic = Reflect.field(v, name);
+				if (held is AbstractValue)
+					Reflect.setField(v, name, held.__a);
+				else if (depth > 0 && held != null)
+					openInside(held, depth - 1);
+			}
+		}
+	}
+
+	/** @return Whether a value is a structure rather than an object of a class. */
+	public static function isStructure(v:Dynamic):Bool {
+		return Type.typeof(v) == TObject && !(v is Class) && !(v is Enum);
+	}
+
+	/**
+	 * @param held A value of an abstract.
+	 * @param v A value that is of none.
+	 * @return The second as one of the same abstract when it becomes one by itself, else as it is.
+	 */
+	public static function alike(held:AbstractValue, v:Dynamic):Dynamic {
+		if (held is ScriptedAbstractValue) {
+			var owner:ScriptedAbstract = (cast held : ScriptedAbstractValue).owner;
+			if (owner.accepts(v))
+				return owner.fromValue(v);
+
+			var kind:Dynamic = Type.getClass(v);
+			var under:Dynamic = underlying(held);
+			var isAlike:Bool = kind == null ? (v != null && Type.typeof(v) == TUnknown && Type.typeof(under) == TUnknown) : !(v is String || v is Array)
+				&& kind == Type.getClass(under);
+			return isAlike ? owner.boxOf(v) : v;
+		}
+
+		var under:Dynamic = underlying(held);
+		return (under is Float && v is Float) || (under is String && v is String) ? Type.createInstance(Type.getClass(held), [v]) : v;
 	}
 
 	/**

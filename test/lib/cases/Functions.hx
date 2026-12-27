@@ -122,5 +122,7 @@ class Functions {
 			'9');
 		check('local of the caller', 'return new L().a();', '6', '',
 			'class L { var x:Int = 1; public function new() {} public function a():Int { var x = 5; return b() + x; } function b():Int return x; }');
+		check('return inside the block of an arrow function',
+			'var f = (x:Int) -> { if (x > 2) return "big"; var y = x + 1; return "small" + y; }; return f(5) + f(1);', 'bigsmall2');
 	}
 }

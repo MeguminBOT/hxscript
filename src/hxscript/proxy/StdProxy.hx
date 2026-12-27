@@ -1,7 +1,9 @@
 package hxscript.proxy;
 
 import hxscript.Environment;
+import hxscript.runtime.AnyMap;
 import hxscript.runtime.Interp;
+import hxscript.types.HostEnumValue;
 import hxscript.types.IScriptedType;
 import hxscript.types.ScriptedClass;
 import hxscript.types.ScriptedInterface;
@@ -99,7 +101,7 @@ class StdProxy {
 	 * @param t The class or interface to test against.
 	 * @return True if `v` is of type `t`.
 	 */
-	public static inline function isOfType(v:Dynamic, t:Dynamic):Bool {
+	public static function isOfType(v:Dynamic, t:Dynamic):Bool {
 		if (t is CoreType) {
 			return switch (cast(t, CoreType)) {
 				case CTInt: Std.isOfType(v, Int);
@@ -120,9 +122,14 @@ class StdProxy {
 			var o:ScriptedAbstract = cast(v, ScriptedAbstractValue).owner;
 			return o == t || (o != null && o.path == cast(t, ScriptedAbstract).path);
 		} else if (t is ScriptedTypedef) {
-			return cast(t, ScriptedTypedef).matchesStructure(v);
+			var named:ScriptedTypedef = cast t;
+			return named.stands == null || named.alias is ScriptedTypedef ? named.matchesStructure(v) : isOfType(v, named.alias);
+		} else if (v is HostEnumValue) {
+			return t == Dynamic || (cast v : HostEnumValue).typeGetEnum() == t;
+		} else if (v is IScriptedType) {
+			return t == Dynamic || (t == (v is ScriptedEnum ? Enum : Class) && !(v is ScriptedAbstract)) || Std.isOfType(v, t);
 		} else {
-			return Std.isOfType(v, t);
+			return Std.isOfType(v, t) || (v is AnyMap && (cast v : AnyMap).isOf(t));
 		}
 	}
 
@@ -188,6 +195,15 @@ class StdProxy {
 
 			return Std.string(AbstractTools.underlying(s));
 		}
+
+		#if hl
+		/** HashLink asks a structure for a `toString` that is a function of its own kind, which a script's is not. */
+		if (s != null && Reflect.isObject(s) && Type.typeof(s) == TObject && Reflect.hasField(s, 'toString')) {
+			var custom:Dynamic = Reflect.field(s, 'toString');
+			if (Reflect.isFunction(custom))
+				return Std.string(Reflect.callMethod(s, custom, []));
+		}
+		#end
 
 		return Std.string(s);
 	}

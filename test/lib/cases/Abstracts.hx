@@ -145,5 +145,25 @@ class Abstracts {
 		check('flags of an enum abstract',
 			'var f:Flag = One | Four; return (f & Two) + ":" + (f & Four) + ":" + (f << 1) + ":" + (f ^ One);', '0:4:10:4', '',
 			'enum abstract Flag(Int) from Int to Int { var One = 1; var Two = 2; var Four = 4; }');
+		check('index counted once where a property changes a value',
+			'var a = [new V()]; var i = 0; var r = a[i++].prop += 2; return r + "," + i;', '2,1', '', '
+			abstract V(Int) { public var prop(get, set):Int; public inline function new() this = 0; inline function get_prop():Int return this; inline function set_prop(v:Int):Int return this = v; }
+		');
+		check('constructor of the enum underneath where the abstract is meant',
+			'return S.show(Some(4)) + S.show(None);', 'some4none', '', '
+			abstract Maybe(haxe.ds.Option<Int>) from haxe.ds.Option<Int> { public function text():String return switch (this) { case Some(v): "some" + v; case None: "none"; } }
+			class S { public static function show(m:Maybe):String return m.text(); }
+		');
+		check('typedef of an abstract',
+			'var t:Tint = 0xFF0000; var s:{t:Tint} = {t: 0x110000}; return t.red + "," + s.t.red;', '255,17', '', '
+			abstract Color(Int) from Int to Int { public var red(get, never):Int; function get_red():Int return (this >> 16) & 255; }
+			typedef Tint = Color;
+		');
+		check('static of an abstract written from outside',
+			'C.count = 5; C.more(); return C.count;', '6', '',
+			'abstract C(Int) { public static var count:Int = 1; public static function more():Void count++; }');
+		check('kept by a structure in a list',
+			'var l = [{c: new C(5)}, {c: new C(6)}]; return [for (e in l) e.c.twice()].join(",");', '10,12', '',
+			'abstract C(Int) { public function new(v:Int) this = v; public function twice():Int return this * 2; }');
 	}
 }

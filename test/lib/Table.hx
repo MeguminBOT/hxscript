@@ -45,7 +45,14 @@ class Table {
 	/** The name a failure of a whole column goes by. */
 	static inline final WHOLE:String = '*';
 
-	static var questions:Array<Question> = Conformance.questions();
+	/** Every question, those of Haxe's own that the columns were asked last: which there are depends on the target. */
+	static var questions:Array<Question> = Conformance.questions().filter(question -> !question.borrowed);
+
+	/** The questions of Haxe's own by id, once a column names them. */
+	static var borrowed:Map<String, Question> = [];
+
+	/** The columns that were asked any. */
+	static var borrowing:Array<String> = [];
 
 	/** The cases Haxe does not accept, as `differences.txt` names them. */
 	static var foreign:Array<String> = [
@@ -53,7 +60,7 @@ class Table {
 			if (fields[2] == Judge.REFUSED) fields[0]
 	];
 
-	static var rows:Map<String, Map<Int, Row>> = [];
+	static var rows:Map<String, Map<String, Row>> = [];
 
 	/** What is wrong per column, by question id. */
 	static var wrong:Map<String, Map<String, String>> = [];
@@ -71,6 +78,7 @@ class Table {
 			}
 
 			rows.set(column.name, read(column.name));
+			borrow(column);
 			columns.push(column);
 
 			if (madeFrom(column.name) != source)
@@ -106,15 +114,54 @@ class Table {
 		Sys.exit(failures == 0 ? 0 : 1);
 	}
 
-	/** Reads the rows of one column. */
-	static function read(name:String):Map<Int, Row> {
-		var out:Map<Int, Row> = [];
+	/** Adds the tests of Haxe's own one column names. */
+	static function borrow(column:Column):Void {
+		var path:String = '$DIR/${column.name}.list';
+		if (!FileSystem.exists(path))
+			return;
+
+		for (line in File.getContent(path).split('\n')) {
+			var id:Null<String> = StringTools.rtrim(line).split('\t')[1];
+			if (id == null)
+				continue;
+
+			if (!borrowing.contains(column.name))
+				borrowing.push(column.name);
+
+			if (!borrowed.exists(id)) {
+				borrowed.set(id, {
+					id: id,
+					part: id.split('/')[0],
+					want: 'ok',
+					modules: [],
+					entry: null,
+					method: '',
+					interpreted: [],
+					asked: Everywhere,
+					targets: [],
+					borrowed: true
+				});
+				questions.push(borrowed.get(id));
+			}
+
+			if (!borrowed.get(id).targets.contains(column.haxe))
+				borrowed.get(id).targets.push(column.haxe);
+		}
+	}
+
+	/** @return Whether a line of the list is about a test of Haxe's own that this column was not asked at all. */
+	static function unasked(id:String, column:String):Bool {
+		return StringTools.startsWith(id, 'haxe ') && !borrowing.contains(column);
+	}
+
+	/** Reads the rows of one column, by the id of their question. */
+	static function read(name:String):Map<String, Row> {
+		var out:Map<String, Row> = [];
 
 		for (line in File.getContent('$DIR/$name.tsv').split('\n')) {
 			var parts:Array<String> = StringTools.rtrim(line).split('\t');
-			var index:Null<Int> = Std.parseInt(parts[0]);
-			if (index != null && parts.length > 2)
-				out.set(index, {
+			if (Std.parseInt(parts[0]) != null && parts.length > 2)
+				out.set(parts[1], {
 					status: parts[2],
 					via: parts[3] ?? '',
 					value: parts[4] ?? '',
@@ -134,20 +181,20 @@ class Table {
 	/** @return What is wrong in a column, by question id. */
 	static function judge(column:Column):Map<String, String> {
 		var out:Map<String, String> = [];
-		var own:Map<Int, Row> = rows.get(column.name);
+		var own:Map<String, Row> = rows.get(column.name);
 
-		if (own.exists(-1)) {
-			out.set(WHOLE, own.get(-1).value);
+		if (own.exists(WHOLE)) {
+			out.set(WHOLE, own.get(WHOLE).value);
 			return out;
 		}
 
-		for (i in 0...questions.length) {
-			if (!Conformance.asks(questions[i], column.haxe, column.compiled))
+		for (question in questions) {
+			if (!Conformance.asks(question, column.haxe, column.compiled))
 				continue;
 
-			var fault:Null<String> = fault(questions[i], own.get(i));
+			var fault:Null<String> = fault(question, own.get(question.id));
 			if (fault != null)
-				out.set(questions[i].id, fault);
+				out.set(question.id, fault);
 		}
 
 		return out;
@@ -187,14 +234,22 @@ class Table {
 		var listed:Int = 0;
 
 		for (id => what in own) {
-			if (lines.exists(line -> Listing.names(line.id, id)))
-				listed++;
-			else
+			var line:Null<Known> = lines.find(line -> Listing.names(line.id, id));
+
+			if (line == null) {
 				fresh.push('  ${column.name}: $id: $what');
+				continue;
+			}
+
+			listed++;
+			var known:Array<Int> = places(line.reason);
+			var more:Array<Int> = places(what).filter(at -> !known.contains(at));
+			if (known.length > 0 && more.length > 0)
+				fresh.push('  ${column.name}: $id: also at ${more.join(', ')}, which the list does not name: $what');
 		}
 
 		for (line in lines) {
-			var held:Bool = false;
+			var held:Bool = unasked(line.id, column.name);
 			for (id in own.keys())
 				held = held || Listing.names(line.id, id);
 
@@ -222,6 +277,21 @@ class Table {
 			});
 
 		return fresh.length;
+	}
+
+	/** @return The lines an answer such as `answers fails at 3-5,7: ...` names. */
+	static function places(what:String):Array<Int> {
+		var named:EReg = ~/^answers (?:fails|differs) at ([0-9,-]+)/;
+		var out:Array<Int> = [];
+
+		if (named.match(what))
+			for (range in named.matched(1).split(',')) {
+				var ends:Array<Int> = [for (end in range.split('-')) Std.parseInt(end)];
+				for (at in ends[0]...ends[ends.length - 1] + 1)
+					out.push(at);
+			}
+
+		return out;
 	}
 
 	/** Prints how much of each part every column gets right. */
@@ -273,7 +343,7 @@ class Table {
 		var out:Array<Known> = [];
 
 		for (line in known) {
-			var others:Array<String> = line.columns.filter(name -> !names.contains(name));
+			var others:Array<String> = line.columns.filter(name -> !names.contains(name) || unasked(line.id, name));
 			if (others.length > 0)
 				out.push({columns: others, id: line.id, reason: line.reason});
 		}
@@ -289,7 +359,7 @@ class Table {
 				var before:Null<Known> = known.find(line -> line.columns.contains(name) && Listing.names(line.id, id));
 				var generated:Bool = before == null
 					|| ~/^(answers|is not compiled|ends the process|gives no answer|does not build|does not start)/.match(before.reason);
-				var reason:String = generated ? cut(what, 200) : before.reason;
+				var reason:String = generated ? shortened(what) : before.reason;
 				var same:Null<Known> = told.find(line -> line.reason == reason);
 
 				if (same != null)
@@ -302,6 +372,12 @@ class Table {
 		}
 
 		return out;
+	}
+
+	/** @return What is wrong, cut to a length that fits a list, but for the lines it names. */
+	static function shortened(what:String):String {
+		var named:EReg = ~/^answers (?:fails|differs) at [0-9,-]+/;
+		return named.match(what) ? named.matched(0) + cut(named.matchedRight(), 120) : cut(what, 200);
 	}
 
 	/** Writes the list, keeping the comment it starts with. */

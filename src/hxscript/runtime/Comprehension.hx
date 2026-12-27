@@ -1,9 +1,16 @@
 package hxscript.runtime;
 
+import hxscript.syntax.Expr;
+import hxscript.types.AbstractTools;
+import hxscript.types.AbstractValue;
+
 /** What an array or map comprehension has yielded so far. */
 class Comprehension {
 	/** The array or the map, whichever the first thing yielded made it; null until there is one. */
 	public var built:Dynamic = null;
+
+	/** What it holds, when that is of an abstract or holds such values. */
+	public var held(default, null):Null<CType> = null;
 
 	/** Creates one that has yielded nothing. */
 	public function new() {}
@@ -12,6 +19,7 @@ class Comprehension {
 	public function add(v:Dynamic):Void {
 		built ??= new Array<Dynamic>();
 		(built : Array<Dynamic>).push(v);
+		note(v);
 	}
 
 	/**
@@ -19,7 +27,19 @@ class Comprehension {
 	 * @param v Its value.
 	 */
 	public function put(key:Dynamic, v:Dynamic):Void {
+		key = AbstractTools.underlying(key);
 		built ??= AnyMap.forKey(key);
 		(built : haxe.Constraints.IMap<Dynamic, Dynamic>).set(key, v);
+		note(v);
+	}
+
+	/** Notes what the first value of an abstract among those yielded is, or what it holds. */
+	function note(v:Dynamic):Void {
+		if (v is AbstractValue) {
+			AbstractTools.nested = true;
+			held ??= Shapes.ofBox(v);
+		} else if (Shapes.any) {
+			held ??= Shapes.of(v);
+		}
 	}
 }

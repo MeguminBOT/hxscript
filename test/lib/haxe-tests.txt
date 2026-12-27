@@ -1,0 +1,35 @@
+# Tests of Haxe itself that scripts are not asked: <collection>/<class>.<test>|<why>
+#
+# Only what says nothing about a script stands here: a test that asks the compiler, one about names a script does
+# not have, and one Haxe answers differently from hxScript on purpose. What a script should be able to do and cannot
+# is asked, and listed in known-failing.txt.
+
+tests/TestReflect.testTypes|asks for the package it is in, which is another one here
+tests/TestType.testType|asks for the package it is in, which is another one here
+tests/TestMisc.testPackageConflict|asks for the package it is in, which is another one here
+tests/TestMisc.testNullFieldAccess|a field of null reads null in a script
+tests/TestExceptions.testExceptionStack|calls a function of haxe.Exception that only the compiler calls
+tests/TestSerializerCrossTarget.testCrossTarget|needs what Haxe's own build puts into the program
+issues/Issue3348.test|asks for the file it is in, which a script has another name for
+issues/Issue6972.test|asks the compiler
+issues/Issue2003.test|calls a macro on an object
+issues/Issue5009.test|calls a macro it imports by name
+issues/Issue7466.test|calls a macro under another name
+issues/Issue11212.test|has a macro convert a value
+issues/Issue6838.test|asks for the package it is in, which is another one here
+issues/Issue10109.test|a field of null reads null in a script
+issues/Issue1492.test|asks for a name @:native gives compiled code
+issues/Issue7844.test|asks for a name @:native gives compiled code
+issues/Issue9806.test|asks for a name @:native gives compiled code
+issues/Issue2016.test|asks for the name of the class @:generic makes
+issues/Issue2044.test|asks for the name of the class @:generic makes
+issues/Issue3639.test|asks for the name of the class @:generic makes
+issues/Issue9046.test|asks for the class @:generic makes
+issues/Issue3725.testStaticArgs|asks for what @:rtti has the compiler write down
+issues/Issue3725.testStaticFields|asks for what @:rtti has the compiler write down
+issues/Issue3725.testMemberArgs|asks for what @:rtti has the compiler write down
+issues/Issue3725.testMemberFields|asks for what @:rtti has the compiler write down
+issues/Issue5544.test|calls an extern class nothing stands behind
+library/InlineXml|reads markup, which only a macro is given
+library/haxe.Log|asks for the file it is in, which a script has another name for
+library/haxe.rtti.Rtti|asks for what @:rtti has the compiler write down

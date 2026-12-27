@@ -50,6 +50,19 @@ class AnyMap implements IMap<Dynamic, Dynamic> {
 		return inner ??= forKey(key);
 	}
 
+	/** @return The map its keys made of it, or null as long as none was written. */
+	public function made():Null<IMap<Dynamic, Dynamic>> {
+		return inner;
+	}
+
+	/**
+	 * @param t A class.
+	 * @return Whether the map its keys made of it is one of that class.
+	 */
+	public function isOf(t:Dynamic):Bool {
+		return inner != null && Std.isOfType(inner, t);
+	}
+
 	/**
 	 * @param k The key.
 	 * @return Its value, or null when the key is absent or nothing has been written yet.
@@ -120,6 +133,6 @@ class AnyMap implements IMap<Dynamic, Dynamic> {
 
 	/** @return The delegate's own rendering, or `{}` before the first write. */
 	public function toString():String {
-		return inner == null ? '{}' : inner.toString();
+		return inner == null ? '[]' : inner.toString();
 	}
 }

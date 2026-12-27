@@ -1,14 +1,17 @@
 package hxscript.runtime;
 
-import haxe.Constraints.IMap;
-import haxe.ds.BalancedTree;
+import haxe.ds.EnumValueMap;
 import Reflect as HaxeReflect;
 import hxscript.proxy.TypeProxy;
 import hxscript.proxy.TypeProxy.ICustomEnumValueType;
 
-/** A map keyed by the values of a script's enum, told apart by constructor and arguments as Haxe's own does. */
-class ScriptedEnumMap extends BalancedTree<Dynamic, Dynamic> implements IMap<Dynamic, Dynamic> {
-	override function compare(k1:Dynamic, k2:Dynamic):Int {
+/** Haxe's map of enum values, which takes those of a script's enum as well. */
+class ScriptedEnumMap extends EnumValueMap<Dynamic, Dynamic> {
+	override function compare(k1:EnumValue, k2:EnumValue):Int {
+		return compareAny(k1, k2);
+	}
+
+	function compareAny(k1:Dynamic, k2:Dynamic):Int {
 		if (isEnumValue(k1) && isEnumValue(k2)) {
 			var apart:Int = TypeProxy.enumIndex(k1) - TypeProxy.enumIndex(k2);
 			return apart != 0 ? apart : compareAll(TypeProxy.enumParameters(k1), TypeProxy.enumParameters(k2));
@@ -28,7 +31,7 @@ class ScriptedEnumMap extends BalancedTree<Dynamic, Dynamic> implements IMap<Dyn
 			return apart;
 
 		for (i in 0...length) {
-			apart = compare(a[i], b[i]);
+			apart = compareAny(a[i], b[i]);
 			if (apart != 0)
 				return apart;
 		}

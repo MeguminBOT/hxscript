@@ -50,7 +50,7 @@ class ArgumentTools {
 	 * Two things, both of which an ordinary method call has done for a long time and a constructor
 	 * never had. A boxed abstract is unwrapped, so `new DirLight(new Vector(0, 0, -1), parent)` hands
 	 * the constructor a vector rather than this library's wrapper around one. Then the arguments are
-	 * placed in the parameters they were written for.
+	 * placed in the parameters they were written for. A script's constructor does both itself.
 	 *
 	 * @param cl The class being constructed.
 	 * @param args The arguments as the call wrote them.
@@ -59,12 +59,14 @@ class ArgumentTools {
 	 *         skipped, or the array given when nothing was skipped or nothing could be decided.
 	 */
 	public static function forConstructor(cl:Dynamic, args:Array<Dynamic>, ?caller:Interp):Array<Dynamic> {
-		if (args == null || (args.length == 0 && caller == null))
+		if (args == null || cl is ScriptedClass || (args.length == 0 && caller == null))
 			return args;
 
 		for (i => arg in args)
 			if (arg is AbstractValue)
 				args[i] = AbstractTools.underlying(arg);
+			else if (AbstractTools.nested)
+				AbstractTools.openInside(arg);
 
 		if (!TypeTools.isClass(cl))
 			return args;

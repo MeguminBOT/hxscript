@@ -567,5 +567,24 @@ class Imports {
 			'package world;
 				class T { public static function answer():Dynamic return Keys.plain; }'
 		], '7');
+		world('own type called like one of the root package', [
+			'package world;
+				class Lambda { public static function count():Int return 7; }',
+			'package world;
+				class T { public static function answer():Dynamic return Lambda.count(); }'
+		], '7');
+		world('type of a package around it called like one of the root package', [
+			'package world;
+				class List { public var length:Int = 100; public function new() {} }',
+			'package world.deep;
+				class T { public static function answer():Dynamic return new List().length; }'
+		], '100');
+		world('import beside an own type of that name', [
+			'package world;
+				class List { public var length:Int = 100; public function new() {} }',
+			'package world;
+				import haxe.ds.List;
+				class T { public static function answer():Dynamic return new List().length; }'
+		], '0');
 	}
 }

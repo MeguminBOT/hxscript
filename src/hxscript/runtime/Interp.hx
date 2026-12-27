@@ -556,6 +556,10 @@ class Interp {
 		if (o.takes.length + first != operands.length)
 			return null;
 
+		if (o.commutative && o.isStatic && operands.length == 2 && !isValueOf(owner, operands[0]) && isValueOf(owner, operands[1])
+			&& takesOperand(owner, operands[1], o.takes[0]) && takesOperand(owner, operands[0], o.takes[1]))
+			return [operands[1], operands[0]];
+
 		if (o.isStatic || isValueOf(owner, operands[0])) {
 			var taken:Bool = true;
 			for (i in 0...o.takes.length)
@@ -794,7 +798,11 @@ class Interp {
 	 */
 	function abstractGetIndex(a:Dynamic, index:Dynamic):Dynamic {
 		var result:Dynamic = operate("[]", [a, index]);
-		return result == undeclared ? null : result;
+		if (result != undeclared)
+			return result;
+
+		var held:Dynamic = AbstractTools.underlying(a);
+		return (held is Array || isMap(held)) ? readElement(held, AbstractTools.underlying(index)) : null;
 	}
 
 	/**
@@ -807,7 +815,11 @@ class Interp {
 	 */
 	function abstractSetIndex(a:Dynamic, index:Dynamic, v:Dynamic):Dynamic {
 		var result:Dynamic = operate("[]=", [a, index, v]);
-		return (result == undeclared || result == null) ? v : result;
+		if (result != undeclared)
+			return result == null ? v : result;
+
+		var held:Dynamic = AbstractTools.underlying(a);
+		return (held is Array || isMap(held)) ? writeElement(held, AbstractTools.underlying(index), v) : v;
 	}
 
 	/**
@@ -823,6 +835,15 @@ class Interp {
 		var result:Dynamic = (a == null || b == null) ? undeclared : operate("==", [a, b]);
 		if (result != undeclared)
 			return result == true;
+
+		if (a != null && b != null && !(a is AbstractValue && b is AbstractValue)) {
+			var box:AbstractValue = a is AbstractValue ? a : b;
+			var other:Dynamic = a is AbstractValue ? b : a;
+			var path:Null<String> = other is String ? 'String' : (other is Bool ? 'Bool' : (other is Int ? 'Int' : (other is Float ? 'Float' : null)));
+			var opened:Dynamic = path == null ? null : AbstractTools.openTo(box, path);
+			if (opened != null)
+				return eqValues(opened, other);
+		}
 
 		return eqValues(AbstractTools.underlying(a), AbstractTools.underlying(b));
 	}
@@ -1068,29 +1089,15 @@ class Interp {
 	 * @return Whether it is declared to answer a `Float`.
 	 */
 	function isFloatResult(callee:Expr):Bool {
-		switch (ExprTools.expr(callee)) {
-			case EIdent(id):
-				var l:Null<Variable> = slot(id);
-				switch (l == null ? null : l.t) {
-					case CTFun(_, ret): return isFloatType(ret);
-					case _: return isFloatType((viewed ?? ownerClass)?.returnType(id));
-				}
-
+		return switch (ExprTools.expr(callee)) {
 			case EField({e: EIdent('Math')}, f):
-				return switch (f) {
+				switch (f) {
 					case 'floor' | 'ceil' | 'round' | 'isNaN' | 'isFinite': false;
 					case _: true;
 				}
 
-			case EField({e: EIdent(id)}, f):
-				var l:Null<Variable> = slot(id);
-				var owner:Dynamic = l != null ? l.r : imports.get(id) ?? packageType(id);
-				if (owner is IScriptedInstance)
-					return isFloatType(@:privateAccess (cast owner : IScriptedInstance).__base.returnType(f));
-				return (owner is ScriptedClass) && isFloatType((cast owner : ScriptedClass).returnType(f));
-
 			case _:
-				return false;
+				isFloatType(resultType(callee));
 		}
 	}
 
@@ -1192,10 +1199,14 @@ class Interp {
 	/**
 	 * The type an expression is declared with, as far as that shows without evaluating it.
 	 *
-	 * @param e The expression: a variable, a field of a script's object, an element of either, or one that names a type.
+	 * The names in it are those of the module `writtenIn` belongs to.
+	 *
+	 * @param e The expression: a variable, a field, an element, a call, or one that names a type.
 	 * @return The type, or null when nothing here declares one.
 	 */
 	function declaredType(e:Expr):Null<CType> {
+		writtenIn = this;
+
 		switch (e.e) {
 			case EParent(inner) | EMeta(_, _, inner):
 				return declaredType(inner);
@@ -1204,25 +1215,182 @@ class Interp {
 				return t;
 
 			case EIdent(id):
-				var l:Null<Variable> = slot(id);
-				return l == null ? null : l.t;
+				return typeHeld(slot(id));
 
 			case EField(owner, f, _):
-				var held:Null<Variable> = switch (ExprTools.expr(owner)) {
-					case EIdent('this'): members == null ? null : members.get(f);
+				switch (ExprTools.expr(owner)) {
+					case EIdent('this'):
+						return members == null ? null : typeHeld(members.get(f));
+
 					case EIdent(id):
 						var l:Null<Variable> = slot(id);
-						l == null ? null : slotOf(l.r, f);
-					case _: null;
+						var holder:Dynamic = l == null ? imports.get(id) : l.r;
+						if (holder is IScriptedInstance || holder is ScriptedClass)
+							return memberType(holder, f);
+						return fieldType(typeHeld(l), f);
+
+					case _:
+						return fieldType(declaredType(owner), f);
 				}
-				return held == null ? null : held.t;
 
 			case EArray(owner, _):
 				return elementType(declaredType(owner));
 
+			case ECall(callee, _):
+				return resultType(callee);
+
 			case _:
 				return null;
 		}
+	}
+
+	/** @return The type of what a variable holds: the one it is declared with or noted for, else the abstract its value is of. */
+	static function typeHeld(l:Null<Variable>):Null<CType> {
+		return l == null ? null : (Shapes.typeOf(l) ?? (l.a == null ? null : Shapes.ofBox(l.a)));
+	}
+
+	/** @return Whether a type says that what is inside its values is of an abstract. */
+	function holdsAbstracts(t:Null<CType>):Bool {
+		var inner:Null<CType> = elementType(t);
+		if (inner != null)
+			return isAbstractType(inner) || holdsAbstracts(inner);
+
+		return switch (t) {
+			case CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner): holdsAbstracts(inner);
+			case CTAnon(fields): Lambda.exists(fields, field -> isAbstractType(field.t) || holdsAbstracts(field.t));
+			case _: false;
+		}
+	}
+
+	/** The interpreter of the module the type `declaredType` answered last is written in. */
+	var writtenIn:Interp;
+
+	/**
+	 * @param holder An object or a class of a script.
+	 * @param f The name of a variable of it.
+	 * @return The type the variable is declared with, or the one noted for its value, or null.
+	 */
+	function memberType(holder:Dynamic, f:String):Null<CType> {
+		var held:Null<Variable> = holder is ScriptedClass ? @:privateAccess (cast holder : ScriptedClass).__vars?.get(f) : slotOf(holder, f);
+		if (held == null)
+			return null;
+
+		var above:Dynamic = holder is ScriptedClass ? holder : @:privateAccess (cast holder : IScriptedInstance).__base;
+		while (above is ScriptedClass && !(cast above : ScriptedClass).declares(f))
+			above = (cast above : ScriptedClass).extending;
+		if (above is ScriptedClass)
+			writtenIn = (cast above : ScriptedClass).interp;
+
+		return Shapes.typeOf(held);
+	}
+
+	/**
+	 * @param t A type, as `writtenIn` reads it.
+	 * @param f The name of a field.
+	 * @return The type the field has there, or null when it does not say.
+	 */
+	function fieldType(t:Null<CType>, f:String):Null<CType> {
+		switch (t) {
+			case CTPath(['Null'], [inner]) | CTParent(inner) | CTOpt(inner):
+				return fieldType(inner, f);
+
+			case CTAnon(fields):
+				for (field in fields)
+					if (field.name == f)
+						return field.t;
+				return null;
+
+			case CTIntersect(types):
+				for (part in types) {
+					var found:Null<CType> = fieldType(part, f);
+					if (found != null)
+						return found;
+				}
+				return null;
+
+			case CTPath(['Int'] | ['Float'] | ['Bool'] | ['String'] | ['Dynamic'] | ['Array'] | ['Map'], _):
+				return null;
+
+			case CTPath(path, _):
+				var named:Dynamic = (writtenIn ?? this).typeNamed(path.length == 1 ? path[0] : path.join('.'));
+				if (named is ScriptedTypedef && (cast named : ScriptedTypedef).stands != null) {
+					writtenIn = (cast named : ScriptedTypedef).checker;
+					return fieldType((cast named : ScriptedTypedef).stands, f);
+				} else if (named is ScriptedTypedef) {
+					var structure:ScriptedTypedef = cast named;
+					for (field in structure.structFieldTypes ?? [])
+						if (field.name == f) {
+							writtenIn = structure.checker ?? writtenIn;
+							return field.t;
+						}
+				} else if (named is ScriptedClass) {
+					var above:Dynamic = named;
+					while (above is ScriptedClass) {
+						var declared:Null<CType> = (cast above : ScriptedClass).variableType(f);
+						if (declared != null) {
+							writtenIn = (cast above : ScriptedClass).interp;
+							return declared;
+						}
+						above = (cast above : ScriptedClass).extending;
+					}
+				} else if (named is ScriptedAbstract) {
+					var of:ScriptedAbstract = cast named;
+					var declared:Null<CType> = of.memberType(f);
+					if (declared != null)
+						writtenIn = of.impl.interp;
+					return declared;
+				}
+				return null;
+
+			case _:
+				return null;
+		}
+	}
+
+	/**
+	 * @param callee What is called.
+	 * @return The type it is declared to answer, or null when nothing here declares one.
+	 */
+	function resultType(callee:Expr):Null<CType> {
+		writtenIn = this;
+
+		switch (ExprTools.expr(callee)) {
+			case EIdent(id):
+				var l:Null<Variable> = slot(id);
+				return switch (l == null ? null : l.t) {
+					case CTFun(_, ret): ret;
+					case _: resultOf(viewed ?? ownerClass, id);
+				}
+
+			case EField({e: EIdent('this')}, f):
+				return resultOf(viewed ?? ownerClass, f);
+
+			case EField(owner, f):
+				var holder:Dynamic = holderOf(owner);
+				if (holder is ScriptedClass)
+					return resultOf(cast holder, f);
+
+				return switch (f) {
+					case 'get' | 'pop' | 'shift' | 'first' | 'last' | 'next': elementType(declaredType(owner));
+					case 'copy' | 'concat' | 'filter' | 'slice' | 'splice' | 'iterator': declaredType(owner);
+					case _: null;
+				}
+
+			case _:
+				return null;
+		}
+	}
+
+	/** @return The type a method of a class, or of one it extends, is declared to answer. */
+	function resultOf(t:Null<ScriptedClass>, method:String):Null<CType> {
+		var above:Dynamic = t;
+		while (above is ScriptedClass && !(cast above : ScriptedClass).declares(method))
+			above = (cast above : ScriptedClass).extending;
+		if (!(above is ScriptedClass))
+			return null;
+
+		writtenIn = (cast above : ScriptedClass).interp;
+		return (cast above : ScriptedClass).returnType(method);
 	}
 
 	/**
@@ -1245,7 +1413,38 @@ class Interp {
 	 */
 	function abstractElement(held:Expr):Null<CType> {
 		var t:Null<CType> = elementType(declaredType(held));
-		return isAbstractType(t) ? t : null;
+		return writtenIn.isAbstractType(t) ? t : null;
+	}
+
+	/**
+	 * Puts a value back in the box of the abstract it is declared as.
+	 *
+	 * @param v The value, null included.
+	 * @param from The expression it was read from.
+	 * @return It, or `v` when the expression is of no abstract.
+	 */
+	function reboxed(v:Dynamic, from:Expr):Dynamic {
+		var t:Null<CType> = declaredType(from);
+		if (t == null || !writtenIn.isAbstractType(t))
+			return v;
+
+		return v == null ? writtenIn.nullOf(t) : writtenIn.tryCast(v, t);
+	}
+
+	/** @return A null in the box of the abstract a type names, whose methods can be called on it. */
+	function nullOf(t:CType):Dynamic {
+		return switch (t) {
+			case CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner):
+				nullOf(inner);
+			case CTPath(path, _):
+				var named:Dynamic = typeNamed(path.length == 1 ? path[0] : path.join('.'));
+				if (named is ScriptedAbstract)
+					(cast named : ScriptedAbstract).empty() ?? (cast named : ScriptedAbstract).boxOf(null);
+				else
+					Type.createInstance(named, [null]);
+			case _:
+				null;
+		}
 	}
 
 	/**
@@ -1261,11 +1460,11 @@ class Interp {
 				return isAbstractType(inner);
 
 			case CTPath(path, _):
-				var named:Dynamic = imports.get(path.length == 1 ? path[0] : path.join('.'));
-				if (named == null && path.length == 1)
-					named = packageType(path[0]);
-				if (named == null || named is Reference)
+				var named:Dynamic = typeNamed(path.length == 1 ? path[0] : path.join('.'));
+				if (named == null)
 					return false;
+				if (named is ScriptedTypedef && (cast named : ScriptedTypedef).stands != null)
+					return (cast named : ScriptedTypedef).checker.isAbstractType((cast named : ScriptedTypedef).stands);
 				return named is ScriptedAbstract || (TypeTools.isClass(named) && Type.getSuperClass(named) == AbstractValue);
 
 			case CTOpt(inner) | CTParent(inner):
@@ -1484,15 +1683,19 @@ class Interp {
 							return (a is AbstractValue || b is AbstractValue) ? abstractArith(">>", a, b) : (a : Int) >> (b : Int);
 						}
 					case '&'.code:
-						if (d == '&'.code) return expr(e1) == true && expr(e2) == true;
+						if (d == '&'.code) return holds(e1) && holds(e2);
 					case '|'.code:
-						if (d == '|'.code) return expr(e1) == true || expr(e2) == true;
+						if (d == '|'.code) return holds(e1) || holds(e2);
 					case 'i'.code:
 						if (d == 's'.code) {
 							var v:Dynamic = expr(e1), t:Dynamic = expr(e2);
 							if (v is AbstractValue && !(t is ScriptedAbstract) && !(TypeTools.isClass(t) && Type.getSuperClass(t) == AbstractValue))
 								v = AbstractTools.underlying(v);
 							return #if (haxe_ver >= 4.2) Std.isOfType #else Std.is #end (v, t);
+						}
+						if (d == 'n'.code) {
+							var result:Dynamic = operate('in', [expr(e1), expr(e2)]);
+							return result == undeclared ? error(EInvalidOp(op)) : result;
 						}
 					case '?'.code:
 						if (d == '?'.code) return expr(e1) ?? expr(e2);
@@ -1503,7 +1706,7 @@ class Interp {
 
 			case 3:
 				if (c == '.'.code)
-					return new IntIterator(expr(e1), expr(e2));
+					return new IntIterator(AbstractTools.underlying(expr(e1)), AbstractTools.underlying(expr(e2)));
 
 				/**
 				 * `>>>` is the only three-character operator that is not a compound assignment, and it
@@ -1664,24 +1867,36 @@ class Interp {
 	 * @return The assigned value.
 	 */
 	function assign(e1:Expr, e2:Expr):Dynamic {
-		var v = expr(e2);
+		var v:Dynamic = null;
 		switch (ExprTools.expr(e1)) {
 			case EIdent(id):
 				var l:Variable = slot(id);
+				v = expr(e2, l == null ? null : l.t);
+				if (unwinding)
+					return null;
 				converting = e2;
 				v = (l != null) ? writeLocal(l, id, v) : setVar(id, v);
 				converting = null;
 			case EField(e, f, _):
 				var o:Dynamic = expr(e);
+				var from:Null<{index:Expr, owner:Dynamic, key:Dynamic}> = elementOf;
+				v = expr(e2, wantsType(e2) ? targetType(o, f) : null);
+				if (unwinding)
+					return null;
 				reassigned = null;
 				converting = e2;
 				v = set(o, f, v);
 				converting = null;
-				if (reassigned != null)
+				if (reassigned != null) {
+					elementOf = from;
 					keepReassigned(e, o);
+				}
 			case EArray(e, index):
 				var arr:Dynamic = expr(e);
-				var at:Dynamic = expr(index);
+				var at:Dynamic = AbstractTools.underlying(expr(index));
+				v = expr(e2);
+				if (unwinding)
+					return null;
 				reassigned = null;
 				v = writeElement(arr, at, v);
 				if (reassigned != null)
@@ -1698,6 +1913,16 @@ class Interp {
 	 * when it did not.
 	 */
 	static var reassigned:Null<Variable> = null;
+
+	/** @return What `reassigned` holds, for a caller outside the interpreter, which it is given up to. */
+	public static function takeReassigned():Null<Variable> {
+		var left:Null<Variable> = reassigned;
+		reassigned = null;
+		return left;
+	}
+
+	/** Where the last value of an abstract came from that was read from an array or a map. */
+	var elementOf:Null<{index:Expr, owner:Dynamic, key:Dynamic}> = null;
 
 	/**
 	 * Puts what a method left in `this` where the value it was called on came from.
@@ -1731,6 +1956,8 @@ class Interp {
 					setVar(id, v);
 			case EField(e, f, _):
 				set(expr(e), f, v);
+			case EArray(_, index) if (elementOf != null && elementOf.index == index):
+				writeElement(elementOf.owner, elementOf.key, v);
 			case EArray(e, index):
 				writeElement(expr(e), expr(index), v);
 			case EParent(inner):
@@ -1753,11 +1980,14 @@ class Interp {
 		if (!(v is ScriptedAbstractValue) || !(cast v : ScriptedAbstractValue).owner.operators.exists(op))
 			return undeclared;
 
+		var from:Null<{index:Expr, owner:Dynamic, key:Dynamic}> = elementOf;
 		var operands:Array<Dynamic> = [v, expr(e2)];
 		reassigned = null;
 		var result:Dynamic = operate(op, operands);
-		if (reassigned != null)
+		if (reassigned != null) {
+			elementOf = from;
 			keepReassigned(target, v);
+		}
 
 		return result;
 	}
@@ -1802,6 +2032,7 @@ class Interp {
 					v = setVar(id, combine(op, v, expr(e2), e1, e2));
 			case EField(e, f, _):
 				var obj = expr(e);
+				var from:Null<{index:Expr, owner:Dynamic, key:Dynamic}> = elementOf;
 				v = get(obj, f);
 				if (filling && v != null)
 					return v;
@@ -1815,16 +2046,19 @@ class Interp {
 				v = combine(op, v, expr(e2), e1, e2);
 				reassigned = null;
 				v = set(obj, f, v);
-				if (reassigned != null)
+				if (reassigned != null) {
+					elementOf = from;
 					keepReassigned(e, obj);
-			case EArray(e, index):
+				}
+			case EArray(e, at):
 				var arr:Dynamic = expr(e);
-				var index:Dynamic = expr(index);
+				var index:Dynamic = expr(at);
 				v = readElement(arr, index);
 				if (filling && v != null)
 					return v;
 
 				if (v is AbstractValue) {
+					elementOf = {index: at, owner: arr, key: index};
 					var changed:Dynamic = operateOn(op, e1, v, e2);
 					if (changed != undeclared)
 						return changed;
@@ -1963,21 +2197,29 @@ class Interp {
 		if (l.t != null)
 			v = enforce(l, v);
 
-		if (l.a != null)
+		if (l.a != null || v is AbstractValue)
 			return storeBoxed(l, v);
 
 		l.r = v;
+		if (Shapes.any)
+			Shapes.keep(l, v);
 		return v;
 	}
 
 	/**
-	 * Writes into a slot holding an abstract, replacing or clearing its box.
+	 * Writes into a slot holding an abstract, or an abstract into a slot, replacing or clearing its box. A variable
+	 * declared without a type is of the type its first value was of, so another one is converted to that.
 	 *
 	 * @param l The slot to write.
 	 * @param v The new value.
 	 * @return The assigned value.
 	 */
 	function storeBoxed(l:Variable, v:Dynamic):Dynamic {
+		if (l.t == null && v != null && l.a != null && !(v is AbstractValue))
+			v = AbstractTools.alike(l.a, v);
+		else if (l.t == null && l.a == null && l.r != null)
+			v = AbstractTools.openTo(v, l.r is String ? 'String' : (l.r is Bool ? 'Bool' : (l.r is Int ? 'Int' : 'Float'))) ?? v;
+
 		if (v is AbstractValue) {
 			l.a = v;
 			l.r = v.__a;
@@ -2046,6 +2288,29 @@ class Interp {
 			case CTPath(['Bool'], _): false;
 			case CTParent(inner): unset(inner);
 			case _: null;
+		}
+	}
+
+	/**
+	 * What null becomes where a number or a truth value is declared.
+	 *
+	 * @param t The type.
+	 * @return 0 or false on the platforms whose variables of such a type cannot hold null, null on the others.
+	 */
+	static inline function filled(t:CType):Dynamic {
+		return #if target.static unset(t) #else null #end;
+	}
+
+	/**
+	 * @param p A parameter.
+	 * @return Its type as Haxe has it: one that may be left out holds null then.
+	 */
+	static function parameterType(p:Argument):Null<CType> {
+		var optional:Bool = p.value == null ? p.opt : p.value.e.match(EIdent('null'));
+		return switch (p.t) {
+			case CTPath(['Null'] | ['Dynamic'] | ['String'] | ['Array'], _): p.t;
+			case CTPath(_, _) if (optional): CTPath(['Null'], [p.t]);
+			case _: p.t;
 		}
 	}
 
@@ -2241,14 +2506,18 @@ class Interp {
 				if (reassigned != null)
 					keepReassigned(e, obj);
 				return prefix ? next : v;
-			case EArray(e, index):
+			case EArray(e, at):
 				var arr:Dynamic = expr(e);
-				var index:Dynamic = expr(index);
+				var index:Dynamic = expr(at);
 				var v:Dynamic = readElement(arr, index);
-				if (v is AbstractValue)
+				if (v is AbstractValue) {
+					elementOf = {index: at, owner: arr, key: index};
 					return stepAbstract(target, v, prefix, delta);
+				}
 				var next:Dynamic = writeElement(arr, index, numAdd(v, delta));
 				return prefix ? next : v;
+			case EParent(inner):
+				return increment(inner, prefix, delta);
 			default:
 				return error(EInvalidOp((delta > 0) ? "++" : "--"));
 		}
@@ -2273,6 +2542,9 @@ class Interp {
 					default:
 					case DPackage(path):
 						packagePath = path.join('.');
+						for (i in 0...path.length)
+							for (entry in typesBeforeRoot(path.slice(0, i + 1).join('.')))
+								importType(entry.name, entry.type, false);
 					case DUsing(path):
 						usingType(path);
 					case DImport(path, mode):
@@ -2675,6 +2947,8 @@ class Interp {
 
 		var v:Dynamic = imports.get(id);
 		if (v != null) {
+			if (besideType && isTypeValue(v))
+				v = imports.get(id + BESIDE_TYPE) ?? v;
 			return resolveMirror(v);
 		}
 
@@ -2710,6 +2984,19 @@ class Interp {
 			var elsewhere:Dynamic = borrowed(id);
 			if (elsewhere != null)
 				return resolveMirror(elsewhere);
+
+			switch (id) {
+				case 'Class': return Class;
+				case 'Enum': return Enum;
+				case 'Dynamic': return Dynamic;
+				case 'abstract':
+					var around:Null<ScriptedClass> = viewed ?? ownerClass;
+					var named:Dynamic = around?.interp.imports.get(around.name);
+					var self:Null<Variable> = slot('this');
+					if (self != null)
+						return named is ScriptedAbstract ? (cast named : ScriptedAbstract).boxOf(self.r) : self.r;
+				case _:
+			}
 
 			error(EUnknownVariable(id));
 		}
@@ -2777,6 +3064,9 @@ class Interp {
 	 */
 	static var passing:Null<Array<Dynamic>> = null;
 
+	/** The arguments `passing` is about. */
+	static var passed:Null<Array<Dynamic>> = null;
+
 	/**
 	 * Unwraps every boxed abstract among call arguments, in place, and notes what they were in `passing`.
 	 *
@@ -2784,6 +3074,9 @@ class Interp {
 	 * @return The same array.
 	 */
 	function unboxed(args:Array<Dynamic>):Array<Dynamic> {
+		if (passing != null && args == passed)
+			return args;
+
 		var were:Null<Array<Dynamic>> = null;
 
 		for (i in 0...args.length) {
@@ -2795,6 +3088,7 @@ class Interp {
 		}
 
 		passing = were;
+		passed = args;
 		return args;
 	}
 
@@ -2820,11 +3114,25 @@ class Interp {
 	 * Binds an argument that arrived in its box: it keeps that when the parameter is of an abstract type or converts by
 	 * one, and is the value underneath elsewhere, as it is for a compiled function.
 	 *
+	 * A parameter of the type a type parameter stands for takes what an earlier argument settled that to: a text there
+	 * has Haxe convert this one to a text as well.
+	 *
 	 * @param given The argument.
 	 * @param t The parameter's type.
+	 * @param params The function's parameters.
+	 * @param args Every argument of the call.
+	 * @param at Which one this is.
 	 * @return The slot.
 	 */
-	function bindRewrapped(given:Dynamic, t:Null<CType>):Variable {
+	function bindRewrapped(given:Dynamic, t:Null<CType>, params:Array<Argument>, args:Array<Dynamic>, at:Int):Variable {
+		switch (t) {
+			case CTPath(['Dynamic'], [CTNamed(name, _)]):
+				for (i in 0...at)
+					if (args[i] is String && params[i].t.match(CTPath(['Dynamic'], [CTNamed(_ == name => true, _)])))
+						return bindDeclared(AbstractTools.openTo(given, 'String') ?? AbstractTools.underlying(given));
+			case _:
+		}
+
 		var bound:Variable = bindDeclared(given, t);
 		if (bound.a != null && !isAbstractType(t) && (t == null || !(tryCast(bound.r, t) is AbstractValue)))
 			bound.a = null;
@@ -2916,6 +3224,71 @@ class Interp {
 		return imports.get(id);
 	}
 
+	/** The types found so far by a path of a module and a type in it, misses written as null, see `typeNamed`. */
+	var pathTypes:Null<Map<String, Dynamic>> = null;
+
+	/** The revision of the world `pathTypes` was filled at. */
+	var pathTypesAt:Int = 0;
+
+	/**
+	 * Finds a type by its path as written: one this module declares or imports under that name, one of the module's
+	 * package and of those around it, and one in a module of these where a module and a type are written. A path that
+	 * starts with a package is taken as it is.
+	 *
+	 * @param path The path.
+	 * @return The type, or null when there is none.
+	 */
+	public function typeNamed(path:String):Dynamic {
+		var found:Dynamic = imports.get(path);
+		if (found != null && !(found is Reference))
+			return found;
+
+		var dot:Int = path.lastIndexOf('.');
+		if (dot < 0)
+			return outerType(path) ?? packageType(path);
+
+		var seen:ScriptedClass = viewed ?? ownerClass;
+		if (seen != null && seen.interp != this)
+			return seen.interp.typeNamed(path);
+
+		var revision:Int = environment == null ? 0 : environment.revision;
+		if (pathTypes == null || pathTypesAt != revision) {
+			pathTypes = new Map();
+			pathTypesAt = revision;
+		} else if (pathTypes.exists(path))
+			return pathTypes.get(path);
+
+		found = locate(path);
+		if (found == null && path.isTypeIdentifier()) {
+			var name:String = path.substr(dot + 1);
+			found = imports.get(name);
+			if (found is Reference || !name.isTypeIdentifier())
+				found = null;
+		}
+
+		pathTypes.set(path, found);
+		return found;
+	}
+
+	/** Finds the type a path with dots names, see `typeNamed`. */
+	function locate(path:String):Dynamic {
+		var found:Dynamic = null;
+		var within:String = path.isTypeIdentifier() ? packagePath : '';
+
+		while (found == null && within.length > 0) {
+			found = TypeTools.resolve(within + '.' + path, environment);
+			var parent:Int = within.lastIndexOf('.');
+			within = parent < 0 ? '' : within.substr(0, parent);
+		}
+
+		found ??= TypeTools.resolve(path, environment);
+
+		if (canInit && found is IScriptedType && found.module != null && !found.initializing && !found.initialized && !found.failed)
+			found.module.startType(environment, found);
+
+		return (found is ScriptedTypedef) ? ((cast found : ScriptedTypedef).alias ?? found) : found;
+	}
+
 	/**
 	 * Whether a bare identifier can be resolved (is a known import or variable).
 	 *
@@ -2943,6 +3316,8 @@ class Interp {
 
 		if (canInit && t is IScriptedType && t.module != null && !t.initializing && !t.initialized && !t.failed)
 			t.module.startType(environment, t);
+
+		keepConstructor(name);
 
 		if (t is ScriptedTypedef) {
 			var td:ScriptedTypedef = cast t;
@@ -2991,8 +3366,98 @@ class Interp {
 	 * @param t The enum whose constructors to import.
 	 */
 	function importEnumValues(t:Dynamic) {
+		if (t == (Bool : Dynamic))
+			return;
+
 		for (i => v in Type.getEnumConstructs(t))
-			imports.set(v, REnumValue(t, i));
+			bindConstructor(v, t, i);
+	}
+
+	/** What the name of an enum's constructor is followed by where a type has the same name, which keeps the name itself. */
+	static inline var BESIDE_TYPE:String = '()';
+
+	/** Whether any constructor was bound beside a type. */
+	static var besideType:Bool = false;
+
+	/**
+	 * Binds a constructor of an enum to its name. Where a type is called the same, the name keeps meaning the type before
+	 * a dot, and the constructor everywhere else.
+	 *
+	 * @param name The name.
+	 * @param t The enum.
+	 * @param i The constructor's index.
+	 */
+	public function bindConstructor(name:String, t:Dynamic, i:Int):Void {
+		if (isTypeValue(imports.get(name))) {
+			besideType = true;
+			imports.set(name + BESIDE_TYPE, REnumValue(t, i));
+		} else
+			imports.set(name, REnumValue(t, i));
+	}
+
+	/** Keeps the constructor a name stands for within reach of `bindConstructor`'s kind when a type takes the name. */
+	function keepConstructor(name:String):Void {
+		var held:Dynamic = imports.get(name);
+		if (held is Reference && (cast held : Reference).match(REnumValue(_, _))) {
+			besideType = true;
+			imports.set(name + BESIDE_TYPE, held);
+		}
+	}
+
+	/** @return Whether a value of the import table is a type. */
+	static function isTypeValue(held:Dynamic):Bool {
+		return held is IScriptedType || TypeTools.isClass(held) || TypeTools.isEnumType(held);
+	}
+
+	/**
+	 * @param pack A package.
+	 * @return The types a wildcard import of it brings in, or null when there is no such package.
+	 */
+	function typesOf(pack:String):Null<Array<ImportEntry>> {
+		var cache:Map<String, Array<ImportEntry>> = (environment != null ? environment.importCache : globalImportCache);
+		var entries:Null<Array<ImportEntry>> = cache.get(pack);
+		if (entries != null)
+			return entries;
+
+		var types:Array<TypeInfo> = TypeTools.listTypesEx(pack, true, [TypeCollection.main, environment?.types]);
+		if (types == null)
+			return null;
+
+		entries = [];
+		for (type in types) {
+			var main:String = type.module.substr(type.module.lastIndexOf('.') + 1);
+			if (main != type.name && type.name != 'Main')
+				continue;
+			if (type.name.indexOf('_Impl_') > -1 || type.name.startsWith('AbstractValue_'))
+				continue;
+
+			entries.push({
+				name: type.name,
+				type: (type.kind == 'abstract' ? TypeTools.abstractAt(type.compilePath()) : type.resolve(environment))
+			});
+		}
+
+		cache.set(pack, entries);
+		return entries;
+	}
+
+	/**
+	 * The types of a package that are called like one of the root package. Haxe looks in a module's own package, and in
+	 * those around it, before it looks at the root, whose types every module here has by name from the start.
+	 *
+	 * @param pack A package.
+	 * @return They.
+	 */
+	function typesBeforeRoot(pack:String):Array<ImportEntry> {
+		var cache:Map<String, Array<ImportEntry>> = (environment != null ? environment.importCache : globalImportCache);
+		var known:Null<Array<ImportEntry>> = cache.get(pack + '/');
+		if (known != null)
+			return known;
+
+		var above:Map<String, Bool> = [for (entry in typesOf('') ?? []) entry.name => true];
+		known = [for (entry in typesOf(pack) ?? []) if (above.exists(entry.name)) entry];
+		cache.set(pack + '/', known);
+		return known;
 	}
 
 	/**
@@ -3008,34 +3473,9 @@ class Interp {
 
 		if (mode == IAll) {
 			var fullPath:String = path.join('.');
-
-			var cache:Map<String,
-				Array<ImportEntry>> = (environment != null ? environment.importCache : globalImportCache);
-			var entries:Array<ImportEntry> = cache.get(fullPath);
-
-			if (entries == null) {
-				var types:Array<TypeInfo> = TypeTools.listTypesEx(fullPath, true,
-					[TypeCollection.main, environment?.types]);
-
-				if (types == null)
-					return;
-
-				entries = [];
-				for (type in types) {
-					var main:String = type.module.substr(type.module.lastIndexOf('.') + 1);
-					if (main != type.name && type.name != 'Main')
-						continue;
-					if (type.name.indexOf('_Impl_') > -1 || type.name.startsWith('AbstractValue_'))
-						continue;
-
-					entries.push({
-						name: type.name,
-						type: (type.kind == 'abstract' ? AbstractTools.resolve(type.compilePath()) : type.resolve(environment))
-					});
-				}
-
-				cache.set(fullPath, entries);
-			}
+			var entries:Null<Array<ImportEntry>> = typesOf(fullPath);
+			if (entries == null)
+				return;
 
 			imports.set(fullPath.substr(fullPath.lastIndexOf('.') + 1), null);
 			for (entry in entries)
@@ -3061,8 +3501,11 @@ class Interp {
 					if (field != null) {
 						var t:Dynamic = null;
 						for (type in types) {
-							if (type.name == path[i])
-								t = type.resolve(environment);
+							if (type.name == path[i]) {
+								t = type.kind == 'abstract' ? TypeTools.abstractAt(type.compilePath()) : type.resolve(environment);
+								if (t is ScriptedAbstract)
+									t = (cast t : ScriptedAbstract).impl;
+							}
 
 							if (type.name == '${path[i]}_Fields_') {
 								var t = type.resolve(environment);
@@ -3139,7 +3582,7 @@ class Interp {
 								}
 
 								importType(type.name,
-									type.kind == 'abstract' ? AbstractTools.resolve(type.compilePath()) : type.resolve(environment));
+									type.kind == 'abstract' ? TypeTools.abstractAt(type.compilePath()) : type.resolve(environment));
 							}
 					}
 
@@ -3175,7 +3618,16 @@ class Interp {
 			return true;
 		}
 
+		var receivers:Null<Map<String, Bool>> = null;
+		if (t is ScriptedAbstract) {
+			t = (cast t : ScriptedAbstract).impl;
+			receivers = (cast t : ScriptedClass).receivers;
+		}
+
 		for (field in Type.getClassFields(t)) {
+			if (receivers != null && receivers.exists(field))
+				continue;
+
 			imports.set(field, RProperty(t, field));
 			if (field.startsWith('get_') || field.startsWith('set_'))
 				imports.set(field.substr(4), RProperty(t, field.substr(4)));
@@ -3201,6 +3653,15 @@ class Interp {
 	 * @param path The dotted path of the class to use.
 	 */
 	function usingType(path:Array<String>):Void {
+		if (path.length == 2 && path[0].isTypeIdentifier()) {
+			var near:Dynamic = typeNamed(path.join('.'));
+			if (near != null) {
+				useType(near);
+				imports.set(path[1], near);
+				return;
+			}
+		}
+
 		var tf:String = null;
 
 		var i:Int = path.length;
@@ -3212,9 +3673,8 @@ class Interp {
 
 				if (types != null && types.length > 0) {
 					for (type in types) {
-						var t = type.resolve(environment);
-						if ((t is Class || t is ScriptedClass) && !usings.contains(t))
-							usings.push(t);
+						var t:Dynamic = type.resolve(environment);
+						useType(t);
 						imports.set(type.name, t);
 					}
 
@@ -3231,6 +3691,16 @@ class Interp {
 		}
 
 		error(EUnknownType(path.join('.')));
+	}
+
+	/** Adds a type to those whose static functions are called as methods. */
+	function useType(t:Dynamic):Void {
+		if (canInit && t is IScriptedType && t.module != null && !t.initializing && !t.initialized && !t.failed)
+			t.module.startType(environment, t);
+
+		var holder:Dynamic = (t is ScriptedAbstract) ? (cast t : ScriptedAbstract).impl : t;
+		if ((holder is Class || holder is ScriptedClass) && !usings.contains(holder))
+			usings.push(holder);
 	}
 
 	/**
@@ -3408,6 +3878,7 @@ class Interp {
 		/** Whether it is a method of an abstract, whose value may be another one when it ends. */
 		var onValue:Bool = isMethod && params.length > 0 && params[0].name == 'this';
 
+		var types:Array<Null<CType>> = params.map(parameterType);
 		var hasRest:Bool = false, wantsPosition:Bool = false, minParams:Int = 0;
 
 		for (p in params) {
@@ -3497,19 +3968,19 @@ class Interp {
 
 					if (hasRest && i == params.length - 1) {
 						var rest:Array<Dynamic> = args.slice(i);
-						declare(p.name, {ref: boxes == null ? rest : rest.map(AbstractTools.underlying)});
+						declare(p.name, {ref: rest.map(AbstractTools.underlying)});
 						continue;
 					}
 
 					var arg:Dynamic = args[i];
 					if (arg == null) {
 						if (p.value != null)
-							arg = expr(p.value);
+							arg = expr(p.value, p.t);
 						else if (wantsPosition && isPosInfos(p.t))
 							arg = calledFrom;
 					}
 
-					var bound:Variable = (boxes != null && arg is AbstractValue) ? bindRewrapped(arg, p.t) : bindDeclared(arg, p.t);
+					var bound:Variable = arg is AbstractValue ? bindRewrapped(arg, p.t, params, args, i) : bindDeclared(arg, types[i]);
 					declare(p.name, bound);
 
 					if (onValue && i == 0) {
@@ -3641,7 +4112,7 @@ class Interp {
 
 		for (i in 0...count) {
 			var p:Argument = params[i];
-			if (at < args.length && (!p.opt || args[at] == null || matchesType(args[at], p.t) || isArgumentUnchecked(at)))
+			if (at < args.length && (!p.opt || args[at] == null || matchesType(args[at], p.t ?? kindOf(p.value)) || isArgumentUnchecked(at)))
 				placed.push(at++);
 			else if (p.opt)
 				placed.push(-1);
@@ -3675,6 +4146,17 @@ class Interp {
 		return rest ? arranged.concat(args.slice(at)) : arranged;
 	}
 
+	/** @return The type a default value gives the parameter it is for, as far as it shows. */
+	static function kindOf(value:Null<Expr>):Null<CType> {
+		return switch (value?.e) {
+			case EConst(CInt(_)): CTPath(['Int'], null);
+			case EConst(CFloat(_)): CTPath(['Float'], null);
+			case EConst(CString(_, _)): CTPath(['String'], null);
+			case EIdent('true' | 'false'): CTPath(['Bool'], null);
+			case _: null;
+		}
+	}
+
 	/**
 	 * Evaluates an array literal, a map literal, or a comprehension.
 	 *
@@ -3686,40 +4168,93 @@ class Interp {
 		if (arr.length == 1 && isComprehension(arr[0])) {
 			var into:Comprehension = new Comprehension();
 			collect(arr[0], into);
-			if (into.built != null)
+			if (into.built != null) {
+				if (into.held != null)
+					Shapes.note(into.built, containerOf(into.built, into.held));
 				return into.built;
+			}
 
 			var empty:Dynamic = (t == null) ? null : emptyMap(t);
-			if (empty == null && yieldsPairs(arr[0]))
-				empty = new AnyMap();
-			return empty ?? new Array<Dynamic>();
+			if (empty == null)
+				empty = yieldsPairs(arr[0]) ? cast new AnyMap() : cast new Array<Dynamic>();
+			return empty;
 		}
 
-		if (arr.length > 0 && ExprTools.expr(arr[0]).match(EBinop("=>", _))) {
+		if (arr.length == 0) {
+			var map:Dynamic = t == null ? null : emptyMap(t);
+			if (map == null)
+				map = new Array<Dynamic>();
+			return map;
+		}
+
+		var of:Null<CType> = elementType(t);
+		var made:Dynamic = null;
+
+		if (ExprTools.expr(arr[0]).match(EBinop("=>", _))) {
 			var keys:Array<Dynamic> = [];
 			var values:Array<Dynamic> = [];
 
 			for (e in arr) {
 				switch (ExprTools.expr(e)) {
 					case EBinop("=>", eKey, eValue):
-						keys.push(expr(eKey));
-						values.push(expr(eValue));
+						keys.push(AbstractTools.underlying(expr(eKey)));
+						values.push(held(eValue, of));
 					default:
 						position = e.pos;
 						error(ECustom("Invalid map key=>value expression"));
 				}
 			}
 
-			return makeMap(keys, values);
+			made = makeMap(keys, values);
+		} else {
+			made = [for (e in arr) held(e, of)];
 		}
 
-		if (arr.length == 0 && t != null) {
-			var map:Dynamic = emptyMap(t);
-			if (map != null)
-				return map;
+		if (holding != null) {
+			Shapes.note(made, containerOf(made, holding));
+			holding = null;
 		}
 
-		return [for (e in arr) expr(e)];
+		return made;
+	}
+
+	/** What the array or map being made holds, when that is of an abstract or holds such values. */
+	var holding:Null<CType> = null;
+
+	/**
+	 * Evaluates what goes into an array or a map. A value of an abstract stays in its box there until it leaves for
+	 * compiled code, see `AbstractTools.openInside`.
+	 *
+	 * @param e The expression.
+	 * @param t The type written for what is held, or null.
+	 * @return The value, converted where an abstract says how.
+	 */
+	function held(e:Expr, t:Null<CType>):Dynamic {
+		var known:Null<CType> = holding;
+		holding = null;
+		var v:Dynamic = expr(e, t);
+
+		if (t != null && v != null) {
+			if (isDynamicType(t))
+				v = AbstractTools.underlying(v);
+			else if (v is AbstractValue || isAbstractType(t))
+				v = tryCast(v, t);
+		}
+
+		if (v is AbstractValue) {
+			AbstractTools.nested = true;
+			known ??= Shapes.ofBox(v);
+		} else if (Shapes.any) {
+			known ??= Shapes.of(v);
+		}
+
+		holding = known;
+		return v;
+	}
+
+	/** @return The type of an array or a map of values of a type. */
+	function containerOf(made:Dynamic, t:CType):CType {
+		return isMap(made) ? CTPath(['Map'], [CTPath(['Dynamic'], null), t]) : CTPath(['Array'], [t]);
 	}
 
 	/**
@@ -3766,7 +4301,7 @@ class Interp {
 				}
 				restore(old);
 			case EIf(cond, then, otherwise):
-				if (expr(cond) == true)
+				if (holds(cond))
 					collect(then, into);
 				else if (otherwise != null)
 					collect(otherwise, into);
@@ -3850,7 +4385,9 @@ class Interp {
 					named = aliased;
 				}
 
-				if (named == haxe.ds.IntMap || named == haxe.ds.StringMap || named == haxe.ds.ObjectMap || named == haxe.ds.EnumValueMap)
+				if (named == haxe.ds.EnumValueMap)
+					return new ScriptedEnumMap();
+				if (named == haxe.ds.IntMap || named == haxe.ds.StringMap || named == haxe.ds.ObjectMap)
 					return Type.createInstance(named, []);
 
 				return null;
@@ -3874,10 +4411,11 @@ class Interp {
 			?into:Comprehension):Dynamic {
 		var subject:Dynamic = expr(e);
 		var old:Int = declaredNames.length;
+		var kind:Null<CType> = Shapes.any ? inFull(e) : null;
 
 		for (c in cases) {
 			for (pattern in c.values) {
-				if (matches(pattern, subject) && (c.guard == null || expr(c.guard) == true)) {
+				if (matches(pattern, subject, kind) && (c.guard == null || holds(c.guard))) {
 					var v:Dynamic = (into == null) ? expr(c.expr, t) : null;
 					if (into != null)
 						collect(c.expr, into);
@@ -3907,10 +4445,12 @@ class Interp {
 	 *
 	 * @param e The pattern.
 	 * @param v The value being matched.
+	 * @param t The type it is declared with, with the full path of every type in it, where that is known.
 	 * @return Whether it matched. What it captured stays bound either way, until the caller's scope is restored.
 	 */
-	function matches(e:Expr, v:Dynamic):Bool {
+	function matches(e:Expr, v:Dynamic, ?t:CType):Bool {
 		position = e.pos;
+		var bare:Dynamic = AbstractTools.underlying(v);
 
 		switch (e.e) {
 			case EIdent('_'):
@@ -3924,59 +4464,93 @@ class Interp {
 				return true;
 
 			case EConst(_) | EField(_, _, _) | EUnop(_, _, _):
-				return matchValues(expr(e), v);
+				return matchValues(expr(e), bare);
 
 			case EParent(inner) | ECheckType(inner, _) | EMeta(_, _, inner):
-				return matches(inner, v);
+				return matches(inner, v, t);
 
 			case EBinop('=', {e: EIdent(id)}, inner):
 				declare(id, bindDeclared(v));
-				return matches(inner, v);
+				return matches(inner, v, t);
 
 			case EBinop('=>', extractor, inner):
 				var mark:Int = declaredNames.length;
 				declare('_', bindDeclared(v));
 				var extracted:Dynamic = expr(extractor);
+				var kind:Null<CType> = Shapes.any ? inFull(extractor) : null;
 				restore(mark);
-				return matches(inner, extracted);
+				return matches(inner, extracted, kind);
 
 			case EBinop('|', left, right):
 				var mark:Int = declaredNames.length;
-				if (matches(left, v))
+				if (matches(left, v, t))
 					return true;
 				restore(mark);
-				return matches(right, v);
+				return matches(right, v, t);
 
 			case EObject(fields):
-				if (!Reflect.isObject(v))
+				if (!Reflect.isObject(bare))
 					return false;
-				for (field in fields)
-					if (!Reflect.hasField(v, field.name) || !matches(field.e, Reflect.getProperty(v, field.name)))
+				for (field in fields) {
+					var held:Dynamic = v is AbstractValue ? get(v, field.name) : Reflect.getProperty(v, field.name);
+					var kind:Null<CType> = memberKind(t, field.name);
+					if (!matches(field.e, kind == null ? held : boxedAs(held, kind), kind))
 						return false;
+				}
 				return true;
 
 			case EArrayDecl(elements):
-				if (!(v is Array) || (v : Array<Dynamic>).length != elements.length)
+				if (!(bare is Array) || (bare : Array<Dynamic>).length != elements.length)
 					return false;
+
+				var kind:Null<CType> = elementType(t);
 				for (i => element in elements)
-					if (!matches(element, (v : Array<Dynamic>)[i]))
+					if (!matches(element, kind == null ? (bare : Array<Dynamic>)[i] : boxedAs((bare : Array<Dynamic>)[i], kind), kind))
 						return false;
 				return true;
 
 			case ECall(callee, params):
-				if (!isConstructor(callee, v))
+				if (!isConstructor(callee, bare))
 					return false;
 
-				var held:Array<Dynamic> = Type.enumParameters(v);
-				for (i => param in params)
-					if (!matches(param, held == null ? null : held[i]))
+				var held:Array<Dynamic> = Type.enumParameters(bare);
+				var made:Null<ScriptedEnumValue> = bare is ScriptedEnumValue ? cast bare : null;
+				for (i => param in params) {
+					var v:Dynamic = held == null ? null : held[i];
+					var kind:Null<CType> = made == null ? null : (cast made.typeGetEnum() : ScriptedEnum).argumentType(made.constructor, i);
+					if (!matches(param, kind == null ? v : boxedAs(v, kind), kind))
 						return false;
+				}
 				return true;
 
 			default:
 				error(EUnrecognizedPattern(e));
 				return false;
 		}
+	}
+
+	/**
+	 * @param e An expression.
+	 * @return The type it is declared with, with the full path of every type in it, or null.
+	 */
+	function inFull(e:Expr):Null<CType> {
+		var t:Null<CType> = declaredType(e);
+		return t == null ? null : writtenIn.absolute(t);
+	}
+
+	/** @return The type of a field of a type written in full, or null. */
+	function memberKind(t:Null<CType>, name:String):Null<CType> {
+		if (t == null)
+			return null;
+
+		writtenIn = this;
+		var kind:Null<CType> = fieldType(t, name);
+		return kind == null || writtenIn == this ? kind : writtenIn.absolute(kind);
+	}
+
+	/** @return A value in the box of the abstract a type written in full names, or as it is. */
+	function boxedAs(v:Dynamic, t:CType):Dynamic {
+		return (v == null || v is AbstractValue || !isAbstractType(t)) ? v : tryCast(v, t);
 	}
 
 	/**
@@ -3987,6 +4561,10 @@ class Interp {
 	 * @return Whether it matched, which a name standing for nothing constant always does, and is bound to the value.
 	 */
 	function matchesName(id:String, v:Dynamic):Bool {
+		var made:Null<String> = id.isTypeIdentifier() ? constructorOf(AbstractTools.underlying(v)) : null;
+		if (made == id)
+			return true;
+
 		if (imports.exists(id) || variables.exists(id))
 			return matchValues(resolve(id), v);
 
@@ -4013,6 +4591,7 @@ class Interp {
 			 * Only reached once the name has failed to resolve as anything else, and only
 			 * when the subject really is an enum value, so a mistyped name still says so.
 			 */
+			v = AbstractTools.underlying(v);
 			if (v == null)
 				return false;
 			if (constructorOf(v) != null)
@@ -4042,20 +4621,28 @@ class Interp {
 				return f == made;
 
 			case EIdent(id):
-				var found:Dynamic = imports.get(id) ?? variables.get(id) ?? outer?.imports.get(id);
-				if (found is Reference) {
-					switch (cast(found, Reference)) {
-						case REnumValue(t, i):
-							t = liveEnum(t);
-							return Type.getEnumConstructs(t)[i] == made && sameEnum(t, Type.getEnum(v));
-						default:
-					}
-				}
-				return id == made;
+				return id == made || renames(id, made, Type.getEnum(v));
 
 			case _:
 				error(EUnrecognizedPattern(callee));
 				return false;
+		}
+	}
+
+	/**
+	 * @param id A name.
+	 * @param constructor The constructor of an enum.
+	 * @param t The enum.
+	 * @return Whether the name was given to that constructor by an import.
+	 */
+	function renames(id:String, constructor:String, t:Dynamic):Bool {
+		var found:Dynamic = imports.get(id) ?? variables.get(id) ?? outer?.imports.get(id);
+		return switch (found is Reference ? cast(found, Reference) : null) {
+			case REnumValue(from, i):
+				from = liveEnum(from);
+				Type.getEnumConstructs(from)[i] == constructor && sameEnum(from, t);
+			case _:
+				false;
 		}
 	}
 
@@ -4198,10 +4785,11 @@ class Interp {
 
 		var r:Dynamic = null, old:Int = metas.length;
 		var failure:Null<haxe.Exception> = null;
+		var access:Null<Void->Dynamic> = meta == ':bypassAccessor' ? bareAccess(e) : null;
 		metas.push({name: meta, params: args});
 
 		try {
-			r = expr(e, t);
+			r = access == null ? expr(e, t) : access();
 		} catch (e:haxe.Exception) {
 			failure = e;
 		}
@@ -4214,6 +4802,38 @@ class Interp {
 			begun = duplicate(locals);
 
 		return r;
+	}
+
+	/**
+	 * Evaluates what surrounds the one access `@:bypassAccessor` is about: the object it is made on and the value written.
+	 *
+	 * @param e What follows the metadata.
+	 * @return What makes the access, or null when all of it is one.
+	 */
+	function bareAccess(e:Expr):Null<Void->Dynamic> {
+		switch (ExprTools.expr(e)) {
+			case EField(owner, f, m):
+				var o:Dynamic = expr(owner);
+				return () -> fromType(o, f, m);
+
+			case EBinop('=', target, value):
+				switch (ExprTools.expr(target)) {
+					case EIdent(id):
+						var v:Dynamic = expr(value);
+						return () -> slot(id) != null ? writeLocal(slot(id), id, v) : setVar(id, v);
+
+					case EField(owner, f, _):
+						var o:Dynamic = expr(owner);
+						var v:Dynamic = expr(value);
+						return () -> set(o, f, v);
+
+					case _:
+						return null;
+				}
+
+			case _:
+				return null;
+		}
 	}
 
 	/**
@@ -4259,7 +4879,11 @@ class Interp {
 				}
 			case EIdent(id):
 				var l:Variable = slot(id);
-				return (l != null) ? readLocal(l, id) : resolve(id);
+				if (l == null)
+					return t == null ? resolve(id) : constructorIn(t, id) ?? resolve(id);
+				if (ownerClass != null && ownerClass.receivers != null && isOwnMember(id))
+					return ownFunction(id);
+				return readLocal(l, id);
 			case EVar(n, t, init, get, set, isFinal, isStatic):
 				declareVar(e, n, t, init, get, set, isFinal, isStatic);
 			case EParent(inner):
@@ -4281,9 +4905,9 @@ class Interp {
 			case EUnop(op, prefix, operand):
 				return evalUnop(op, prefix, operand);
 			case ECall(callee, params):
-				return evalCall(callee, params);
+				return evalCall(callee, params, t);
 			case EIf(econd, e1, e2):
-				if (expr(econd) == true)
+				if (holds(econd))
 					return expr(e1, t);
 				return e2 == null ? null : expr(e2, t);
 			case EWhile(econd, body):
@@ -4299,8 +4923,11 @@ class Interp {
 			case EContinue:
 				continuing = true;
 			case EReturn(value):
-				returnValue = value == null ? null : converted(value, returns);
-				returning = true;
+				var answer:Dynamic = value == null ? null : converted(value, returns);
+				if (!unwinding) {
+					returnValue = answer;
+					returning = true;
+				}
 			case EFunction(params, fexpr, name, ret, id):
 				return buildFunction(name, params, fexpr, ret, id);
 			case EArrayDecl(arr):
@@ -4308,15 +4935,20 @@ class Interp {
 			case EArray(owner, index):
 				return evalIndex(owner, index);
 			case ENew(cl, params):
-				return cnew(cl, evalArguments(params));
+				var args:Array<Dynamic> = evalArguments(params, e);
+				if (unwinding)
+					return null;
+				if (t != null && args.length == 1 && StringTools.endsWith(cl, 'Vector'))
+					args = args.concat(blankOf(t));
+				return cnew(cl, args);
 			case EThrow(value):
 				throw expr(value);
 			case ETry(body, n, caught, ecatch, extra):
 				return evalTry(body, n, caught, ecatch, extra);
 			case EObject(fl):
-				return evalObject(fl);
+				return evalObject(fl, t);
 			case ETernary(econd, e1, e2):
-				return expr(expr(econd) == true ? e1 : e2, t);
+				return expr(holds(econd) ? e1 : e2, t);
 			case ESwitch(subject, cases, def):
 				return evalSwitch(subject, cases, def, t);
 			case EMeta(meta, args, inner):
@@ -4328,6 +4960,112 @@ class Interp {
 		}
 
 		return null;
+	}
+
+	/**
+	 * @param id A method of the abstract whose code runs.
+	 * @return It as a function on the value that code runs on.
+	 */
+	function ownFunction(id:String):Dynamic {
+		var self:Dynamic = slot('this').r;
+		var fun:Dynamic = slot(id).r;
+		return Reflect.makeVarArgs(function(args:Array<Dynamic>):Dynamic return Reflect.callMethod(null, fun, [self].concat(args)));
+	}
+
+	/**
+	 * What a bare name is in the type expected where it stands. Haxe looks there before it looks at what is imported.
+	 *
+	 * @param t The type.
+	 * @param id The name.
+	 * @return The constructor of the enum, or the constant of the enum abstract, or null when it has none of that name.
+	 */
+	function constructorIn(t:CType, id:String):Dynamic {
+		switch (t) {
+			case CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner):
+				return constructorIn(inner, id);
+
+			case CTPath(['Int'] | ['Float'] | ['Bool'] | ['String'] | ['Dynamic'] | ['Array'] | ['Map'] | ['Void'] | ['Any'], _):
+				return null;
+
+			case CTPath(path, _):
+				var named:Dynamic = typeNamed(path.length == 1 ? path[0] : path.join('.'));
+				if (named == null)
+					return null;
+
+				if (named is ScriptedEnum)
+					return (cast named : ScriptedEnum).reflectGetField(id);
+
+				if (named is ScriptedClass) {
+					var constants:ScriptedClass = cast named;
+					return (constants.isPlain() || !constants.isConstantStatic(id)) ? null : constants.reflectGetField(id);
+				}
+
+				if (named is ScriptedAbstract)
+					return (cast named : ScriptedAbstract).constructorFor(id);
+
+				if (TypeTools.isEnumType(named)) {
+					var at:Int = Type.getEnumConstructs(named).indexOf(id);
+					return at < 0 ? null : resolveEnumValue(named, at);
+				}
+
+				if (TypeTools.isClass(named) && Type.getSuperClass(named) == AbstractValue && named.isEnum) {
+					var at:Int = AbstractTools.getEnumConstructs(named).indexOf(id);
+					return at < 0 ? null : AbstractTools.createEnumIndex(named, at);
+				}
+
+				return null;
+
+			case _:
+				return null;
+		}
+	}
+
+	/** @return What the elements of a new vector of a type are, in a list, or an empty one when that is null. */
+	function blankOf(t:CType):Array<Dynamic> {
+		return #if !target.static [] #else switch (t) {
+			case CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner): blankOf(inner);
+			case CTPath(path, [CTPath([element], _)]) if (typeNamed(path.join('.')) == TypeTools.abstractAt('haxe.ds.Vector')):
+				switch (element) {
+					case 'Int' | 'UInt': [0];
+					case 'Float' | 'Single': [0.0];
+					case 'Bool': [false];
+					case _: [];
+				}
+			case _: [];
+		} #end;
+	}
+
+	/** @return Whether what an expression means may depend on the type expected of it: a bare name, a structure or a list. */
+	function wantsType(e:Expr):Bool {
+		return switch (ExprTools.expr(e)) {
+			case EIdent('null' | 'true' | 'false'): false;
+			case EIdent(id) | ECall({e: EIdent(id)}, _): slot(id) == null;
+			case EObject(_) | EArrayDecl(_): true;
+			case _: false;
+		}
+	}
+
+	/**
+	 * @param o An object.
+	 * @param f A variable of it.
+	 * @return The type a script declares it with, by its full path, or null.
+	 */
+	function targetType(o:Dynamic, f:String):Null<CType> {
+		if (!(o is IScriptedInstance || o is ScriptedClass))
+			return null;
+
+		writtenIn = this;
+		var t:Null<CType> = memberType(o, f);
+		return (t == null || writtenIn == this) ? t : writtenIn.absolute(t);
+	}
+
+	/**
+	 * @param e A condition.
+	 * @return Whether it holds. A value of an abstract is read as the `Bool` it converts to.
+	 */
+	inline function holds(e:Expr):Bool {
+		var v:Dynamic = expr(e);
+		return v == true || (v is AbstractValue && (AbstractTools.openTo(v, 'Bool') ?? AbstractTools.underlying(v)) == true);
 	}
 
 	/**
@@ -4350,11 +5088,23 @@ class Interp {
 		}
 
 		var v:Dynamic = init == null ? null : expr(init, t);
+		if (unwinding)
+			return;
+
 		converting = init;
 		var l:Variable = (t == null && (v is Float || v is String)) ? bindInferred(v, init) : bindDeclared(v, t);
 		converting = null;
-		if (t == null && init != null)
+		if (t == null && init != null) {
 			noteFloat(l, init);
+			if (Shapes.any) {
+				if (v != null && !(v is AbstractValue || v is Float || v is String || v is Bool) && Shapes.of(v) == null) {
+					var known:Null<CType> = declaredType(init);
+					if (known != null && writtenIn.holdsAbstracts(known))
+						Shapes.note(v, writtenIn.absolute(known));
+				}
+				Shapes.keep(l, v);
+			}
+		}
 
 		if (get != null) {
 			l.get = get;
@@ -4431,19 +5181,26 @@ class Interp {
 	 * @param params The arguments as written.
 	 * @return What it answered.
 	 */
-	@:noinline function evalCall(callee:Expr, params:Array<Expr>):Dynamic {
+	@:noinline function evalCall(callee:Expr, params:Array<Expr>, ?t:CType):Dynamic {
 		var at:Position = callee.pos;
 
 		switch (ExprTools.expr(callee)) {
 			case EField(owner, f, m):
 				var obj:Dynamic = expr(owner);
+				if (m)
+					cut = obj == null;
+				else if (obj == null && cut && isSafe(owner))
+					return null;
+				else if (obj == null)
+					obj = reboxed(null, owner);
+
 				if (obj == null) {
 					if (m)
 						return null;
 
 					var holders:Null<Array<Dynamic>> = extensionsOf(null, f);
 					if (holders != null)
-						return callExtension(holders, null, f, evalArguments(params));
+						return callExtension(holders, null, f, evalArguments(params, callee));
 
 					position = at;
 					error(ENullAccess(f));
@@ -4452,24 +5209,32 @@ class Interp {
 				if (CaughtVariable.answers(f))
 					obj = raisedAround(owner, obj, f);
 
-				if (f == 'match' && params.length == 1 && constructorOf(obj) != null) {
-					var mark:Int = declaredNames.length;
-					var matched:Bool = matches(params[0], obj);
-					restore(mark);
-					return matched;
+				if (f == 'match' && params.length == 1) {
+					var inside:Dynamic = (obj is ScriptedAbstractValue && !(cast obj : ScriptedAbstractValue).owner.hasField(f)) ? obj.__a : obj;
+					if (constructorOf(inside) != null) {
+						var mark:Int = declaredNames.length;
+						var matched:Bool = matches(params[0], inside);
+						restore(mark);
+						return matched;
+					}
 				}
 
 				if (f == 'bind' && Reflect.isFunction(obj))
 					return bindArguments(obj, params);
 
-				var args:Array<Dynamic> = evalArguments(params);
+				var from:Null<{index:Expr, owner:Dynamic, key:Dynamic}> = elementOf;
+				var args:Array<Dynamic> = evalArguments(params, callee);
+				if (unwinding)
+					return null;
 				position = at;
 
 				if (obj is ScriptedAbstractValue) {
 					reassigned = null;
 					var result:Dynamic = fcall(obj, f, args, owner);
-					if (reassigned != null)
+					if (reassigned != null) {
+						elementOf = from;
 						keepReassigned(owner, obj);
+					}
 					return result;
 				}
 
@@ -4482,8 +5247,11 @@ class Interp {
 				return callOwn(id, given);
 
 			case EIdent(id):
-				var fun:Dynamic = expr(callee);
-				var args:Array<Dynamic> = evalArguments(params);
+				var fun:Dynamic = (t == null || slot(id) != null) ? null : constructorIn(t, id);
+				fun ??= expr(callee);
+				var args:Array<Dynamic> = evalArguments(params, callee);
+				if (unwinding)
+					return null;
 				position = at;
 
 				if (fun == null) {
@@ -4634,30 +5402,59 @@ class Interp {
 	 */
 	@:noinline function evalIndex(owner:Expr, index:Expr):Dynamic {
 		var arr:Dynamic = expr(owner);
-		var v:Dynamic = readElement(arr, expr(index));
+		if (arr == null && cut && isSafe(owner))
+			return null;
+
+		var key:Dynamic = AbstractTools.underlying(expr(index));
+		var v:Dynamic = readElement(arr, key);
 
 		if (v != null && !(v is AbstractValue)) {
 			var t:Null<CType> = abstractElement(owner);
 			if (t != null)
-				return tryCast(v, t);
+				v = writtenIn.tryCast(v, t);
 		}
+
+		if (v is ScriptedAbstractValue)
+			elementOf = {index: index, owner: arr, key: key};
 
 		return v;
 	}
 
 	/**
-	 * Makes a structure.
+	 * Makes a structure. It holds what is underneath the values of abstracts, and what these were of is noted.
 	 *
 	 * @param fields Its fields as written.
+	 * @param t The type it is meant to be of, or null.
 	 * @return It.
 	 */
-	@:noinline function evalObject(fields:Array<{name:String, e:Expr}>):Dynamic {
+	@:noinline function evalObject(fields:Array<{name:String, e:Expr}>, t:Null<CType>):Dynamic {
 		var o:Dynamic = {};
+		var of:Null<Array<{name:String, t:CType, ?meta:Metadata}>> = null;
 
 		for (field in fields) {
-			var v:Dynamic = expr(field.e);
-			Reflect.setField(o, field.name, AbstractTools.isAbstract(v) ? v.__a : v);
+			writtenIn = this;
+			var declared:Null<CType> = t == null ? null : fieldType(t, field.name);
+			if (declared != null && writtenIn != this)
+				declared = writtenIn.absolute(declared);
+			var v:Dynamic = expr(field.e, declared);
+
+			if (declared != null && v != null && (v is AbstractValue || isAbstractType(declared)) && !isDynamicType(declared))
+				v = tryCast(v, declared);
+
+			if (v is AbstractValue) {
+				of ??= [];
+				of.push({name: field.name, t: Shapes.ofBox(v)});
+				v = v.__a;
+			} else if (Shapes.any && Shapes.of(v) != null) {
+				of ??= [];
+				of.push({name: field.name, t: Shapes.of(v)});
+			}
+
+			Reflect.setField(o, field.name, v);
 		}
+
+		if (of != null)
+			Shapes.note(o, CTAnon(of));
 
 		return o;
 	}
@@ -4666,9 +5463,10 @@ class Interp {
 	 * Evaluates the arguments of a call. An array behind `...` stands for as many of them as it holds.
 	 *
 	 * @param params The arguments as written.
+	 * @param callee What is called with them.
 	 * @return Their values.
 	 */
-	function evalArguments(params:Array<Expr>):Array<Dynamic> {
+	function evalArguments(params:Array<Expr>, ?callee:Expr):Array<Dynamic> {
 		var args:Array<Dynamic> = [];
 
 		for (p in params) {
@@ -4677,6 +5475,8 @@ class Interp {
 					var values:Iterator<Dynamic> = makeIterator(expr(spread));
 					while (values.hasNext())
 						args.push(values.next());
+				case EIdent(id) | ECall({e: EIdent(id)}, _) if (callee != null && mayBeConstructor(id)):
+					args.push(expr(p, argumentType(callee, args.length)));
 				default:
 					args.push(expr(p));
 			}
@@ -4685,6 +5485,79 @@ class Interp {
 		written = params;
 		writtenBy = this;
 		return args;
+	}
+
+	/** @return Whether a name may be a constructor of the enum expected where it stands, which comes before an imported one. */
+	inline function mayBeConstructor(id:String):Bool {
+		return id.isTypeIdentifier() && slot(id) == null && !isTypeValue(imports.get(id));
+	}
+
+	/**
+	 * @param callee What is called.
+	 * @param at Which of its arguments.
+	 * @return The type a script declares that argument with, with full paths, or null.
+	 */
+	function argumentType(callee:Expr, at:Int):Null<CType> {
+		var around:Null<ScriptedClass> = viewed ?? ownerClass;
+
+		switch (ExprTools.expr(callee)) {
+			case EIdent(id):
+				switch (imports.get(id)) {
+					case null:
+					case found if (found is Reference):
+						switch (cast(found, Reference)) {
+							case REnumValue(t, i) if (t is ScriptedEnum):
+								return (cast t : ScriptedEnum).argumentType((cast t : ScriptedEnum).constructNames()[i], at);
+							case RProperty(holder, f) if (holder is ScriptedClass):
+								return (cast holder : ScriptedClass).argumentType(f, at);
+							case _:
+								return null;
+						}
+					case _:
+				}
+				return around?.argumentType(id, at);
+
+			case ENew(path, _):
+				var made:Dynamic = typeNamed(path);
+				return made is ScriptedClass ? (cast made : ScriptedClass).argumentType('new', at) : null;
+
+			case EField({e: EIdent('this' | 'super')}, f):
+				return around?.argumentType(f, at);
+
+			case EField(owner, f):
+				var holder:Dynamic = holderOf(owner);
+				if (holder is ScriptedEnum)
+					return (cast holder : ScriptedEnum).argumentType(f, at);
+				return holder is ScriptedClass ? (cast holder : ScriptedClass).argumentType(f, at) : null;
+
+			case _:
+				return null;
+		}
+	}
+
+	/**
+	 * @param owner What a method is called on.
+	 * @return The class of a script declaring its methods, or the enum of a script it names, or null.
+	 */
+	function holderOf(owner:Expr):Dynamic {
+		var named:Dynamic = switch (ExprTools.expr(owner)) {
+			case EIdent(id):
+				var l:Null<Variable> = slot(id);
+				l != null ? l.a ?? l.r : imports.get(id) ?? packageType(id);
+			case EField(_, _, _):
+				var path:Null<String> = ScriptedClass.dotted(owner);
+				path == null || !path.isTypeIdentifier() && path.indexOf('.') < 0 ? null : typeNamed(path);
+			case _:
+				null;
+		}
+
+		if (named is ScriptedAbstractValue)
+			return (cast named : ScriptedAbstractValue).owner.impl;
+		if (named is ScriptedAbstract)
+			return (cast named : ScriptedAbstract).impl;
+		if (named is IScriptedInstance)
+			return @:privateAccess (cast named : IScriptedInstance).__base;
+		return named;
 	}
 
 	/**
@@ -4722,6 +5595,54 @@ class Interp {
 	 * @return The resolved value, or null while an inner call defers to the outermost one.
 	 */
 	function resolveField(e:Expr, f:String, m:Bool = false):Dynamic {
+		if (!Shapes.any || resolveFields.length > 0)
+			return resolvePath(e, f, m);
+
+		switch (ExprTools.expr(e)) {
+			case EField(_, _, _):
+				var t:Null<CType> = declaredType(e);
+				if (t != null && writtenIn.isAbstractType(t))
+					return fromType(expr(e), f, m);
+			case _:
+		}
+
+		var v:Dynamic = resolvePath(e, f, m);
+		if (v == null || v is AbstractValue)
+			return v;
+
+		var t:Null<CType> = declaredType({e: EField(e, f, m), pos: position});
+		return (t != null && writtenIn.isAbstractType(t)) ? writtenIn.tryCast(v, t) : v;
+	}
+
+	/** Whether the last `?.` evaluated found null, which is what everything after it in the same chain answers then. */
+	var cut:Bool = false;
+
+	/** @return Whether there is a `?.` in a chain of accesses and calls. */
+	static function isSafe(e:Expr):Bool {
+		return switch (e.e) {
+			case EField(owner, _, m): m || isSafe(owner);
+			case ECall(callee, _): isSafe(callee);
+			case EArray(owner, _): isSafe(owner);
+			case EMeta(_, _, inner): isSafe(inner);
+			case _: false;
+		}
+	}
+
+	/**
+	 * Resolves a dotted access, see `resolveField`.
+	 *
+	 * @param e The receiver.
+	 * @param f The field.
+	 * @param m Whether it is null-safe.
+	 * @return The value.
+	 */
+	function resolvePath(e:Expr, f:String, m:Bool):Dynamic {
+		if (m && resolveFields.length == 0) {
+			var base:Dynamic = expr(e);
+			cut = base == null;
+			return cut ? null : fromType(base, f, true);
+		}
+
 		final canResolve = (resolveFields.length == 0);
 
 		if (canResolve) {
@@ -4762,7 +5683,7 @@ class Interp {
 								return call(null, kind.reflectGetField('get_$f'), [base]);
 						}
 
-						return fromType(base, f, m);
+						return fromType(base, f, m) ?? nestedType(base, id, f);
 					}
 				case EField({e: EIdent(id)}, _, _) if (id.isTypeIdentifier() && slot(id) == null):
 					var kind:Null<ScriptedClass> = enumAbstractOf(e);
@@ -4834,6 +5755,10 @@ class Interp {
 					} else if (isResolvable(field)) {
 						got = resolve(field);
 						valued = true;
+					} else if (field == 'std' && __tempResolveFields.length > 1) {
+						/** `std.Type` and `std.haxe.Json` name what is outside any package, whatever else has the name here. */
+						fullProp = '';
+						continue;
 					} else {
 						unknown = field;
 					}
@@ -4874,7 +5799,7 @@ class Interp {
 					 * Last, and only once nothing else has answered, so it costs nothing on the path
 					 * a resolvable name already takes.
 					 */
-					var named:Dynamic = TypeTools.resolve(fullProp, environment);
+					var named:Dynamic = typeNamed(fullProp);
 
 					if (named != null) {
 						unknown = null;
@@ -4897,7 +5822,7 @@ class Interp {
 				 * about it. `Option.Some(3)` was right throughout, being a call rather than a read,
 				 * which is what made it look like a problem with the name.
 				 */
-				got = fromType(got, field, maybe);
+				got = fromType(got, field, maybe) ?? (i == 1 ? nestedType(got, fullProp, field) : null);
 			}
 		}
 
@@ -4916,6 +5841,21 @@ class Interp {
 		}
 
 		return got;
+	}
+
+	/**
+	 * Finds a type written after the module it is in, which has a type of its own name as well.
+	 *
+	 * @param holder What the first name stands for.
+	 * @param module The first name.
+	 * @param name The second, which `holder` has no value for.
+	 * @return The type, or null when it is none.
+	 */
+	function nestedType(holder:Dynamic, module:String, name:String):Dynamic {
+		if (!module.isTypeIdentifier() || !name.isTypeIdentifier() || slot(module) != null)
+			return null;
+
+		return (holder is IScriptedType || TypeTools.isClass(holder) || TypeTools.isEnumType(holder)) ? typeNamed('$module.$name') : null;
 	}
 
 	/**
@@ -4946,6 +5886,9 @@ class Interp {
 	 * @return True if they match.
 	 */
 	public static function matchValues(v:Dynamic, with:Dynamic):Bool {
+		v = AbstractTools.underlying(v);
+		with = AbstractTools.underlying(with);
+
 		if (v == with) {
 			return true;
 		} else if (v is ICustomEnumValueType && with is ICustomEnumValueType) {
@@ -4997,8 +5940,14 @@ class Interp {
 			case CTAnon(fields):
 				if (v == null)
 					return true;
+				if (!TypeTools.isPlain(v)) {
+					for (f in fields)
+						if (!ExprTools.isOptionalField(f) && !TypeTools.answers(v, f.name))
+							return false;
+					return true;
+				}
 				for (f in fields) {
-					if (!Reflect.hasField(v, f.name)) {
+					if (!TypeTools.answers(v, f.name)) {
 						if (ExprTools.isOptionalField(f))
 							continue;
 						return false;
@@ -5027,10 +5976,14 @@ class Interp {
 						return Std.isOfType(v, String);
 					case 'Map' | 'IMap':
 						return v is IMap;
+					case 'EnumValue':
+						return Reflect.isEnumValue(v);
+					case 'haxe.Constraints.Function' | 'haxe.Function':
+						return Reflect.isFunction(v);
 					default:
 				}
 
-				var rt:Dynamic = imports.get(path) ?? outerType(path);
+				var rt:Dynamic = typeNamed(path);
 				if (rt == null) {
 					var info = TypeCollection.main.fromPath(path);
 					if (info != null)
@@ -5209,8 +6162,10 @@ class Interp {
 				return v;
 
 			if (plan != CAST_SLOW) {
-				if (!Config.typedMode || v == null)
+				if (!Config.typedMode)
 					return v;
+				if (v == null)
+					return filled(l.t);
 
 				/**
 				 * The test a core type really is, and no string anywhere. `castCoreType` decides which
@@ -5290,6 +6245,19 @@ class Interp {
 		return (outer == null || packageType(path) != null) ? null : outer.imports.get(path);
 	}
 
+	/** @return A value as the type a typedef stands for takes it. */
+	function throughTypedef(e:Dynamic, t:ScriptedTypedef):Dynamic {
+		var reader:Interp = t.checker;
+		if (reader == this)
+			return tryCast(e, t.stands);
+
+		var before:Null<Expr> = reader.converting;
+		reader.converting = converting;
+		var made:Dynamic = reader.tryCast(e, t.stands);
+		reader.converting = before;
+		return made;
+	}
+
 	/** The name each core-type plan stands for, for the complaint when a value is not one. */
 	static var CORE_NAMES:Array<String> = ['', '', 'Int', 'Float', 'Bool', 'String', 'Map'];
 
@@ -5317,25 +6285,37 @@ class Interp {
 							case 'Dynamic' | 'Any' | 'Void' | 'Class' | 'Enum':
 								return e;
 							case 'Int' | 'Float' | 'Bool' | 'String' | 'Map' | 'IMap':
-								return (!Config.typedMode || e == null) ? e : castCoreType(e, path);
+								if (!Config.typedMode)
+									return e;
+								return e == null ? filled(type) : castCoreType(e, path);
 							default:
 						}
 					}
 
-					t = outerType(path);
+					t = typeNamed(path);
 					if (t == null) {
 						var info = TypeCollection.main.fromPath(path);
 						if (info != null) {
 							if (info[0].kind == 'abstract')
-								t = AbstractTools.resolve(info[0].compilePath());
+								t = TypeTools.abstractAt(info[0].compilePath());
 							else
 								t = info[0].compilePath().resolve();
 						}
 					}
 				}
 
-				if (e != null && t is ScriptedAbstract)
-					return (cast t : ScriptedAbstract).fromValue(e);
+				if (t is ScriptedTypedef && (cast t : ScriptedTypedef).stands != null)
+					return throughTypedef(e, cast t);
+
+				if (t is ScriptedAbstract) {
+					var named:ScriptedAbstract = cast t;
+					if (!named.initialized && !named.initializing && !named.failed && named.module != null)
+						named.module.startType(environment, named);
+
+					if (e == null)
+						return named.empty();
+					return (!(e is AbstractValue) && isUnchecked()) ? named.boxOf(e) : named.fromValue(e);
+				}
 
 				if (e != null && TypeTools.isClass(t)) {
 					if (Type.getSuperClass(t) == AbstractValue) {
@@ -5379,7 +6359,7 @@ class Interp {
 						if (e is AbstractValue)
 							e = AbstractTools.openTo(cast e, path) ?? AbstractTools.underlying(e);
 						if (t is ScriptedClass && !(cast t : ScriptedClass).isPlain())
-							return tryCast(e, (cast t : ScriptedClass).underlying);
+							return tryCast((cast t : ScriptedClass).constantFrom(e), (cast t : ScriptedClass).underlying);
 						if (t is ScriptedTypedef) {
 							var td:ScriptedTypedef = cast t;
 							if (td.structural && td.structFields != null && !td.matchesStructure(e) && !isUnchecked())
@@ -5392,7 +6372,8 @@ class Interp {
 							|| t is Enum
 							|| t is ScriptedEnum)
 							&& !Std.isOfType(e, t) && !isUnchecked()) {
-							return error(ECustom('${AbstractTools.resolveName(e)} should be $path'));
+							var meant:Dynamic = e is ICustomEnumValueType ? remade(e, t) : null;
+							return meant ?? error(ECustom('${AbstractTools.resolveName(e)} should be $path'));
 						}
 						return e;
 				}
@@ -5400,8 +6381,14 @@ class Interp {
 				if (!Config.typedMode || e == null)
 					return e;
 				e = AbstractTools.underlying(e);
+				if (!TypeTools.isPlain(e)) {
+					for (f in fields)
+						if (!ExprTools.isOptionalField(f) && !TypeTools.answers(e, f.name))
+							return isUnchecked() ? e : error(ECustom('${AbstractTools.resolveName(e)} should have field ${f.name}'));
+					return e;
+				}
 				for (f in fields) {
-					if (!Reflect.hasField(e, f.name)) {
+					if (!TypeTools.answers(e, f.name)) {
 						if (ExprTools.isOptionalField(f))
 							continue;
 						if (isUnchecked())
@@ -5424,6 +6411,28 @@ class Interp {
 	}
 
 	/**
+	 * Makes a value of the enum a type names out of one another enum's constructor of the same name made, where the
+	 * script wrote only that name.
+	 *
+	 * @param v The value.
+	 * @param t The enum it should be of.
+	 * @return It, or null when the script did not leave open which enum it means.
+	 */
+	function remade(v:Dynamic, t:Dynamic):Dynamic {
+		var given:Null<Expr> = converting ?? (arriving == null ? null : arriving[arrivingAt]);
+		var id:Null<String> = given == null ? null : switch (ExprTools.expr(given)) {
+			case EIdent(id) | ECall({e: EIdent(id)}, _): id;
+			case _: null;
+		}
+
+		if (id == null || constructorOf(v) != id || !(t is ScriptedEnum || TypeTools.isEnumType(t))
+			|| Type.getEnumConstructs(t).indexOf(id) < 0)
+			return null;
+
+		return Type.createEnum(t, id, Type.enumParameters(v));
+	}
+
+	/**
 	 * Runs a `do`/`while` loop.
 	 *
 	 * @param econd The continuation condition.
@@ -5435,7 +6444,7 @@ class Interp {
 		do {
 			if (!loopRun(e, into))
 				break;
-		} while (expr(econd) == true);
+		} while (holds(econd));
 		restore(old);
 	}
 
@@ -5448,7 +6457,7 @@ class Interp {
 	 */
 	function whileLoop(econd:Expr, e:Expr, ?into:Comprehension):Void {
 		var old:Int = declaredNames.length;
-		while (expr(econd) == true) {
+		while (holds(econd)) {
 			if (!loopRun(e, into))
 				break;
 		}
@@ -5470,6 +6479,9 @@ class Interp {
 			var range:Iterator<Int> = (v : IntIterator);
 			return cast range;
 		}
+
+		if (v is ScriptedAbstractValue)
+			return makeIterator(Iterators.ofAbstract(cast v, false) ?? AbstractTools.underlying(v));
 
 		var known:Null<Iterator<Dynamic>> = Iterators.of(v);
 		if (known != null)
@@ -5509,6 +6521,10 @@ class Interp {
 	 * @throws InterpException If the value cannot be key-value iterated.
 	 */
 	function makeKeyValueIterator(v:Dynamic):KeyValueIterator<Dynamic, Dynamic> {
+		if (v is ScriptedAbstractValue) {
+			return makeKeyValueIterator(Iterators.ofAbstract(cast v, true) ?? AbstractTools.underlying(v));
+		}
+
 		var known:Null<KeyValueIterator<Dynamic, Dynamic>> = Iterators.ofPairs(v);
 		if (known != null)
 			return known;
@@ -5540,15 +6556,18 @@ class Interp {
 	 * @param into The comprehension it adds to, when it is part of one.
 	 */
 	function forLoop(n:String, it:Expr, e:Expr, ?into:Comprehension):Void {
-		var items:Iterator<Dynamic> = makeIterator(expr(it));
+		var walked:Dynamic = expr(it) ?? reboxed(null, it);
+		var items:Iterator<Dynamic> = makeIterator(walked);
 		var old:Int = declaredNames.length;
-		var held:Null<CType> = elementType(declaredType(it));
-		var t:Null<CType> = isAbstractType(held) ? held : null;
+		var held:Null<CType> = elementType(declaredType(it) ?? Shapes.of(walked));
+		var from:Interp = writtenIn;
+		var t:Null<CType> = from.isAbstractType(held) ? held : null;
+		var shape:Null<CType> = from.shapeOf(held);
 		var floats:Bool = isFloatType(held);
 		declare(n, {ref: null});
 
 		while (items.hasNext()) {
-			var l:Variable = bindDeclared(items.next(), t);
+			var l:Variable = from.bindHeld(items.next(), t, shape);
 			if (floats)
 				l.castState = Variable.FLOATING;
 			locals.set(n, l);
@@ -5558,6 +6577,50 @@ class Interp {
 		}
 
 		restore(old);
+	}
+
+	/**
+	 * Binds a value walked by a loop.
+	 *
+	 * @param v The value.
+	 * @param t Its type when that is an abstract, or null.
+	 * @param shape Its type otherwise, or null when nothing needs to know.
+	 * @return The slot.
+	 */
+	function bindHeld(v:Dynamic, t:Null<CType>, shape:Null<CType>):Variable {
+		var l:Variable = bindDeclared(v, t);
+		if (shape != null && v != null) {
+			Shapes.note(v, shape);
+			Shapes.keep(l, v);
+		}
+		return l;
+	}
+
+	/**
+	 * @param t A type as this module writes it, or null.
+	 * @return It with the full path of every type in it, for a variable of another module, or null when no structure
+	 *         holds a value of an abstract.
+	 */
+	function shapeOf(t:Null<CType>):Null<CType> {
+		return (!Shapes.any || t == null || isFloatType(t) || isAbstractType(t)) ? null : absolute(t);
+	}
+
+	/** @return A type with the full path of every type in it. */
+	function absolute(t:CType):CType {
+		return switch (t) {
+			case CTPath(['Int'] | ['Float'] | ['Bool'] | ['String'] | ['Dynamic'] | ['Void'] | ['Any'], _): t;
+			case CTPath(path, params):
+				var named:Dynamic = typeNamed(path.length == 1 ? path[0] : path.join('.'));
+				var full:Null<String> = named == null ? null : TypeTools.pathOf(named);
+				CTPath(full == null ? path : full.split('.'), params == null ? null : params.map(absolute));
+			case CTFun(args, ret): CTFun(args.map(absolute), absolute(ret));
+			case CTAnon(fields): CTAnon([for (field in fields) {name: field.name, t: absolute(field.t), meta: field.meta}]);
+			case CTParent(inner): CTParent(absolute(inner));
+			case CTOpt(inner): CTOpt(absolute(inner));
+			case CTNamed(name, inner): CTNamed(name, absolute(inner));
+			case CTIntersect(types): CTIntersect(types.map(absolute));
+			case _: t;
+		}
 	}
 
 	/**
@@ -5588,17 +6651,20 @@ class Interp {
 	 * @param into The comprehension it adds to, when it is part of one.
 	 */
 	function forKeyValueLoop(vk:String, vv:String, it:Expr, e:Expr, ?into:Comprehension):Void {
-		var items:KeyValueIterator<Dynamic, Dynamic> = makeKeyValueIterator(expr(it));
+		var walked:Dynamic = expr(it);
+		var items:KeyValueIterator<Dynamic, Dynamic> = makeKeyValueIterator(walked);
 		var old:Int = declaredNames.length;
-		var held:Null<CType> = elementType(declaredType(it));
-		var t:Null<CType> = isAbstractType(held) ? held : null;
+		var held:Null<CType> = elementType(declaredType(it) ?? Shapes.of(walked));
+		var from:Interp = writtenIn;
+		var t:Null<CType> = from.isAbstractType(held) ? held : null;
+		var shape:Null<CType> = from.shapeOf(held);
 		var floats:Bool = isFloatType(held);
 		declare(vk, {ref: null});
 		declare(vv, {ref: null});
 
 		while (items.hasNext()) {
 			var item:Dynamic = items.next();
-			var l:Variable = bindDeclared(item.value, t);
+			var l:Variable = from.bindHeld(item.value, t, shape);
 			if (floats)
 				l.castState = Variable.FLOATING;
 			locals.set(vk, bindDeclared(item.key));
@@ -5673,53 +6739,16 @@ class Interp {
 			isAllString = isAllString && (key is String);
 			isAllInt = isAllInt && (key is Int);
 			isAllObject = isAllObject && Reflect.isObject(key);
-			isAllEnum = isAllEnum && HaxeReflect.isEnumValue(key);
+			isAllEnum = isAllEnum && Reflect.isEnumValue(key);
 		}
 
-		#if (haxe_ver >= 4.1)
-		if (isAllInt) {
-			var m = new Map<Int, Dynamic>();
+		if (isAllInt || isAllString || isAllEnum || isAllObject) {
+			var made:haxe.Constraints.IMap<Dynamic, Dynamic> = AnyMap.forKey(keys[0]);
 			for (i => key in keys)
-				m.set(key, values[i]);
-			return m;
+				made.set(key, values[i]);
+			return made;
 		}
-		if (isAllString) {
-			var m = new Map<String, Dynamic>();
-			for (i => key in keys)
-				m.set(key, values[i]);
-			return m;
-		}
-		if (isAllEnum) {
-			var m = new haxe.ds.EnumValueMap<Dynamic, Dynamic>();
-			for (i => key in keys)
-				m.set(key, values[i]);
-			return m;
-		}
-		if (isAllObject) {
-			var m = new Map<{}, Dynamic>();
-			for (i => key in keys)
-				m.set(key, values[i]);
-			return m;
-		}
-		#else
-		var m:Dynamic = {
-			if (isAllInt)
-				new haxe.ds.IntMap<Dynamic>();
-			else if (isAllString)
-				new haxe.ds.StringMap<Dynamic>();
-			else if (isAllEnum)
-				new haxe.ds.EnumValueMap<Dynamic, Dynamic>();
-			else if (isAllObject)
-				new haxe.ds.ObjectMap<Dynamic, Dynamic>();
-			else
-				null;
-		}
-		if (m != null) {
-			for (n in 0...keys.length)
-				setMapValue(m, keys[n], values[n]);
-			return m;
-		}
-		#end
+
 		error(ECustom("Invalid map keys " + keys));
 		return null;
 	}
@@ -5749,8 +6778,17 @@ class Interp {
 		if (getMeta(':privateAccess') != null)
 			return;
 
-		if (ownerClass == null || (!ownerClass.isOrExtends(declaring) && !declaring.allows(ownerClass, f)))
+		if (ownerClass == null || (!ownerClass.isOrExtends(declaring) && !declaring.allows(ownerClass, f)
+			&& !ownerClass.reaches(declaring, f, runningMethod())))
 			error(ECustom('Cannot access private field $f of ${declaring.path}'));
+	}
+
+	/** @return The name of the method running, or null outside of one. */
+	function runningMethod():Null<String> {
+		return switch (stack.length == 0 ? null : stack.first().within) {
+			case SMethod(_, name): name;
+			case _: null;
+		}
 	}
 
 	/**
@@ -5808,6 +6846,8 @@ class Interp {
 				case RSuper(locals, _, _):
 					if (locals == null) {
 						error(EHasNoSuper);
+					} else if (locals.exists('get_' + f) && (!locals.exists(f) || locals.get(f).get == 'get')) {
+						return fcall(o, 'get_' + f, []);
 					} else if (locals.exists(f)) {
 						return (locals.get(f).a ?? locals.get(f).r);
 					} else {
@@ -5820,6 +6860,11 @@ class Interp {
 						var shimmed:Dynamic = shimClosure(variables.get('this'), f);
 						if (shimmed != null)
 							return shimmed;
+
+						var self:Dynamic = parent;
+						var holders:Null<Array<Dynamic>> = extensionsOf(self, f);
+						if (holders != null)
+							return Reflect.makeVarArgs(function(args:Array<Dynamic>):Dynamic return callExtension(holders, self, f, args));
 
 						error(EUnknownVariable(f));
 					}
@@ -5863,8 +6908,13 @@ class Interp {
 
 		if (prop == null && o is ScriptedAbstract) {
 			var named:ScriptedAbstract = cast o;
+			if (f == 'new')
+				return Reflect.makeVarArgs(function(args:Array<Dynamic>):Dynamic return named.create(args));
+
 			var host:Dynamic = named.hasField(f) ? null : named.staticOwner(f);
-			return host == null ? named.impl.reflectGetField(f) : get(host, f, maybe);
+			if (host != null)
+				return get(host, f, maybe);
+			return bypassAccessor ? named.impl.reflectGetField(f) : named.impl.reflectGetProperty(f);
 		}
 
 		if (prop == null && hasField(o, f) == false) {
@@ -6024,6 +7074,22 @@ class Interp {
 			return box.owner.setField(box.boxed, f, v);
 		}
 
+		if (o is ScriptedAbstract) {
+			var named:ScriptedAbstract = cast o;
+			var host:Dynamic = named.hasField(f) ? null : named.staticOwner(f);
+			if (host != null)
+				return set(host, f, v);
+			o = named.impl;
+		} else if (o is Reference) {
+			switch (cast(o, Reference)) {
+				case RSuper(locals, _, _) if (locals != null && locals.exists('set_' + f)):
+					return fcall(o, 'set_' + f, [v]);
+				case RSuper(_, _, _):
+					return setVar(f, v);
+				case _:
+			}
+		}
+
 		if (AbstractTools.isAbstract(v)) {
 			var held:Null<Variable> = slotOf(o, f);
 			if (held == null || !isAbstractType(held.t))
@@ -6066,7 +7132,9 @@ class Interp {
 	 * @return True/false for classes and enums, or null when `o` is neither.
 	 */
 	inline function hasField(o:Dynamic, f:String):Null<Bool> {
-		if (o is Class || o is ScriptedClass) {
+		if (o is ScriptedClass && (cast o : ScriptedClass).declares(f)) {
+			return true;
+		} else if (o is Class || o is ScriptedClass) {
 			return Type.getClassFields(o).contains(f);
 		} else if (o is Enum || o is ScriptedEnum) {
 			return Type.getEnumConstructs(o).contains(f);
@@ -6206,7 +7274,24 @@ class Interp {
 			Elements.fitArguments(o, f, args);
 		#end
 
+		if (AbstractTools.nested && takesInside(o, f))
+			for (arg in args)
+				if (arg != null)
+					AbstractTools.openInside(arg);
+
 		return boolean(o, f, call(o, fun, args));
+	}
+
+	/**
+	 * @param o The receiver of a call.
+	 * @param f The method.
+	 * @return Whether compiled code looks into the arguments of it. An array or a map of a script only keeps them.
+	 */
+	function takesInside(o:Dynamic, f:String):Bool {
+		if (o is IScriptedInstance)
+			return slotOf(o, f) is HostMethod;
+
+		return !(o is IScriptedType || o is Array || o is IMap || AbstractTools.isStructure(o));
 	}
 
 	/**
@@ -6254,7 +7339,8 @@ class Interp {
 		var holders:Null<Array<Dynamic>> = null;
 		var extensions:Array<Dynamic> = usings;
 
-		var bound:Null<Array<Dynamic>> = (o is ScriptedEnumValue || o is IScriptedInstance) ? boundExtensions(o) : null;
+		var bound:Null<Array<Dynamic>> = (o is ScriptedEnumValue || o is IScriptedInstance || o is ScriptedAbstractValue || o is ScriptedEnum
+			|| o is ScriptedClass) ? boundExtensions(o) : null;
 		if (bound != null)
 			for (t in bound)
 				if (Reflect.isFunction(get(t, f, true)))
@@ -6266,8 +7352,9 @@ class Interp {
 					continue;
 
 				if (t is ScriptedClass) {
-					var expected:Null<CType> = (cast t : ScriptedClass).staticArgType(f);
-					if (expected != null && !typeMatches(o, expected))
+					var kind:ScriptedClass = cast t;
+					var expected:Null<CType> = kind.staticArgType(f);
+					if ((kind.receivers != null && kind.receivers.exists(f)) || (expected != null && !typeMatches(o, expected)))
 						continue;
 				}
 
@@ -6304,14 +7391,18 @@ class Interp {
 	}
 
 	/**
-	 * @param o A value of a script's enum or an object of a script's class.
+	 * @param o A value of a script's enum or abstract, an object of a script's class, or one of these types.
 	 * @return The types its declaration brings along with `@:using`, or null for none.
 	 */
 	function boundExtensions(o:Dynamic):Null<Array<Dynamic>> {
-		if (o is ScriptedEnumValue) {
-			var base:Dynamic = (cast o : ScriptedEnumValue).typeGetEnum();
+		if (o is ScriptedEnumValue || o is ScriptedEnum) {
+			var base:Dynamic = o is ScriptedEnum ? o : (cast o : ScriptedEnumValue).typeGetEnum();
 			return base == null ? null : (cast base : ScriptedEnum).extensions(environment);
 		}
+		if (o is ScriptedAbstractValue)
+			return (cast o : ScriptedAbstractValue).owner.impl.extensions(environment);
+		if (o is ScriptedClass)
+			return (cast o : ScriptedClass).extensions(environment);
 
 		var base:Dynamic = Type.getClass(o);
 		return (base is ScriptedClass) ? (cast base : ScriptedClass).extensions(environment) : null;
@@ -6331,6 +7422,8 @@ class Interp {
 	 */
 	function callExtension(holders:Array<Dynamic>, o:Dynamic, f:String, args:Array<Dynamic>):Dynamic {
 		var given:Array<Dynamic> = [o].concat(args);
+		if (!(holders[0] is ScriptedClass))
+			given = given.map(AbstractTools.underlying);
 
 		for (i in 0...holders.length - 1) {
 			var t:Dynamic = holders[i];
@@ -6481,9 +7574,7 @@ class Interp {
 			if (c == null)
 				return new AnyMap();
 		} else {
-			c = imports.get(cl);
-			if (c == null || c is Reference)
-				c = TypeTools.resolve(cl, environment) ?? resolve(cl);
+			c = typeNamed(cl) ?? TypeTools.resolve(cl, environment) ?? resolve(cl);
 		}
 
 		if (c is ScriptedTypedef)
@@ -6506,6 +7597,9 @@ class Interp {
 		var boxed:Dynamic = AbstractTools.construct(c, args);
 		if (boxed != null)
 			return boxed;
+
+		if (c == haxe.ds.EnumValueMap)
+			return new ScriptedEnumMap();
 
 		return Type.createInstance(c, ArgumentTools.forConstructor(c, args, this));
 	}

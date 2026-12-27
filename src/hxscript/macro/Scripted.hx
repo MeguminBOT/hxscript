@@ -2137,7 +2137,10 @@ class Scripted {
 				name: '__constructSuper',
 				kind: FFun({
 					args: [],
-					expr: macro throw '${__base.path} does not have a constructor',
+					expr: macro {
+						if (!hxscript.types.ScriptedTools.isConstructible(__base))
+							throw '${__base.path} does not have a constructor';
+					},
 					ret: macro :Void
 				})
 			});
@@ -2379,11 +2382,9 @@ class Scripted {
 				kind: FFun({
 					args: [],
 					/**
-						A method is not a field. `Reflect.fields` answers with what an instance
-						stores, and the slots carry a class's methods beside its variables, so
-						listing every slot named methods that no other spelling of the same question
-						has ever listed. A backend that replaces the class agrees with `Reflect`
-						rather than with the slots, which is how this was found.
+						`Reflect.fields` answers with what an instance stores. The slots carry a class's
+						methods beside its variables, properties nothing is stored for, and what `super`
+						is in each class above, so each is asked of the class.
 					**/
 					expr: macro {
 						var fields = [
@@ -2393,9 +2394,8 @@ class Scripted {
 						for (f in __vars.keys()) {
 							if (hxscript.macro.Scripted.ignoreFields.contains(f) || fields.contains(f))
 								continue;
-							if (__base != null && __base.declaresMethod(f))
-								continue;
-							fields.push(f);
+							if (__base == null || __base.stores(f))
+								fields.push(f);
 						}
 						return fields;
 					},

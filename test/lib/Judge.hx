@@ -15,7 +15,8 @@ using StringTools;
  * Every case has a package named after a number made from its name, so that a new case does not make hxcpp
  * compile all the others again.
  *
- * `HXS_JUDGE=eval` leaves the hxcpp half out. What Haxe answered is left in `bin_test/judge/answers.tsv`.
+ * `HXS_JUDGE=eval` leaves the hxcpp half out, and `HXS_JUDGE_ONLY=maps/` every case whose name starts otherwise.
+ * What Haxe answered is left in `bin_test/judge/answers.tsv`.
  */
 class Judge {
 	static inline final DIR:String = 'bin_test/judge';
@@ -36,6 +37,7 @@ class Judge {
 
 	public static function main():Void {
 		var both:Bool = Sys.getEnv('HXS_JUDGE') != 'eval';
+		var only:String = Sys.getEnv('HXS_JUDGE_ONLY') ?? '';
 		var source:String = Results.source();
 		var asked:Array<Int> = [];
 
@@ -43,10 +45,11 @@ class Judge {
 			FileSystem.createDirectory('$DIR/src');
 
 		for (question in Conformance.questions()) {
-			if (question.haxe != null)
+			if (question.haxe != null || question.borrowed)
 				continue;
 
-			if (question.asked != Everywhere
+			if (!question.id.startsWith(only)
+				|| question.asked != Everywhere
 				|| (question.targets.length > 0 && !(both && question.targets.contains('cpp')))) {
 				unasked.push(question.id);
 				continue;

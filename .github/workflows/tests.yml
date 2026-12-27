@@ -56,6 +56,7 @@ jobs:
             os: ubuntu-latest
             runtime: hxcpp
             suites: cpp-full
+            size: true
           - name: hxcpp suites Linux
             os: ubuntu-latest
             runtime: hxcpp
@@ -126,6 +127,14 @@ jobs:
           echo "HLPATH=$hl" >> "$GITHUB_ENV"
           echo "$hl" >> "$GITHUB_PATH"
 
+      - name: Haxe's own tests
+        if: matrix.columns
+        run: sh test/lib/haxe-tests.sh
+
+      - name: Size of a host
+        if: matrix.size
+        run: sh .github/size.sh
+
       - name: Judge
         if: matrix.judge
         run: haxe test/lib/judge.hxml
@@ -150,6 +159,7 @@ jobs:
             bin_test/results
             bin_test/conformance/*.tsv
             bin_test/conformance/*.source
+            bin_test/conformance/*.list
             bin_test/conformance/*.log
             bin_test/conformance/*.build
             bin_test/*.out

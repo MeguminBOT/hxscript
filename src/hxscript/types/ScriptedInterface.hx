@@ -107,6 +107,22 @@ class ScriptedInterface implements IScriptedType implements ICustomReflection {
 	}
 
 	/**
+	 * @param env The world the interface belongs to.
+	 * @return The types `@:using` names on it or one it extends, or null for none.
+	 */
+	public function extensions(?env:Environment):Null<Array<Dynamic>> {
+		var bound:Null<Array<Dynamic>> = ScriptedTools.boundTypes(decl.meta, module, env);
+
+		for (parent in parents) {
+			var inherited:Null<Array<Dynamic>> = (parent is ScriptedInterface) ? cast(parent, ScriptedInterface).extensions(env) : null;
+			if (inherited != null)
+				bound = bound == null ? inherited : bound.concat(inherited);
+		}
+
+		return bound;
+	}
+
+	/**
 	 * Member names this interface requires, including everything inherited from parents.
 	 *
 	 * @return The required (non-static) member names.

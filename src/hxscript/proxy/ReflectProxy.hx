@@ -147,8 +147,8 @@ class ReflectProxy {
 	 * @param v The value.
 	 * @return True if it is an object.
 	 */
-	public inline static function isObject(v:Dynamic):Bool {
-		return Reflect.isObject(v);
+	public static function isObject(v:Dynamic):Bool {
+		return !(v is ICustomEnumValueType) && Reflect.isObject(v);
 	}
 
 	/**

@@ -37,12 +37,26 @@ class ScriptedEnumValue implements ICustomEnumValueType {
 			&& index < base.values.length) ? base.values[index] : null;
 	}
 
-	/** @return `Ctor` or `Ctor(arg,arg)` source-like text. */
-	public function toString():String {
-		if (arguments != null)
-			return '$constructor(${arguments.join(',')})';
+	/** How many values inside each other are being made a text of. */
+	static var depth:Int = 0;
 
-		return constructor;
+	/** @return `Ctor` or `Ctor(arg,arg)` source-like text, where one that holds itself ends in dots after a few times. */
+	public function toString():String {
+		if (arguments == null)
+			return constructor;
+		if (depth > 5)
+			return '...';
+
+		depth++;
+		var text:String = '';
+		try {
+			text = arguments.join(',');
+		} catch (e:haxe.Exception) {
+			depth--;
+			throw e;
+		}
+		depth--;
+		return '$constructor($text)';
 	}
 
 	/** @return The enum this value belongs to. */

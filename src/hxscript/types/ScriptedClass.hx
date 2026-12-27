@@ -98,6 +98,9 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	 */
 	var allowances:Map<String, Array<String>> = null;
 
+	/** What `@:access` names on the class, under an empty name, and on each of its methods. */
+	var reached:Null<Map<String, Array<String>>> = null;
+
 	/** The type an enum abstract's constants are of, or null. */
 	public var underlying(default, null):Null<CType>;
 
@@ -213,6 +216,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		}
 
 		allowances = null;
+		reached = null;
 		for (meta in decl.meta)
 			allow('', meta);
 		for (field in decl.fields)
@@ -318,6 +322,50 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 			}
 		}
 
+		/**
+		 * Runs a part of what makes the class ready, and once more when every type is there if it needs one that is not.
+		 *
+		 * @param name The static it is for.
+		 * @param written What the script says there.
+		 * @param run The part.
+		 */
+		function attempt(name:String, written:Expr, run:Void->Void):Void {
+			function failed(e:haxe.Exception):Void {
+				staticFailure ??= '$name: ${e.message}';
+				threw(e, name);
+				onExpressionError(e, name, written);
+			}
+
+			Interp.deferring++;
+			try {
+				run();
+				Interp.deferring--;
+			} catch (d:Defer) {
+				Interp.deferring--;
+				var signal = (env?.onInitialized ?? module.onInitialized);
+
+				signal.push(function(_) {
+					try {
+						run();
+					} catch (e:haxe.Exception) {
+						failed(e);
+					}
+
+					return false;
+				});
+			} catch (e:haxe.Exception) {
+				Interp.deferring--;
+				failed(e);
+			}
+		}
+
+		for (field in decl.fields)
+			switch (field.kind) {
+				case KFunction(fun) if (field.name == '__init__' && field.access.contains(AStatic)):
+					attempt('__init__', fun.expr, () -> Reflect.callMethod(null, __vars.get('__init__').r, []));
+				case _:
+			}
+
 		for (field in decl.fields) {
 			var f:String = field.name;
 
@@ -343,31 +391,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 						}
 					}
 
-					Interp.deferring++;
-					try {
-						interp.fill(__vars.get(f), v, __vars);
-						Interp.deferring--;
-					} catch (d:Defer) {
-						Interp.deferring--;
-						var signal = (env?.onInitialized ?? module.onInitialized);
-
-						signal.push(function(_) {
-							try {
-								interp.fill(__vars.get(f), v, __vars);
-							} catch (e:haxe.Exception) {
-								staticFailure ??= '$f: ${e.message}';
-								threw(e, f);
-								onExpressionError(e, f, v.expr);
-							}
-
-							return false;
-						});
-					} catch (e:haxe.Exception) {
-						Interp.deferring--;
-						staticFailure ??= '$f: ${e.message}';
-						threw(e, f);
-						onExpressionError(e, f, v.expr);
-					}
+					attempt(f, v.expr, () -> interp.fill(__vars.get(f), v, __vars));
 			}
 		}
 
@@ -534,6 +558,33 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	}
 
 	/**
+	 * @param name A name.
+	 * @return Whether this class declares a member called that itself, a static one included.
+	 */
+	public function declares(name:String):Bool {
+		for (field in decl.fields)
+			if (field.name == name)
+				return true;
+
+		return false;
+	}
+
+	/**
+	 * @param name The name of a variable.
+	 * @return The type this class itself declares it with, or null.
+	 */
+	public function variableType(name:String):Null<CType> {
+		for (field in decl.fields)
+			if (field.name == name)
+				switch (field.kind) {
+					case KVar(v): return v.type;
+					case KFunction(_): return null;
+				}
+
+		return null;
+	}
+
+	/**
 	 * Judges a member that is declared again without `override`.
 	 *
 	 * Haxe asks for the word on a method. Without it the method is still the one that runs, so this is reported and
@@ -595,6 +646,22 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	}
 
 	/**
+	 * @param field A name.
+	 * @return Whether an object of this class stores something under it: a variable, or a property that has storage.
+	 */
+	public function stores(field:String):Bool {
+		for (f in decl.fields)
+			if (f.name == field && !f.access.contains(AStatic))
+				return switch (f.kind) {
+					case KVar(v): isStored(f, v);
+					case KFunction(_): false;
+				}
+
+		var ext:Dynamic = extending;
+		return ext is ScriptedClass && cast(ext, ScriptedClass).stores(field);
+	}
+
+	/**
 	 * The class that declares `field` as private, or null if no class in the chain does.
 	 *
 	 * @param field The field name.
@@ -605,10 +672,52 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 			return this;
 
 		var ext:Dynamic = extending;
-		if (ext is ScriptedClass)
-			return cast(ext, ScriptedClass).privateOwnerOf(field);
+		var above:Null<ScriptedClass> = (ext is ScriptedClass) ? cast(ext, ScriptedClass).privateOwnerOf(field) : null;
+		return above == null || declares(field) ? null : above;
+	}
 
-		return null;
+	/**
+	 * Whether `@:access` on this class, or on the method running, names what a private field is of.
+	 *
+	 * @param target The class declaring the field.
+	 * @param field The field.
+	 * @param method The method running, if any.
+	 * @return Whether it names the class, its module, a package it is in or the field.
+	 */
+	public function reaches(target:ScriptedClass, field:String, method:Null<String>):Bool {
+		for (key in ['', method]) {
+			var named:Null<Array<String>> = (reached == null || key == null) ? null : reached.get(key);
+			if (named == null)
+				continue;
+
+			for (path in named)
+				if (path == target.path || path == target.name || path == target.path + '.' + field || path == target.module?.path
+					|| StringTools.startsWith(target.path, path + '.') || interp.typeNamed(path) == target)
+					return true;
+		}
+
+		return false;
+	}
+
+	/**
+	 * @param method The name of a function, `new` for the constructor.
+	 * @param at Which of its arguments.
+	 * @return The type that is declared with, with the full path of every type in it, or null.
+	 */
+	public function argumentType(method:String, at:Int):Null<CType> {
+		for (field in decl.fields)
+			if (field.name == method)
+				switch (field.kind) {
+					case KFunction(fun):
+						if (receivers != null && receivers.exists(method))
+							at++;
+						var t:Null<CType> = at < fun.args.length ? fun.args[at].t : null;
+						return t == null ? null : interp.absolute(t);
+					case KVar(_):
+						return null;
+				}
+
+		return (extending is ScriptedClass) ? (cast extending : ScriptedClass).argumentType(method, at) : null;
 	}
 
 	/**
@@ -642,26 +751,31 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	}
 
 	/**
-	 * Records the targets of one `@:allow` meta.
+	 * Records the targets of one `@:allow` or `@:access` meta.
 	 *
 	 * @param member The member it sits on, `''` for the class.
-	 * @param meta Any meta; only `@:allow` is kept.
+	 * @param meta Any meta; only these two are kept.
 	 */
 	function allow(member:String, meta:MetadataEntry):Void {
-		if (meta.name != ':allow' || meta.params == null)
+		var isAllowed:Bool = meta.name == ':allow';
+		if ((!isAllowed && meta.name != ':access') || meta.params == null)
 			return;
 
+		var into:Map<String, Array<String>> = (isAllowed ? allowances : reached) ?? new Map();
 		for (param in meta.params) {
 			var target:Null<String> = dotted(param);
 			if (target == null)
 				continue;
 
-			if (allowances == null)
-				allowances = new Map();
-			if (!allowances.exists(member))
-				allowances.set(member, []);
-			allowances.get(member).push(target);
+			if (!into.exists(member))
+				into.set(member, []);
+			into.get(member).push(target);
 		}
+
+		if (isAllowed)
+			allowances = into;
+		else
+			reached = into;
 	}
 
 	/** @return A dotted path written as an expression, `a.b.C`, or null for anything else. */
@@ -763,6 +877,14 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 			var inherited:Null<Array<Dynamic>> = (ext is ScriptedClass) ? cast(ext, ScriptedClass).extensions(env) : null;
 			if (inherited != null)
 				bound = bound == null ? inherited : bound.concat(inherited);
+
+			if (decl.implement != null)
+				for (t in decl.implement) {
+					var kept:Dynamic = ScriptedTools.resolveType(t, module, interp);
+					var brought:Null<Array<Dynamic>> = (kept is ScriptedInterface) ? cast(kept, ScriptedInterface).extensions(env) : null;
+					if (brought != null)
+						bound = bound == null ? brought : bound.concat(brought);
+				}
 		}
 
 		return bound;
@@ -915,7 +1037,15 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 
 	/** @return The static field names (this class's own statics). */
 	public function typeGetClassFields():Array<String> {
-		return [for (field in decl.fields) if (field.name != 'new' && field.access.contains(AStatic)) field.name];
+		return [for (field in decl.fields) if (field.name != 'new' && field.access.contains(AStatic) && isPhysical(field)) field.name];
+	}
+
+	/** @return Whether anything of a field is there at runtime, which a property that only calls its accessors is not. */
+	static function isPhysical(field:FieldDecl):Bool {
+		return switch (field.kind) {
+			case KVar(v): isStored(field, v);
+			case _: true;
+		}
 	}
 
 	/** @return The instance field names, gathered up the whole class/base chain. */
@@ -934,7 +1064,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 					var f:String = field.name;
 					if (f == 'new' || field.access.contains(AStatic))
 						continue;
-					if (!fields.contains(f))
+					if (!fields.contains(f) && isPhysical(field))
 						fields.push(f);
 				}
 
@@ -974,6 +1104,25 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		}
 
 		return known;
+	}
+
+	/**
+	 * @param v A value given where this enum abstract is declared.
+	 * @return What a `@:from` function of it that takes such a value makes of it, or the value when none does.
+	 */
+	public function constantFrom(v:Dynamic):Dynamic {
+		if (v == null || interp.isOf(v, underlying))
+			return v;
+
+		for (field in decl.fields)
+			switch (field.kind) {
+				case KFunction(fun) if (fun.args.length > 0 && Lambda.exists(field.meta, entry -> entry.name == ':from')
+					&& interp.isOf(v, fun.args[0].t)):
+					return Reflect.callMethod(null, reflectGetField(field.name), [v]);
+				case _:
+			}
+
+		return v;
 	}
 
 	/** @return Whether it is a class, rather than the constants of an enum abstract. */

@@ -184,19 +184,21 @@ collect() {
 		# A dying runtime prints a complaint of its own, so only whole rows count.
 		grep -E '^[0-9]+	' "$OUT/$mode.out" > "$OUT/$mode.rows" || true
 		cat "$OUT/$mode.rows" >> "$file"
+		if [ "$at" -eq 0 ]; then grep '^#list' "$OUT/$mode.out" | tr -d '\r' | cut -f2- > "$OUT/$mode.list" || true; fi
 
 		if grep -q '^#done' "$OUT/$mode.out"; then
 			break
 		fi
 
 		culprit=$(grep '^#ask' "$OUT/$mode.out" | tail -1 | tr -d '\r' | cut -f2 || true)
+		named=$(grep '^#ask' "$OUT/$mode.out" | tail -1 | tr -d '\r' | cut -f3 || true)
 
 		if [ -z "$culprit" ]; then
 			unable "$mode" 'does not start' "$OUT/$mode.out" "$log"
 			break
 		fi
 
-		printf '%s\tcase %s\tkilled\t-\tended the process\t\n' "$culprit" "$culprit" >> "$file"
+		printf '%s\t%s\tkilled\t-\tended the process\t\n' "$culprit" "$named" >> "$file"
 		at=$((culprit + 1))
 		printf '  %s: resuming at %s\n' "$mode" "$at" >&2
 	done
@@ -214,7 +216,7 @@ for mode in $MODES; do
 	printf '\n=== %s ===\n' "$mode" >&2
 
 	# The old column goes before the build does, so that a build that fails cannot leave one behind.
-	rm -f "$OUT/$mode.tsv"
+	rm -f "$OUT/$mode.tsv" "$OUT/$mode.list"
 
 	if build "$mode" > "$OUT/$mode.build" 2>&1; then
 		collect "$mode"

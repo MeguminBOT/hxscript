@@ -29,6 +29,9 @@ typedef Question = {
 
 	/** For a twin, the same function as Haxe compiled it, which is what the script is compared with. */
 	var ?haxe:Void->Void;
+
+	/** Whether it is a test of Haxe's own, which Haxe answers `ok` already. */
+	var ?borrowed:Bool;
 }
 
 /** One module as a case writes it, with `world` standing for the package it will really have. */

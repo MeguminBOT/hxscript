@@ -70,8 +70,8 @@ class Say {
 		return 'differs at ${ranges(differing)} of ${haxe.length}: ${script[first] ?? 'nothing'} for ${haxe[first] ?? 'nothing'}';
 	}
 
-	/** Writes ascending numbers as `1-4,7`. */
-	static function ranges(numbers:Array<Int>):String {
+	/** @return Ascending numbers as `1-4,7`. */
+	public static function ranges(numbers:Array<Int>):String {
 		var out:Array<String> = [];
 		var i:Int = 0;
 

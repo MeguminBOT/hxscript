@@ -128,6 +128,9 @@ class Conformance {
 			for (test in twin.tests)
 				twinned(twin, test);
 
+		for (test in HaxeTests.all().tests)
+			borrowed(test);
+
 		return list;
 	}
 
@@ -250,6 +253,33 @@ class Conformance {
 			asked: Everywhere,
 			targets: test.targets,
 			haxe: test.run
+		});
+	}
+
+	/** Adds one of Haxe's own tests, with a module that runs it. */
+	static function borrowed(test:HaxeTests.HaxeTest):Void {
+		var sources:haxe.DynamicAccess<String> = HaxeTests.all().sources;
+		var modules:Array<Source> = [for (path in test.sources) {path: 'world.$path', code: sources.get(path)}];
+		var calls:String = [for (call in test.calls) '@:privateAccess test.$call();'].join(' ');
+
+		section('haxe ${test.from}');
+		modules.push({
+			path: 'world.Run',
+			code: 'package world;\n\nclass Run {\n\tpublic static function answer():Dynamic {\n'
+				+ '\t\tvar test = new ${test.type}();\n\t\ttry { $calls } catch (e:Dynamic) Verdict.threw(e);\n\t\treturn Verdict.all();\n\t}\n}\n'
+		});
+
+		add({
+			id: '$part/${test.name}',
+			part: part,
+			want: 'ok',
+			modules: modules,
+			entry: 'world.Run',
+			method: ANSWER,
+			interpreted: [],
+			asked: Everywhere,
+			targets: ['eval', 'cpp', 'hl'],
+			borrowed: true
 		});
 	}
 

@@ -55,5 +55,14 @@ class Maps {
 			'true,true,true,2,truefalse');
 		check('map stored in a field', 'held["x"] = 3; held["x"] += 2; return held["x"];', '5',
 			'static var held:Map<String, Int> = new Map();');
+		check('empty literal put into a declared map',
+			'var m:Map<String, Int> = ["a" => 1]; m = []; m["b"] = 2; return m.exists("a") + "," + m["b"];', 'false,2');
+		check('enum values as keys of a literal',
+			'var m = [B(1) => "one", A => "a", B(2) => "two"]; return m.get(B(1)) + m.get(B(2)) + m.get(A) + m.exists(B(3));',
+			'onetwoafalse', '', 'enum E { A; B(i:Int); }');
+		check('kind of a map with enum values as keys',
+			'var m = [B(1) => 1]; return (m is haxe.ds.EnumValueMap) + "," + (m is haxe.ds.StringMap);', 'true,false', '',
+			'enum E { A; B(i:Int); }');
+		check('empty map as a text', 'return new Map<String, Int>().toString() + new Map<{}, Int>().toString();', '[][]');
 	}
 }

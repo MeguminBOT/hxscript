@@ -53,6 +53,12 @@ class Parser extends Lexer {
 	var hasStaticLocals:Bool = false;
 
 	/**
+	 * Whether the parser is at the outside of the condition of a loop. What stands behind its brackets begins the body:
+	 * `while (a) ++b`.
+	 */
+	var atCondition:Bool = false;
+
+	/**
 	 * Parses a full script into a single expression (a block if it has several statements).
 	 *
 	 * @param s The source text.
@@ -86,10 +92,10 @@ class Parser extends Lexer {
 		return switch (expr(e)) {
 			case EBlock(_), EObject(_), ESwitch(_): true;
 			case EFunction(_, e, _, _): isBlock(e);
-			case EVar(_, t, e): e != null ? isBlock(e) : t != null ? t.match(CTAnon(_)) : false;
+			case EVar(_, t, e): e != null ? isBlock(e) : endsInBrace(t);
 			case EIf(_, e1, e2): if (e2 != null) isBlock(e2) else isBlock(e1);
 			case EBinop(_, _, e): isBlock(e);
-			case EUnop(_, prefix, e): !prefix && isBlock(e);
+			case EUnop(_, _, e), EThrow(e), ECast(e, null), ETernary(_, _, e): isBlock(e);
 			case EWhile(_, e): isBlock(e);
 			case EDoWhile(_, e): isBlock(e);
 			case EFor(_, _, e), EForGen(_, e): isBlock(e);
@@ -99,6 +105,29 @@ class Parser extends Lexer {
 			case EMeta(_, _, e): isBlock(e);
 			default: false;
 		}
+	}
+
+	/** @return Whether a type is written with a brace at its end, so that no `;` is required after it. */
+	static function endsInBrace(t:Null<CType>):Bool {
+		return switch (t) {
+			case CTAnon(_): true;
+			case CTIntersect(types): endsInBrace(types[types.length - 1]);
+			case CTFun(_, ret): endsInBrace(ret);
+			case CTNamed(_, inner), CTOpt(inner): endsInBrace(inner);
+			case _: false;
+		}
+	}
+
+	/**
+	 * Reads the end of a declaration.
+	 *
+	 * @param t The type it ends with, if it does.
+	 */
+	function endField(t:Null<CType>):Void {
+		if (endsInBrace(t))
+			maybe(TSemicolon);
+		else
+			ensure(TSemicolon);
 	}
 
 	/**
@@ -145,13 +174,8 @@ class Parser extends Lexer {
 			switch (tk) {
 				case TId(i):
 					id = i;
-				case TConst(c):
-					if (!allowJSON)
-						unexpected(tk);
-					switch (c) {
-						case CString(s): id = s;
-						default: unexpected(tk);
-					}
+				case TConst(CString(s)):
+					id = s;
 				case TBrClose:
 					break;
 				default:
@@ -240,6 +264,8 @@ class Parser extends Lexer {
 			case TConst(c):
 				return parseExprNext(mk(EConst(c)));
 			case TPOpen:
+				var wasAtCondition:Bool = atCondition;
+				atCondition = false;
 				tk = token();
 				push(tk);
 
@@ -251,13 +277,16 @@ class Parser extends Lexer {
 
 				switch (tk) {
 					case TPClose:
+						atCondition = wasAtCondition;
 						return parseExprNext(mk(EParent(e), p1, tokenMax));
 					case TDoubleDot:
 						var t = parseType();
 						tk = token();
 
-						if (tk == TPClose)
+						if (tk == TPClose) {
+							atCondition = wasAtCondition;
 							return parseExprNext(mk(ECheckType(e, t), p1, tokenMax));
+						}
 
 						switch [tk, expr(e)] {
 							case [TComma, EIdent(v)]:
@@ -297,22 +326,12 @@ class Parser extends Lexer {
 						}
 					case TConst(CString(s, true)):
 						push(tk);
-					case TConst(c):
-						if (allowJSON) {
-							switch (c) {
-								case CString(s):
-									var tk2 = token();
-									push(tk2);
-									push(tk);
-									switch (tk2) {
-										case TDoubleDot:
-											return parseExprNext(parseObject(p1));
-										default:
-									}
-								default:
-									push(tk);
-							}
-						} else push(tk);
+					case TConst(CString(_)):
+						var tk2 = token();
+						push(tk2);
+						push(tk);
+						if (tk2 == TDoubleDot)
+							return parseExprNext(parseObject(p1));
 					default:
 						push(tk);
 				}
@@ -615,6 +634,8 @@ class Parser extends Lexer {
 				}
 
 				mk(EImport(path, mode));
+			case "abstract" if (!isDeclaration()):
+				null;
 			case "class", "interface", "enum", "typedef", "abstract":
 				push(TId(id));
 				var decl = parseModuleDecl();
@@ -655,7 +676,7 @@ class Parser extends Lexer {
 				while (maybe(TId("inline"))) {}
 				parseVar(getIdent() == 'final', true, p1);
 			case "while":
-				var econd = parseExpr();
+				var econd = parseCondition();
 				var e = parseExpr();
 				mk(EWhile(econd, e), p1, pmax(e));
 			case "do":
@@ -666,7 +687,7 @@ class Parser extends Lexer {
 					case TId("while"):
 					default: unexpected(tk);
 				}
-				var econd = parseExpr();
+				var econd = parseCondition();
 				mk(EDoWhile(econd, e), p1, pmax(econd));
 			case "for":
 				ensure(TPOpen);
@@ -702,7 +723,7 @@ class Parser extends Lexer {
 			case "return":
 				var tk = token();
 				push(tk);
-				var e = if (tk == TSemicolon) null else parseExpr();
+				var e = tk.match(TSemicolon | TPClose | TBrClose | TBkClose | TComma | TDoubleDot) ? null : parseExpr();
 				mk(EReturn(e), p1, if (e == null) tokenMax else pmax(e));
 			case "new":
 				var a = new Array();
@@ -724,13 +745,15 @@ class Parser extends Lexer {
 					}
 				}
 				var args = parseExprList(TPClose);
-				mk(ENew(mapClassFor(a.join("."), targs), args), p1);
+				var made = mk(ENew(mapClassFor(a.join("."), targs), args), p1);
+				isVectorOf(a, targs) ? mk(ECheckType(made, CTPath(a, targs)), p1) : made;
 			case "throw":
 				var e = parseExpr();
 				mk(EThrow(e), p1, pmax(e));
 			case "try":
 				var e = parseExpr();
-				ensureToken(TId("catch"));
+				if (!maybe(TId("catch")))
+					return e;
 				/**
 				 * Parses one `catch (v:T) expr` clause.
 				 *
@@ -887,6 +910,22 @@ class Parser extends Lexer {
 		}
 	}
 
+	/** @return Whether a name comes next, as behind an `abstract` that declares one and not behind the value of that name. */
+	function isDeclaration():Bool {
+		var tk = token();
+		push(tk);
+		return tk.match(TId(_)) && !tk.match(TId("is" | "in"));
+	}
+
+	/** @return The condition of a loop, which ends where its brackets do. */
+	function parseCondition():Expr {
+		var was:Bool = atCondition;
+		atCondition = true;
+		var e:Expr = parseExpr();
+		atCondition = was;
+		return e;
+	}
+
 	/**
 	 * Parses a variable of a function, behind its `var` or `final`.
 	 *
@@ -1011,14 +1050,11 @@ class Parser extends Lexer {
 					return mkLambda([arg], parseExpr(), pmin(e1));
 				}
 
-				if (opPriority.get(op) == -1) {
-					if (isBlock(e1) || switch (expr(e1)) {
-							case EParent(_): true;
-							default: false;
-						}) {
+				if (opPriority.get(op) == -1 || op == "!") {
+					if (isBlock(e1) || (atCondition && expr(e1).match(EParent(_) | ECheckType(_, _)))) {
 						push(tk);
 						return e1;
-						}
+					}
 					return parseExprNext(mk(EUnop(op, false, e1), pmin(e1)));
 				}
 				return makeBinop(op, e1, parseExpr());
@@ -1062,6 +1098,11 @@ class Parser extends Lexer {
 			var done = false;
 			while (!done) {
 				var name = null, opt = false, rest = false;
+				if (tk.match(TMeta(_, _))) {
+					push(tk);
+					parseMetadata();
+					tk = token();
+				}
 				switch (tk) {
 					case TQuestion:
 						opt = true;
@@ -1243,61 +1284,69 @@ class Parser extends Lexer {
 				 * Constraints are erased everywhere in this library, so a parameter accepts anything,
 				 * and an annotation naming one that survived to runtime was a name to look up: it
 				 * found nothing, or worse, it found a real type that happened to share the letter and
-				 * then rejected every value that was not one.
+				 * then rejected every value that was not one. Its name stays as an argument of the
+				 * `Dynamic`, which tells two parameters of the same type from two of any.
 				 */
 				if (path.length == 1 && isTypeParam(path[0]))
-					return parseTypeNext(CTPath(['Dynamic'], params));
+					return parseTypeNext(CTPath(['Dynamic'], [CTNamed(path[0], CTPath(['Dynamic'], params))]));
 
 				return parseTypeNext(CTPath(path, params));
+			case TQuestion:
+				return switch (parseType()) {
+					case CTFun(args, ret): CTFun([CTOpt(args[0])].concat(args.slice(1)), ret);
+					case other: CTOpt(other);
+				}
 			case TPOpen:
-				var a = token();
-				var b = token();
+				var args:Array<CType> = parseArgumentTypes();
 
-				push(b);
-				push(a);
+				if (args.length == 1 && !args[0].match(CTNamed(_, _)))
+					return parseTypeNext(CTParent(args[0]));
 
-				/**
-				 * Parses the return type of a function type after its arguments.
-				 *
-				 * @param args The argument types already parsed.
-				 * @return The complete function type.
-				 */
-				function withReturn(args) {
-					switch token() {
-						case TOp('->'):
-						case t:
-							unexpected(t);
-					}
-
-					return CTFun(args, parseType());
-				}
-
-				switch [a, b] {
-					case [TPClose, _] | [TId(_), TDoubleDot]:
-						return withReturn(argumentTypes(parseFunctionArgs()));
-					default:
-						var t = parseType();
-						return switch token() {
-							case TComma:
-								var args = [t];
-
-								while (true) {
-									args.push(parseType());
-									if (!maybe(TComma))
-										break;
-								}
-								ensure(TPClose);
-								withReturn(args);
-							case TPClose:
-								parseTypeNext(CTParent(t));
-							case t: unexpected(t);
-						}
-				}
+				ensureToken(TOp("->"));
+				return CTFun(args, parseType());
 			case TBrOpen:
 				return parseTypeNext(parseAnonymous());
 			default:
 				return unexpected(t);
 		}
+	}
+
+	/**
+	 * Parses the arguments of a function type, the opening bracket already read: `Int, ?String, name:Bool, ...rest:Int`.
+	 *
+	 * @return Their types, with the names of those that have one.
+	 */
+	function parseArgumentTypes():Array<CType> {
+		var args:Array<CType> = [];
+		if (maybe(TPClose))
+			return args;
+
+		do {
+			var opt:Bool = maybe(TQuestion);
+			var rest:Bool = maybe(TOp("..."));
+			var first = token();
+			var name:Null<String> = switch (first) {
+				case TId(id) if (maybe(TDoubleDot)): id;
+				case _:
+					push(first);
+					null;
+			}
+
+			var t:CType = parseType();
+			if (rest)
+				t = CTPath(["haxe", "Rest"], [t]);
+			if (opt)
+				t = CTOpt(t);
+			args.push(name == null ? t : CTNamed(name, t));
+
+			if (maybe(TOp("="))) {
+				var value:Expr = parseExpr();
+				error(ECustom('Default values not allowed in function types'), pmin(value), pmax(value));
+			}
+		} while (maybe(TComma));
+
+		ensure(TPClose);
+		return args;
 	}
 
 	/**
@@ -1351,18 +1400,20 @@ class Parser extends Lexer {
 					}
 
 					ensure(TDoubleDot);
-					add(name, parseType());
-					ensure(TSemicolon);
+					var t:CType = parseType();
+					add(name, t);
+					endField(t);
 				case TId("function"):
 					var name:String = getIdent();
 					var outer:Int = openParams(parseParams());
 
 					ensure(TPOpen);
 					var args:Array<CType> = argumentTypes(parseFunctionArgs());
-					add(name, CTFun(args, maybe(TDoubleDot) ? parseType() : CTPath(["Void"])));
+					var ret:CType = maybe(TDoubleDot) ? parseType() : CTPath(["Void"]);
+					add(name, CTFun(args, ret));
 
 					closeParams(outer);
-					ensure(TSemicolon);
+					endField(ret);
 				case TId(name):
 					ensure(TDoubleDot);
 					add(name, parseType());
@@ -1418,6 +1469,17 @@ class Parser extends Lexer {
 	}
 
 	/**
+	 * @param path The constructed type path.
+	 * @param targs Its written type arguments, or null when it had none.
+	 * @return Whether it may be a vector whose elements are something else than null as long as none was put in, which
+	 *         only the type arguments tell.
+	 */
+	static function isVectorOf(path:Array<String>, targs:Null<Array<CType>>):Bool {
+		return path[path.length - 1] == 'Vector' && targs != null && targs.length == 1
+			&& targs[0].match(CTPath(['Int' | 'UInt' | 'Float' | 'Single' | 'Bool'], _));
+	}
+
+	/**
 	 * Parses the `<...>` argument list that may follow a type path, or returns null when the next
 	 * token does not open one.
 	 *
@@ -1441,6 +1503,15 @@ class Parser extends Lexer {
 			switch (token(false)) {
 				case TConst(c):
 					params.push(CTExpr(mk(EConst(c))));
+				case TOp("-"):
+					var start:Int = tokenMin;
+					switch (token()) {
+						case TConst(c): params.push(CTExpr(makeUnop("-", mk(EConst(c)), start)));
+						case tk: unexpected(tk);
+					}
+				case TBkOpen:
+					var start:Int = tokenMin;
+					params.push(CTExpr(mk(EArrayDecl(parseExprList(TBkClose)), start, tokenMax)));
 				case tk:
 					push(tk);
 					params.push(parseType());
@@ -1602,19 +1673,18 @@ class Parser extends Lexer {
 			return params;
 
 		while (true) {
+			parseMetadata();
 			var name = getIdent();
 			if (!name.isTypeIdentifier())
 				error(ECustom('Type parameter name should start with an uppercase letter'), tokenMin, tokenMax);
 			params.push(name);
 
 			if (maybe(TDoubleDot)) {
+				/** Several constraints stand in brackets, which is also how a function type begins. */
 				if (maybe(TPOpen)) {
-					while (true) {
+					parseArgumentTypes();
+					if (maybe(TOp("->")) || maybe(TOp("&")))
 						parseType();
-						if (!maybe(TComma))
-							break;
-					}
-					ensure(TPClose);
 				} else {
 					parseType();
 				}
@@ -1808,7 +1878,7 @@ class Parser extends Lexer {
 				case "final" | "abstract":
 					var peek = token();
 					push(peek);
-					if (!peek.match(TId("class")))
+					if (!peek.match(TId("class" | "private" | "extern" | "final" | "abstract")))
 						break;
 
 					if (ident == "final")
@@ -1942,7 +2012,7 @@ class Parser extends Lexer {
 				var fields = [];
 				ensure(TBrOpen);
 				while (!maybe(TBrClose))
-					fields.push(parseField());
+					fields.push(parseField(isExtern));
 				liftStaticLocals(fields);
 
 				closeParams(outerParams);
@@ -2077,13 +2147,7 @@ class Parser extends Lexer {
 				var t = parseType();
 				closeParams(outerParams);
 
-				switch (t) {
-					case CTPath(_, _):
-						ensure(TSemicolon);
-
-					default:
-						maybe(TSemicolon);
-				}
+				maybe(TSemicolon);
 
 				return mkd(DTypedef({
 					name: name,
@@ -2092,10 +2156,11 @@ class Parser extends Lexer {
 					isPrivate: isPrivate,
 					t: t,
 				}), tokenMin, tokenMax);
-			case "var", "final", "function":
+			case "var", "final", "function", "inline", "dynamic", "macro", "overload":
 				push(TId(ident));
 
-				var f = parseField();
+				var f = parseField(isExtern);
+				isPrivate = isPrivate || f.access.contains(APrivate);
 
 				if (hasStaticLocals && decls != null) {
 					hasStaticLocals = false;
@@ -2140,10 +2205,15 @@ class Parser extends Lexer {
 		var arguments:Array<Argument> = null;
 		var meta = parseMetadata();
 		var id = getIdent();
+		var outer:Int = openParams(parseParams());
 
 		if (maybe(TPOpen))
 			arguments = parseFunctionArgs(false);
 
+		if (maybe(TDoubleDot))
+			parseType();
+
+		closeParams(outer);
 		ensure(TSemicolon);
 
 		return {
@@ -2185,7 +2255,7 @@ class Parser extends Lexer {
 				case "abstract":
 					var peek = token();
 					push(peek);
-					if (!peek.match(TId("function")))
+					if (!peek.match(TId("function" | "public" | "private" | "override" | "extern" | "overload" | "dynamic")))
 						unexpected(TId("abstract"));
 					access.push(AAbstract);
 				case "overload":
@@ -2207,23 +2277,8 @@ class Parser extends Lexer {
 					if (id == 'final') {
 						var peek = token();
 						push(peek);
-						if (peek.match(TId("function"))) {
-							getIdent();
-							var fname = getIdent();
-							var finf = parseFunctionDecl(allowNoBody);
-							maybe(TSemicolon);
-							return {
-								name: fname,
-								meta: meta,
-								access: access,
-								kind: KFunction({
-									args: finf.args,
-									expr: finf.body,
-									ret: finf.ret,
-									params: finf.params
-								}),
-							};
-						}
+						if (peek.match(TId("function" | "public" | "private" | "static" | "inline" | "override" | "dynamic" | "extern" | "overload" | "macro")))
+							continue;
 					}
 					var name = getIdent();
 					var get = null, set = null;
@@ -2241,10 +2296,8 @@ class Parser extends Lexer {
 							maybe(TSemicolon);
 						else
 							ensure(TSemicolon);
-					} else if (type != null && type.match(CTAnon(_))) {
-						maybe(TSemicolon);
 					} else
-						ensure(TSemicolon);
+						endField(type);
 
 					return {
 						name: name,

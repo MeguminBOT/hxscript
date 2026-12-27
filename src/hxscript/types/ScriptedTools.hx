@@ -57,6 +57,26 @@ class ScriptedTools {
 	}
 
 	/**
+	 * @param base A class with no constructor in its lineage.
+	 * @return Whether Haxe gives it one, which it does where a variable of its instances has a value to start with.
+	 */
+	public static function isConstructible(base:ScriptedClass):Bool {
+		var above:Dynamic = base;
+
+		while (above is ScriptedClass) {
+			var one:ScriptedClass = cast above;
+			for (field in @:privateAccess one.decl.fields)
+				switch (field.kind) {
+					case KVar({expr: value}) if (value != null && !field.access.contains(AStatic)): return true;
+					case _:
+				}
+			above = one.extending;
+		}
+
+		return false;
+	}
+
+	/**
 	 * Lays an instance's variables out in the order its class holds them.
 	 *
 	 * The first instance of a class decides the order, which is the order the bridge bound the
@@ -112,6 +132,8 @@ class ScriptedTools {
 			#if (cpp || hl || eval || neko)
 			if (!bridgesByBase.exists('haxe.Exception'))
 				bridgesByBase.set('haxe.Exception', ScriptedException);
+			if (!bridgesByBase.exists('haxe.ValueException'))
+				bridgesByBase.set('haxe.ValueException', hxscript.types.ScriptedException.ScriptedValueException);
 			#end
 		}
 
@@ -133,13 +155,8 @@ class ScriptedTools {
 			case CTPath(path, _):
 				var p:String = path.join('.');
 
-				/**
-				 * The declaring module's own package last, which is where Haxe finds a sibling named
-				 * with no import. An annotation reads this table directly rather than through
-				 * `Interp.resolve`, so it has to ask the same question that does.
-				 */
-				var type:Dynamic = (module?.interp.imports.get(p) ?? interp?.imports.get(p) ?? TypeTools.resolve(p,
-					interp?.environment ?? module?.interp.environment) ?? module?.interp.packageType(p) ?? interp?.packageType(p) ?? module?.interp.borrowed(p));
+				var type:Dynamic = (module?.interp.typeNamed(p) ?? interp?.typeNamed(p) ?? TypeTools.resolve(p,
+					interp?.environment ?? module?.interp.environment) ?? module?.interp.borrowed(p));
 				if (type is ScriptedTypedef)
 					type = (cast type : ScriptedTypedef).alias ?? type;
 				if (type == null)
@@ -172,8 +189,8 @@ class ScriptedTools {
 			default: throw 'Invalid interface $t';
 		}
 
-		var type:Dynamic = (module?.interp.imports.get(p) ?? interp?.imports.get(p) ?? TypeTools.resolve(p,
-			interp?.environment ?? module?.interp.environment) ?? module?.interp.packageType(p) ?? interp?.packageType(p) ?? module?.interp.borrowed(p));
+		var type:Dynamic = (module?.interp.typeNamed(p) ?? interp?.typeNamed(p) ?? TypeTools.resolve(p,
+			interp?.environment ?? module?.interp.environment) ?? module?.interp.borrowed(p));
 		if (type != null)
 			return type;
 
@@ -203,9 +220,14 @@ class ScriptedTools {
 				if (path == null)
 					continue;
 
-				var type:Dynamic = module?.interp.imports.get(path) ?? TypeTools.resolve(path, env) ?? module?.interp.packageType(path);
-				if (type != null)
-					(found ??= []).push(type);
+				var types:Null<Array<TypeInfo>> = TypeTools.listTypesEx(path, false, true, [TypeCollection.main, env?.types]);
+				var named:Array<Dynamic> = types == null ? [] : [for (type in types) type.resolve(env)];
+				if (named.length == 0)
+					named = [module?.interp.typeNamed(path) ?? TypeTools.resolve(path, env)];
+
+				for (type in named)
+					if (type != null)
+						(found ??= []).push(type is ScriptedAbstract ? (cast type : ScriptedAbstract).impl : type);
 			}
 		}
 

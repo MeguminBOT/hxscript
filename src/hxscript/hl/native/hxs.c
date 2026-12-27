@@ -1704,6 +1704,22 @@ HL_PRIM int HL_NAME(built_for)( void ) {
 	return HL_VERSION;
 }
 
+/**
+ * HL/C calls a library's functions through the pointers Windows imports them by. In a program this is part of,
+ * nothing imports them, and of the linkers only lld makes the pointers up. So each function brings its own.
+ */
+#if defined(_WIN32) && defined(HXS_PROGRAM)
+#	ifdef _WIN64
+#		define HXS_IMPORT(name) __imp_hxscript_##name
+#	else
+#		define HXS_IMPORT(name) _imp__hxscript_##name
+#	endif
+#	undef DEFINE_PRIM
+#	define DEFINE_PRIM(t, name, args) \
+		DEFINE_PRIM_WITH_NAME(t, name, args, name) \
+		void *HXS_IMPORT(name) = (void *)&HL_NAME(name)
+#endif
+
 DEFINE_PRIM(_I32, stack_room, _NO_ARG);
 DEFINE_PRIM(_DYN, cast_to, _DYN _TYPE);
 DEFINE_PRIM(_TYPE, function_type, _BYTES _TYPE);

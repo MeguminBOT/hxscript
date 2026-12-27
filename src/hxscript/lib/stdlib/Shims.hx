@@ -17,6 +17,8 @@ class Shims {
 	/** Registers every standard-library member whose runtime form the target does not carry. */
 	public static function register():Void {
 		strings();
+		set('haxe.Json.stringify', (o:Dynamic, args:Array<Dynamic>) -> written(args));
+		set('haxe.format.JsonPrinter.print', (o:Dynamic, args:Array<Dynamic>) -> written(args));
 
 		#if js
 		arrays();
@@ -56,6 +58,19 @@ class Shims {
 			buffer.add(value);
 			return buffer.toString();
 		});
+	}
+
+	/**
+	 * Writes a value as JSON, what a script made of its own classes included.
+	 *
+	 * @param args The value, a function each value goes through first and the indentation, of which either may be left out.
+	 * @return The text.
+	 */
+	static function written(args:Array<Dynamic>):String {
+		var replacer:Dynamic = Reflect.isFunction(args[1]) ? args[1] : null;
+		var space:Null<String> = args[1] is String ? args[1] : args[2];
+		return haxe.format.JsonPrinter.print(Plain.of(args[0]),
+			replacer == null ? null : (key:Dynamic, value:Dynamic) -> Plain.of(Reflect.callMethod(null, replacer, [key, value])), space);
 	}
 
 	/**
