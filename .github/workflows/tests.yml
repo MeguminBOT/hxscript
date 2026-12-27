@@ -160,6 +160,13 @@ jobs:
         if: ${{ !cancelled() && matrix.columns }}
         run: haxe test/lib/table.hxml
 
+      - name: Conformance with full dead code elimination
+        if: ${{ !cancelled() && matrix.size }}
+        run: |
+          sh test/lib/haxe-tests.sh
+          DCE=full sh test/lib/conformance.sh hxcpp-interp
+          haxe test/lib/table.hxml
+
       - uses: actions/cache/save@v6
         if: ${{ !cancelled() && matrix.runtime == 'hxcpp' }}
         with:

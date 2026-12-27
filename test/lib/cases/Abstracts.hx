@@ -88,6 +88,17 @@ class Abstracts {
 			'abstract N(Int) from Int to Int { @:op(A + B) public function add(o:N):N return this + o + 1; }');
 		check('unequal without an operator of its own', 'var a = new E(1); var b = new E(2); return (a == b) + "," + (a != b);', 'true,true', '',
 			'abstract E(Int) { public function new(v:Int) this = v; @:op(A == B) function same(o:E):Bool return true; }');
+		check('comparisons that answer a text', 'var a = new Q("a"); var b = new Q("b"); return [a == b, a != b, a < b, a >= 5].join(";");',
+			'a = b;a <> b;a < b;a >= 5', '', '
+			abstract Q(String) {
+				public function new(v:String) this = v;
+				@:op(A == B) function same(o:Q):String return this + " = " + o.text();
+				@:op(A != B) function other(o:Q):String return this + " <> " + o.text();
+				@:op(A < B) function less(o:Q):String return this + " < " + o.text();
+				@:op(A >= B) function least(n:Int):String return this + " >= " + n;
+				public function text():String return this;
+			}
+		');
 		check('commutative operator', 'var s = new S("ab"); return (s * 2) + "," + (3 * s);', 'abab,ababab', '', '
 			abstract S(String) { public function new(v:String) this = v; @:commutative @:op(A * B) function times(n:Int):String { var r = ""; for (i in 0...n) r += this; return r; } }
 		');

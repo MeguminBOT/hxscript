@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: try
+  group: try-${{ contains(github.event.head_commit.message || '', '[try]') && 'host' || github.sha }}
   cancel-in-progress: true
 
 jobs:

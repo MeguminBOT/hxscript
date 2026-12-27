@@ -763,12 +763,12 @@ class Interp {
 	 * @param b The right operand.
 	 * @param e1 The expression `a` came from.
 	 * @param e2 The expression `b` came from.
-	 * @return The comparison's result.
+	 * @return The comparison's result, or whatever the abstract's method answers.
 	 */
-	function abstractCmp(op:String, a:Dynamic, b:Dynamic, e1:Expr, e2:Expr):Bool {
+	function abstractCmp(op:String, a:Dynamic, b:Dynamic, e1:Expr, e2:Expr):Dynamic {
 		var result:Dynamic = operateAsWritten(op, a, b, e1, e2);
 		if (result != undeclared)
-			return result == true;
+			return result;
 
 		var l:Dynamic = AbstractTools.underlying(a);
 		var r:Dynamic = AbstractTools.underlying(b);
@@ -879,12 +879,12 @@ class Interp {
 	 * @param b The right operand.
 	 * @param e1 The expression `a` came from, when they are written as such.
 	 * @param e2 The expression `b` came from.
-	 * @return Whether the operands are equal.
+	 * @return Whether the operands are equal, or whatever the abstract's method answers.
 	 */
-	function abstractEq(a:Dynamic, b:Dynamic, ?e1:Expr, ?e2:Expr):Bool {
+	function abstractEq(a:Dynamic, b:Dynamic, ?e1:Expr, ?e2:Expr):Dynamic {
 		var result:Dynamic = (a == null || b == null) ? undeclared : operateAsWritten("==", a, b, e1, e2);
 		if (result != undeclared)
-			return result == true;
+			return result;
 
 		if (a != null && b != null && !(a is AbstractValue && b is AbstractValue)) {
 			var box:AbstractValue = a is AbstractValue ? a : b;
@@ -905,13 +905,13 @@ class Interp {
 	 * @param b The right operand.
 	 * @param e1 The expression `a` came from.
 	 * @param e2 The expression `b` came from.
-	 * @return Whether they differ.
+	 * @return Whether they differ, or whatever the abstract's method answers.
 	 */
-	function unequal(a:Dynamic, b:Dynamic, e1:Expr, e2:Expr):Bool {
+	function unequal(a:Dynamic, b:Dynamic, e1:Expr, e2:Expr):Dynamic {
 		if (a is AbstractValue || b is AbstractValue) {
 			var result:Dynamic = (a == null || b == null) ? undeclared : operateAsWritten("!=", a, b, e1, e2);
 			if (result != undeclared)
-				return result == true;
+				return result;
 
 			a = AbstractTools.underlying(a);
 			b = AbstractTools.underlying(b);
@@ -1831,7 +1831,7 @@ class Interp {
 					case '='.code:
 						if (d == '='.code) {
 							var a:Dynamic = expr(e1), b:Dynamic = expr(e2);
-							return isVague(a, b) ? abstractEq(a, b, e1, e2) : eqValues(a, b);
+							return (a is AbstractValue || b is AbstractValue) ? abstractEq(a, b, e1, e2) : eqValues(a, b);
 						}
 					case '!'.code:
 						if (d == '='.code) return unequal(expr(e1), expr(e2), e1, e2);
@@ -2972,7 +2972,7 @@ class Interp {
 			return cast(a, ICustomEnumValueType).eq(b);
 
 		if (a is AbstractValue || b is AbstractValue)
-			return abstractEq(a, b);
+			return abstractEq(a, b) == true;
 
 		#if (hxscript_cppia || hxscript_hl)
 		if (environment != null && environment.substituting && (a is ScriptedClass || b is ScriptedClass))
