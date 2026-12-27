@@ -311,6 +311,9 @@ class Native {
 			args.push('-L' + hl);
 			args.push('-L' + Path.join([hl, 'lib']));
 			args.push('-lhl');
+			/** What lies beside the program is found there, so that it runs where no HashLink is installed. */
+			if (linux())
+				args.push("-Wl,-rpath,$ORIGIN");
 		}
 
 		for (lib in libraries(where)) {
@@ -318,9 +321,10 @@ class Native {
 			if (lib == 'std' || lib == 'hxscript')
 				continue;
 
+			/** By its name on Linux, since the program would otherwise ask for it at the path it has on this machine. */
 			var hdll:Null<String> = extensionAt(hl, lib);
 			if (hdll != null)
-				args.push(hdll);
+				args.push(linux() ? '-l:$lib.hdll' : hdll);
 			else if (!windows())
 				args.push('-l' + lib);
 		}
@@ -628,6 +632,11 @@ class Native {
 	/** @return Whether this is a Windows machine, which changes how a program is linked. */
 	static function windows():Bool {
 		return Sys.systemName() == 'Windows';
+	}
+
+	/** @return Whether this is a Linux machine, whose linker finds a library by the name of its file. */
+	static function linux():Bool {
+		return Sys.systemName() == 'Linux';
 	}
 }
 #end

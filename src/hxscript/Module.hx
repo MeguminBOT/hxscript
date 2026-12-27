@@ -41,6 +41,12 @@ class Module {
 	/** Types declared by this module, keyed by their fully-qualified path. */
 	public var types:Map<String, IScriptedType> = [];
 
+	/** The same types in source order, which is the order they start in. */
+	var declared:Array<IScriptedType> = [];
+
+	/** First values of statics that wait for every type to have started, in a module that belongs to no world. */
+	public var postponed(default, null):Postponed = new Postponed();
+
 	/** Synthetic host class holding the module's top-level fields, or null if it declares none. */
 	public var moduleFields:ScriptedClass = null;
 
@@ -122,6 +128,7 @@ class Module {
 	public function parse(string:String):Array<ModuleDecl> {
 		decls.resize(0);
 		types.clear();
+		declared.resize(0);
 
 		hxscript.error.Sources.remember(origin, string);
 
@@ -132,8 +139,10 @@ class Module {
 
 				var type:IScriptedType = loadType(decl);
 
-				if (type != null)
+				if (type != null) {
 					types.set(TypeTools.pathToString(type.name, pack), type);
+					declared.push(type);
+				}
 			}
 		} catch (e:haxe.Exception) {
 			hxscript.error.Sink.caught(e, PParse);
@@ -307,6 +316,9 @@ class Module {
 
 		startFields(environment);
 
+		var waiting:Postponed = environment == null ? postponed : environment.postponed;
+		waiting.begin();
+
 		try {
 			type.initializing = true;
 
@@ -325,6 +337,7 @@ class Module {
 			onTypeError(e, type);
 		}
 
+		waiting.end();
 		return type;
 	}
 
@@ -353,11 +366,18 @@ class Module {
 	 * @return The module's type table.
 	 */
 	public function startTypes(?environment:Environment):Map<String, IScriptedType> {
+		var waiting:Postponed = environment == null ? postponed : environment.postponed;
+		waiting.begin();
+
 		fieldsStarted = false;
 		startFields(environment);
 
+		for (type in declared)
+			startType(environment, type);
 		for (type in types)
 			startType(environment, type);
+
+		waiting.end();
 
 		var i:Int = onInitialized.length;
 		while (--i >= 0) {

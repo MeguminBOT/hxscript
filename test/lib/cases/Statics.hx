@@ -383,5 +383,77 @@ class Statics {
 			'package world;
 				class T { var real:Int = 0; public var scaled(get, set):Int; public function new() {} function get_scaled():Int return real; function set_scaled(v:Int):Int { real = v * 2; return real; } public static function answer():Dynamic { var t = new T(); t.scaled = 5; var a = t.scaled++; return a + ":" + t.scaled; } }'
 		], '10:22');
+		world('first values that need types declared after', [
+			'package world.a;
+				class First {
+					static var one:Shade = Dark;
+					static var two:Shade = Light(2);
+					static var low:Step = Low;
+					static var high:Int = Step.High;
+					static var same:Tone = Light(3);
+					static var held:Held = Held.Zero;
+					static var top:Int = Held.Top.plus(1);
+					static var twice:Int = Counted.twice(Counted.count);
+					static var seen:Shade = Later.made;
+					public static function answer():Dynamic
+						return [Std.string(one), Std.string(two), "" + (low : Int), "" + high, Std.string(same), "" + held.plus(1), "" + top, "" + twice, Std.string(seen), Later.sum + "", Later.both.join("+")].join(",");
+				}
+				class Later {
+					public static var made:Shade = Light(Counted.count);
+					public static var sum:Int = Held.Zero.plus(Counted.twice(3));
+					public static var both:Array<Int> = Counted.list.concat([7]);
+				}
+				class Counted {
+					public static var count:Int = 4;
+					public static var list:Array<Int> = [1, 2];
+					public static function twice(n:Int):Int return n * 2;
+				}
+				abstract Held(Int) from Int {
+					public static var Zero:Held = 5;
+					public static inline var Top:Held = 8;
+					public function plus(n:Int):Int return this + n;
+				}
+				typedef Tone = Shade;
+				enum abstract Step(Int) to Int { var Low = 3; var High = 9; }
+				enum Shade { Dark; Light(n:Int); }'
+		], 'Dark,Light(2),3,9,Light(3),6,9,8,Light(4),11,1+2+7');
+		world('first values that need modules added after', [
+			'package world.a;
+				import world.b.Names;
+				class First {
+					public static var all:Array<String> = Names.list.concat([Names.last]);
+					public static var count:Int = Names.size() + world.b.Names.more;
+				}',
+			'package world.b;
+				import world.c.Words;
+				class Names {
+					public static var list:Array<String> = [Words.one, Words.two];
+					public static var last:String = Words.join(list);
+					public static var more:Int = list.length;
+					public static function size():Int return list.length + last.length;
+				}',
+			'package world.c;
+				class Words {
+					public static var one:String = "a";
+					public static var two:String = one + "b";
+					public static function join(of:Array<String>):String return of.join("/");
+				}',
+			'package world.d;
+				import world.a.First;
+				class User { public static function answer():Dynamic return First.all.join(",") + ":" + First.count; }'
+		], 'a,ab,a/ab:8');
+		world('a first value made of its own class', [
+			'package world.a;
+				class Own {
+					static var start:Int = 7;
+					static var next:Int = Own.start + 1;
+					static var after:Int = next + 1;
+					static var made:Own = new Own(4);
+					static var last:Int = made.n + 1;
+					public var n:Int = start;
+					public function new(add:Int) n += add;
+					public static function answer():Dynamic return [start, next, after, made.n, last].join(",");
+				}'
+		], '7,8,9,11,12');
 	}
 }

@@ -146,6 +146,12 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	/** True while the class is initializing (guards re-entrancy). */
 	public var initializing:Bool = false;
 
+	/** Whether the class can be used already although it is still working out the first values of its statics. */
+	public var usable(default, null):Bool = false;
+
+	/** The statics that still have to be given their first value. */
+	var unfilled:Null<Map<String, Bool>> = null;
+
 	/**
 	 * The first static initialiser that threw while the class initialised, as `field: message`, or
 	 * null. A compiler leaves such a class interpreted: compiled, it would run that initialiser again
@@ -177,9 +183,9 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	}
 
 	/**
-	 * Initializes the class: reads its metadata, evaluates and installs its static fields (restoring
-	 * snapshots and deferring initializers that aren't ready yet), and verifies that every `override`
-	 * matches an inherited member (and that no non-overriding field shadows one).
+	 * Initializes the class: reads its metadata, starts the class it extends, verifies that every `override`
+	 * matches an inherited member (and that no non-overriding field shadows one), and gives its statics their
+	 * first values.
 	 *
 	 * @param env The world the class initializes against, if any.
 	 * @param baseInterp An interpreter whose imports/usings/variables are inherited, if any.
@@ -192,6 +198,8 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		hostConstructedKnown = false;
 		boundResolved = false;
 		staticFailure = null;
+		usable = false;
+		unfilled = null;
 
 		privateFields = null;
 		methods = [];
@@ -323,79 +331,6 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 			}
 		}
 
-		/**
-		 * Runs a part of what makes the class ready, and once more when every type is there if it needs one that is not.
-		 *
-		 * @param name The static it is for.
-		 * @param written What the script says there.
-		 * @param run The part.
-		 */
-		function attempt(name:String, written:Expr, run:Void->Void):Void {
-			function failed(e:haxe.Exception):Void {
-				staticFailure ??= '$name: ${e.message}';
-				threw(e, name);
-				onExpressionError(e, name, written);
-			}
-
-			Interp.deferring++;
-			try {
-				run();
-				Interp.deferring--;
-			} catch (d:Defer) {
-				Interp.deferring--;
-				var signal = (env?.onInitialized ?? module.onInitialized);
-
-				signal.push(function(_) {
-					try {
-						run();
-					} catch (e:haxe.Exception) {
-						failed(e);
-					}
-
-					return false;
-				});
-			} catch (e:haxe.Exception) {
-				Interp.deferring--;
-				failed(e);
-			}
-		}
-
-		for (field in decl.fields)
-			switch (field.kind) {
-				case KFunction(fun) if (field.name == '__init__' && field.access.contains(AStatic)):
-					attempt('__init__', fun.expr, () -> Reflect.callMethod(null, __vars.get('__init__').r, []));
-				case _:
-			}
-
-		for (field in decl.fields) {
-			var f:String = field.name;
-
-			if (f == 'new' || !field.access.contains(AStatic))
-				continue;
-
-			switch (field.kind) {
-				case KFunction(_):
-
-				case KVar(v):
-					if (restore) {
-						var snapshot:Bool = snapshotAll;
-						if (!snapshot)
-							for (meta in field.meta)
-								snapshot = (snapshot || meta.name == ':snapshot');
-
-						if (snapshot && Module.snapshots.exists(path)) {
-							var fields:Map<String, Dynamic> = Module.snapshots.get(path);
-							if (fields.exists(f)) {
-								__vars.get(f).r = fields.get(f);
-								continue;
-							}
-						}
-					}
-
-					attempt(f, v.expr, () -> interp.fill(__vars.get(f), v, __vars, isStored(field, v)));
-			}
-		}
-
 		var foundOverridingFields:Array<String> = [];
 		var inheritedFields:Array<String> = [];
 		/**
@@ -515,6 +450,118 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 				interfaces.push(i);
 			}
 		}
+
+		startStatics(env, restore);
+	}
+
+	/**
+	 * Runs `static function __init__` and gives the statics their first values, in the order they are declared.
+	 *
+	 * @param env The world the class starts in, if any.
+	 * @param restore Whether `@:snapshot` statics keep what they had in a previous run.
+	 */
+	function startStatics(env:Null<Environment>, restore:Bool):Void {
+		unfilled = new Map();
+		for (field in decl.fields)
+			if (field.access.contains(AStatic) && field.kind.match(KVar(_)))
+				unfilled.set(field.name, true);
+
+		usable = true;
+
+		for (field in decl.fields)
+			switch (field.kind) {
+				case KFunction(fun) if (field.name == '__init__' && field.access.contains(AStatic)):
+					attempt(env, '__init__', fun.expr, () -> Reflect.callMethod(null, __vars.get('__init__').r, []));
+				case _:
+			}
+
+		for (field in decl.fields) {
+			var f:String = field.name;
+
+			if (f == 'new' || !field.access.contains(AStatic))
+				continue;
+
+			switch (field.kind) {
+				case KFunction(_):
+
+				case KVar(v):
+					if (restore) {
+						var snapshot:Bool = snapshotAll;
+						if (!snapshot)
+							for (meta in field.meta)
+								snapshot = (snapshot || meta.name == ':snapshot');
+
+						if (snapshot && Module.snapshots.exists(path)) {
+							var fields:Map<String, Dynamic> = Module.snapshots.get(path);
+							if (fields.exists(f)) {
+								__vars.get(f).r = fields.get(f);
+								unfilled.remove(f);
+								continue;
+							}
+						}
+					}
+
+					attempt(env, f, v.expr, () -> interp.fill(__vars.get(f), v, __vars, isStored(field, v)));
+			}
+		}
+	}
+
+	/**
+	 * Runs a part of what makes the class ready, and again later when it needs a type that waits for this one.
+	 *
+	 * @param env The world the class starts in, if any.
+	 * @param name The static it is for.
+	 * @param written What the script says there.
+	 * @param run The part.
+	 */
+	function attempt(env:Null<Environment>, name:String, written:Expr, run:Void->Void):Void {
+		function again():Void {
+			var failure:Null<haxe.Exception> = null;
+			try {
+				run();
+			} catch (d:Defer) {
+				throw d;
+			} catch (e:haxe.Exception) {
+				failure = e;
+			}
+
+			unfilled.remove(name);
+			if (failure == null)
+				return;
+
+			staticFailure ??= '$name: ${failure.message}';
+			threw(failure, name);
+			onExpressionError(failure, name, written);
+		}
+
+		var later:Bool = false;
+		Interp.deferring++;
+		try {
+			again();
+		} catch (d:Defer) {
+			later = true;
+		} catch (e:haxe.Exception) {
+			Interp.deferring--;
+			throw e;
+		}
+		Interp.deferring--;
+
+		if (!later)
+			return;
+
+		var postponed:Null<Postponed> = env != null ? env.postponed : (module == null ? null : module.postponed);
+		if (postponed == null)
+			again();
+		else
+			postponed.add(again);
+	}
+
+	/**
+	 * @param field The name of a static, or null.
+	 * @return Whether it still has to be given its first value.
+	 */
+	public function lacks(field:Null<String>):Bool {
+		return field != null && unfilled != null && unfilled.exists(field);
 	}
 
 	/**
@@ -954,7 +1001,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	 * @throws String If the class is not initialized.
 	 */
 	public function typeCreateInstance(arguments:Array<Dynamic>):Dynamic {
-		if (!initialized)
+		if (!initialized && !usable)
 			throw failure ?? 'Type $path is not initialized';
 
 		if (hxscript.debug.Metrics.on)
@@ -1023,7 +1070,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	 * @throws String If the class is not initialized.
 	 */
 	public function typeCreateEmptyInstance():Dynamic {
-		if (!initialized)
+		if (!initialized && !usable)
 			throw failure ?? 'Type $path is not initialized';
 
 		var inst:IScriptedInstance = Type.createEmptyInstance(instanceClass);

@@ -163,6 +163,10 @@ jobs:
           haxelib install hlsdl 1.15.0 --quiet --always --skip-dependencies
           haxelib install hlopenal 1.5.0 --quiet --always --skip-dependencies
           haxelib dev hxscript "$tree"
+      # The script of main cannot link on Linux, everything else is main's own.
+      - name: Linking of this tree
+        if: matrix.tree == 'main'
+        run: cp src/hxscript/hl/native/build.sh main/src/hxscript/hl/native/build.sh
       - name: Build
         run: cd "$TREE/apps/sandbox-heaps" && bash ./build.sh --with-tests
       - name: Projects

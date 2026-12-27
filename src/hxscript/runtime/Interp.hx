@@ -5222,6 +5222,8 @@ class Interp {
 
 				if (named is ScriptedClass) {
 					var constants:ScriptedClass = cast named;
+					if (canDefer && !constants.initialized)
+						ready(constants, id);
 					return (constants.isPlain() || !constants.isConstantStatic(id)) ? null : constants.reflectGetField(id);
 				}
 
@@ -7030,18 +7032,27 @@ class Interp {
 
 	/**
 	 * How many static initialisers are running that are worked out again once every type has started, when they turn out
-	 * to need one that has not.
+	 * to need one that waits for them.
 	 */
 	public static var deferring:Int = 0;
 
 	/**
-	 * Refuses a type that has not started.
+	 * Makes sure that a type can be used, and starts it when its turn has not come yet.
 	 *
 	 * @param t The type.
-	 * @throws Defer While an initialiser that can wait for it is running.
-	 * @throws InterpException Otherwise, saying what stopped the type if something did.
+	 * @param field What of it is used, or null to make an object.
+	 * @throws Defer While the first value of a static is worked out that can wait, for a type that needs it itself.
+	 * @throws InterpException When something stopped the type.
 	 */
-	function unready(t:IScriptedType):Void {
+	function ready(t:IScriptedType, ?field:String):Void {
+		if (!t.initialized && !t.initializing && !t.failed && t.module != null)
+			t.module.startType(environment, t);
+
+		var held:Null<ScriptedClass> = (t is ScriptedAbstract) ? (cast t : ScriptedAbstract).impl : (t is ScriptedClass) ? cast t : null;
+		var open:Bool = t.initialized || (held != null && held.usable);
+		if (open && (deferring == 0 || held == null || !held.lacks(field)))
+			return;
+
 		if (deferring > 0 && !t.failed)
 			throw DDefer;
 
@@ -7058,8 +7069,8 @@ class Interp {
 	 * @return The field value.
 	 */
 	function get(o:Dynamic, f:String, maybe:Bool = false):Dynamic {
-		if (canDefer && o is IScriptedType && !o.initialized)
-			unready(o);
+		if (canDefer && o is IScriptedType && (deferring > 0 || !o.initialized))
+			ready(o, f);
 
 		checkAccess(o, f);
 
@@ -7311,7 +7322,7 @@ class Interp {
 			error(ENullAccess(f));
 
 		if (canDefer && o is IScriptedType && !o.initialized)
-			unready(o);
+			ready(o);
 
 		checkAccess(o, f);
 
@@ -7837,7 +7848,7 @@ class Interp {
 			c = (cast c : ScriptedTypedef).alias ?? c;
 
 		if (canDefer && c is IScriptedType && !c.initialized)
-			unready(c);
+			ready(c);
 
 		#if (hxscript_cppia || hxscript_hl)
 		if (c is ScriptedClass && environment != null && environment.substituting) {

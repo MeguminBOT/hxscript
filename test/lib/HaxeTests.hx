@@ -321,7 +321,7 @@ private class Collector {
 				continue;
 
 			if (!adding) {
-				var why:Null<String> = params.indexOf('Async') >= 0 ? 'waits for something' : named.get('$from/$name') ?? reasonFor(text);
+				var why:Null<String> = params.indexOf('Async') >= 0 ? 'waits for something' : named.get('$from/$name') ?? named.get('$from/$type') ?? reasonFor(text);
 
 				for (each in needed) {
 					var near:Bool = each == source || new EReg('\\busing\\s+[\\w.]*\\b${each.name}\\b', '').match(source.live);

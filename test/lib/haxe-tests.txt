@@ -1,9 +1,10 @@
-# Tests of Haxe itself that scripts are not asked: <collection>/<class>.<test>|<why>
+# Tests of Haxe itself that scripts are not asked: <collection>/<class>.<test>|<why>, or a whole class without a test
 #
 # Only what says nothing about a script stands here: a test that asks the compiler, one about names a script does
 # not have, and one Haxe answers differently from hxScript on purpose. What a script should be able to do and cannot
 # is asked, and listed in known-failing.txt.
 
+tests/TestDCE|asks what the compiler leaves out of the program
 tests/TestReflect.testTypes|asks for the package it is in, which is another one here
 tests/TestType.testType|asks for the package it is in, which is another one here
 tests/TestMisc.testPackageConflict|asks for the package it is in, which is another one here

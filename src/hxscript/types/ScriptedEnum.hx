@@ -75,11 +75,12 @@ class ScriptedEnum implements IScriptedType implements ICustomReflection impleme
 		this.decl = decl;
 
 		path = TypeTools.pathToString(name, pack);
+		describe();
 	}
 
 	/**
-	 * Populates the constructor names/declarations and builds a validating var-args builder for each
-	 * parameterized constructor.
+	 * Takes the declaration again. The constructors are known from the start, since a variable of another type may be
+	 * given one before this type's turn comes.
 	 *
 	 * @param env Unused; present for interface-uniform signatures.
 	 * @param baseInterp Unused; present for interface-uniform signatures.
@@ -88,6 +89,11 @@ class ScriptedEnum implements IScriptedType implements ICustomReflection impleme
 	public function init(?env:Environment, ?baseInterp:Interp, restore:Bool = true):Void {
 		boundResolved = false;
 		argumentTypes = [];
+		describe();
+	}
+
+	/** Lists the constructors and makes a function for each with parameters, which checks how many it is given. */
+	function describe():Void {
 		values = decl.names.copy();
 		constructs = decl.constructs.copy();
 		constructFunctions = new Map();

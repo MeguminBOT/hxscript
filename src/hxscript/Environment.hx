@@ -31,8 +31,14 @@ class Environment {
 	/** When each module was added, by its path. */
 	var turns:Map<String, {module:Module, at:Int}> = [];
 
-	/** The modules in the order they were added, worked out when a name is borrowed. */
+	/** The modules in the order they were added, worked out when it is asked for. */
 	var ordered:Null<Array<Module>> = null;
+
+	/** How many modules have been added so far. */
+	var added:Int = 0;
+
+	/** First values of statics that wait for every type to have started. */
+	public var postponed(default, null):Postponed = new Postponed();
 
 	/** How often the set of modules has changed. */
 	public var revision(default, null):Int = 0;
@@ -91,8 +97,10 @@ class Environment {
 		hxscript.setup.Boot.ensure();
 
 		if (modules != null) {
-			for (module in modules)
+			for (module in modules) {
 				this.modules.set(module.path, module);
+				turns.set(module.path, {module: module, at: ++added});
+			}
 		}
 
 		rebuildTypes();
@@ -147,12 +155,11 @@ class Environment {
 	 * @return What it stands for there, or null when no module knows it.
 	 */
 	public function borrow(name:String):Dynamic {
-		if (ordered == null) {
-			ordered = [for (module in modules) module];
-			ordered.sort((a, b) -> turns.get(b.path).at - turns.get(a.path).at);
-		}
+		var modules:Array<Module> = inOrder();
+		var at:Int = modules.length;
 
-		for (module in ordered) {
+		while (--at >= 0) {
+			var module:Module = modules[at];
 			if (!module.started && !module.starting && module.interp.environment == this)
 				module.start(this);
 
@@ -164,6 +171,16 @@ class Environment {
 		return null;
 	}
 
+	/** @return The modules in the order they were added, the same on every platform. */
+	function inOrder():Array<Module> {
+		if (ordered == null) {
+			ordered = [for (module in modules) module];
+			ordered.sort((a, b) -> turns.get(a.path).at - turns.get(b.path).at);
+		}
+
+		return ordered;
+	}
+
 	/**
 	 * Runs the full startup across every module in phases (`init` all, then `start` all, then
 	 * `startTypes` all) so a module can reference another before either has finished, and finally
@@ -171,6 +188,10 @@ class Environment {
 	 */
 	public function start():Void {
 		var allTypes:Map<String, IScriptedType> = [];
+		var modules:Array<Module> = inOrder();
+
+		postponed = new Postponed();
+		postponed.begin();
 
 		for (module in modules)
 			module.init(this);
@@ -184,6 +205,8 @@ class Environment {
 			for (n => t in module.types)
 				allTypes.set(n, t);
 		}
+
+		postponed.end();
 
 		var i:Int = onInitialized.length;
 		while (--i >= 0) {
@@ -212,7 +235,7 @@ class Environment {
 		for (module in modules) {
 			var turn:Null<{module:Module, at:Int}> = turns.get(module.path);
 			if (turn == null || turn.module != module)
-				turns.set(module.path, {module: module, at: revision});
+				turns.set(module.path, {module: module, at: ++added});
 		}
 
 		var map:TypeMap = {

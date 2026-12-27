@@ -85,6 +85,7 @@ class Iterators {
 }
 
 /** An iterator made of two functions. */
+@:keep
 class CallIterator {
 	var more:Void->Bool;
 	var take:Void->Dynamic;
