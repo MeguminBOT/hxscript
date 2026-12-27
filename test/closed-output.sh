@@ -2,7 +2,7 @@
 # Checks that a script's error does not end a program whose output is closed, as that of a game started
 # without a console is.
 #
-#   sh test/closed-output.sh              every target whose runtime is installed
+#   sh test/closed-output.sh              every supported target whose runtime is installed
 #   sh test/closed-output.sh cpp neko     just those
 #
 # Such a program cannot say anything, so it answers with its exit code, which is 42 when it went on after the
@@ -27,9 +27,7 @@ present() {
 	echo cpp
 	have node && echo js
 	have neko && echo neko
-	have python && echo python
 	[ -x "$HL/hl.exe" ] || have hl && echo hl
-	have java && echo java
 	return 0
 }
 

@@ -39,6 +39,20 @@ class Numbers {
 		#end
 	}
 
+	/**
+	 * @param v A number of the kind `FLOAT`.
+	 * @return It, a HashLink `Single` as the `Float` it becomes where one is declared.
+	 */
+	public static #if !hl inline #end function widened(v:Dynamic):Dynamic {
+		#if hl
+		if (hl.Type.getDynamic(v).kind == HF32) {
+			var wide:Float = v;
+			return wide;
+		}
+		#end
+		return v;
+	}
+
 	/** Whether there are numbers stored as an `Int` that may have been a `Float`, see `isUnsure`. */
 	public static inline var VAGUE:Bool = #if (cpp || js) true #else false #end;
 

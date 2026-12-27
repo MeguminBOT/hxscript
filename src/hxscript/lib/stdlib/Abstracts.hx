@@ -70,8 +70,9 @@ class Abstracts {
 			'haxe.io.UInt8Array',
 			'haxe.xml.Access',
 			'UnicodeString'
-		], ['haxe.EnumFlags', 'haxe.Rest', 'haxe.ds.HashMap', 'haxe.ds.Vector', 'haxe.extern.EitherType']);
+		], ['UInt', 'haxe.EnumFlags', 'haxe.Rest', 'haxe.ds.HashMap', 'haxe.ds.Vector', 'haxe.extern.EitherType']);
 
+		all.set('UInt', {source: UINT, host: UInts});
 		all.set('haxe.EnumFlags', {source: FLAGS, host: null});
 		all.set('haxe.Rest', {source: REST, host: null});
 		all.set('haxe.ds.HashMap', {source: HASH_MAP, host: HashMaps});
@@ -79,6 +80,53 @@ class Abstracts {
 		all.set('haxe.extern.EitherType', {source: 'package haxe.extern; typedef EitherType<T1, T2> = Dynamic;', host: null});
 		return all;
 	}
+
+	static inline var UINT:String = '
+abstract UInt(Int) from Int to Int {
+	@:op(A + B) static function add(a:UInt, b:UInt):UInt return a.toInt() + b.toInt();
+	@:op(A / B) static function div(a:UInt, b:UInt):Float return a.toFloat() / b.toFloat();
+	@:op(A * B) static function mul(a:UInt, b:UInt):UInt return a.toInt() * b.toInt();
+	@:op(A - B) static function sub(a:UInt, b:UInt):UInt return a.toInt() - b.toInt();
+	@:op(A > B) static function gt(a:UInt, b:UInt):Bool return __host.above(a.toInt(), b.toInt());
+	@:op(A >= B) static function gte(a:UInt, b:UInt):Bool return !__host.above(b.toInt(), a.toInt());
+	@:op(A < B) static function lt(a:UInt, b:UInt):Bool return __host.above(b.toInt(), a.toInt());
+	@:op(A <= B) static function lte(a:UInt, b:UInt):Bool return !__host.above(a.toInt(), b.toInt());
+	@:op(A & B) static function and(a:UInt, b:UInt):UInt return a.toInt() & b.toInt();
+	@:op(A | B) static function or(a:UInt, b:UInt):UInt return a.toInt() | b.toInt();
+	@:op(A ^ B) static function xor(a:UInt, b:UInt):UInt return a.toInt() ^ b.toInt();
+	@:op(A << B) static function shl(a:UInt, b:Int):UInt return a.toInt() << b;
+	@:op(A >> B) static function shr(a:UInt, b:Int):UInt return a.toInt() >>> b;
+	@:op(A >>> B) static function ushr(a:UInt, b:Int):UInt return a.toInt() >>> b;
+	@:op(A % B) static function mod(a:UInt, b:UInt):UInt return __host.remainder(a.toInt(), b.toInt());
+	@:commutative @:op(A + B) static function addWithFloat(a:UInt, b:Float):Float return a.toFloat() + b;
+	@:commutative @:op(A * B) static function mulWithFloat(a:UInt, b:Float):Float return a.toFloat() * b;
+	@:op(A / B) static function divFloat(a:UInt, b:Float):Float return a.toFloat() / b;
+	@:op(A / B) static function floatDiv(a:Float, b:UInt):Float return a / b.toFloat();
+	@:op(A - B) static function subFloat(a:UInt, b:Float):Float return a.toFloat() - b;
+	@:op(A - B) static function floatSub(a:Float, b:UInt):Float return a - b.toFloat();
+	@:op(A > B) static function gtFloat(a:UInt, b:Float):Bool return a.toFloat() > b;
+	@:commutative @:op(A == B) static function equalsInt(a:UInt, b:Int):Bool return a.toInt() == b;
+	@:commutative @:op(A != B) static function notEqualsInt(a:UInt, b:Int):Bool return a.toInt() != b;
+	@:commutative @:op(A == B) static function equalsFloat(a:UInt, b:Float):Bool return a.toFloat() == b;
+	@:commutative @:op(A != B) static function notEqualsFloat(a:UInt, b:Float):Bool return a.toFloat() != b;
+	@:op(A >= B) static function gteFloat(a:UInt, b:Float):Bool return a.toFloat() >= b;
+	@:op(A > B) static function floatGt(a:Float, b:UInt):Bool return a > b.toFloat();
+	@:op(A >= B) static function floatGte(a:Float, b:UInt):Bool return a >= b.toFloat();
+	@:op(A < B) static function ltFloat(a:UInt, b:Float):Bool return a.toFloat() < b;
+	@:op(A <= B) static function lteFloat(a:UInt, b:Float):Bool return a.toFloat() <= b;
+	@:op(A < B) static function floatLt(a:Float, b:UInt):Bool return a < b.toFloat();
+	@:op(A <= B) static function floatLte(a:Float, b:UInt):Bool return a <= b.toFloat();
+	@:op(A % B) static function modFloat(a:UInt, b:Float):Float return a.toFloat() % b;
+	@:op(A % B) static function floatMod(a:Float, b:UInt):Float return a % b.toFloat();
+	@:op(~A) function negBits():UInt return ~this;
+	@:op(++A) function prefixIncrement():UInt return ++this;
+	@:op(A++) function postfixIncrement():UInt return this++;
+	@:op(--A) function prefixDecrement():UInt return --this;
+	@:op(A--) function postfixDecrement():UInt return this--;
+	function toString():String return "" + __host.toFloat(this);
+	function toInt():Int return this;
+	@:to function toFloat():Float return __host.toFloat(this);
+}';
 
 	static inline var FLAGS:String = 'package haxe;
 abstract EnumFlags<T>(Int) {

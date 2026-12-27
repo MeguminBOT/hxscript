@@ -1,0 +1,6 @@
+{
+	"title": "Interop",
+	"kind": "plain",
+	"entry": "Run",
+	"description": "Static properties, constants and inherited methods of lime, openfl and flixel, each with the answer it has to give."
+}

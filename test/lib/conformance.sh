@@ -1,7 +1,7 @@
 #!/bin/sh
 # Collects one conformance column per way of running a script, surviving cases that end the process.
 #
-#   sh test/lib/conformance.sh                               every column that can run on this machine
+#   sh test/lib/conformance.sh                               every supported column that can run on this machine
 #   sh test/lib/conformance.sh hxcpp-cppia hxcpp-cppia-jit   just those
 #   NOBUILD=1 sh test/lib/conformance.sh hxcpp-cppia         run what is already built
 #
@@ -10,6 +10,8 @@
 #
 #   hxcpp-cppia, hxcpp-cppia-jit   one binary, the JIT off and on
 #   hl-interp, hl-bytecode         HashLink compiled through C, without and with the bytecode loader
+#
+# Those of python, java, lua and php are collected only when they are named.
 #
 # A column is a file of tab separated rows under bin_test/conformance. Nothing here compares them: `Table` does.
 #
@@ -48,17 +50,13 @@ hl_vm() {
 	fi
 }
 
-# Every column whose runtime is installed.
+# Every supported column whose runtime is installed.
 present() {
 	echo "eval-interp hxcpp-interp hxcpp-cppia hxcpp-cppia-jit"
 	[ -d "$HL" ] && echo "hl-interp hl-bytecode"
 	[ -x "$HL/hl.exe" ] || have hl && echo "hlvm-interp"
 	have node && echo "js-interp"
 	have neko && echo "neko-interp"
-	have python && echo "python-interp"
-	have java && echo "java-interp"
-	have lua && echo "lua-interp"
-	have php && echo "php-interp"
 	return 0
 }
 

@@ -32,6 +32,8 @@ class TypeTools {
 	 *         the build may have left out what says so.
 	 */
 	public static function answers(v:Dynamic, name:String):Bool {
+		if (v is Float || v is Bool)
+			return false;
 		if (v is String)
 			return OF_TEXT.contains(name);
 		if (v is Array)
@@ -137,6 +139,7 @@ class TypeTools {
 	 */
 	public static function resolve(path:String, ?env:Environment):Dynamic {
 		var hops:Int = 0;
+		var isAbstract:Bool = false;
 
 		while (hops < TYPEDEF_DEPTH) {
 			var info = (TypeCollection.main.fromPath(path) ?? TypeCollection.main.fromCompilePath(path) ?? env?.types.fromPath(path));
@@ -144,6 +147,7 @@ class TypeTools {
 				break;
 
 			var found:TypeInfo = info[0];
+			isAbstract = found.kind == 'abstract' && found.module != 'StdTypes';
 			var next:String = TypeCollection.compilePath(found.typedefType ?? found);
 			if (found.typedefType == null || next == path) {
 				path = next;
@@ -159,6 +163,12 @@ class TypeTools {
 
 		if (type != null)
 			return type;
+
+		#if eval
+		/** eval has an empty class for each abstract, which nothing is a value of but for `Int`, `Float` and `Bool`. */
+		if (isAbstract)
+			return null;
+		#end
 
 		/**
 		 * The class table is asked first and its answer is only taken when it really is a class.

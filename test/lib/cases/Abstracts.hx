@@ -159,6 +159,22 @@ class Abstracts {
 			abstract Color(Int) from Int to Int { public var red(get, never):Int; function get_red():Int return (this >> 16) & 255; }
 			typedef Tint = Color;
 		');
+		check('statics with names a library could use itself',
+			'A.pack = 4; return [A.name(), A.from(2), A.path, A.create(1), A.init + "", A.pack + "", A.module(), A.toString(), M.name, M.module, "" + (E.name == E.name), Type.enumConstructor(E.path(2))].join(",");',
+			'an,af2,ap,ac1,5,4,am,at,mn,mm,true,path', '', '
+			abstract A(Int) {
+				public static function name() return "an";
+				public static function from(n:Int) return "af" + n;
+				public static var path = "ap";
+				public static function create(n:Int) return "ac" + n;
+				public static inline var init = 5;
+				public static var pack = 1;
+				public static function module() return "am";
+				public static function toString() return "at";
+			}
+			enum E { name; path(n:Int); }
+			enum abstract M(String) to String { var name = "mn"; var module = "mm"; }
+		');
 		check('operators told where they stand',
 			'var a = new A(3); return [a[1], a[1] = 2, a.x, a.x = "y", a(), a + 1].join(",");', 'get,set,read,write,call,add', '', '
 			abstract A(Int) {

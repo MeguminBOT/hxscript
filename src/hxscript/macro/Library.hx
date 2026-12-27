@@ -23,7 +23,7 @@ class Library {
 
 	/**
 	 * @param paths The abstracts, by path. One the Haxe in use does not have is left out.
-	 * @param others Types that are only put into the build, so that their names are known.
+	 * @param others Those whose declarations are written by hand, which the ones written here may name.
 	 * @return A map from the path to the declaration, as a script reads it, and the class with the host's functions.
 	 */
 	public static macro function declare(paths:Array<String>, others:Array<String>):Expr {
@@ -38,7 +38,7 @@ class Library {
 				continue;
 
 			var parts:Array<{type:AbstractType, path:String, sample:Expr}> = partsOf(found);
-			var known:Array<String> = paths.concat([for (part in parts) part.path]);
+			var known:Array<String> = paths.concat(others).concat([for (part in parts) part.path]);
 
 			for (part in parts.concat([{type: found, path: path, sample: null}])) {
 				var writer:AbstractWriter = new AbstractWriter(part.type, known, part.sample);

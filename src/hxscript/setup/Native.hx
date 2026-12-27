@@ -268,6 +268,7 @@ class Native {
 			'-O3',
 			'-std=gnu11',
 			'-fno-strict-aliasing',
+			'-fwrapv',
 			'-DHXS_NATIVE_TABLE',
 			'-include',
 			Path.join([vendor, 'hxs_vendor.h']),

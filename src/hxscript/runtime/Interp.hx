@@ -557,13 +557,13 @@ class Interp {
 			return null;
 
 		if (o.commutative && o.isStatic && operands.length == 2 && !isValueOf(owner, operands[0]) && isValueOf(owner, operands[1])
-			&& takesOperand(owner, operands[1], o.takes[0]) && takesOperand(owner, operands[0], o.takes[1]))
+			&& takesOperand(owner, operands, 1, o.takes[0]) && takesOperand(owner, operands, 0, o.takes[1]))
 			return [operands[1], operands[0]];
 
 		if (o.isStatic || isValueOf(owner, operands[0])) {
 			var taken:Bool = true;
 			for (i in 0...o.takes.length)
-				taken = taken && takesOperand(owner, operands[i + first], o.takes[i]);
+				taken = taken && takesOperand(owner, operands, i + first, o.takes[i]);
 			if (taken)
 				return operands;
 		}
@@ -572,8 +572,8 @@ class Interp {
 			return null;
 
 		var taken:Bool = o.isStatic
-			? takesOperand(owner, operands[1], o.takes[0]) && takesOperand(owner, operands[0], o.takes[1])
-			: isValueOf(owner, operands[1]) && takesOperand(owner, operands[0], o.takes[0]);
+			? takesOperand(owner, operands, 1, o.takes[0]) && takesOperand(owner, operands, 0, o.takes[1])
+			: isValueOf(owner, operands[1]) && takesOperand(owner, operands, 0, o.takes[0]);
 		return taken ? [operands[1], operands[0]] : null;
 	}
 
@@ -586,15 +586,28 @@ class Interp {
 		return v is ScriptedAbstractValue && (cast v : ScriptedAbstractValue).owner == owner;
 	}
 
+	/** Which operands of the operator being looked for are a `Float` that is stored as an `Int`: 1 the first, 2 the second. */
+	var broad:Int = 0;
+
+	/** @return Whether an `Int` is what a small whole `Float` is stored as, see `Numbers.isUnsure`. */
+	inline function isBroad(v:Dynamic, e:Expr):Bool {
+		return Numbers.kind(v) == Numbers.INT && Numbers.isUnsure(v) && isFloat(e, false);
+	}
+
 	/**
 	 * @param owner The abstract declaring an operator.
-	 * @param v An operand.
+	 * @param operands The operands.
+	 * @param at Which of them is meant.
 	 * @param t The type its function takes there.
 	 * @return Whether the operand is of that type, or becomes it by itself.
 	 */
-	function takesOperand(owner:ScriptedAbstract, v:Dynamic, t:Null<CType>):Bool {
+	function takesOperand(owner:ScriptedAbstract, operands:Array<Dynamic>, at:Int, t:Null<CType>):Bool {
 		if (t == null)
 			return true;
+
+		var v:Dynamic = operands[at];
+		if ((Numbers.kind(v) == Numbers.FLOAT || (broad >> at) & 1 == 1) && isWhole(owner, t))
+			return false;
 
 		if (owner.isNamedBy(t))
 			return isValueOf(owner, v) || owner.accepts(v);
@@ -606,6 +619,18 @@ class Interp {
 			case CTPath(path, _) if (v is AbstractValue): AbstractTools.openTo(cast v, path.join('.')) != null;
 			case _: false;
 		}
+	}
+
+	/** @return Whether a number is taken as this type only when it is an `Int`: that is so for `Int`, and for the abstract itself when it is made from one. */
+	function isWhole(owner:ScriptedAbstract, t:CType):Bool {
+		if (!owner.isNamedBy(t))
+			return owner.impl.interp.isIntType(t);
+
+		for (taken in owner.from)
+			if (owner.impl.interp.isFloatType(taken))
+				return false;
+
+		return true;
 	}
 
 	/**
@@ -649,6 +674,7 @@ class Interp {
 	 * @return What it answered.
 	 */
 	function applyOperator(owner:ScriptedAbstract, o:AbstractOperator, operands:Array<Dynamic>):Dynamic {
+		broad = 0;
 		var args:Array<Dynamic> = operands.copy();
 		if (!o.isStatic)
 			args[0] = AbstractTools.underlying(args[0]);
@@ -672,10 +698,14 @@ class Interp {
 	 * @param op The operator symbol.
 	 * @param a The left operand.
 	 * @param b The right operand.
+	 * @param e1 The expression `a` came from, where that tells the kind of a number.
+	 * @param e2 The expression `b` came from.
 	 * @return The operator's result.
 	 */
-	function abstractArith(op:String, a:Dynamic, b:Dynamic):Dynamic {
+	function abstractArith(op:String, a:Dynamic, b:Dynamic, ?e1:Expr, ?e2:Expr):Dynamic {
+		broad = (e1 == null || e2 == null) ? 0 : (isBroad(a, e1) ? 1 : 0) | (isBroad(b, e2) ? 2 : 0);
 		var result:Dynamic = operate(op, [a, b]);
+		broad = 0;
 		if (result != undeclared)
 			return result;
 
@@ -741,7 +771,7 @@ class Interp {
 	 * @return Whether both are numbers, and never off HashLink.
 	 */
 	static inline function asNumbers(a:Dynamic, b:Dynamic):Bool {
-		return #if hl a is Float && b is Float #else false #end;
+		return #if hl Numbers.kind(a) != Numbers.NONE && Numbers.kind(b) != Numbers.NONE #else false #end;
 	}
 
 	/** @return Whether `a < b`. */
@@ -967,7 +997,12 @@ class Interp {
 		if ((a == null || b == null) && !(a is String) && !(b is String) && (isText(e1) || isText(e2)))
 			return Std.string(a) + Std.string(b);
 
-		return numAdd(a, b);
+		return isVague(a, b) ? abstractArith("+", a, b, e1, e2) : numAdd(a, b);
+	}
+
+	/** @return Whether an abstract is computed with something whose kind only the source text can tell. */
+	inline function isVague(a:Dynamic, b:Dynamic):Bool {
+		return Numbers.VAGUE && (a is AbstractValue || b is AbstractValue);
 	}
 
 	/**
@@ -1002,7 +1037,7 @@ class Interp {
 			return diff;
 		}
 
-		return numSub(a, b);
+		return isVague(a, b) ? abstractArith("-", a, b, e1, e2) : numSub(a, b);
 	}
 
 	/**
@@ -1027,7 +1062,7 @@ class Interp {
 			return product;
 		}
 
-		return numMul(a, b);
+		return isVague(a, b) ? abstractArith("*", a, b, e1, e2) : numMul(a, b);
 	}
 
 	/**
@@ -1105,15 +1140,26 @@ class Interp {
 	}
 
 	/** @return Whether a type is `Float`, one that may be null and a typedef of it included. */
-	function isFloatType(t:Null<CType>):Bool {
+	inline function isFloatType(t:Null<CType>):Bool {
+		return isNumberType(t, 'Float');
+	}
+
+	/** @return Whether a type is `Int`, one that may be null and a typedef of it included. */
+	inline function isIntType(t:Null<CType>):Bool {
+		return isNumberType(t, 'Int');
+	}
+
+	/** @return Whether a type is one of the two of numbers, one that may be null and a typedef of it included. */
+	function isNumberType(t:Null<CType>, name:String):Bool {
 		return switch (t) {
-			case null | CTPath(['Int'] | ['Bool'] | ['String'] | ['Dynamic'] | ['Array'] | ['Map'], _): false;
-			case CTPath(['Float'], _): true;
-			case CTPath(['Null'], [inner]) | CTParent(inner) | CTOpt(inner): isFloatType(inner);
+			case null | CTPath(['Bool'] | ['String'] | ['Dynamic'] | ['Array'] | ['Map'], _): false;
+			case CTPath(['Int'], _): name == 'Int';
+			case CTPath(['Float'], _): name == 'Float';
+			case CTPath(['Null'], [inner]) | CTParent(inner) | CTOpt(inner): isNumberType(inner, name);
 			case CTPath(path, _):
 				var named:Dynamic = typeNamed(path.length == 1 ? path[0] : path.join('.'));
 				var meant:Null<ScriptedTypedef> = named is ScriptedTypedef ? cast named : null;
-				meant != null && meant.stands != null && meant.checker.isFloatType(meant.stands);
+				meant != null && meant.stands != null && meant.checker.isNumberType(meant.stands, name);
 			case _: false;
 		}
 	}
@@ -6047,7 +6093,7 @@ class Interp {
 		v = AbstractTools.underlying(v);
 		with = AbstractTools.underlying(with);
 
-		if (v == with) {
+		if (asNumbers(v, with) ? (v : Float) == (with : Float) : v == with) {
 			return true;
 		} else if (v is ICustomEnumValueType && with is ICustomEnumValueType) {
 			return cast(v, ICustomEnumValueType).eq(with);
@@ -6192,7 +6238,7 @@ class Interp {
 				return error(ECustom('${AbstractTools.resolveName(e)} should be Int'));
 			case 'Float':
 				if (Numbers.kind(e) == Numbers.FLOAT)
-					return e;
+					return Numbers.widened(e);
 				if (Std.isOfType(e, Int))
 					return (e : Int) + 0.0;
 				if (Std.isOfType(e, Float))
@@ -6338,7 +6384,7 @@ class Interp {
 					case CAST_FLOAT:
 						var kind:Int = Numbers.kind(v);
 						if (kind == Numbers.FLOAT)
-							return v;
+							return Numbers.widened(v);
 						if (kind == Numbers.INT)
 							return (v : Int) + 0.0;
 					case CAST_BOOL:
@@ -6484,7 +6530,8 @@ class Interp {
 						return Type.createInstance(t, [e]);
 					}
 					if (e is AbstractValue) {
-						var r:Dynamic = e.resolveTo(Type.getClassName(t)) ?? e.resolveTo(path);
+						var name:String = Type.getClassName(t);
+						var r:Dynamic = (cast e : AbstractValue).resolveTo(name) ?? (cast e : AbstractValue).resolveTo(path);
 						if (r != null)
 							return r;
 						var held:Dynamic = AbstractTools.underlying(e);
@@ -6999,6 +7046,9 @@ class Interp {
 			return box.owner.getField(box.boxed, f);
 		}
 
+		if (o is ScriptedAbstract)
+			return getStatic(cast o, f, maybe);
+
 		if (o is Reference) {
 			switch (cast(o, Reference)) {
 				case RSuper(locals, _, _):
@@ -7064,17 +7114,6 @@ class Interp {
 			return forwarded;
 		}
 
-		if (prop == null && o is ScriptedAbstract) {
-			var named:ScriptedAbstract = cast o;
-			if (f == 'new')
-				return Reflect.makeVarArgs(function(args:Array<Dynamic>):Dynamic return named.create(args));
-
-			var host:Dynamic = named.hasField(f) ? null : named.staticOwner(f);
-			if (host != null)
-				return get(host, f, maybe);
-			return bypassAccessor ? named.impl.reflectGetField(f) : named.impl.reflectGetProperty(f);
-		}
-
 		if (prop == null && hasField(o, f) == false) {
 			var fields = getFieldsClass((o is Class || o is ScriptedClass) ? Type.getClassName(o) : Type.getEnumName(o));
 			if (fields != null)
@@ -7089,6 +7128,25 @@ class Interp {
 		#end
 
 		return boolean(o, f, prop);
+	}
+
+	/**
+	 * Reads what belongs to a script's abstract itself.
+	 *
+	 * @param named The abstract.
+	 * @param f The name.
+	 * @param maybe Whether null is an answer too.
+	 * @return The value.
+	 */
+	function getStatic(named:ScriptedAbstract, f:String, maybe:Bool):Dynamic {
+		if (f == 'new')
+			return Reflect.makeVarArgs(function(args:Array<Dynamic>):Dynamic return named.create(args));
+
+		var host:Dynamic = named.hasField(f) ? null : named.staticOwner(f);
+		if (host != null)
+			return get(host, f, maybe);
+
+		return getMeta(':bypassAccessor') != null ? named.impl.reflectGetField(f) : named.impl.reflectGetProperty(f);
 	}
 
 	/**
