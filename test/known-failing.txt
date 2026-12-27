@@ -2681,4 +2681,5 @@ hl-interp|haxe library/haxe.atomic.AtomicObject|two equal texts written in a scr
 hl-bytecode|haxe library/haxe.atomic.AtomicObject|is not compiled: extends Test, which is not a class this can extend
 hlvm-interp|haxe library/haxe.atomic.AtomicObject|two equal texts written in a script are two objects
 hxcpp-cppia,hxcpp-cppia-jit|enums/structure patterns with a field that may be missing|answers nullnullkx
-hxcpp-cppia,hxcpp-cppia-jit|enums/nested structure patterns with a field that may be missing|answers other,two a,other,other
+hl-bytecode|enums/structure patterns with a field that may be missing|answers 0none
+hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|enums/nested structure patterns with a field that may be missing|answers other,two a,other,other
