@@ -1,0 +1,353 @@
+package hxscript.runtime;
+
+import hxscript.proxy.TypeProxy;
+import hxscript.syntax.Expr;
+import hxscript.types.AbstractTools;
+import hxscript.types.AbstractValue;
+import hxscript.types.IScriptedInstance;
+import hxscript.types.ScriptedClass;
+
+/**
+ * Which values of a script's class are of an abstract, for whoever hands it some without its own interpreter in between.
+ *
+ * The class compiled from it does not tell. Compiled code has what lies underneath a value of an abstract and converts
+ * nothing it is given, so what interprets a script has to do both where the two meet.
+ */
+@:access(hxscript.runtime.Interp)
+@:access(hxscript.types.ScriptedClass)
+class Border {
+	/** The class as the script declares it. */
+	public var of(default, null):ScriptedClass;
+
+	/** What was found out about its members so far, by name. */
+	var members:Map<String, Null<Crossing>> = [];
+
+	/** @param of The class as the script declares it. */
+	public function new(of:ScriptedClass) {
+		this.of = of;
+	}
+
+	/**
+	 * @param name The name of a member, `new` for the constructor.
+	 * @return How its values go over, or null when compiled code takes and gives them as they are.
+	 */
+	public function member(name:String):Null<Crossing> {
+		if (members.exists(name))
+			return members.get(name);
+
+		var made:Null<Crossing> = find(name);
+		members.set(name, made);
+		return made;
+	}
+
+	/**
+	 * Reads a static of the class compiled from this one.
+	 *
+	 * @param home The compiled class.
+	 * @param name The static.
+	 * @param held What it holds.
+	 * @param isKept Whether a script asks, which has a value of an abstract in its box.
+	 * @return It the way whoever asks has it.
+	 */
+	public function read(home:Class<Dynamic>, name:String, held:Dynamic, isKept:Bool):Dynamic {
+		var v:Dynamic = of.interp.boolean(home, name, held);
+		var crossing:Null<Crossing> = v == null ? null : member(name);
+		if (crossing == null)
+			return v;
+		if (crossing.isFunction)
+			return isKept ? crossing.around(null, v) : crossing.open(v);
+		return isKept ? crossing.back(v) : v;
+	}
+
+	/**
+	 * @param name A static.
+	 * @param v What the host puts into it.
+	 * @return It the way the class compiled from this one keeps it.
+	 */
+	public function given(name:String, v:Dynamic):Dynamic {
+		var crossing:Null<Crossing> = member(name);
+		return crossing == null || crossing.isFunction ? AbstractTools.underlying(v) : crossing.given(v);
+	}
+
+	function find(name:String):Null<Crossing> {
+		var above:Dynamic = of;
+		while (above is ScriptedClass) {
+			var by:ScriptedClass = cast above;
+			for (field in by.decl.fields)
+				if (field.name == name)
+					return switch (field.kind) {
+						case KVar(v): Crossing.ofVariable(by.interp, v.type ?? heldBy(by, name, v.expr));
+						case KFunction(fn): Crossing.ofFunction(by.interp, fn.args, fn.ret);
+					}
+			above = by.extending;
+		}
+		return null;
+	}
+
+	/** @return The type of a variable that is declared without one, as its first value tells it. */
+	static function heldBy(by:ScriptedClass, name:String, first:Null<Expr>):Null<CType> {
+		var held:Null<Variable> = by.__vars?.get(name);
+		if (held != null && held.a != null)
+			return Shapes.ofBox(held.a);
+
+		return first == null ? null : switch (first.e) {
+			case ENew(path, _): CTPath(path.split('.'));
+			case _: by.interp.declaredType(first);
+		}
+	}
+
+	/**
+	 * What comes from outside for a variable of a script. Whoever has a value of an abstract there has what lies
+	 * underneath it, so it is taken for one without a conversion.
+	 *
+	 * @param o An object or a class of a script, or anything else.
+	 * @param f The variable.
+	 * @param v The value.
+	 * @return The value for the variable.
+	 */
+	public static function taken(o:Dynamic, f:String, v:Dynamic):Dynamic {
+		if (v == null || v is AbstractValue)
+			return v;
+
+		var base:Null<ScriptedClass> = o is ScriptedClass ? cast o : o is IScriptedInstance ? @:privateAccess (cast o : IScriptedInstance).__base : null;
+		if (base == null)
+			return v;
+
+		var reader:Interp = base.interp;
+		reader.writtenIn = reader;
+		var t:Null<CType> = reader.memberType(o, f);
+		return t == null ? v : reader.writtenIn.madeOf(v, t) ?? v;
+	}
+}
+
+/** How what one member of a class, one constructor of an enum or a function handed over takes and gives is converted. */
+@:access(hxscript.runtime.Interp)
+class Crossing {
+	/** The interpreter of the module the types are written in. */
+	public var reader(default, null):Interp;
+
+	/** The type of the variable, or of what the function answers. Null when that is of no abstract. */
+	public var gives(default, null):Null<CType>;
+
+	/** Whether it is a function. */
+	public var isFunction(default, null):Bool = false;
+
+	/** The parameters of the function. */
+	var params:Array<Argument> = [];
+
+	/** Which of them are of an abstract, by its type. */
+	var takes:Array<Null<CType>> = [];
+
+	/** How many arguments have to be given. */
+	var required:Int = 0;
+
+	/** Whether the last parameter takes all that are left. */
+	var hasRest:Bool = false;
+
+	/** Whether one may be left out that is not the last, which only the types can tell. */
+	var isSkipping:Bool = false;
+
+	/** Whether an argument is of an abstract. */
+	var isTaking:Bool = false;
+
+	/** Which of them are of a class of a script, by that class. */
+	var classes:Array<Null<ScriptedClass>> = [];
+
+	/** The class of a script the variable is of, or null. */
+	var holds:Null<ScriptedClass> = null;
+
+	function new(reader:Interp) {
+		this.reader = reader;
+	}
+
+	/** @return How a variable of a type goes over, or null when the type is of no abstract. */
+	public static function ofVariable(reader:Interp, t:Null<CType>):Null<Crossing> {
+		var made:Crossing = new Crossing(reader);
+		made.gives = made.meant(t);
+		made.holds = made.classOf(t);
+		return made.gives == null && made.holds == null ? null : made;
+	}
+
+	/** @return The class of a script a type is, or null for any other. */
+	function classOf(t:Null<CType>):Null<ScriptedClass> {
+		return switch (t) {
+			case CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner): classOf(inner);
+			case CTPath(path, _):
+				var named:Dynamic = reader.typeNamed(path.join('.'));
+				named is ScriptedClass ? cast named : null;
+			case _: null;
+		}
+	}
+
+	/**
+	 * Compiled code trusts what is declared, so that it cannot be handed an object of another class.
+	 *
+	 * @param v What an interpreted script hands over.
+	 * @param of The class it is declared as, or null.
+	 * @return The value.
+	 * @throws String When the class is compiled and the value is no object of it.
+	 */
+	function checked(v:Dynamic, of:Null<ScriptedClass>):Dynamic {
+		if (v == null || of == null)
+			return v;
+		var type:Dynamic = TypeProxy.inForce(of, reader.environment);
+		if (type == of || Std.isOfType(v, type))
+			return v;
+
+		var base:Null<ScriptedClass> = v is IScriptedInstance ? @:privateAccess (cast v : IScriptedInstance).__base : null;
+		throw base != null && base.isOrExtends(of) ? 'This object of ${base.path} was made before its class was compiled' : '${AbstractTools.resolveName(v)} should be ${of.path}';
+	}
+
+	/**
+	 * @return How what a function takes and gives goes over, or null when none of it is of an abstract or of a class of a
+	 *         script and all that may be left out stands at the end.
+	 */
+	public static function ofFunction(reader:Interp, params:Array<Argument>, gives:Null<CType>):Null<Crossing> {
+		var made:Crossing = new Crossing(reader);
+		made.isFunction = true;
+		made.params = params;
+		made.gives = made.meant(gives);
+		var isGuarded:Bool = false;
+
+		for (i => param in params) {
+			var isRest:Bool = param.rest == true || Interp.isRestType(param.t);
+			var t:Null<CType> = Interp.isRestType(param.t) ? Interp.elementType(param.t) : param.t;
+			var of:Null<CType> = t != null && reader.isAbstractType(t) ? t : null;
+			var type:Null<ScriptedClass> = of == null ? made.classOf(t) : null;
+			isGuarded = isGuarded || type != null;
+			made.classes.push(type);
+			made.takes.push(of);
+			made.isTaking = made.isTaking || of != null;
+			if (made.required < i)
+				made.isSkipping = true;
+			if (isRest)
+				made.hasRest = true;
+			else if (!param.opt)
+				made.required++;
+		}
+		return made.gives != null || made.isTaking || made.isSkipping || isGuarded ? made : null;
+	}
+
+	/** @return A type when a value of it is one of an abstract, holds some, or is a function that takes or gives one. */
+	function meant(t:Null<CType>):Null<CType> {
+		return switch (t) {
+			case null: null;
+			case CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner): meant(inner);
+			case CTFun(args, ret): meant(ret) != null || Lambda.exists(args, arg -> meant(arg) != null) ? t : null;
+			case CTNamed(_, inner): meant(inner);
+			case _: reader.isAbstractType(t) || reader.holdsAbstracts(t) ? t : null;
+		}
+	}
+
+	/**
+	 * @param v What an interpreted script puts into the variable.
+	 * @return It the way compiled code keeps it.
+	 */
+	public function put(v:Dynamic):Dynamic {
+		return checked(AbstractTools.underlying(v != null && gives != null && reader.isAbstractType(gives) ? reader.tryCast(v, gives) : v), holds);
+	}
+
+	/**
+	 * @param v What an interpreted script puts into the variable, written so that Haxe takes it for a value of any type.
+	 * @return It, for one of the abstract without a conversion.
+	 */
+	public function putAsIs(v:Dynamic):Dynamic {
+		return v == null || gives == null ? checked(v, holds) : reader.madeOf(v, gives) ?? v;
+	}
+
+	/** @return What the host puts into the variable, which has what lies underneath a value of an abstract. */
+	public function given(v:Dynamic):Dynamic {
+		return checked(AbstractTools.underlying(v), holds);
+	}
+
+	/**
+	 * @param args What the host calls the function with, which has what lies underneath a value of an abstract.
+	 * @return The arguments the way compiled code takes them, one for each parameter.
+	 */
+	public function handed(args:Array<Dynamic>):Array<Dynamic> {
+		var given:Array<Dynamic> = args.length < params.length ? reader.place(params, args, required, hasRest) : args.copy();
+		for (i => v in given)
+			given[i] = checked(AbstractTools.underlying(v), classes[i < classes.length ? i : classes.length - 1]);
+		return given;
+	}
+
+	/**
+	 * @param f The compiled function.
+	 * @return It as a function the host can call.
+	 */
+	public function open(f:Dynamic):Dynamic {
+		return Reflect.makeVarArgs(args -> Reflect.callMethod(null, f, handed(args)));
+	}
+
+	/**
+	 * @param args What an interpreted script calls the function with.
+	 * @return The arguments the way compiled code takes them, one for each parameter.
+	 */
+	public function into(args:Array<Dynamic>):Array<Dynamic> {
+		var given:Array<Dynamic> = args.length < params.length ? reader.place(params, args, required, hasRest) : args.copy();
+		for (i => v in given) {
+			var at:Int = i < takes.length ? i : takes.length - 1;
+			var of:Null<CType> = takes[at];
+			given[i] = checked(AbstractTools.underlying(v != null && of != null ? reader.tryCast(v, of) : v), classes[at]);
+		}
+		return given;
+	}
+
+	/**
+	 * @param args What an interpreted script calls an interpreted function with.
+	 * @return The arguments with those that are of an abstract as values of it.
+	 */
+	public function boxed(args:Array<Dynamic>):Array<Dynamic> {
+		if (!isTaking)
+			return args;
+
+		var given:Array<Dynamic> = args.length < params.length ? reader.place(params, args, required, hasRest) : args.copy();
+		for (i => v in given) {
+			var of:Null<CType> = takes[i < takes.length ? i : takes.length - 1];
+			if (v != null && of != null)
+				given[i] = reader.tryCast(v, of);
+		}
+		return given;
+	}
+
+	/**
+	 * @param v What compiled code gives.
+	 * @return It the way an interpreted script has it: a value of an abstract as one, and of a list or a structure of such
+	 *         values it is noted what they are.
+	 */
+	public function back(v:Dynamic):Dynamic {
+		if (v == null || gives == null || v is AbstractValue)
+			return v;
+
+		switch (gives) {
+			case CTFun(args, ret):
+				var within:Null<Crossing> = Reflect.isFunction(v) ? ofFunction(reader, [
+					for (i => arg in args)
+						switch (arg) {
+							case CTNamed(name, CTOpt(inner)): {name: name, t: inner, opt: true};
+							case CTNamed(name, inner): {name: name, t: inner};
+							case CTOpt(inner): {name: 'a$i', t: inner, opt: true};
+							case inner: {name: 'a$i', t: inner};
+						}
+				], ret) : null;
+				return within == null ? v : within.around(null, v);
+			case _:
+				if (reader.isAbstractType(gives))
+					return reader.asKept(v, gives);
+				Shapes.note(v, reader.absolute(gives));
+				return v;
+		}
+	}
+
+	/**
+	 * @param o What the function is a member of, or null.
+	 * @param f The compiled function.
+	 * @return It as a function an interpreted script can call.
+	 */
+	public function around(o:Dynamic, f:Dynamic):Dynamic {
+		return Interp.closure(function(args:Array<Dynamic>):Dynamic {
+			var boxes:Null<Array<Dynamic>> = Interp.takePassing();
+			return back(Reflect.callMethod(o, f, into(boxes == null ? args : reader.rewrapped(args, boxes))));
+		});
+	}
+}

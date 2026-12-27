@@ -1,7 +1,6 @@
 package hxscript.runtime;
 
 import haxe.Constraints.IMap;
-import haxe.ds.EnumValueMap;
 import haxe.ds.IntMap;
 import haxe.ds.ObjectMap;
 import haxe.ds.StringMap;
@@ -33,10 +32,8 @@ class AnyMap implements IMap<Dynamic, Dynamic> {
 			return cast new StringMap<Dynamic>();
 		if (key is Int)
 			return cast new IntMap<Dynamic>();
-		if (key is ICustomEnumValueType)
+		if (key is ICustomEnumValueType || HaxeReflect.isEnumValue(key))
 			return new ScriptedEnumMap();
-		if (HaxeReflect.isEnumValue(key))
-			return cast new EnumValueMap<Dynamic, Dynamic>();
 
 		return cast new ObjectMap<Dynamic, Dynamic>();
 	}

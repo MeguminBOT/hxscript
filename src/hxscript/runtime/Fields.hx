@@ -4,7 +4,7 @@ import Reflect as HaxeReflect;
 import Type as HaxeType;
 import hxscript.error.ErrorKind;
 import hxscript.error.InterpException;
-import hxscript.proxy.ReflectProxy.ICustomReflection;
+import hxscript.proxy.ReflectProxy;
 
 /**
  * A host object's field, read or written by name from a compiled body.
@@ -21,10 +21,13 @@ class Fields {
 	 * @return Its value, through its getter if it has one.
 	 */
 	public static function get(o:Dynamic, f:String):Dynamic {
-		if (o == null && Config.strictNullAccess)
-			nullAccess(f);
+		if (o == null) {
+			if (Config.strictNullAccess)
+				nullAccess(f);
+			return null;
+		}
 
-		return Reflect.getProperty(o, f);
+		return ReflectProxy.getProperty(o, f);
 	}
 
 	/**
@@ -37,7 +40,7 @@ class Fields {
 		if (o == null && Config.strictNullAccess)
 			nullAccess(f);
 
-		Reflect.setProperty(o, f, v);
+		ReflectProxy.setProperty(o, f, v);
 		return v;
 	}
 
@@ -81,12 +84,12 @@ class Fields {
 
 	/** @return What a field keeps, past the function that reads it. */
 	public static function stored(o:Dynamic, f:String):Dynamic {
-		return HaxeReflect.field(o, f);
+		return ReflectProxy.field(o, f);
 	}
 
 	/** Writes what a field keeps, past the function that writes it, and answers the value. */
 	public static function store(o:Dynamic, f:String, v:Dynamic):Dynamic {
-		HaxeReflect.setField(o, f, v);
+		ReflectProxy.setField(o, f, v);
 		return v;
 	}
 

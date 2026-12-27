@@ -926,14 +926,11 @@ class Backend {
 				bindGlobals(module, env);
 		}
 
-		try {
-			loaded.boot();
-		} catch (e:haxe.Exception) {
-			return e.message;
-		} catch (e:Dynamic) {
-			return Std.string(e);
-		}
-
+		/** The first values of its statics are worked out in a world that has these classes already. */
+		var were:Map<String, Class<Dynamic>> = env.compiled.copy();
+		var stood:Bool = env.substituting;
+		var made:Map<String, Class<Dynamic>> = [];
+		var named:Array<String> = [];
 		for (module in offered) {
 			if (result.compiled.indexOf(module.path) < 0)
 				continue;
@@ -943,21 +940,39 @@ class Backend {
 				if (cls == null)
 					continue;
 
-				built.set(path, cls);
-				env.compiled.set(path, cls);
-				report.compiled.push(path);
+				made.set(path, cls);
+				named.push(path);
 			}
 
 			var fields:Null<hxscript.types.ScriptedClass> = module.moduleFields;
-			if (fields != null) {
-				var cls:Class<Dynamic> = loaded.resolveClass(World.pathOf(fields));
-				if (cls != null) {
-					built.set(fields.path, cls);
-					env.compiled.set(fields.path, cls);
-				}
-			}
+			var cls:Null<Class<Dynamic>> = fields == null ? null : loaded.resolveClass(World.pathOf(fields));
+			if (cls != null)
+				made.set(fields.path, cls);
 		}
 
+		for (path => cls in made)
+			env.compiled.set(path, cls);
+		env.substituting = true;
+
+		var fault:Null<String> = null;
+		try {
+			loaded.boot();
+		} catch (e:haxe.Exception) {
+			fault = e.message;
+		} catch (e:Dynamic) {
+			fault = Std.string(e);
+		}
+
+		if (fault != null) {
+			env.compiled = were;
+			env.substituting = stood;
+			return fault;
+		}
+
+		for (path => cls in made)
+			built.set(path, cls);
+		for (path in named)
+			report.compiled.push(path);
 		return null;
 	}
 

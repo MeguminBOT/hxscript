@@ -18,6 +18,7 @@ nulls/field of an object read|a field of null reads null|threw field access on n
 nulls/field of a field read|a field of null reads null|threw field access on null on eval, ended the process on hxcpp
 nulls/property of an object read|a field of null reads null|threw Null Access on eval, ended the process on hxcpp
 nulls/field of a structure read|a field of null reads null|threw field access on null on eval, ended the process on hxcpp
+nulls/length of an array read|a field of null reads null|threw Null Access on eval
 host arrays/ints as Array<Float>*|an array is taken for one of another number type, which Haxe wants a cast for|does not compile
 host arrays/floats as Array<Int>*|an array is taken for one of another number type, which Haxe wants a cast for|does not compile
 host arrays/dynInts as Array<Int>*|an array is taken for one of another number type, which Haxe wants a cast for|does not compile
@@ -119,3 +120,5 @@ overrides/parameters of every kind, none typed|an override that leaves a type ou
 overrides/parameters of every kind, every other one typed|an override that leaves a type out has the one the base wrote|does not compile
 overrides/parameters of every kind, the others typed|an override that leaves a type out has the one the base wrote|does not compile
 overrides/a base with a type parameter, without types|an override that leaves a type out has the one the base wrote|does not compile
+statics/first values of two classes that need each other in turn|first values that need each other are given as soon as they can be|does not compile
+host classes/a safe class*|@:safe is of this library, Haxe throws what a method throws|threw x

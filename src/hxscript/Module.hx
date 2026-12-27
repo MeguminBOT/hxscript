@@ -62,6 +62,9 @@ class Module {
 	/** True once the module-level program has finished running. */
 	public var started:Bool = false;
 
+	/** What stopped the module-level program, or null. */
+	public var failure(default, null):Null<String> = null;
+
 	/** Whether the module-level fields have been initialized since the program last ran. */
 	var fieldsStarted:Bool = false;
 
@@ -257,6 +260,7 @@ class Module {
 			}
 
 			starting = true;
+			failure = null;
 
 			for (module in subModules) {
 				if (module is ImportModule) {
@@ -283,6 +287,7 @@ class Module {
 			starting = false;
 			started = true;
 		} catch (e:haxe.Exception) {
+			failure = e.message;
 			hxscript.error.Sink.caught(e, PRun, 'module $path');
 			onProgramError(e);
 		}
@@ -384,6 +389,7 @@ class Module {
 	public function snapshot():Void {
 		for (type in types)
 			type.snapshot();
+		moduleFields?.snapshot();
 	}
 
 	/** Resets the interpreter to its default variables/imports and re-binds `module` to this instance. */

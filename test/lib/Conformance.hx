@@ -122,6 +122,8 @@ class Conformance {
 		Statics.run(world);
 		section('arguments');
 		Arguments.run(world);
+		section('borders');
+		Borders.run(world);
 
 		Frontier.run(single, section);
 

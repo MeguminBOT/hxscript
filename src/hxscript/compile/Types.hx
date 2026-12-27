@@ -246,7 +246,7 @@ class Types {
 	 */
 	public static function nullable(kind:Kind):Kind {
 		return switch (kind) {
-			case KUnknown | KAny | KNothing | KVoid | KNever | KNull(_) | KParameter(_): kind;
+			case KUnknown | KAny | KNothing | KVoid | KNever | KNull(_): kind;
 			case _: KNull(kind);
 		}
 	}

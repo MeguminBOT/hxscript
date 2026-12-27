@@ -95,5 +95,9 @@ class Reflection {
 			class C { public var l:Array<Int> = [1, 2]; public var s:String = "set"; public function new() l = []; public function f():Int return l[0]; }
 			class D extends C { override public function f():Int return super.f() + 1; }
 		');
+		check('typeof compared with a type of a script', '
+			var c = Type.typeof(new C()); var e = Type.typeof(E.A);
+			return [Type.enumEq(c, TClass(C)), Type.enumEq(c, TClass(D)), Type.enumEq(e, TEnum(E)), Type.enumEq(TClass(C), TClass(C)), Type.enumEq(TClass(D), TClass(C)), Type.enumEq(TClass(String), Type.typeof("a")), c.match(TClass(_)), Type.enumEq(c, e)].join(",");
+		', 'true,false,true,true,false,true,true,false', '', 'import Type.ValueType; class C { public function new() {} } class D {} enum E { A; }');
 	}
 }

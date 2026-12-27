@@ -1,5 +1,6 @@
 package hxscript.runtime;
 
+import hxscript.error.InterpException;
 import hxscript.types.AbstractTools;
 import hxscript.types.AbstractValue;
 
@@ -32,6 +33,9 @@ class Indexing {
 		if (o is Array)
 			return (o : Array<Dynamic>)[toIndex(i)];
 
+		if (o == null)
+			throw new InterpException(null, 'Null access to element $i');
+
 		return o[i];
 	}
 
@@ -56,6 +60,9 @@ class Indexing {
 			(o : Array<Dynamic>)[toIndex(i)] = v;
 			return v;
 		}
+
+		if (o == null)
+			throw new InterpException(null, 'Null access to element $i');
 
 		o[i] = v;
 		return v;

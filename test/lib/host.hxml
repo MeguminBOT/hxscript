@@ -8,6 +8,7 @@
 -cp test/common
 -cp test/common/fixtures
 -cp test/lib
+-D hxs_host
 --macro HostFiles.add()
 --macro hxscript.macro.Keep.run()
 --macro hxscript.setup.Autowire.run()

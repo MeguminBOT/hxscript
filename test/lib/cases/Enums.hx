@@ -102,5 +102,9 @@ class Enums {
 		check('switch over an enum abstract',
 			'function f(m:Mode):Int return switch (m) { case Fast: 1; case Slow: 2; }; return f(Fast) * 10 + f(Slow);',
 			'12', '', 'enum abstract Mode(String) { var Fast = "f"; var Slow = "s"; }');
+		check('one blank for all arguments of a constructor', 'return [for (e in [P(1, 2), Q(3), R]) switch (e) { case P(_): "p"; case Q(_): "q"; case R: "r"; }].join("");', 'pqr', '',
+			'enum E { P(a:Int, b:Int); Q(a:Int); R; }');
+		check('two enums with a constructor of the same name', 'var a:E = Same(1); var b = Same(2); return Type.getEnumName(Type.getEnum(a)) + " " + Type.getEnumName(Type.getEnum(b)) + Type.enumParameters(a) + Type.enumParameters(b);', 'world.E world.F[1][2]', '',
+			'enum E { Same(n:Int); } enum F { Same(n:Int); }');
 	}
 }

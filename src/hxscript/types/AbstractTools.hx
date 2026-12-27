@@ -254,7 +254,7 @@ class AbstractTools {
 	}
 
 	/** @return Whether a value is of a type the platform keeps values of without a class, as `haxe.Int64` can be. */
-	static function isKept(v:Dynamic):Bool {
+	public static function isKept(v:Dynamic):Bool {
 		return switch (Type.typeof(v)) {
 			case TUnknown | TClass(_): true;
 			case _: false;

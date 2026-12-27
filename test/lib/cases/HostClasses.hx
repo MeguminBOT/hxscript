@@ -279,5 +279,22 @@ class HostClasses {
 				function describe():String return "module";
 				class T extends HostActor { public function new() { super(); } public function say():Dynamic { var f = function():String return describe(); return f(); } public static function answer():Dynamic return new T().say(); }'
 		], 'host:0');
+		world('a safe class, an override that throws', [
+			'package world;
+				@:safe class Own extends HostActor { public function new() super(); override public function update(elapsed:Float):Void { trail.push("own"); throw "x"; } public static function answer():Dynamic { return new Own().tick() + "|" + new Other().ask("open"); } }
+				@:safe class Other extends HostCalling { public function new() super(); override public function open(v:Dynamic):Dynamic { if (v == null) return "o"; throw "y"; } }'
+		], 'host-new,host-setup,own|null,null,null,null,o');
+		world('a safe class, a constructor that throws', [
+			'package world;
+				@:safe class Own extends HostActor { public var n:Int = 1; public function new() { super(); n = 2; throw "x"; } public static function answer():Dynamic { var o = new Own(); return o.n + o.tick(); } }'
+		], '2host-new,host-setup,host-update');
+		world('a safe class over one that is not, and one that is not over a safe one', [
+			'package world;
+				class Mid extends HostActor { public function new() super(); override public function update(elapsed:Float):Void throw "x"; }
+				@:safe class Low extends Mid {}
+				class Last extends Low {}',
+			'package world;
+				class T { public static function answer():Dynamic { var low = new Low(); var last = new Last(); var mid = new Mid(); return HostActor.tries(function() low.tick()) + HostActor.tries(function() last.tick()) + HostActor.tries(function() mid.tick()); } }'
+		], 'nonexx');
 	}
 }

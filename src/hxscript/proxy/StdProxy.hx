@@ -4,15 +4,18 @@ import hxscript.Environment;
 import hxscript.runtime.AnyMap;
 import hxscript.runtime.Interp;
 import hxscript.types.HostEnumValue;
+import hxscript.types.IScriptedInstance;
 import hxscript.types.IScriptedType;
 import hxscript.types.ScriptedClass;
 import hxscript.types.ScriptedInterface;
 import hxscript.types.ScriptedEnum;
+import hxscript.types.ScriptedEnumValue;
 import hxscript.types.ScriptedTypedef;
 import hxscript.types.AbstractValue;
 import hxscript.types.AbstractTools;
 import hxscript.types.ScriptedAbstract;
 import hxscript.types.ScriptedAbstractValue;
+import hxscript.types.TypeTools;
 import hxscript.proxy.TypeProxy.ICustomEnumValueType;
 
 /**
@@ -114,7 +117,7 @@ class StdProxy {
 			return matchesScripted(v, t);
 		} else if (t is ScriptedEnum) {
 			if (!(v is ICustomEnumValueType))
-				return false;
+				return Reflect.isEnumValue(v) && TypeProxy.inForce(t, (cast t : ScriptedEnum).module?.interp?.environment) == Type.getEnum(v);
 			var e:Dynamic = cast(v, ICustomEnumValueType).typeGetEnum();
 			return e == t || (e is ScriptedEnum && (cast(e, ScriptedEnum).path == cast(t, ScriptedEnum).path));
 		} else if (t is ScriptedAbstract) {
@@ -127,6 +130,13 @@ class StdProxy {
 			return named.stands == null || named.alias is ScriptedTypedef ? named.matchesStructure(v) : isOfType(v, named.alias);
 		} else if (v is HostEnumValue) {
 			return t == Dynamic || (cast v : HostEnumValue).typeGetEnum() == t;
+		#if (hxscript_cppia || hxscript_hl)
+		} else if (v is IScriptedInstance && TypeProxy.environment != null && TypeProxy.environment.substituting && TypeTools.isClass(t)) {
+			var of:Dynamic = TypeProxy.environment.declared(t);
+			return of == t ? Std.isOfType(v, t) : isOfType(v, of);
+		#end
+		} else if (v is ScriptedEnumValue) {
+			return t == Dynamic || TypeProxy.inForce((cast v : ScriptedEnumValue).typeGetEnum()) == t;
 		} else if (v is IScriptedType) {
 			return t == Dynamic || (t == (v is ScriptedEnum ? Enum : Class) && !(v is ScriptedAbstract)) || Std.isOfType(v, t);
 		} else {

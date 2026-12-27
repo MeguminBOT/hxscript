@@ -631,5 +631,9 @@ public var kept:Int = HostAccessors.answer; public function new() {}
 				class T { public static function answer():Dynamic { return U.a() + new U().b(); } }
 				class U { public function new() {} public static function a():Int return HostAccessors.answer; public function b():Int return HostAccessors.answer + 1; }'
 		], '85');
+		world('functions of the host that have no form at run time', [
+			'package world;
+				class T { public static function answer():Dynamic { var h = new HostShimmed(); h.bump(2); h.bump(HostShimmed.twice(3)); return h.total + HostShimmed.twice(h.total); } }'
+		], '24');
 	}
 }

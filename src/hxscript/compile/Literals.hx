@@ -79,7 +79,7 @@ class Literals {
 
 			if (isWritten || param.kind == KFloat) {
 				before = before.concat(body.aside(() -> given = Types.isAbstract(param.kind) ? body.abstracts.asItIs(given, param.kind) : body.convert.to(given, param.kind)));
-				made = isWritten ? body.convert.to(slot, param.kind) : body.make(ECheckType(slot.e, CTPath(['Float'], null)), KFloat);
+				made = Types.isAbstract(param.kind) ? body.abstracts.asItIs(slot, param.kind) : isWritten ? body.convert.to(slot, param.kind) : body.make(ECheckType(slot.e, CTPath(['Float'], null)), KFloat);
 			} else {
 				before = before.concat(body.aside(() -> given = body.convert.open(given)));
 				made = slot;

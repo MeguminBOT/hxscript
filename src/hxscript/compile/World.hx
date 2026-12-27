@@ -129,6 +129,11 @@ class World {
 		return names;
 	}
 
+	/** @return Whether some objects a class is part of report what a method throws that the host calls. */
+	public function isSafe(shape:Shape):Bool {
+		return Lambda.exists(together, type -> type.safe && type.isOrExtends(shape.type));
+	}
+
 	/** @return Whether a class has another class of a script above or below it. */
 	public function hasRelatives(shape:Shape):Bool {
 		if (shape.above != null)

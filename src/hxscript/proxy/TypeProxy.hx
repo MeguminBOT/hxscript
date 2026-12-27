@@ -22,7 +22,7 @@ class TypeProxy {
 	 */
 	static inline function aClass(t:Dynamic):Dynamic {
 		#if cpp
-		if (!TypeTools.isClass(t))
+		if (!TypeTools.isClass(t) && !(t is Enum))
 			throw 'Not a type: ' + Std.string(t);
 		#end
 		return t;
@@ -49,7 +49,7 @@ class TypeProxy {
 	public static inline function getClass(o:Dynamic):Dynamic {
 		if (o is ICustomClassType) {
 			var o:ICustomClassType = cast o;
-			return o.typeGetClass();
+			return inForce(o.typeGetClass());
 		} else {
 			var t:Class<Dynamic> = Type.getClass(o);
 			if (t == AnyMap)
@@ -79,7 +79,7 @@ class TypeProxy {
 	public static inline function getEnum(o:Dynamic):Dynamic {
 		if (o is ICustomEnumValueType) {
 			var o:ICustomEnumValueType = cast o;
-			return o.typeGetEnum();
+			return inForce(o.typeGetEnum());
 		} else {
 			var t:Enum<Dynamic> = Type.getEnum(o);
 			if (t == null)
@@ -99,7 +99,7 @@ class TypeProxy {
 		if (c is ScriptedClass) {
 			var above:Dynamic = cast(c, ScriptedClass).extending;
 			if (above == null || above is ScriptedClass)
-				return above;
+				return inForce(above);
 			c = above;
 		}
 
@@ -165,35 +165,28 @@ class TypeProxy {
 	 */
 	public static inline function resolveClass(name:String):Dynamic {
 		var t:Dynamic = environment?.resolve(name);
-		if (t != null && t is ScriptedClass)
-			return standing(t);
-		if (t != null && t is ScriptedInterface)
-			return t;
+		if (t != null && (t is ScriptedClass || t is ScriptedInterface))
+			return inForce(t);
 
 		t = Config.typeProxy.get(name) ?? Type.resolveClass(name);
 		return t == null ? null : ConfigUtil.assertBlacklisted(t);
 	}
 
 	/**
-	 * The class that runs for a scripted one: its compiled form, when the world has one in its place.
-	 *
-	 * @param t A scripted class.
-	 * @return The compiled class standing in for it, or `t` when it is interpreted.
+	 * @param t A type.
+	 * @param world The world it is of, the one that runs when it is null.
+	 * @return It as it runs, which is what was compiled from it where the world has that in its place.
 	 */
-	static function standing(t:ScriptedClass):Dynamic {
+	public static function inForce(t:Dynamic, ?world:Environment):Dynamic {
 		#if (hxscript_cppia || hxscript_hl)
-		if (environment != null && environment.substituting) {
-			var native:Null<Class<Dynamic>> = environment.compiled.get(t.path);
+		if (t is ScriptedClass || t is ScriptedEnum || t is ScriptedInterface) {
+			var of:Null<Environment> = world ?? environment;
+			var native:Dynamic = of == null || !of.substituting ? null : of.compiled.get((cast t : IScriptedType).path);
 			if (native != null)
 				return native;
 		}
 		#end
 		return t;
-	}
-
-	/** @return A class as it runs, for one that is compared with another. */
-	public static function inForce(t:Dynamic):Dynamic {
-		return t is ScriptedClass ? standing(cast t) : t;
 	}
 
 	/**
@@ -205,7 +198,7 @@ class TypeProxy {
 	public static inline function resolveEnum(name:String):Dynamic {
 		var t:Dynamic = environment?.resolve(name);
 		if (t != null && t is ScriptedEnum)
-			return t;
+			return inForce(t);
 
 		t = Type.resolveEnum(name);
 		if (t == null)
@@ -392,11 +385,16 @@ class TypeProxy {
 		if (v is IScriptedType)
 			return ValueType.TObject;
 		if (v is ICustomEnumValueType)
-			return new HostEnumValue(ValueType, 'TEnum', [(cast v : ICustomEnumValueType).typeGetEnum()]);
+			return ofKind('TEnum', (cast v : ICustomEnumValueType).typeGetEnum());
 		if (v is IScriptedInstance)
-			return new HostEnumValue(ValueType, 'TClass', [(cast v : IScriptedInstance).typeGetClass()]);
+			return ofKind('TClass', (cast v : IScriptedInstance).typeGetClass());
 
 		return Type.typeof(v);
+	}
+
+	static function ofKind(kind:String, t:Dynamic):Dynamic {
+		t = inForce(t);
+		return t is IScriptedType ? new HostEnumValue(ValueType, kind, [t]) : Type.createEnum(ValueType, kind, [t]);
 	}
 
 	/**
@@ -404,11 +402,15 @@ class TypeProxy {
 	 *
 	 * @param a The first value.
 	 * @param b The second value.
-	 * @return True if both are equal; a scripted value only equals another scripted value.
+	 * @return True if both are equal; a scripted value only equals another one of a script's enum.
 	 */
-	public static inline function enumEq(a:Dynamic, b:Dynamic):Bool {
-		if (a is ICustomEnumValueType || b is ICustomEnumValueType)
-			return a is ICustomEnumValueType && b is ICustomEnumValueType && cast(a, ICustomEnumValueType).eq(b);
+	public static function enumEq(a:Dynamic, b:Dynamic):Bool {
+		if (a is ICustomEnumValueType && b is ICustomEnumValueType)
+			return cast(a, ICustomEnumValueType).eq(b);
+		if (a is ICustomEnumValueType)
+			return a is ScriptedEnumValue && (cast a : ScriptedEnumValue).isLike(b);
+		if (b is ICustomEnumValueType)
+			return b is ScriptedEnumValue && (cast b : ScriptedEnumValue).isLike(a);
 
 		return Type.enumEq(a, b);
 	}

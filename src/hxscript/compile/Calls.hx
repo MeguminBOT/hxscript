@@ -115,7 +115,7 @@ class Calls {
 		var type:Dynamic = body.access.typeNamedBy(owner);
 		if (type != null) {
 			body.takeBare();
-			return ofType(type, name, args);
+			return ofType(type, name, args, owner);
 		}
 
 		var bare:Int = body.bare;
@@ -134,8 +134,16 @@ class Calls {
 		return ofMethod(held, name, args, owner);
 	}
 
-	/** Calls a static of a type. */
-	function ofType(type:Dynamic, name:String, args:Array<Expr>):Term {
+	/**
+	 * Calls a static of a type.
+	 *
+	 * @param type The type.
+	 * @param name The static.
+	 * @param args What it is given.
+	 * @param named What the script names the type with, or null.
+	 * @return What it answers.
+	 */
+	function ofType(type:Dynamic, name:String, args:Array<Expr>, ?named:Expr):Term {
 		type = Access.unalias(type);
 		if (name == 'new')
 			return constructOf(type, TypeTools.pathOf(type), args, null);
@@ -146,7 +154,9 @@ class Calls {
 		}
 
 		return switch (body.names.staticOf(type, name)) {
-			case null: extension(body.access.typeTerm(type), name, args) ?? throw new Unsupported('${TypeTools.pathOf(type)} has no field $name', body.at);
+			case null:
+				extension(body.access.typeTerm(type), name, args) ?? ofEnumType(type, name, args, named)
+					?? throw new Unsupported('${TypeTools.pathOf(type)} has no field $name', body.at);
 			case NStatic(holder, field): ofStatic(holder, field, args);
 			case NField(host, field): ofHostStatic(host, field, args);
 			case NConstructor(of, constructor): ofConstructor(of, constructor, args, null);
@@ -171,7 +181,7 @@ class Calls {
 
 		switch (Types.solid(owner.kind)) {
 			case KType(type):
-				return ofType(type, name, args);
+				return ofType(type, name, args, from);
 
 			case KClass(type, params):
 				var shape:Shape = body.world.shapeOf(type);
@@ -278,6 +288,29 @@ class Calls {
 	/** @return Whether instances of a class of the host have a member of that name. */
 	public static function hasHosted(type:Null<Class<Dynamic>>, name:String):Bool {
 		return type != null && Type.getInstanceFields(type).indexOf(name) >= 0;
+	}
+
+	/** Asks an enum for what every one of them answers, or gives null when it is none or answers nothing of the kind. */
+	function ofEnumType(type:Dynamic, name:String, args:Array<Expr>, named:Null<Expr>):Null<Term> {
+		if (named == null || !(type is ScriptedEnum || TypeTools.isEnumType(type)))
+			return null;
+
+		var by:Null<String> = switch (name) {
+			case 'getName': 'getEnumName';
+			case 'getConstructors': 'getEnumConstructs';
+			case 'createByName': 'createEnum';
+			case 'createByIndex': 'createEnumIndex';
+			case 'createAll': 'allEnums';
+			case _: return null;
+		}
+
+		var made:Term = ofType(Type, by, [named].concat(args));
+		var of:Kind = type is ScriptedEnum ? KEnum(cast type, []) : KHost(TypeTools.pathOf(type), []);
+		return switch (name) {
+			case 'createByName' | 'createByIndex': made.as(of, true);
+			case 'createAll': made.as(KArray(of, false), made.isSure);
+			case _: made;
+		}
 	}
 
 	/** Asks an enum value for what every one of them answers. */
@@ -424,11 +457,33 @@ class Calls {
 		return more == null ? made : (list.length == 0 ? more : body.mk(ECall(body.mk(EField(made, 'concat', false)), [more])));
 	}
 
-	/** Calls a method by its name, whatever the value has under it. */
-	function loosely(owner:Term, name:String, given:Given, gives:Kind):Term {
+	/**
+	 * Calls a method by its name, whatever the value has under it.
+	 *
+	 * @param isHosted Whether the value is one of a class of the host that has such a method. Anything else may be one the
+	 *        interpreter made, which is asked in another way.
+	 */
+	function loosely(owner:Term, name:String, given:Given, gives:Kind, isHosted:Bool = false):Term {
 		if (given.spread != null)
 			return handOn(owner, body.make(EField(owner.e, name, false), KUnknown, false), given, gives);
-		return body.make(ECall(body.mk(EField(owner.e, name, false)), given.rest == null ? given.args : given.args.concat(given.rest)), gives, gives == KVoid);
+
+		var args:Array<Expr> = given.rest == null ? given.args : given.args.concat(given.rest);
+		if (isHosted)
+			return body.make(ECall(body.mk(EField(owner.e, name, false)), args), gives, gives == KVoid);
+
+		var asked:Array<Term> = [owner, body.text(name)];
+		for (arg in args)
+			if (!isIdle(arg))
+				return body.helper('invoke', asked.concat([body.make(EArrayDecl(args), KUnknown, false)]), gives, gives == KVoid);
+		return body.make(ECall(body.helper('method', asked, KUnknown, false).e, args), gives, gives == KVoid);
+	}
+
+	/** @return Whether nothing happens when an expression is read, so that it may as well be read later. */
+	static function isIdle(e:Expr):Bool {
+		return switch (e.e) {
+			case EConst(_) | EIdent(_) | EFunction(_, _, _, _, _): true;
+			case _: false;
+		}
 	}
 
 	/** Calls something with arguments that end in a list. */
@@ -440,6 +495,12 @@ class Calls {
 	/** Calls a static of a class of the host. */
 	function ofHostStatic(type:Dynamic, name:String, args:Array<Expr>):Term {
 		var path:String = World.nameOf(type);
+		if (path == '@Type' && (name == 'resolveClass' || name == 'resolveEnum')) {
+			var given:Given = open(args, []);
+			var found:Term = body.make(ECall(body.mk(EField(body.mk(EIdent(path)), name, false)), given.args), KUnknown, false);
+			return body.helper('standing', [found], KUnknown, false);
+		}
+
 		var callee:Expr = body.mk(EField(body.mk(EIdent(path)), name, false));
 
 		if (path == '@Std' && name == 'string' && args.length == 1) {
@@ -503,7 +564,8 @@ class Calls {
 		var held:Array<Term> = [owner];
 		var shape:Null<Array<Parameter>> = type == null ? null : skipShape(type, name);
 		if (shape == null || args.length >= shape.length) {
-			return loosely(held[0], name, open(args, held), KUnknown);
+			var given:Given = open(args, held);
+			return loosely(held[0], name, given, KUnknown, hasHosted(type, name));
 		}
 
 		var given:Given = arrangeHost(shape, args, held);
@@ -514,6 +576,9 @@ class Calls {
 
 	/** Calls a method of something nothing is known about: its own, or one that a `using` brings. */
 	function ofUnknown(owner:Term, name:String, args:Array<Expr>):Term {
+		if (name == 'bind')
+			return bindLoosely(owner, args);
+
 		var holders:Array<Dynamic> = holdersOf(owner.kind, name);
 		var held:Array<Term> = [owner];
 		var given:Given = open(args, held);
@@ -524,6 +589,18 @@ class Calls {
 		if (given.spread == null && isSkippable(name, args.length))
 			return invoke(held[0], name, given.args, null).as(Types.within(owner.kind), false);
 		return loosely(held[0], name, given, Types.within(owner.kind));
+	}
+
+	/** Gives something that is most likely a function some of its arguments. */
+	function bindLoosely(owner:Term, args:Array<Expr>):Term {
+		var isLeft:Array<Bool> = [for (arg in args) arg.e.match(EIdent('_'))];
+		var held:Array<Term> = [owner];
+		var given:Given = open([for (i => arg in args) isLeft[i] ? body.nothing().e : arg], held);
+		if (given.spread != null)
+			throw new Unsupported('bind of a list of arguments', body.at);
+
+		var left:Array<Expr> = [for (i => isOpen in isLeft) if (isOpen) body.whole(i).e];
+		return body.helper('bound', [held[0], body.make(EArrayDecl(given.args), KUnknown, false), body.make(EArrayDecl(left), KUnknown, false)], KUnknown, false);
 	}
 
 	/** What every enum value can be asked, and how many arguments that takes. */

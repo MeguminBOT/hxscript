@@ -212,6 +212,9 @@ class Compiler {
 		if (env == null || !Backend.available)
 			return report;
 
+		if (!Lambda.exists(env.modules, module -> module.started || module.starting))
+			env.start();
+
 		if (modules == null) {
 			modules = [];
 			for (module in env.modules)
@@ -223,6 +226,8 @@ class Compiler {
 		report.ms = (haxe.Timer.stamp() - started) * 1000;
 
 		report.substituting = Backend.substituting(env, report);
+		if (report.compiled.length > 0)
+			hxscript.types.Renewal.run(env);
 		return report;
 	}
 	#else

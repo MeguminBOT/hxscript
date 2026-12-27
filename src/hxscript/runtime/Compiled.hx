@@ -10,6 +10,11 @@ import hxscript.proxy.StdProxy;
 import hxscript.proxy.TypeProxy;
 import hxscript.types.AbstractTools;
 import hxscript.types.ArgumentTools;
+import hxscript.types.IScriptedType;
+import hxscript.types.ScriptedClass;
+import hxscript.types.ScriptedEnum;
+import hxscript.types.ScriptedInterface;
+import hxscript.types.Snapshot;
 import hxscript.types.TypeTools;
 
 /**
@@ -88,8 +93,10 @@ class Compiled {
 	public static function equals(a:Dynamic, b:Dynamic):Bool {
 		if (areNumbers(a, b))
 			return (a : Float) == (b : Float);
-		if (a is ICustomEnumValueType && b is ICustomEnumValueType)
-			return (cast a : ICustomEnumValueType).eq(b);
+		if (a is ICustomEnumValueType || b is ICustomEnumValueType)
+			return TypeProxy.enumEq(a, b);
+		if (a is IScriptedType || b is IScriptedType)
+			return TypeProxy.inForce(a) == TypeProxy.inForce(b);
 		return a == b;
 	}
 
@@ -231,16 +238,62 @@ class Compiled {
 	 * @return What it answers.
 	 */
 	public static function invoke(o:Dynamic, f:String, args:Array<Dynamic>, ?place:Dynamic):Dynamic {
+		var fun:Dynamic = method(o, f);
+		return ReflectProxy.callMethod(o, fun, ArgumentTools.isShort(fun, args) ? ArgumentTools.forMethod(o, f, args, null, place) : args);
+	}
+
+	/**
+	 * @param o What a method is called on.
+	 * @param f The method.
+	 * @return It, or what stands in for it.
+	 */
+	public static function method(o:Dynamic, f:String):Dynamic {
 		if (o == null)
 			throw new InterpException(null, 'Null access to field ' + f, null, ENullAccess(f));
 
 		var fun:Dynamic = ReflectProxy.getProperty(o, f);
-		if (!Reflect.isFunction(fun)) {
-			var standIn:Null<(Dynamic, Array<Dynamic>) -> Dynamic> = @:privateAccess Interp.resolveCallShim(o, f);
-			return standIn == null ? ReflectProxy.callMethod(o, callee(fun), args) : standIn(o, args);
-		}
+		return Reflect.isFunction(fun) ? fun : standIn(o, f);
+	}
 
-		return ReflectProxy.callMethod(o, fun, ArgumentTools.isShort(fun, args) ? ArgumentTools.forMethod(o, f, args, null, place) : args);
+	/** @return What is called on a value that has no function of a name when it runs. */
+	static function standIn(o:Dynamic, f:String):Dynamic {
+		if (Intrinsics.has(o, f))
+			return Reflect.makeVarArgs((args:Array<Dynamic>) -> Intrinsics.call(o, f, args));
+
+		var shim:Null<(Dynamic, Array<Dynamic>) -> Dynamic> = @:privateAccess Interp.resolveCallShim(o, f);
+		if (shim != null)
+			return Reflect.makeVarArgs((args:Array<Dynamic>) -> shim(o, args));
+
+		var members:Array<String> = Hint.membersOfValue(o);
+		if (members.length > 0 && members.indexOf(f) < 0)
+			throw new InterpException(null, Hint.typeName(o) + ' has no field ' + f, null, EUnknownField(o, f));
+		throw new InterpException(null, 'Cannot call ' + Hint.typeName(o) + '.' + f);
+	}
+
+	/** @return A type found by its name the way compiled code has it: as what an interface or an enum was compiled to. */
+	public static function standing(t:Dynamic):Dynamic {
+		return TypeProxy.inForce(t);
+	}
+
+	/**
+	 * Gives a function some of its arguments, or calls the method `bind` of anything else.
+	 *
+	 * @param f The function.
+	 * @param given The arguments.
+	 * @param left Which of them are given later.
+	 * @return A function that takes these and whatever follows them.
+	 */
+	public static function bound(f:Dynamic, given:Array<Dynamic>, left:Array<Int>):Dynamic {
+		if (!Reflect.isFunction(f))
+			return invoke(f, 'bind', given);
+
+		return Reflect.makeVarArgs(function(args:Array<Dynamic>):Dynamic {
+			var all:Array<Dynamic> = given.copy();
+			for (i => at in left)
+				if (i < args.length)
+					all[at] = args[i];
+			return ReflectProxy.callMethod(null, f, args.length > left.length ? all.concat(args.slice(left.length)) : all);
+		});
 	}
 
 	/** Calls what `Config.callShims` has in place of a static function of the host. */
@@ -278,7 +331,7 @@ class Compiled {
 	public static function assign(o:Dynamic, f:String, v:Dynamic):Dynamic {
 		if (o == null)
 			throw new InterpException(null, 'Null access to field ' + f, null, ENullAccess(f));
-		return Fields.assign(o, f, v);
+		return Fields.assign(o, f, Border.taken(o, f, v));
 	}
 
 	/**
@@ -370,7 +423,8 @@ class Compiled {
 	 * function that takes it.
 	 *
 	 * @param v The value.
-	 * @param takes The types that are taken as they are, and then what each function takes. Null is anything.
+	 * @param takes The types that are taken as they are, and then what each function takes. Null is anything, or when it is
+	 *        the only one what has no type that can be asked for.
 	 * @param count How many of them are taken as they are.
 	 * @return Which one it is, or -1 when the value is taken as it is.
 	 */
@@ -380,7 +434,7 @@ class Compiled {
 
 		var isWhole:Bool = Numbers.kind(v) == Numbers.INT;
 		for (i => type in takes)
-			if (type != null && !(isWhole && type == Float) && StdProxy.isOfType(v, type))
+			if (type == null ? takes.length == 1 && AbstractTools.isKept(v) && !(v is String || v is Array) : !(isWhole && type == Float) && StdProxy.isOfType(v, type))
 				return i;
 		for (i in count...takes.length)
 			if (takes[i] == null || StdProxy.isOfType(v, takes[i]))
@@ -563,6 +617,27 @@ class Compiled {
 	/** @return The type at a path, as the host knows it. */
 	public static function type(path:String):Dynamic {
 		return TypeTools.resolve(path);
+	}
+
+	/** @return What a static marked `@:snapshot` held in the world before, by the path of its class and its name. */
+	public static function kept(path:String, name:String):Dynamic {
+		return AbstractTools.underlying(new Snapshot(TypeProxy.environment).of(path, name));
+	}
+
+	/**
+	 * Reports what a method threw that the host calls, when the class of the object is one marked `@:safe`.
+	 *
+	 * @param o The object.
+	 * @param e What was thrown.
+	 * @param name The method.
+	 * @throws Dynamic The same when it is not.
+	 */
+	public static function failed(o:Dynamic, e:Dynamic, name:String):Void {
+		var type:Null<ScriptedClass> = TypeProxy.environment?.sourceOf(o);
+		if (type == null || !type.safe)
+			throw e;
+		type.threw(e, name);
+		type.onInstanceError(e, name);
 	}
 }
 

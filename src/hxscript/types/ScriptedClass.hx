@@ -2,6 +2,7 @@ package hxscript.types;
 
 import hxscript.proxy.ReflectProxy;
 import hxscript.proxy.TypeProxy;
+import hxscript.runtime.Border;
 import hxscript.runtime.Interp;
 import hxscript.runtime.Variable;
 import hxscript.syntax.Expr;
@@ -458,6 +459,8 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	 * @param restore Whether `@:snapshot` statics keep what they had in a previous run.
 	 */
 	function startStatics(env:Null<Environment>, restore:Bool):Void {
+		isRestoring = restore;
+		restored = new Map();
 		unfilled = new Map();
 		for (field in decl.fields)
 			if (field.access.contains(AStatic) && field.kind.match(KVar(_)))
@@ -473,36 +476,56 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 			}
 
 		for (field in decl.fields) {
-			var f:String = field.name;
-
-			if (f == 'new' || !field.access.contains(AStatic))
+			if (field.name == 'new' || !field.access.contains(AStatic))
 				continue;
 
 			switch (field.kind) {
 				case KFunction(_):
-
 				case KVar(v):
-					if (restore) {
-						var snapshot:Bool = snapshotAll;
-						if (!snapshot)
-							for (meta in field.meta)
-								snapshot = (snapshot || meta.name == ':snapshot');
-
-						if (snapshot && Module.snapshots.exists(path)) {
-							var fields:Map<String, Dynamic> = Module.snapshots.get(path);
-							if (fields.exists(f)) {
-								__vars.get(f).r = fields.get(f);
-								unfilled.remove(f);
-								ranks.set(f, ranked++);
-								continue;
-							}
-						}
-					}
-
-					attempt(env, f, v.expr, () -> interp.fill(__vars.get(f), v, __vars, isStored(field, v)));
+					startStatic(env, field, v);
 			}
 		}
 	}
+
+	/**
+	 * Gives a static its first value, or what it held in the world before when it goes on with that.
+	 *
+	 * @param env The world the class starts in, if any.
+	 * @param field The static.
+	 * @param v How it is declared.
+	 */
+	function startStatic(env:Null<Environment>, field:FieldDecl, v:VarDecl):Void {
+		var name:String = field.name;
+		var stored:Bool = isStored(field, v);
+		attempt(env, name, v.expr, function():Void {
+			var slot:Variable = __vars.get(name);
+			var before:Null<Snapshot> = isRestoring && stored && isSnapshot(field) && Snapshot.has(path, name) ? new Snapshot(env) : null;
+			var held:Dynamic = before?.of(path, name);
+			if (before != null && interp.goOn(slot, v, held, before.isForeign))
+				restored.set(name, true);
+			else
+				interp.fill(slot, v, __vars, stored);
+			#if (hxscript_cppia || hxscript_hl)
+			firsts.set(name, slot.r);
+			#end
+		});
+	}
+
+	/** Whether statics marked `@:snapshot` go on with what they held in the world before. */
+	var isRestoring:Bool = false;
+
+	/** The statics that went on with what they held in the world before. */
+	public var restored(default, null):Map<String, Bool> = new Map();
+
+	/** @return Whether a static survives a reload. */
+	function isSnapshot(field:FieldDecl):Bool {
+		return snapshotAll || Lambda.exists(field.meta ?? [], entry -> entry.name == ':snapshot');
+	}
+
+	#if (hxscript_cppia || hxscript_hl)
+	/** What each static was given first. */
+	var firsts:Map<String, Dynamic> = new Map();
+	#end
 
 	/** How many statics of all classes have got their first value. */
 	static var ranked:Int = 0;
@@ -778,6 +801,13 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		return false;
 	}
 
+	/** Which of its values are of an abstract, worked out when it is asked for. */
+	public var border(get, null):Null<Border> = null;
+
+	function get_border():Border {
+		return border ??= new Border(this);
+	}
+
 	/**
 	 * @param method The name of a function, `new` for the constructor.
 	 * @param at Which of its arguments.
@@ -987,26 +1017,22 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 
 	/** Saves this class's `@:snapshot` (or all, if `@:snapshot` on the class) statics into `Module.snapshots`. */
 	public function snapshot():Void {
-		for (field in decl.fields) {
-			if (field.name == 'new' || !field.access.contains(AStatic))
-				continue;
-
-			var snapshot:Bool = snapshotAll;
-			if (!snapshot)
-				for (meta in field.meta)
-					snapshot = (snapshot || meta.name == ':snapshot');
-			if (!snapshot)
-				continue;
-
+		for (field in decl.fields)
 			switch (field.kind) {
-				case KFunction(_):
-				case KVar(_):
-					var fields:Map<String, Dynamic> = (Module.snapshots.get(path) ?? []);
-					fields.set(field.name, interp.getLocal(field.name, __vars));
-					Module.snapshots.set(path, fields);
+				case KVar(v) if (field.access.contains(AStatic) && isSnapshot(field) && isStored(field, v) && __vars.exists(field.name) && !lacks(field.name)):
+					AbstractTools.keepsBox = true;
+					Snapshot.keep(path, field.name, reflectGetField(field.name));
+				case _:
 			}
-		}
 	}
+
+	#if (hxscript_cppia || hxscript_hl)
+	/** @return The class compiled from this one, which has its statics and makes its objects then, or null while it is interpreted. */
+	function standIn():Null<Class<Dynamic>> {
+		var world:Null<Environment> = interp.environment;
+		return world == null || !world.substituting ? null : world.compiled.get(path);
+	}
+	#end
 
 	/** @return The resolved base (scripted class or native class), resolving and caching it on first access. */
 	function get_extending():Dynamic {
@@ -1055,6 +1081,14 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 			hxscript.debug.Metrics.instances++;
 
 		arguments ??= [];
+
+		#if (hxscript_cppia || hxscript_hl)
+		var home:Null<Class<Dynamic>> = standIn();
+		if (home != null) {
+			TypeProxy.environment = interp.environment;
+			return TypeProxy.createInstance(home, border.member('new')?.handed(arguments) ?? arguments.map(AbstractTools.underlying));
+		}
+		#end
 
 		/**
 		 * A base Haxe has to construct is constructed in two phases.
@@ -1123,6 +1157,12 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	public function typeCreateEmptyInstance():Dynamic {
 		if (!initialized && !usable)
 			throw failure ?? 'Type $path is not initialized';
+
+		#if (hxscript_cppia || hxscript_hl)
+		var home:Null<Class<Dynamic>> = standIn();
+		if (home != null)
+			return Type.createEmptyInstance(home);
+		#end
 
 		var inst:IScriptedInstance = Type.createEmptyInstance(instanceClass);
 		inst.__scriptConstruct(this, null);
@@ -1280,6 +1320,12 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		var slot:Null<Variable> = __vars.get(field);
 		if (slot == null)
 			return null;
+
+		#if (hxscript_cppia || hxscript_hl)
+		var home:Null<Class<Dynamic>> = standIn();
+		if (home != null)
+			return border.read(home, field, Reflect.field(home, field), isKept);
+		#end
 		return isKept ? slot.a ?? slot.r : AbstractTools.opened(slot.r);
 	}
 
@@ -1295,6 +1341,13 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		if (slot == null)
 			return null;
 
+		#if (hxscript_cppia || hxscript_hl)
+		var home:Null<Class<Dynamic>> = standIn();
+		if (home != null) {
+			Reflect.setField(home, field, border.given(field, value));
+			return value;
+		}
+		#end
 		return slot.a != null ? interp.storeBoxed(slot, value) : slot.r = value;
 	}
 
@@ -1309,6 +1362,11 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		if (!__vars.exists(property))
 			return null;
 
+		#if (hxscript_cppia || hxscript_hl)
+		var home:Null<Class<Dynamic>> = standIn();
+		if (home != null)
+			return border.read(home, property, Reflect.getProperty(home, property), isKept);
+		#end
 		var value:Dynamic = interp.getLocal(property, __vars);
 		return isKept ? value : AbstractTools.opened(value);
 	}
@@ -1321,6 +1379,13 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	 * @return The stored value, or null if the property doesn't exist.
 	 */
 	public function reflectSetProperty(property:String, value:Dynamic):Dynamic {
+		#if (hxscript_cppia || hxscript_hl)
+		var home:Null<Class<Dynamic>> = __vars.exists(property) ? standIn() : null;
+		if (home != null) {
+			Reflect.setProperty(home, property, border.given(property, value));
+			return value;
+		}
+		#end
 		return (__vars.exists(property) ? interp.setLocal(property, value, __vars) : null);
 	}
 

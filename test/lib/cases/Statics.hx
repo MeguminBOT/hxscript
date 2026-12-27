@@ -455,5 +455,23 @@ class Statics {
 					public static function answer():Dynamic return [start, next, after, made.n, last].join(",");
 				}'
 		], '7,8,9,11,12');
+		world('first values of two classes that need each other in turn', [
+			'package world.a;
+				import world.b.B;
+				class A { public static var x:Int = 1; public static var y:Int = B.z + 1; public static function answer():Dynamic return [x, y, B.z, B.w].join(","); }',
+			'package world.b;
+				import world.a.A;
+				class B { public static var z:Int = A.x + 1; public static var w:Int = A.y + 1; }'
+		], '1,3,2,4');
+		world('a function that runs when its class starts', [
+			'package world;
+				class T {
+					static var list:Array<String> = ["first"];
+					static var plain:Int;
+					static function __init__() { plain = 4; Other.seen.push("ran"); }
+					public static function answer():Dynamic return plain + list.join(",") + Other.seen.join(",");
+				}
+				class Other { public static var seen(get, null):Array<String>; static function get_seen() return seen == null ? seen = [] : seen; }'
+		], '4firstran');
 	}
 }

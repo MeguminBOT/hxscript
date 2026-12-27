@@ -43,7 +43,8 @@ class Assembler {
 	static final WORLDLY:Map<String, Array<String>> = [
 		'Type' => ['resolveClass', 'resolveEnum'],
 		'haxe.rtti.Meta' => ['getType', 'getStatics', 'getFields'],
-		'haxe.Unserializer' => ['run', 'new']
+		'haxe.Unserializer' => ['run', 'new'],
+		HELPER => ['kept', 'failed']
 	];
 
 	/** The class that holds copies of names the host has put into reach. */
@@ -356,9 +357,13 @@ class Assembler {
 		return false;
 	}
 
-	/** @return The type of a function's result for the loader, which has none that keeps a condition one. */
-	static inline function resultOf(machine:Machine):String {
-		return machine.gives == 'Bool' ? 'Dynamic' : machine.gives;
+	/** @return The type of a function's result for the loader, which has none that keeps a condition one everywhere. */
+	static function resultOf(machine:Machine):String {
+		return switch (machine.gives) {
+			case 'Bool': 'Dynamic';
+			case Layout.FLAG: 'Bool';
+			case place: place;
+		}
 	}
 
 	/** Finds the local variables of a function that a closure shares with the code around it. */
@@ -519,7 +524,7 @@ class Assembler {
 		return switch (place) {
 			case 'Int': GInt;
 			case 'Float': GFloat;
-			case 'Bool': GFlag;
+			case 'Bool' | Layout.FLAG: GFlag;
 			case 'String': GText;
 			case _: GObject;
 		}
@@ -544,7 +549,7 @@ class Assembler {
 	/** @return A value the way it is put into a place. */
 	static function fitted(node:Node, place:String):Node {
 		return switch (place) {
-			case 'Int' | 'Float' | 'Bool' | 'String': node;
+			case 'Int' | 'Float' | 'Bool' | 'String' | Layout.FLAG: node;
 			case _: boxed(node);
 		}
 	}
@@ -595,6 +600,9 @@ class Assembler {
 			case EWhile(test, body):
 				new Node('WHILE', line, GNothing, [PNumber(1), PNode(value(test)), PNode(statement(body))]);
 
+			case EDoWhile(test, body) if (continues(body)):
+				again(test, body, line);
+
 			case EDoWhile(test, body):
 				new Node('WHILE', line, GNothing, [PNumber(0), PNode(value(test)), PNode(statement(body))]);
 
@@ -609,7 +617,7 @@ class Assembler {
 
 			case EReturn(v):
 				var given:Node = value(v);
-				if (gives == 'Bool')
+				if (gives == 'Bool' || gives == Layout.FLAG)
 					given = given.gives == GBool ? given : new Node('CASTBOOL', line, GBool, [PNode(given)]);
 				new Node('RETVAL', line, GNothing, [PType(''), PNode(fitted(given, gives))]);
 
@@ -642,6 +650,39 @@ class Assembler {
 			case _:
 				value(e);
 		}
+	}
+
+	/** @return Whether what a loop repeats goes on with the next round somewhere. */
+	static function continues(body:Expr):Bool {
+		var found:Bool = false;
+		function scan(e:Expr):Void {
+			switch (e.e) {
+				case EContinue:
+					found = true;
+				case EWhile(_, _) | EDoWhile(_, _) | EFunction(_, _, _, _, _):
+				case _:
+					ExprTools.iter(e, scan);
+			}
+		}
+		scan(body);
+		return found;
+	}
+
+	/**
+	 * A loop that asks at its end and goes on with the next round somewhere in between. It asks at its start and leaves
+	 * that out the first time: cppia's JIT goes on without asking at all.
+	 *
+	 * @param test What it asks.
+	 * @param body What it repeats.
+	 * @param line Its line.
+	 */
+	function again(test:Expr, body:Expr, line:Int):Node {
+		var name:String = 'first@$nextId';
+		var made:Node = declare(name, 'Bool', false, new Node('true', line, GBool), line);
+		var asked:Node = new Node('||', line, GBool, [PNode(value({e: EIdent(name), pos: test.pos})), PNode(value(test))]);
+		var done:Node = statement({e: EBinop('=', {e: EIdent(name), pos: test.pos}, {e: EIdent('false'), pos: test.pos}), pos: test.pos});
+		var repeated:Node = block([done, statement(body)], line);
+		return block([made, new Node('WHILE', line, GNothing, [PNumber(1), PNode(asked), PNode(repeated)])], line);
 	}
 
 	/** @return A choice between constants. */

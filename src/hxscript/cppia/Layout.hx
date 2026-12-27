@@ -364,10 +364,22 @@ class Layout {
 				for (i => arg in fn.args)
 					letters != null && i + 1 < letters.length ? placeOfLetter(letters.charCodeAt(i + 1)) : placeOfArgument(arg)
 			],
-			gives: placeOf(fn.ret),
+			gives: letters == null ? placeOf(fn.ret) : resultOfLetter(letters.charCodeAt(0), fn.ret),
 			isDynamic: isDynamic
 		};
 	}
+
+	/** @return The place of what an override gives, which the host reads by its own type. */
+	static function resultOfLetter(letter:Null<Int>, ret:Null<CType>):String {
+		return switch (letter) {
+			case 'b'.code: FLAG;
+			case 'v'.code if (placeOf(ret) == 'Void'): 'Void';
+			case _: placeOfLetter(letter);
+		}
+	}
+
+	/** The place of a condition for the host, which reads it as the number it is there. */
+	public static inline var FLAG:String = 'Flag';
 
 	/** @return The place of a letter of a host's method. */
 	static function placeOfLetter(letter:Null<Int>):String {

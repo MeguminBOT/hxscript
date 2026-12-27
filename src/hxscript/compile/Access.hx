@@ -579,7 +579,7 @@ class Access {
 
 		var kind:Kind = body.world.held(holder, field);
 		if (holder.of != null && holder.of.constants.contains(name)) {
-			var known:Null<Term> = literal(holder.type.reflectGetField(name));
+			var known:Null<Term> = literal(holder.type.__vars.get(name)?.r);
 			if (known != null)
 				return fixed(body.convert.to(known, Types.plain(kind)).as(kind, true));
 		}

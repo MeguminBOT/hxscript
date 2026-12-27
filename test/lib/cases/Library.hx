@@ -135,5 +135,15 @@ class Library {
 		check('Serializer of an enum value',
 			'var b:E = haxe.Unserializer.run(haxe.Serializer.run(B(4, [A]))); return switch (b) { case B(n, [A]): "B" + n; case _: "other"; }', 'B4', '',
 			'enum E { A; B(n:Int, l:Array<E>); }');
+		check('Json with the replacer left out', 'return haxe.Json.stringify({a: 1}, "\\t") + haxe.Json.stringify([1, 2], null, null);', '{\n\t"a": 1\n}[1,2]');
+		check('position of a trace', '
+			var seen:Array<haxe.PosInfos> = []; var old = haxe.Log.trace;
+			haxe.Log.trace = function(v:Dynamic, ?i:haxe.PosInfos) seen.push(i);
+			trace("a");
+			trace("b", 5, "c");
+			new C().said();
+			haxe.Log.trace = old;
+			return (seen[1].lineNumber - seen[0].lineNumber) + " " + seen[0].className + "." + seen[0].methodName + "," + seen[2].className + "." + seen[2].methodName + "," + seen[1].customParams.join("/") + (seen[0].customParams == null);
+		', '1 world.T.run,world.C.said,5/ctrue', '', 'class C { public function new() {} public function said():Void { var f = function() trace("in"); f(); } }');
 	}
 }

@@ -188,7 +188,8 @@ class AbstractPlaces {
 		var list:Array<Dynamic> = [Rank.High, new Mark(4)];
 		Say.that(list);
 		Say.that({rank: Rank.High});
-		Say.that(haxe.Json.stringify({rank: Rank.High, list: [Rank.Low]}));
+		Say.that(haxe.Json.stringify({rank: Rank.High}));
+		Say.that(haxe.Json.stringify({list: [Rank.Low]}));
 		Say.that(Std.isOfType(d, Int));
 		Say.that(Rank.High == Rank.Low);
 		Say.that(Rank.High == cast 10);

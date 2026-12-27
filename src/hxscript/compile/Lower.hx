@@ -10,6 +10,7 @@ import hxscript.types.ScriptedAbstract;
 import hxscript.types.ScriptedClass;
 import hxscript.types.ScriptedEnum;
 import hxscript.types.ScriptedInterface;
+import hxscript.types.Snapshot;
 import hxscript.types.TypeCollection;
 import hxscript.types.TypeTools;
 
@@ -52,6 +53,9 @@ class Lower {
 	 * @return Its declarations, ready for a compiler.
 	 */
 	public static function run(world:World, module:Module):Array<ModuleDecl> {
+		if (!module.started)
+			throw new Unsupported(module.name + ', which did not start' + (module.failure == null ? '' : ': ' + module.failure));
+
 		return new Lower(world, module).work();
 	}
 
@@ -97,7 +101,7 @@ class Lower {
 		var type:Null<IScriptedType> = module.types.get(TypeTools.pathToString(name, module.pack));
 		if (type == null)
 			throw new Unsupported('$name, which the module does not know');
-		if (type.failed)
+		if (type.failed || !type.initialized)
 			throw new Unsupported('$name, which did not start');
 		return type;
 	}
@@ -218,6 +222,9 @@ class Lower {
 		} else
 			append(fields, body.frame.statics);
 
+		if (!isStatic && shape.host != null && Calls.hasHosted(shape.host, field.name) && world.isSafe(shape))
+			composed = reporting(body, field.name, composed, gives);
+
 		var hasRest:Bool = takesRest(params);
 		var above:Null<Shape> = isStatic ? null : shape.above?.holderOf(field.name);
 		var isGathered:Bool = switch (above?.members.get(field.name).kind) {
@@ -246,6 +253,23 @@ class Lower {
 		});
 		if (!isStatic)
 			filled.push({name: field.name, meta: [], access: [], kind: KVar({get: null, set: null, expr: gathered, type: null, isFinal: true})});
+	}
+
+	/** Lets a method the host calls report what it throws, for objects of a class that is marked `@:safe`. */
+	static function reporting(body:Body, name:String, composed:Composed, gives:Null<Kind>):Composed {
+		var pos:Position = composed.e.pos;
+		inline function mk(def:ExprDef):Expr
+			return {e: def, pos: pos};
+
+		body.at = pos;
+		var given:Kind = gives ?? composed.gives.kind;
+		var tell:Expr = body.helper('failed', [new Term(EIdent('this'), pos, KUnknown, false), new Term(EIdent('failure@'), pos, KUnknown, false), body.text(name)], KVoid).e;
+		var answer:Array<Expr> = given == KVoid ? [] : [mk(EReturn(body.convert.unset(given, gives != null || composed.gives.isSure).e))];
+		return {
+			args: composed.args,
+			e: mk(EBlock([mk(ETry(composed.e, 'failure@', CTPath(['Dynamic'], null), mk(EBlock([tell].concat(answer))), null))])),
+			gives: composed.gives
+		};
 	}
 
 	/** @return The body of the constructor of an abstract, which answers the value it made. */
@@ -322,12 +346,13 @@ class Lower {
 	function kept(shape:Shape, field:FieldDecl, v:VarDecl, fields:Array<FieldDecl>, pos:Position):Void {
 		var type:Null<CType> = v.type == null ? null : Types.written(world.held(shape, field));
 		var expr:Null<Expr> = null;
+		var goesOn:Bool = shape.type.restored.exists(field.name);
 
-		if (v.expr != null) {
+		if (v.expr != null || goesOn) {
 			var body:Body = new Body(world, shape, true, field.name);
-			var kind:Null<Kind> = v.type == null ? null : world.held(shape, field);
-			var given:Term = body.settled(v.expr, function():Term {
-				var term:Term = body.value(v.expr, kind);
+			var kind:Null<Kind> = v.type == null && !goesOn ? null : world.held(shape, field);
+			var given:Term = body.settled(goesOn ? null : v.expr, function():Term {
+				var term:Term = goesOn ? before(body, shape.type.path, field.name, pos) : body.value(v.expr, kind);
 				term = kind == null ? body.convert.open(term) : body.convert.to(term, kind);
 				if (kind != null && Types.isLoose(term.kind, kind))
 					world.loosen(shape, field);
@@ -344,7 +369,7 @@ class Lower {
 					access: [AStatic, APrivate],
 					kind: KFunction({args: [], expr: {e: EBlock(body.out.concat([{e: EReturn(given.e), pos: pos}])), pos: pos}, ret: type})
 				});
-				expr = {e: ECall({e: EField({e: EIdent(World.nameOf(shape.declared)), pos: pos}, name, false), pos: pos}, []), pos: v.expr.pos, t: given.e.t};
+				expr = {e: ECall({e: EField({e: EIdent(World.nameOf(shape.declared)), pos: pos}, name, false), pos: pos}, []), pos: v.expr?.pos ?? pos, t: given.e.t};
 			}
 		}
 
@@ -354,6 +379,16 @@ class Lower {
 			access: field.access,
 			kind: KVar({get: v.get, set: v.set, expr: expr, type: type, isFinal: null, rank: shape.type.ranks.get(field.name)})
 		});
+	}
+
+	/** @return What a static held in the world before, with which it goes on. */
+	function before(body:Body, path:String, name:String, pos:Position):Term {
+		body.at = pos;
+		var held:Snapshot = new Snapshot(module.interp.environment);
+		held.of(path, name);
+		if (held.isForeign)
+			throw new Unsupported('$name, which goes on with an object of a script as it was before', pos);
+		return body.helper('kept', [body.text(path), body.text(name)], KAny, false);
 	}
 
 	/** Lets `static function __init__` run when the statics get their first values, as a loader may run it in another order. */
@@ -416,6 +451,8 @@ class Lower {
 		}
 
 		append(fields, body.frame.statics);
+		if (world.isSafe(shape))
+			composed = reporting(body, 'new', composed, KVoid);
 		return {
 			name: 'new',
 			meta: constructorMeta(shape),

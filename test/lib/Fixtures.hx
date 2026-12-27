@@ -2,6 +2,14 @@
 class Fixtures {
 	/** Puts their statics back, so that no case reads what one before it wrote. */
 	public static function reset():Void {
+		#if hxs_host
+		hxscript.Config.callShims.set('HostShimmed.bump', (o, args) -> {
+			(o : HostShimmed).bump(args[0]);
+			return null;
+		});
+		hxscript.Config.callShims.set('HostShimmed.twice', (o, args) -> HostShimmed.twice(args[0]));
+		#end
+
 		HostLists.reset();
 		HostAccessors.reset();
 		HostConstants.plain = 7;

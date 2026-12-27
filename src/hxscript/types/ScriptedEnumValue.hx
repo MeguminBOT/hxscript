@@ -97,14 +97,31 @@ class ScriptedEnumValue implements ICustomEnumValueType {
 	}
 
 	/**
+	 * @param v A value of the enum compiled from the one of this value, or anything else.
+	 * @return Whether it was made with the same constructor and equal arguments.
+	 */
+	public function isLike(v:Dynamic):Bool {
+		if (base == null || !Reflect.isEnumValue(v) || TypeProxy.enumConstructor(v) != constructor
+			|| TypeProxy.getEnumName(Type.getEnum(v)) != base.path)
+			return false;
+
+		var held:Array<Dynamic> = TypeProxy.enumParameters(v);
+		for (i => argument in arguments ?? [])
+			if (argument != held[i] && !same(argument, held[i]))
+				return false;
+		return true;
+	}
+
+	/**
 	 * @param a An argument.
 	 * @param b Another.
 	 * @return Whether both are enum values, and equal ones.
 	 */
 	static function same(a:Dynamic, b:Dynamic):Bool {
-		if (a is ScriptedEnumValue)
-			return (b is ScriptedEnumValue) && (cast a : ScriptedEnumValue).eq(b);
+		return isOne(a) && isOne(b) && TypeProxy.enumEq(a, b);
+	}
 
-		return Reflect.isEnumValue(a) && Reflect.isEnumValue(b) && TypeProxy.enumEq(a, b);
+	static function isOne(v:Dynamic):Bool {
+		return v is ICustomEnumValueType || Reflect.isEnumValue(v);
 	}
 }
