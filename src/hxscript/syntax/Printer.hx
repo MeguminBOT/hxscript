@@ -81,6 +81,8 @@ class Printer {
 			case CTOpt(t):
 				add('?');
 				type(t);
+			case CTPath(['Dynamic'], [CTNamed(_, erased)]):
+				type(erased);
 			case CTPath(path, params):
 				add(path.join("."));
 				if (params != null) {

@@ -82,7 +82,7 @@ class HostStatics {
 		], '85|keys');
 		world('assigning to an inline constant', [
 			'package world;
-				class T { public static function answer():Dynamic { try { HostConstants.U = 3; } catch (e:Dynamic) return "refused " + HostConstants.U; return "written " + HostConstants.U; } }'
+				class T { public static function answer():Dynamic { try { HostConstants.U = 3; } catch (e:Dynamic) return "refused " + HostConstants.U; var now = HostConstants.U; HostConstants.U = 85; return "written " + now; } }'
 		], 'written 3');
 		world('constants through using and a static import in a sub package', [
 			'package world.p.q;
@@ -466,14 +466,24 @@ static function tell(d:Dynamic):String return "got " + d;
 		], '42');
 		world('field import of a property', [
 			'package world;
+				import HostAccessors.ratio;
+				class T {
+
+	public static function answer():Dynamic {
+		return ratio;
+	}
+}'
+		], '2.5');
+		world('field import of a property named like the function reading it', [
+			'package world;
 				import HostAccessors.answer;
 				class T {
 
 	public static function answer():Dynamic {
-		return answer;
+		return Reflect.isFunction(answer);
 	}
 }'
-		], 'answer');
+		], 'true');
 		world('a static function named like a getter', [
 			'package world;
 				class T {

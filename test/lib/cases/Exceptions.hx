@@ -49,6 +49,25 @@ class Exceptions {
 		check('own exception caught as haxe.Exception',
 			'try { throw new MyErr("m"); } catch (e:haxe.Exception) return (e is MyErr) + e.message; return "no";',
 			'truem', '', 'class MyErr extends haxe.Exception {}');
+		check('own exception with a text and a cause',
+			'try { try throw new Lost("a") catch (e:haxe.Exception) throw new Lost("b", e); } catch (e:Lost) return e.message + e.previous.message + "|" + e.toString() + "|" + Std.string(e) + "|" + e.details().indexOf("Lost: b") + (e.stack != null); return "no";',
+			'ba|Lost: b|Lost: b|-1true', '',
+			'class Lost extends haxe.Exception { public function new(m:String, ?p:haxe.Exception) super(m, p); override public function toString():String return "Lost: " + message; }');
+		check('own exceptions caught in order',
+			'function f(k:Int):String { try { if (k == 0) throw new Low("l"); if (k == 1) throw new High("h"); throw "t"; } catch (e:Low) return "low" catch (e:High) return "high" catch (e:String) return "text"; } return [for (k in 0...3) f(k)].join(",");',
+			'low,high,text', '', '
+			class High extends haxe.Exception {}
+			class Low extends High {}
+		');
+		check('own exception caught without a type',
+			'try { throw new MyErr("m"); } catch (e) return e.message + (e is MyErr); return "no";', 'mtrue', '',
+			'class MyErr extends haxe.Exception {}');
+		check('own exception through a call of the host',
+			'try { [1].map(function(n:Int):Int { throw new MyErr("m" + n); }); } catch (e:MyErr) return e.message + e.code; return "no";',
+			'm17', '', 'class MyErr extends haxe.Exception { public var code:Int = 7; }');
+		check('own exception kept and thrown later',
+			'var kept = new MyErr("k"); kept.note = "n"; try { throw kept; } catch (e:MyErr) return (e == kept) + e.note; return "no";',
+			'truen', '', 'class MyErr extends haxe.Exception { public var note:String; }');
 		check('text caught as haxe.Exception',
 			'try { throw "t"; } catch (e:haxe.Exception) return e.message; return "no";', 't');
 		check('untyped catch', 'try { throw "t"; } catch (e) return e.message; return "no";', 't');

@@ -65,5 +65,8 @@ class Operators {
 		check('increment on a map entry', 'var m = ["a" => 1]; m["a"]++; m["a"] += 5; return m["a"];', '7');
 		check('compound on a nested field', 'var o = {p: {n: 1}}; o.p.n += 4; o.p.n *= 3; return o.p.n;', '15');
 		check('arrow of a block', 'var f = (a:Int) -> { var b = a * 2; b + 1; }; return f(4);', '9');
+		check('null assignment leaves its right side alone',
+			'var n = 0; function f():Int { n++; return 9; } var a:Null<Int> = 4; a ??= f(); var b:Null<Int> = null; b ??= f(); return a + ":" + b + ":" + n;',
+			'4:9:1');
 	}
 }

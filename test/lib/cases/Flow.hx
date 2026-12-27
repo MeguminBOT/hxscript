@@ -28,6 +28,15 @@ class Flow {
 		check('range as a value', 'var r = 0...3; var s = 0; for (i in r) s += i; return s;', '3');
 		check('own iterator', 'var s = 0; for (v in new Count(3)) s = s * 10 + v; return s;', '321', '',
 			'class Count { var n:Int; public function new(n:Int) this.n = n; public function hasNext():Bool return n > 0; public function next():Int return n--; }');
+		check('own iterator walked by the host',
+			'var b = new Bag(3); return Lambda.array(b).join("") + Lambda.has(b, 2) + Lambda.fold(b, function(v:Int, r:Int):Int return r + v, 10);',
+			'012true13', '', '
+			class Steps { var at:Int = 0; var end:Int; public function new(end:Int) this.end = end; public function hasNext():Bool return at < end; public function next():Int return at++; }
+			class Bag { var n:Int; public function new(n:Int) this.n = n; public function iterator():Steps return new Steps(n); }
+		');
+		check('own iterator that is its own iterable',
+			'var s = 0; for (v in new Steps(4)) s += v; return s + Lambda.count(new Steps(5));', '11', '',
+			'class Steps { var at:Int = 0; var end:Int; public function new(end:Int) this.end = end; public function iterator():Steps return this; public function hasNext():Bool return at < end; public function next():Int return at++; }');
 		check('own iterable', 'var s = 0; for (v in new Bag()) s += v; return s + Lambda.count(new Bag());', '9', '',
 			'class Bag { var l = [1, 2, 3]; public function new() {} public function iterator():Iterator<Int> return l.iterator(); }');
 		check('own key value iterable', 'var s = ""; for (k => v in new Bag()) s += k + v; return s;', '0a1b', '', '

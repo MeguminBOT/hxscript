@@ -2,6 +2,8 @@ package hxscript.proxy;
 
 import hxscript.types.*;
 import hxscript.Config;
+import hxscript.runtime.AnyMap;
+import hxscript.runtime.ScriptedEnumMap;
 import Type.ValueType;
 
 /**
@@ -9,6 +11,7 @@ import Type.ValueType;
  * a scripted type's own implementation when the value implements the matching `ICustom*` interface, and falls
  * back to native `haxe.Type` (through the `Config.typeProxy` and the blacklist) otherwise.
  */
+@:keep
 class TypeProxy {
 	/** The world used to resolve scripted types by name; set before interpreting. */
 	public static var environment:Environment = null;
@@ -25,8 +28,12 @@ class TypeProxy {
 			return o.typeGetClass();
 		} else {
 			var t:Class<Dynamic> = Type.getClass(o);
+			if (t == AnyMap)
+				t = Type.getClass((cast o : AnyMap).made()) ?? t;
 			if (t == null)
 				return null;
+			if (t == ScriptedEnumMap)
+				return haxe.ds.EnumValueMap;
 
 			/**
 			 * The class itself when nothing stands in for it, the way `getSuperClass` and
@@ -54,7 +61,7 @@ class TypeProxy {
 			if (t == null)
 				return null;
 
-			return (ConfigUtil.assertBlacklisted(Config.typeProxy.get(Type.getEnumName(t))));
+			return (ConfigUtil.assertBlacklisted(Config.typeProxy.get(Type.getEnumName(t)) ?? t));
 		}
 	}
 
@@ -64,9 +71,13 @@ class TypeProxy {
 	 * @param c The class to inspect.
 	 * @return The scripted base for a scripted class (its `extending`), else the native super-class.
 	 */
-	public static inline function getSuperClass(c:Dynamic):Dynamic {
-		if (c is ScriptedClass)
-			return cast(c, ScriptedClass).extending;
+	public static function getSuperClass(c:Dynamic):Dynamic {
+		if (c is ScriptedClass) {
+			var above:Dynamic = cast(c, ScriptedClass).extending;
+			if (above == null || above is ScriptedClass)
+				return above;
+			c = above;
+		}
 
 		var c:Class<Dynamic> = Type.getSuperClass(c);
 		if (c == null)
@@ -84,8 +95,24 @@ class TypeProxy {
 	public static inline function getClassName(c:Dynamic):String {
 		if (c is ScriptedClass)
 			return cast(c, ScriptedClass).path;
+		if (c is ScriptedInterface)
+			return cast(c, ScriptedInterface).path;
 
-		return Type.getClassName(c);
+		var name:String = Type.getClassName(c);
+		return proxied().get(name) ?? name;
+	}
+
+	/** What the classes standing in for some of the standard library are called there, by their own names. */
+	static var standIns:Null<Map<String, String>> = null;
+
+	static function proxied():Map<String, String> {
+		if (standIns == null)
+			standIns = [
+				for (name => proxy in Config.typeProxy)
+					if (proxy != null && TypeTools.isClass(proxy)) Type.getClassName(proxy) => name
+			];
+
+		return standIns;
 	}
 
 	/**
@@ -111,12 +138,11 @@ class TypeProxy {
 		var t:Dynamic = environment?.resolve(name);
 		if (t != null && t is ScriptedClass)
 			return standing(t);
+		if (t != null && t is ScriptedInterface)
+			return t;
 
-		t = Type.resolveClass(name);
-		if (t == null)
-			return null;
-
-		return (ConfigUtil.assertBlacklisted(Config.typeProxy.get(name) ?? t));
+		t = Config.typeProxy.get(name) ?? Type.resolveClass(name);
+		return t == null ? null : ConfigUtil.assertBlacklisted(t);
 	}
 
 	/**
@@ -197,9 +223,16 @@ class TypeProxy {
 		if (e is ICustomEnumType) {
 			var e:ICustomEnumType = cast e;
 			return e.typeCreateEnum(constr, params);
+		} else if (namesScript(e, params)) {
+			return new HostEnumValue(ValueType, constr, params);
 		} else {
 			return Type.createEnum(e, constr, params);
 		}
+	}
+
+	/** @return Whether a constructor of `ValueType` is given a type of a script, where the enum wants one of the host. */
+	static function namesScript(e:Dynamic, params:Null<Array<Dynamic>>):Bool {
+		return params != null && params.length == 1 && params[0] is IScriptedType && e == ValueType;
 	}
 
 	/**
@@ -214,6 +247,8 @@ class TypeProxy {
 		if (e is ICustomEnumType) {
 			var e:ICustomEnumType = cast e;
 			return e.typeCreateEnumIndex(index, params);
+		} else if (namesScript(e, params)) {
+			return new HostEnumValue(ValueType, Type.getEnumConstructs(e)[index], params);
 		} else {
 			return Type.createEnumIndex(e, index, params);
 		}
@@ -265,12 +300,21 @@ class TypeProxy {
 	}
 
 	/**
-	 * Returns the runtime value-type tag of a value (always via native `Type`).
+	 * Returns the runtime value-type tag of a value.
 	 *
 	 * @param v The value to inspect.
-	 * @return Its `ValueType`.
+	 * @return Its `ValueType`, or what stands for one that names a type of a script.
 	 */
-	public static inline function typeof(v:Dynamic):ValueType {
+	public static function typeof(v:Dynamic):Dynamic {
+		if (v is AbstractValue)
+			return typeof(AbstractTools.underlying(v));
+		if (v is IScriptedType)
+			return ValueType.TObject;
+		if (v is ICustomEnumValueType)
+			return new HostEnumValue(ValueType, 'TEnum', [(cast v : ICustomEnumValueType).typeGetEnum()]);
+		if (v is IScriptedInstance)
+			return new HostEnumValue(ValueType, 'TClass', [(cast v : IScriptedInstance).typeGetClass()]);
+
 		return Type.typeof(v);
 	}
 
@@ -282,13 +326,10 @@ class TypeProxy {
 	 * @return True if both are equal; a scripted value only equals another scripted value.
 	 */
 	public static inline function enumEq(a:Dynamic, b:Dynamic):Bool {
-		if (a is ICustomEnumValueType) {
-			if (b is ICustomEnumValueType)
-				return cast(a, ICustomEnumValueType).eq(b);
-			return false;
-		} else {
-			return Type.enumEq(a, b);
-		}
+		if (a is ICustomEnumValueType || b is ICustomEnumValueType)
+			return a is ICustomEnumValueType && b is ICustomEnumValueType && cast(a, ICustomEnumValueType).eq(b);
+
+		return Type.enumEq(a, b);
 	}
 
 	/**
@@ -323,7 +364,7 @@ class TypeProxy {
 	 * @param e The enum value.
 	 * @return The constructor index.
 	 */
-	public static inline function enumIndex(e:EnumValue):Int {
+	public static inline function enumIndex(e:Dynamic):Int {
 		if (e is ICustomEnumValueType)
 			return cast(e, ICustomEnumValueType).index;
 

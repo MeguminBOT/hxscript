@@ -163,5 +163,9 @@ class Classes {
 			class A { public function new() {} public final function f():Int return 4; }
 			class B extends A { public static function g():Int return 3; }
 		');
+		check('property of the class above through super', 'return new B().both();', '10,22', '', '
+			class A { public var store:Int = 5; public var v(get, set):Int; public function new() {} function get_v():Int return store * 2; function set_v(n:Int):Int return store = n + 1; }
+			class B extends A { override function get_v():Int return 0; override function set_v(n:Int):Int return n; public function both():String { var first = super.v; super.v = 10; return first + "," + super.v; } }
+		');
 	}
 }

@@ -46,10 +46,14 @@ typedef TypeInfo = {
 	 * nothing at runtime can answer whether a value is one.
 	 *
 	 * Only written when the constructor has an optional parameter with another parameter after it,
-	 * because that is the only shape a call can be short of in the middle rather than at the end.
-	 * Everything else pads on the right, which every target already does.
+	 * because that is the only shape a call can be short of in the middle rather than at the end, or
+	 * one for the position of the call, written `@`. Everything else pads on the right, which every
+	 * target already does.
 	 */
 	var ?ctorSkip:String;
+
+	/** The parameters of the class's own methods and static functions of the same kind, by name, written the same. */
+	var ?methodSkip:Map<String, String>;
 
 	/**
 	 * The `static inline` constants of a class, by name, in an hxcpp build.
@@ -58,6 +62,14 @@ typedef TypeInfo = {
 	 * null for it, where every other target answers the value.
 	 */
 	var ?constants:Map<String, Dynamic>;
+
+	/**
+	 * The fields of a class holding an array of functions, by name, in a HashLink build, each with the signature of the
+	 * functions as `macro.Closures` writes it.
+	 *
+	 * The array keeps its functions by that type until it grows, and then nothing at runtime says what it was.
+	 */
+	var ?functionLists:Map<String, String>;
 }
 
 /** The type index, keyed several ways so lookups by path, module, package, or compile path are direct. */
@@ -162,6 +174,21 @@ class TypeCollection {
 		var infos:Array<TypeInfo> = main.fromCompilePath(Type.getClassName(owner));
 		var constants:Map<String, Dynamic> = (infos == null ? null : infos[0].constants);
 		return constants == null ? null : constants.get(name);
+	}
+
+	/**
+	 * Gives a `static inline` constant another value for scripts, which is all an assignment to one can do: the host's
+	 * own code holds the value it was compiled with.
+	 *
+	 * @param owner The class.
+	 * @param name The static.
+	 * @param value The value.
+	 */
+	public static function keepConstant(owner:Class<Dynamic>, name:String, value:Dynamic):Void {
+		var infos:Array<TypeInfo> = main.fromCompilePath(Type.getClassName(owner));
+		var constants:Map<String, Dynamic> = (infos == null ? null : infos[0].constants);
+		if (constants != null && constants.exists(name))
+			constants.set(name, value);
 	}
 
 	/**

@@ -17,6 +17,58 @@ class HostClasses {
 			'package world.game;
 				class Leaf extends world.base.Mid { public function new() super(); public static function answer():Dynamic { var l = new Leaf(); l.tick(); l.tick(); return l.seen + "|" + l.trail.join(","); } }'
 		], 'host-util2|host-new,host-setup,host-update,host-update');
+		world('base Haxe has to construct, without a constructor in the script', [
+			'package world;
+				class T { public static function answer():Dynamic { var a = new Own("a"); var b = new Own("b", new HostItem(1), 3); var c = new Lower("c", 5); return [a.name + a.size, b.name + b.size, c.name + c.size + c.k, a.trail.join("-")].join(","); } }
+				class Own extends HostSealed {}
+				class Lower extends Own { public var k:Int = 2; }'
+		], 'a7,b4,c52,host-host-ready');
+		world('base Haxe has to construct, two constructors in the script', [
+			'package world.base;
+				class Mid extends HostSealed { public var log:String = "m"; public function new(n:String) { var k = n + n; super("<" + k + ">", 4); log += k; trail.push("mid"); } }',
+			'package world.game;
+				class Own extends world.base.Mid { static var runs:Int = 0; public var seen:String = "v"; public function new() { runs++; var k = 2; k++; super("o" + k); trail.push("own" + k + runs); var later = function() return k++; later(); trail.push("k" + k); } override public function ready():Void { super.ready(); trail.push("ready" + seen); } public static function answer():Dynamic { var o = new Own(); return o.name + o.size + "|" + o.log + "|" + o.trail.join(","); } }'
+		], '<o3o3>4|mo3o3|host,host-ready,readyv,mid,own31,k4');
+		world('base Haxe has to construct, made inside the arguments of another', [
+			'package world;
+				class Own extends HostSealed { public function new(n:String, ?under:Own) { var mine = n; super(mine + (under == null ? "" : under.name), 1); trail.push(mine); } public static function answer():Dynamic { var o = new Own("a", new Own("b", new Own("c"))); return o.name + "|" + o.trail.join(","); } }'
+		], 'abc|host,host-ready,a');
+		world('host method, arguments left out in the middle', [
+			'package world;
+				class T { public static function answer():Dynamic { var p = new HostPlaced("n"); return [p.place("a"), p.place("a", "t"), p.place("a", true), p.place("a", 3, "t"), p.place("a", 3, true, "t")].join(" "); } }'
+		], 'a:null:null:null a:null:null:t a:null:true:null a:3:null:t a:3:true:t');
+		world('host static function, arguments left out before the one given', [
+			'package world;
+				class T { public static function answer():Dynamic { return [HostPlaced.spread(), HostPlaced.spread("x"), HostPlaced.spread(true), HostPlaced.spread(5, new HostItem(2)), HostPlaced.spread(new HostItem(3))].join(" "); } }'
+		], '1bfalse 1xfalse 1btrue 5bfalseitem2 1bfalseitem3');
+		world('host method, arguments left out by a subclass', [
+			'package world;
+				class Own extends HostPlaced { public function new() { super("own", "t"); } override public function place(name:String, ?size:Int, ?loud:Bool, ?tag:String):String { return "<" + super.place(name, tag) + ">"; } public function all():String { return made + " " + place("a", "x") + " " + super.place("b", true) + " " + this.place("c", false, "y"); } public static function answer():Dynamic { return new Own().all(); } }'
+		], 'own:null:t:new <a:null:null:x> b:null:true:null <c:null:null:y>');
+		world('host static function imported, arguments left out', [
+			'package world;
+				import HostPlaced.spread; import HostPlaced.where as asked; using HostPlaced;
+				class T { public static function answer():Dynamic { return spread("x") + " " + asked() + " " + "a".tagged("t") + " " + "a".tagged(2) + " " + "a".tagged(2, "z"); } }'
+		], '1xfalse world.T.answer:true anullt a2null a2z');
+		world('position of a call of the host', [
+			'package world;
+				class T { public static function answer():Dynamic { var o = new Own(); return [o.made, o.ask(), new HostPlaced("n").made, new HostPlaced("n", "t").made, new HostPlaced("n", 2, "t", {fileName: "f", lineNumber: 1, className: "c", methodName: "m"}).made, HostPlaced.where()].join(" "); } }
+				class Own extends HostPlaced { public function new() { super("own"); } public function ask():String { return here() + here(4) + super.here(5) + this.here(); } }'
+		], 'own:null:null:new nullask4ask5asknullask n:null:null:answer n:null:t:answer n:2:t:m world.T.answer:true');
+		world('text of the base overridden, the host asks for it', [
+			'package world;
+				class Own extends HostTold { public function new() super("a"); override public function toString():String return "own " + super.toString(); public static function answer():Dynamic { var o = new Own(); return o.tell() + "|" + o + "|" + Std.string(o) + "|" + o.toString(); } }'
+		], 'own told a,own told a,own told a|own told a|own told a|own told a');
+		world('text of the base overridden two classes down', [
+			'package world.base;
+				class Mid extends HostTold { public function new(n:String) super(n); }',
+			'package world.game;
+				class Leaf extends world.base.Mid { public function new() super("b"); override public function toString():String return name + "!"; public static function answer():Dynamic { var l = new Leaf(); return l.tell() + "|" + l; } }'
+		], 'b!,b!,b!|b!');
+		world('text of the base left as it is', [
+			'package world;
+				class Own extends HostTold { public function new() super("a"); public static function answer():Dynamic { var o = new Own(); return o.tell() + "|" + o; } }'
+		], 'told a,told a,told a|told a');
 		world('host base fields named like the bridge\'s locals', [
 			'package world.base;
 				class Mid extends HostActor { public function new() { super(); } public function read():String return scope + copy + count; }',

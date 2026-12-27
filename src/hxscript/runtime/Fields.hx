@@ -1,7 +1,10 @@
 package hxscript.runtime;
 
+import Reflect as HaxeReflect;
+import Type as HaxeType;
 import hxscript.error.ErrorKind;
 import hxscript.error.InterpException;
+import hxscript.proxy.ReflectProxy.ICustomReflection;
 
 /**
  * A host object's field, read or written by name from a compiled body.
@@ -33,6 +36,43 @@ class Fields {
 	public static function set(o:Dynamic, f:String, v:Dynamic):Dynamic {
 		if (o == null && Config.strictNullAccess)
 			nullAccess(f);
+
+		Reflect.setProperty(o, f, v);
+		return v;
+	}
+
+	/**
+	 * Writes a field as an assignment does, and answers what the assignment is worth: what its setter returned, or
+	 * the value where nothing stands in between.
+	 *
+	 * @param o The object or class.
+	 * @param f The field.
+	 * @param v The value.
+	 * @return What the assignment answers.
+	 */
+	public static function assign(o:Dynamic, f:String, v:Dynamic):Dynamic {
+		if (o is ICustomReflection)
+			return (cast o : ICustomReflection).reflectSetProperty(f, v);
+
+		#if cpp
+		if (o == null)
+			return v;
+
+		/** A static property answers what it was given instead of what its setter returned. */
+		if (!(o is Class))
+			return untyped __cpp__("::Dynamic({0}->__SetField({1}, {2}, ::hx::paccAlways))", o, f, v);
+		#end
+
+		#if hl
+		if (v is hl.types.ArrayDyn)
+			Elements.fitArray(v, o, f);
+		#end
+
+		if (o is Class || HaxeType.getClass(o) != null) {
+			var setter:Dynamic = HaxeReflect.field(o, 'set_' + f);
+			if (HaxeReflect.isFunction(setter))
+				return HaxeReflect.callMethod(o, setter, [v]);
+		}
 
 		Reflect.setProperty(o, f, v);
 		return v;

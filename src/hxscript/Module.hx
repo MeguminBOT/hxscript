@@ -41,6 +41,12 @@ class Module {
 	/** Types declared by this module, keyed by their fully-qualified path. */
 	public var types:Map<String, IScriptedType> = [];
 
+	/** The same types in source order, which is the order they start in. */
+	var declared:Array<IScriptedType> = [];
+
+	/** First values of statics that wait for every type to have started, in a module that belongs to no world. */
+	public var postponed(default, null):Postponed = new Postponed();
+
 	/** Synthetic host class holding the module's top-level fields, or null if it declares none. */
 	public var moduleFields:ScriptedClass = null;
 
@@ -55,6 +61,9 @@ class Module {
 
 	/** True once the module-level program has finished running. */
 	public var started:Bool = false;
+
+	/** Whether the module-level fields have been initialized since the program last ran. */
+	var fieldsStarted:Bool = false;
 
 	/** The interpreter's variable table (module-level values). */
 	public var variables(get, never):hxscript.runtime.Bindings;
@@ -119,6 +128,7 @@ class Module {
 	public function parse(string:String):Array<ModuleDecl> {
 		decls.resize(0);
 		types.clear();
+		declared.resize(0);
 
 		hxscript.error.Sources.remember(origin, string);
 
@@ -129,8 +139,10 @@ class Module {
 
 				var type:IScriptedType = loadType(decl);
 
-				if (type != null)
+				if (type != null) {
 					types.set(TypeTools.pathToString(type.name, pack), type);
+					declared.push(type);
+				}
 			}
 		} catch (e:haxe.Exception) {
 			hxscript.error.Sink.caught(e, PParse);
@@ -217,14 +229,15 @@ class Module {
 					variables.set(k, v);
 		}
 
-		for (type in types) {
+		for (type in types)
 			interp.imports.set(type.name, type);
 
+		for (type in types) {
 			if (type is ScriptedEnum) {
 				var e:ScriptedEnum = cast type;
 
 				for (i => v in e.constructNames())
-					interp.imports.set(v, Reference.REnumValue(e, i));
+					interp.bindConstructor(v, e, i);
 			} else if (type is ScriptedClass) {
 				var c:ScriptedClass = cast type;
 				var enumAbstract:Bool = false;
@@ -301,6 +314,11 @@ class Module {
 		if (!started)
 			start(environment);
 
+		startFields(environment);
+
+		var waiting:Postponed = environment == null ? postponed : environment.postponed;
+		waiting.begin();
+
 		try {
 			type.initializing = true;
 
@@ -308,8 +326,10 @@ class Module {
 
 			type.initializing = false;
 			type.initialized = true;
+			type.failure = null;
 		} catch (e:haxe.Exception) {
 			type.failed = true;
+			type.failure = e.message;
 			type.initialized = false;
 			type.initializing = false;
 
@@ -317,7 +337,25 @@ class Module {
 			onTypeError(e, type);
 		}
 
+		waiting.end();
 		return type;
+	}
+
+	/**
+	 * Initializes the module-level fields and exposes them unqualified. Every type of the module sees them, so this comes
+	 * before the first of them, whichever module asks for it.
+	 *
+	 * @param environment The world they initialize against; may be null.
+	 */
+	function startFields(?environment:Environment):Void {
+		if (moduleFields == null || fieldsStarted)
+			return;
+
+		fieldsStarted = true;
+		startType(environment, moduleFields);
+
+		for (field in hxscript.proxy.ReflectProxy.fields(moduleFields))
+			interp.imports.set(field, RProperty(moduleFields, field));
 	}
 
 	/**
@@ -328,15 +366,18 @@ class Module {
 	 * @return The module's type table.
 	 */
 	public function startTypes(?environment:Environment):Map<String, IScriptedType> {
-		if (moduleFields != null) {
-			startType(environment, moduleFields);
+		var waiting:Postponed = environment == null ? postponed : environment.postponed;
+		waiting.begin();
 
-			for (field in hxscript.proxy.ReflectProxy.fields(moduleFields))
-				interp.imports.set(field, RProperty(moduleFields, field));
-		}
+		fieldsStarted = false;
+		startFields(environment);
 
+		for (type in declared)
+			startType(environment, type);
 		for (type in types)
 			startType(environment, type);
+
+		waiting.end();
 
 		var i:Int = onInitialized.length;
 		while (--i >= 0) {

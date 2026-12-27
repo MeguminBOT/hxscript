@@ -1,0 +1,6 @@
+{
+	"title": "Interop, written in full",
+	"kind": "plain",
+	"entry": "Run",
+	"description": "The same as interop, with every argument of a base's constructor given and the group imported by its own name."
+}

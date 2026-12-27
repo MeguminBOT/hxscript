@@ -10,17 +10,7 @@ import haxe.macro.Context;
  */
 class Keep {
 	/**
-	 * The types kept, chosen by what scripts actually reach for.
-	 *
-	 * Neighbours worth adding for a host whose scripts use them, none of which are kept by default
-	 * because each costs binary size for a program that does not: `haxe.ds.IntMap`,
-	 * `haxe.ds.ObjectMap`, `haxe.ds.EnumValueMap`, `StringTools`, `haxe.Json`, `haxe.Timer`.
-	 * `-D hxscript_keep=StringTools,haxe.Json` adds them without editing this list.
-	 *
-	 * `Lambda` is here rather than among the neighbours because leaving it out was not neutral: on
-	 * hxcpp something else in an ordinary build referenced it and a script could call it, and on eval
-	 * and HashLink nothing did and the same script could not. A default that changes what a script
-	 * can reach depending on which target the host was built for is worse than either answer.
+	 * The types always kept. `-D hxscript_keep=StringTools,haxe.Json` adds others without editing this list.
 	 */
 	public static var types:Array<String> = [
 		'IntIterator',
@@ -36,12 +26,109 @@ class Keep {
 	];
 
 	/**
-	 * Pulls every type in `types` into the build and marks it, along with its fields, as kept.
+	 * The rest of the standard library, kept so that a script finds the same types and members whatever the program
+	 * around it happens to use. What talks to the system, `sys` and the platforms' own packages, is not among them.
+	 *
+	 * `-D hxscript_short_library` leaves these out, which makes the program smaller and has scripts reach only what it
+	 * uses itself.
+	 */
+	public static var library:Array<String> = [
+		'DateTools',
+		'Math',
+		'Std',
+		'StringBuf',
+		'StringTools',
+		'Xml',
+		'haxe.Constraints',
+		'haxe.EnumTools',
+		'haxe.Exception',
+		'haxe.Int64Helper',
+		'haxe.Json',
+		'haxe.Log',
+		'haxe.Resource',
+		'haxe.Serializer',
+		'haxe.Template',
+		'haxe.Timer',
+		'haxe.Unserializer',
+		'haxe.Utf8',
+		'haxe.ValueException',
+		'haxe.crypto.Adler32',
+		'haxe.crypto.Base64',
+		'haxe.crypto.BaseCode',
+		'haxe.crypto.Crc32',
+		'haxe.crypto.Hmac',
+		'haxe.crypto.Md5',
+		'haxe.crypto.Sha1',
+		'haxe.crypto.Sha224',
+		'haxe.crypto.Sha256',
+		'haxe.ds.ArraySort',
+		'haxe.ds.BalancedTree',
+		'haxe.ds.Either',
+		'haxe.ds.EnumValueMap',
+		'haxe.ds.GenericStack',
+		'haxe.ds.IntMap',
+		'haxe.ds.ListSort',
+		'haxe.ds.ObjectMap',
+		'haxe.ds.Option',
+		'haxe.ds.WeakMap',
+		'haxe.exceptions.ArgumentException',
+		'haxe.exceptions.NotImplementedException',
+		'haxe.exceptions.PosException',
+		'haxe.format.JsonParser',
+		'haxe.format.JsonPrinter',
+		'haxe.http.HttpBase',
+		'haxe.io.BufferInput',
+		'haxe.io.Bytes',
+		'haxe.io.BytesBuffer',
+		'haxe.io.BytesInput',
+		'haxe.io.BytesOutput',
+		'haxe.io.Encoding',
+		'haxe.io.Eof',
+		'haxe.io.Error',
+		'haxe.io.FPHelper',
+		'haxe.io.Input',
+		'haxe.io.Output',
+		'haxe.io.Path',
+		'haxe.io.StringInput',
+		'haxe.iterators.ArrayIterator',
+		'haxe.iterators.ArrayKeyValueIterator',
+		'haxe.iterators.DynamicAccessIterator',
+		'haxe.iterators.DynamicAccessKeyValueIterator',
+		'haxe.iterators.HashMapKeyValueIterator',
+		'haxe.iterators.MapKeyValueIterator',
+		'haxe.iterators.RestIterator',
+		'haxe.iterators.RestKeyValueIterator',
+		'haxe.iterators.StringIterator',
+		'haxe.iterators.StringIteratorUnicode',
+		'haxe.iterators.StringKeyValueIterator',
+		'haxe.iterators.StringKeyValueIteratorUnicode',
+		'haxe.rtti.CType',
+		'haxe.rtti.Meta',
+		'haxe.rtti.Rtti',
+		'haxe.rtti.XmlParser',
+		'haxe.xml.Parser',
+		'haxe.xml.Printer',
+		'haxe.zip.Compress',
+		'haxe.zip.Entry',
+		'haxe.zip.FlushMode',
+		'haxe.zip.Huffman',
+		'haxe.zip.InflateImpl',
+		'haxe.zip.Reader',
+		'haxe.zip.Tools',
+		'haxe.zip.Uncompress',
+		'haxe.zip.Writer'
+	];
+
+	/**
+	 * Pulls every type in `types` and `library` into the build and marks it, along with its fields, as kept.
 	 */
 	public static function run():Void {
 		#if macro
 		if (Context.defined('hxscript_no_keep'))
 			return;
+
+		if (!Context.defined('hxscript_short_library'))
+			types = types.concat(library);
 
 		var asked:Null<String> = Context.definedValue('hxscript_keep');
 
@@ -62,7 +149,7 @@ class Keep {
 		Context.onAfterInitMacros(function():Void {
 			for (path in types) {
 				try {
-					Context.getType(path);
+					Context.getModule(path);
 				} catch (e:Dynamic) {}
 			}
 		});

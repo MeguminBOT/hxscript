@@ -1,12 +1,50 @@
 package hxscript.types;
 
 import hxscript.Environment;
+import hxscript.lib.stdlib.Abstracts;
+import hxscript.proxy.ReflectProxy;
 import hxscript.proxy.TypeProxy;
 
 using hxscript.types.TypeCollection;
 
 /** Path and type-resolution helpers shared by the parser, interpreter and emitter. */
 class TypeTools {
+	/** The members of a text, which reflection does not list. */
+	static final OF_TEXT:Array<String> = [
+		'length', 'charAt', 'charCodeAt', 'indexOf', 'lastIndexOf', 'split', 'substr', 'substring', 'toLowerCase', 'toUpperCase', 'toString'
+	];
+
+	/** The members of an array, which reflection does not list. */
+	static final OF_ARRAY:Array<String> = [
+		'length', 'concat', 'join', 'pop', 'push', 'reverse', 'shift', 'slice', 'sort', 'splice', 'toString', 'unshift', 'insert', 'remove', 'contains',
+		'indexOf', 'lastIndexOf', 'copy', 'iterator', 'keyValueIterator', 'map', 'filter', 'resize'
+	];
+
+	/** @return Whether what a value has shows in its fields: a structure, or an object of a script's class. */
+	public static function isPlain(v:Dynamic):Bool {
+		return !(v is String || v is Array) && (v is IScriptedInstance || Type.getClass(v) == null);
+	}
+
+	/**
+	 * @param v A value.
+	 * @param name A name.
+	 * @return Whether it has a field or a method called that. An object of a compiled class is taken to have it, since
+	 *         the build may have left out what says so.
+	 */
+	public static function answers(v:Dynamic, name:String):Bool {
+		if (v is Float || v is Bool)
+			return false;
+		if (v is String)
+			return OF_TEXT.contains(name);
+		if (v is Array)
+			return OF_ARRAY.contains(name);
+		if (ReflectProxy.hasField(v, name))
+			return true;
+
+		var kind:Dynamic = Type.getClass(v);
+		return kind != null && (!(kind is ScriptedClass) || Type.getInstanceFields(kind).contains(name));
+	}
+
 	/**
 	 * Whether a value is a class, portably.
 	 *
@@ -54,6 +92,21 @@ class TypeTools {
 	}
 
 	/**
+	 * @param t A type of a script or of the host, the wrapper class for an abstract of the host.
+	 * @return Its full path, or null.
+	 */
+	public static function pathOf(t:Dynamic):Null<String> {
+		if (t is IScriptedType)
+			return (cast t : IScriptedType).path;
+		if (isEnumType(t))
+			return Type.getEnumName(t);
+		if (!isClass(t))
+			return null;
+
+		return Type.getSuperClass(t) == AbstractValue ? Reflect.field(t, 'impl') : Type.getClassName(t);
+	}
+
+	/**
 	 * Joins a package and name into a dotted path.
 	 *
 	 * @param name The type or field name.
@@ -86,6 +139,7 @@ class TypeTools {
 	 */
 	public static function resolve(path:String, ?env:Environment):Dynamic {
 		var hops:Int = 0;
+		var isAbstract:Bool = false;
 
 		while (hops < TYPEDEF_DEPTH) {
 			var info = (TypeCollection.main.fromPath(path) ?? TypeCollection.main.fromCompilePath(path) ?? env?.types.fromPath(path));
@@ -93,6 +147,7 @@ class TypeTools {
 				break;
 
 			var found:TypeInfo = info[0];
+			isAbstract = found.kind == 'abstract' && found.module != 'StdTypes';
 			var next:String = TypeCollection.compilePath(found.typedefType ?? found);
 			if (found.typedefType == null || next == path) {
 				path = next;
@@ -104,10 +159,16 @@ class TypeTools {
 		}
 
 		var type:Dynamic = env?.resolve(path);
-		type ??= AbstractTools.resolve(path);
+		type ??= abstractAt(path);
 
 		if (type != null)
 			return type;
+
+		#if eval
+		/** eval has an empty class for each abstract, which nothing is a value of but for `Int`, `Float` and `Bool`. */
+		if (isAbstract)
+			return null;
+		#end
 
 		/**
 		 * The class table is asked first and its answer is only taken when it really is a class.
@@ -128,13 +189,22 @@ class TypeTools {
 		return asEnum != null ? asEnum : asClass;
 	}
 
+	/**
+	 * @param path The path of an abstract of the host.
+	 * @return What stands for it at runtime: its generated wrapper, or for one of the standard library its declaration.
+	 */
+	public static function abstractAt(path:String):Dynamic {
+		var wrapper:Dynamic = AbstractTools.resolve(path);
+		return wrapper != null ? wrapper : Abstracts.resolve(path);
+	}
+
 	/** How many typedef hops `resolve` follows before giving up, so a cycle cannot spin. */
 	static inline var TYPEDEF_DEPTH:Int = 8;
 
 	/**
 	 * Lists the importable types at a path (a package's types, or a single module/type). Classes,
-	 * enums, and abstracts pass through; supported typedefs are included, while unsupported ones warn
-	 * (unless suppressed).
+	 * enums, and abstracts pass through; typedefs naming a type and those of scripts are included, while
+	 * others warn when the path is theirs (unless suppressed).
 	 *
 	 * @param path The package, module, or type path.
 	 * @param fromPack Whether `path` names a package (list all its types) rather than a single module/type.
@@ -161,11 +231,11 @@ class TypeTools {
 		for (type in typeInfos) {
 			if (type.kind == 'class' || type.kind == 'enum' || type.kind == 'abstract') {
 				types.push(type);
+			} else if (type.kind == 'typedef' && (type.typedefType != null || collection != TypeCollection.main)) {
+				types.push(type);
 			} else if (mainAttraction != null && type == mainAttraction[0] && !canIgnoreWarnings) {
 				if (type.kind == 'typedef') {
-					if (type.typedefType != null) {
-						types.push(type);
-					} else if (!(type.structural == true)) {
+					if (!(type.structural == true)) {
 						trace('(${type.fullPath()}) this typedef\'s target type is unsupported');
 					}
 					continue;

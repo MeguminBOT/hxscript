@@ -80,6 +80,12 @@ class StructTest {
 		ok("cast rejects missing", !ran(point + "cast({x:1}, Point);"));
 		ok("cast rejects wrong type", !ran(point + "cast({x:1, y:'hi'}, Point);"));
 
+		trace("-- patterns on values nothing declares the fields of --");
+		var asked = "(function(p:Dynamic) return switch (p) { case {q: v}: false; default: true; })";
+		ok("a missing field does not match", yes("", asked + "({z: 1})"));
+		ok("a field that is there does", !yes("", asked + "({q: null})"));
+		ok("a missing field is not null", yes("", "(function(p:Dynamic) return switch (p) { case {q: null}: false; default: true; })({z: 1})"));
+
 		trace("-- dynamic mode --");
 		Config.typedMode = false;
 		ok("dynamic mode ignores types", ran(point + "var p:Point = {x:1, y:'hi'};"));

@@ -67,5 +67,33 @@ class Reflection {
 		check('metadata at runtime',
 			'var m = haxe.rtti.Meta.getType(C); var f = haxe.rtti.Meta.getFields(C); return m.tag[0] + f.a.hot.length;',
 			'x2', '', '@tag("x") class C { @hot(1, 2) public var a:Int; public function new() {} }');
+		check('metadata of every kind of member',
+			'var f = haxe.rtti.Meta.getFields(C); var s = haxe.rtti.Meta.getStatics(C); var e = haxe.rtti.Meta.getFields(E); return Reflect.hasField(f.m, "plain") + "," + (f.m.plain == null) + "," + f._.made[0] + "," + s.n.at[0].x + "," + e.A.first[0] + "," + Reflect.fields(haxe.rtti.Meta.getType(C)).length;',
+			'true,true,ctor,4,true,0', '', '
+			enum E { @first(true) A; }
+			@:keep class C { @made("ctor") public function new() {} @plain public function m():Void {} @at({x: 4}) public static var n:Int = 0; }
+		');
+		check('typeof tells the types of a script apart',
+			'function k(v:Dynamic):String return switch (Type.typeof(v)) { case TClass(c): "c" + (c == C) + (c == D); case TEnum(e): "e" + (e == E); case TObject: "o"; case _: "?"; }; return [k(new C()), k(new D()), k(A), k(B(1)), k(C), k(E)].join(",");',
+			'ctruefalse,cfalsetrue,etrue,etrue,o,o', '', '
+			enum E { A; B(n:Int); }
+			class C { public function new() {} }
+			class D extends C {}
+		');
+		check('super class of a class over one of the host',
+			'return Type.getClassName(Type.getSuperClass(C)) + "," + (Type.getSuperClass(C) == HostBase);',
+			'HostBase,true', '', 'class C extends HostBase { public function new() super(); }');
+		check('methods of one object are the same method',
+			'var a:Array<Int> = [1]; var b:Array<Dynamic> = [1, "x"]; var c = new C(); return [Reflect.compareMethods(a.push, a.push), Reflect.compareMethods(a.push, a.pop), Reflect.compareMethods(b.push, b.push), Reflect.compareMethods(c.f, c.f), Reflect.compareMethods(c.f, new C().f), Reflect.compareMethods(null, c.f)].join(",");',
+			'true,false,true,true,false,false', '', 'class C { public function new() {} public function f():Int return 1; }');
+		check('resolve an interface',
+			'var i = Type.resolveClass("world.I"); return (i == I) + "," + Type.getClassName(i);', 'true,world.I', '',
+			'interface I { function f():Int; }\n\t\t\tclass C implements I { public function new() {} public function f():Int return 1; }');
+		check('an empty instance keeps what its class sets out of it',
+			'var c = Type.createEmptyInstance(D); c.l = [4]; return c.f() + "," + Std.isOfType(c, C) + "," + (c.s == null);',
+			'5,true,true', '', '
+			class C { public var l:Array<Int> = [1, 2]; public var s:String = "set"; public function new() l = []; public function f():Int return l[0]; }
+			class D extends C { override public function f():Int return super.f() + 1; }
+		');
 	}
 }

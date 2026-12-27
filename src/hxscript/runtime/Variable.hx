@@ -88,9 +88,13 @@ class Variable {
 	 * **One field, packed, because a `Variable` is allocated per local per frame.** Three fields
 	 * measured as a 2 to 5% loss across the whole interpreter, on cases that never write a typed
 	 * variable at all, which is the shape of an object that grew past what it was fitting in. The low
-	 * three bits are the plan and the rest is the stamp; -1 is "never worked out".
+	 * three bits are the plan and the rest is the stamp; -1 is "never worked out". A slot without a declared
+	 * type has nothing to enforce, and `FLOATING` here says that its first value was written as a `Float`.
 	 */
 	public var castState:Int = -1;
+
+	/** The `castState` of a variable without a declared type that Haxe would type as `Float`. */
+	public static inline var FLOATING:Int = -2;
 
 	/** Whether the binding is `final`. */
 	public var isFinal:Bool = false;
@@ -103,4 +107,24 @@ class Variable {
 
 	/** The setter accessor name, when it is a property. */
 	public var set:String = null;
+
+	/**
+	 * @param ref The value.
+	 * @param a The abstract wrapper around it, if it has one.
+	 * @param t The declared type, if it was annotated.
+	 * @param isFinal Whether the binding is `final`.
+	 * @param access The access modifiers, for a method.
+	 * @param get The getter accessor name, for a property.
+	 * @param set The setter accessor name, for a property.
+	 */
+	public function new(ref:Dynamic, ?a:AbstractValue, ?t:CType, isFinal:Bool = false, ?access:Array<FieldAccess>, ?get:String,
+			?set:String) {
+		this.ref = ref;
+		this.a = a;
+		this.t = t;
+		this.isFinal = isFinal;
+		this.access = access;
+		this.get = get;
+		this.set = set;
+	}
 }

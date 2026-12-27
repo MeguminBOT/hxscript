@@ -76,7 +76,6 @@ class ShimTest {
 		eq('twice by bare name, bound to an object', bound('bump(4); bump(1);'), 5);
 		eq('a script function of the same name wins', bound('function bump(n:Int) {} bump(4);'), 0);
 
-		#if cpp
 		var sub:String = 'class Sub extends HostShimmed {\n'
 			+ '\tpublic function new() super();\n'
 			+ '\tpublic function bare() bump(2);\n'
@@ -92,7 +91,6 @@ class ShimTest {
 		eq('through this in a subclass', after('s.self()'), '3');
 		eq('through super in a subclass', after('s.above()'), '4');
 		eq('on a subclass instance from outside', after('s.bump(5)'), '5');
-		#end
 
 		unregister();
 	}

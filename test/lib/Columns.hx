@@ -15,8 +15,8 @@ typedef Column = {
 	/** Whether scripts are compiled, which decides what it is asked. */
 	var compiled:Bool;
 
-	/** Whether it is collected by the workflow on GitHub instead of by `conformance.sh` on its own. */
-	var ?hosted:Bool;
+	/** Whether it is collected only when `conformance.sh` is given its name. */
+	var ?named:Bool;
 }
 
 /** Every column, in the order they are shown. */
@@ -90,7 +90,8 @@ class Columns {
 			target: 'Python',
 			haxe: 'python',
 			how: 'interpreter',
-			compiled: false
+			compiled: false,
+			named: true
 		},
 		{
 			name: 'java-interp',
@@ -98,7 +99,7 @@ class Columns {
 			haxe: 'java',
 			how: 'interpreter',
 			compiled: false,
-			hosted: true
+			named: true
 		},
 		{
 			name: 'lua-interp',
@@ -106,7 +107,7 @@ class Columns {
 			haxe: 'lua',
 			how: 'interpreter',
 			compiled: false,
-			hosted: true
+			named: true
 		},
 		{
 			name: 'php-interp',
@@ -114,7 +115,7 @@ class Columns {
 			haxe: 'php',
 			how: 'interpreter',
 			compiled: false,
-			hosted: true
+			named: true
 		}
 	];
 }

@@ -83,6 +83,12 @@ class Config {
 		#if (hl || python)
 		'Math' => MathProxy,
 		#end
+		'haxe.EnumTools' => EnumToolsProxy,
+		'haxe.EnumValueTools' => EnumValueToolsProxy,
+		'haxe.rtti.Meta' => MetaProxy,
+		'haxe.Serializer' => SerializerProxy,
+		'haxe.Template' => TemplateProxy,
+		'haxe.Unserializer' => UnserializerProxy,
 		'Reflect' => ReflectProxy,
 		'Type' => TypeProxy,
 		'Std' => StdProxy

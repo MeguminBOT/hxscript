@@ -66,6 +66,7 @@ inheritance/field initialiser calls a method, base in another module|a field may
 inheritance/variable set through interp in the base, read in the subclass|interp is the interpreter of a script|does not compile
 inheritance/variable set through interp in the subclass, read in the base|interp is the interpreter of a script|does not compile
 inheritance/a bound name written in the base, read in the subclass|the host binds the name, Haxe knows nothing of it|does not compile
+inheritance/a bound name written in one module, read in another|the host binds the name, Haxe knows nothing of it|does not compile
 inheritance/a bound name written in the subclass, read in the base|the host binds the name, Haxe knows nothing of it|does not compile
 inheritance/rebinding a base method from the subclass|a method can be given another function|does not compile
 inheritance/rebinding a base method, same module|a method can be given another function|does not compile

@@ -44,14 +44,20 @@ class ScriptedTypedef implements IScriptedType {
 	/** The same fields with their annotations, so `matchesStructure` can check field types too. */
 	public var structFieldTypes:Array<{name:String, t:CType, ?meta:Metadata}> = null;
 
+	/** The type a typedef that is no structure stands for, as it is written. Null for a structure. */
+	public var stands(default, null):Null<CType> = null;
+
 	/** The interpreter that resolved this typedef, used to check field types against its imports. */
-	var checker:Interp = null;
+	public var checker(default, null):Interp = null;
 
 	/** The parsed typedef declaration. */
 	var decl:TypeDecl;
 
 	/** True if initialization failed. */
 	public var failed:Bool = false;
+
+	/** What initialization failed with, or null. */
+	public var failure:Null<String> = null;
 
 	/** True once initialized. */
 	public var initialized:Bool = false;
@@ -128,11 +134,16 @@ class ScriptedTypedef implements IScriptedType {
 						throw 'Map of type <${p.typeToString(params[0])}, ${p.typeToString(params[1])}> is not accepted';
 					}
 				} else {
-					alias = baseInterp.resolve(fullPath);
+					alias = baseInterp.typeNamed(fullPath) ?? baseInterp.resolve(fullPath);
 				}
 
 				if (alias == null)
 					throw hxscript.error.Printer.errorToString(EUnknownType(fullPath));
+
+				if (alias != this) {
+					stands = decl.t;
+					checker = baseInterp;
+				}
 
 			case CTAnon(_) | CTIntersect(_):
 				structural = true;
@@ -184,6 +195,13 @@ class ScriptedTypedef implements IScriptedType {
 		if (value == null || structFields == null)
 			return false;
 
+		if (!TypeTools.isPlain(value)) {
+			for (f in structFieldTypes ?? [for (name in structFields) {name: name, t: null}])
+				if (!ExprTools.isOptionalField(f) && !TypeTools.answers(value, f.name))
+					return false;
+			return true;
+		}
+
 		if (checker == null || structFieldTypes == null) {
 			for (f in structFields)
 				if (!ReflectProxy.hasField(value, f))
@@ -192,7 +210,7 @@ class ScriptedTypedef implements IScriptedType {
 		}
 
 		for (f in structFieldTypes) {
-			if (!ReflectProxy.hasField(value, f.name)) {
+			if (!TypeTools.answers(value, f.name)) {
 				if (ExprTools.isOptionalField(f))
 					continue;
 				return false;

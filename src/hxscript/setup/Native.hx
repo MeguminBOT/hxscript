@@ -228,7 +228,7 @@ class Native {
 		if (entry == null)
 			return Missing('no hlc.json was written beside ' + out, 'this build did not produce HL/C after all');
 
-		var args:Array<String> = ['-O2'];
+		var args:Array<String> = ['-O2', '-DHXS_PROGRAM'];
 
 		if (windows())
 			args.push('-municode');
@@ -266,7 +266,9 @@ class Native {
 
 		var args:Array<String> = [
 			'-O3',
-			'-std=c11',
+			'-std=gnu11',
+			'-fno-strict-aliasing',
+			'-fwrapv',
 			'-DHXS_NATIVE_TABLE',
 			'-include',
 			Path.join([vendor, 'hxs_vendor.h']),
@@ -309,6 +311,9 @@ class Native {
 			args.push('-L' + hl);
 			args.push('-L' + Path.join([hl, 'lib']));
 			args.push('-lhl');
+			/** What lies beside the program is found there, so that it runs where no HashLink is installed. */
+			if (linux())
+				args.push("-Wl,-rpath,$ORIGIN");
 		}
 
 		for (lib in libraries(where)) {
@@ -316,16 +321,19 @@ class Native {
 			if (lib == 'std' || lib == 'hxscript')
 				continue;
 
-			if (windows()) {
-				var hdll:String = Path.join([hl, lib + '.hdll']);
-				if (FileSystem.exists(hdll))
-					args.push(hdll);
-			} else {
+			/** By its name on Linux, since the program would otherwise ask for it at the path it has on this machine. */
+			var hdll:Null<String> = extensionAt(hl, lib);
+			if (hdll != null)
+				args.push(linux() ? '-l:$lib.hdll' : hdll);
+			else if (!windows())
 				args.push('-l' + lib);
-			}
 		}
 
 		if (windows()) {
+			/** As much stack as other systems give, for scripts that call themselves: Windows gives a program 1 MB. */
+			if (!Context.defined('hxscript_keep_stack'))
+				args.push('-Wl,--stack,8388608');
+
 			args.push('-ldbghelp');
 			args.push('-luser32');
 			args.push('-lkernel32');
@@ -335,6 +343,21 @@ class Native {
 		}
 
 		return args;
+	}
+
+	/**
+	 * @param hl The HashLink installation.
+	 * @param lib The name of a library a program binds.
+	 * @return Its file, which a linker does not find by the name alone, or null when it is not where HashLink is.
+	 */
+	static function extensionAt(hl:String, lib:String):Null<String> {
+		for (folder in [hl, Path.join([hl, 'lib'])]) {
+			var file:String = Path.join([folder, lib + '.hdll']);
+			if (FileSystem.exists(file))
+				return file;
+		}
+
+		return null;
 	}
 
 	/**
@@ -609,6 +632,11 @@ class Native {
 	/** @return Whether this is a Windows machine, which changes how a program is linked. */
 	static function windows():Bool {
 		return Sys.systemName() == 'Windows';
+	}
+
+	/** @return Whether this is a Linux machine, whose linker finds a library by the name of its file. */
+	static function linux():Bool {
+		return Sys.systemName() == 'Linux';
 	}
 }
 #end

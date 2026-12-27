@@ -338,6 +338,11 @@ class Hint {
 		if (o == null)
 			return 'null';
 
+		var named:Null<String> = if (Std.isOfType(o, hxscript.types.IScriptedType)) (cast o : hxscript.types.IScriptedType).path; else
+			if (Std.isOfType(o, Class)) Type.getClassName(cast o); else if (Std.isOfType(o, Enum)) Type.getEnumName(cast o); else null;
+		if (named != null)
+			return named;
+
 		var base:Dynamic = try Reflect.getProperty(o, '__base') catch (e:haxe.Exception) null;
 		if (base != null && Std.isOfType(base, hxscript.types.ScriptedClass)) {
 			var owner:hxscript.types.ScriptedClass = cast base;
@@ -347,7 +352,9 @@ class Hint {
 
 		var cls:Class<Dynamic> = Type.getClass(o);
 		if (cls != null)
-			return Type.getClassName(cls);
+			named = Type.getClassName(cls);
+		if (named != null)
+			return named;
 
 		return switch (Type.typeof(o)) {
 			case TInt: 'Int';

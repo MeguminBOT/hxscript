@@ -293,6 +293,15 @@ typedef ClassDecl = {
 
 	/** Whether the class is `abstract`, and so may not be instantiated directly. */
 	var ?isAbstract:Bool;
+
+	/** The type an enum abstract's constants are of, for one that names it. */
+	var ?underlying:CType;
+
+	/** Types an enum abstract accepts implicitly (`from`). */
+	var ?from:Array<CType>;
+
+	/** Types an enum abstract converts to implicitly (`to`). */
+	var ?to:Array<CType>;
 }
 
 /** A `typedef` declaration and its target type. */

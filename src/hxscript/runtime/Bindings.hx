@@ -17,6 +17,7 @@ package hxscript.runtime;
  * and leaves compiled code reading a value the interpreter has already moved past. That divergence
  * is the thing this whole area exists to avoid.
  */
+@:keep
 @:allow(hxscript.runtime.Interp)
 class Bindings {
 	/** The names and their values. */

@@ -38,6 +38,7 @@ class AllCommon {
 		{name: 'ReturnTest', run: ReturnTest.run},
 		{name: 'ScriptedAbstractTest', run: ScriptedAbstractTest.run},
 		{name: 'ShimTest', run: ShimTest.run},
+		{name: 'StartTest', run: StartTest.run},
 		{name: 'StressTest', run: StressTest.run},
 		{name: 'StructTest', run: StructTest.run},
 		{name: 'SweepProbe', run: SweepProbe.run},

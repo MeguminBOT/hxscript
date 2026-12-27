@@ -1,15 +1,18 @@
 #!/bin/sh
 # Collects one conformance column per way of running a script, surviving cases that end the process.
 #
-#   sh test/lib/conformance.sh                               every column that can run on this machine
+#   sh test/lib/conformance.sh                               every supported column that can run on this machine
 #   sh test/lib/conformance.sh hxcpp-cppia hxcpp-cppia-jit   just those
 #   NOBUILD=1 sh test/lib/conformance.sh hxcpp-cppia         run what is already built
+#   DCE=full sh test/lib/conformance.sh hxcpp-interp         with full dead code elimination
 #
 # The columns are named in Columns.hx. `-interp` is the tree-walking interpreter on that target; the others
 # compile scripts:
 #
 #   hxcpp-cppia, hxcpp-cppia-jit   one binary, the JIT off and on
 #   hl-interp, hl-bytecode         HashLink compiled through C, without and with the bytecode loader
+#
+# Those of python, java, lua and php are collected only when they are named.
 #
 # A column is a file of tab separated rows under bin_test/conformance. Nothing here compares them: `Table` does.
 #
@@ -27,8 +30,9 @@ HL=${HLPATH:-/c/hashlink/hashlink-1.16.0-win}
 LIMIT=${LIMIT:-600}
 
 # `-dce no` on hxcpp is for the compiled columns: cppia resolves host classes by name while it loads. The
-# interpreted column is built the same way, so that what the two can reach is the same.
-CPP="-D scriptable -dce no"
+# interpreted column is built the same way, so that what the two can reach is the same. `DCE=full` builds it as
+# a host that drops what no compiled code calls, and wants the same answers.
+CPP="-D scriptable -dce ${DCE:-no}"
 
 cd "$ROOT"
 mkdir -p "$OUT"
@@ -48,17 +52,13 @@ hl_vm() {
 	fi
 }
 
-# Every column whose runtime is installed.
+# Every supported column whose runtime is installed.
 present() {
 	echo "eval-interp hxcpp-interp hxcpp-cppia hxcpp-cppia-jit"
 	[ -d "$HL" ] && echo "hl-interp hl-bytecode"
 	[ -x "$HL/hl.exe" ] || have hl && echo "hlvm-interp"
 	have node && echo "js-interp"
 	have neko && echo "neko-interp"
-	have python && echo "python-interp"
-	have java && echo "java-interp"
-	have lua && echo "lua-interp"
-	have php && echo "php-interp"
 	return 0
 }
 
@@ -102,7 +102,7 @@ hlc() {
 	rm -rf "$dir"
 
 	HLPATH="$HL" probe -D hxscript_hl -D hl-ver=1.16.0 -D no-compilation "$@" -hl "$dir/main.c" || return 1
-	[ -f "$dir/main.exe" ] || { echo "no binary was linked in $dir" >&2; return 1; }
+	[ -f "$dir/main.exe" ] || [ -f "$dir/main" ] || { echo "no binary was linked in $dir" >&2; return 1; }
 
 	# The binary links libhl by path and has to find it again when it runs.
 	for lib in libhl.dll libhl.so libhl.dylib; do
@@ -110,12 +110,12 @@ hlc() {
 	done
 }
 
-# hxcpp appends .exe on Windows only.
-cpp_bin() {
-	if [ -x "$1/ConformanceProbe.exe" ]; then
-		echo ./ConformanceProbe.exe
+# How a program is started in its directory: $1 the directory, $2 its name. It ends in .exe on Windows only.
+binary() {
+	if [ -x "$1/$2.exe" ]; then
+		echo "./$2.exe"
 	else
-		echo ./ConformanceProbe
+		echo "./$2"
 	fi
 }
 
@@ -132,9 +132,9 @@ where() {
 runner() {
 	case "$1" in
 		eval-interp) echo "haxe test/lib/host.hxml -main ConformanceProbe --interp" ;;
-		hxcpp-interp|hxcpp-cppia-jit) cpp_bin "$(where "$1")" ;;
-		hxcpp-cppia) echo "$(cpp_bin "$(where "$1")") --nojit" ;;
-		hl-interp|hl-bytecode) echo "./main.exe" ;;
+		hxcpp-interp|hxcpp-cppia-jit) binary "$(where "$1")" ConformanceProbe ;;
+		hxcpp-cppia) echo "$(binary "$(where "$1")" ConformanceProbe) --nojit" ;;
+		hl-interp|hl-bytecode) binary "$(where "$1")" main ;;
 		hlvm-interp) echo "$(hl_vm) probe.hl" ;;
 		js-interp) echo "node probe.js" ;;
 		neko-interp) echo "neko probe.n" ;;
@@ -184,19 +184,21 @@ collect() {
 		# A dying runtime prints a complaint of its own, so only whole rows count.
 		grep -E '^[0-9]+	' "$OUT/$mode.out" > "$OUT/$mode.rows" || true
 		cat "$OUT/$mode.rows" >> "$file"
+		if [ "$at" -eq 0 ]; then grep '^#list' "$OUT/$mode.out" | tr -d '\r' | cut -f2- > "$OUT/$mode.list" || true; fi
 
 		if grep -q '^#done' "$OUT/$mode.out"; then
 			break
 		fi
 
 		culprit=$(grep '^#ask' "$OUT/$mode.out" | tail -1 | tr -d '\r' | cut -f2 || true)
+		named=$(grep '^#ask' "$OUT/$mode.out" | tail -1 | tr -d '\r' | cut -f3 || true)
 
 		if [ -z "$culprit" ]; then
 			unable "$mode" 'does not start' "$OUT/$mode.out" "$log"
 			break
 		fi
 
-		printf '%s\tcase %s\tkilled\t-\tended the process\t\n' "$culprit" "$culprit" >> "$file"
+		printf '%s\t%s\tkilled\t-\tended the process\t\n' "$culprit" "$named" >> "$file"
 		at=$((culprit + 1))
 		printf '  %s: resuming at %s\n' "$mode" "$at" >&2
 	done
@@ -214,7 +216,7 @@ for mode in $MODES; do
 	printf '\n=== %s ===\n' "$mode" >&2
 
 	# The old column goes before the build does, so that a build that fails cannot leave one behind.
-	rm -f "$OUT/$mode.tsv"
+	rm -f "$OUT/$mode.tsv" "$OUT/$mode.list"
 
 	if build "$mode" > "$OUT/$mode.build" 2>&1; then
 		collect "$mode"

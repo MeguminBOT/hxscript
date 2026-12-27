@@ -123,6 +123,14 @@ class Conformance {
 
 		Frontier.run(single, section);
 
+		section('twins');
+		for (twin in Twins.all())
+			for (test in twin.tests)
+				twinned(twin, test);
+
+		for (test in HaxeTests.all().tests)
+			borrowed(test);
+
 		return list;
 	}
 
@@ -230,6 +238,49 @@ class Conformance {
 		if (modules.length > 1)
 			for (mask in 1...(1 << modules.length) - 1)
 				put([for (i in 0...modules.length) if (mask & (1 << i) != 0) modules[i].path]);
+	}
+
+	/** Adds one function of a file that is a script and a part of this program both. */
+	static function twinned(twin:Twins.Twin, test:Twins.TwinTest):Void {
+		add({
+			id: '$part/${twin.name}.${test.name}',
+			part: part,
+			want: 'as Haxe',
+			modules: [{path: 'world.${twin.name}', code: StringTools.replace(twin.code, 'package twins;', 'package world;')}],
+			entry: 'world.${twin.name}',
+			method: test.name,
+			interpreted: [],
+			asked: Everywhere,
+			targets: test.targets,
+			haxe: test.run
+		});
+	}
+
+	/** Adds one of Haxe's own tests, with a module that runs it. */
+	static function borrowed(test:HaxeTests.HaxeTest):Void {
+		var sources:haxe.DynamicAccess<String> = HaxeTests.all().sources;
+		var modules:Array<Source> = [for (path in test.sources) {path: 'world.$path', code: sources.get(path)}];
+		var calls:String = [for (call in test.calls) '@:privateAccess test.$call();'].join(' ');
+
+		section('haxe ${test.from}');
+		modules.push({
+			path: 'world.Run',
+			code: 'package world;\n\nclass Run {\n\tpublic static function answer():Dynamic {\n'
+				+ '\t\tvar test = new ${test.type}();\n\t\ttry { $calls } catch (e:Dynamic) Verdict.threw(e);\n\t\treturn Verdict.all();\n\t}\n}\n'
+		});
+
+		add({
+			id: '$part/${test.name}',
+			part: part,
+			want: 'ok',
+			modules: modules,
+			entry: 'world.Run',
+			method: ANSWER,
+			interpreted: [],
+			asked: Everywhere,
+			targets: ['eval', 'cpp', 'hl'],
+			borrowed: true
+		});
 	}
 
 	static function add(question:Question):Void {

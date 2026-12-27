@@ -76,6 +76,12 @@ class Library {
 			'var d = new Date(2020, 1, 28, 0, 0, 0); return DateTools.delta(d, DateTools.days(2)).getDate() + "," + DateTools.getMonthDays(d);',
 			'1,29');
 		check('Date from text', 'return Date.fromString("2021-03-04 05:06:07").getMinutes();', '6');
+		check('template reading objects of a script',
+			'return new haxe.Template("::name:: ::twice:: ::foreach items::<::label::::name::>::end::::if (item == null)::none::end::").execute(new C("a", [new D("x"), new D("y")]));',
+			'a 2 <xa><ya>none', '', '
+			class C { public var name:String; public var items:Array<D>; public var item:D; public var twice(get, never):Int; public function new(n:String, i:Array<D>) { name = n; items = i; } function get_twice():Int return 2; }
+			class D { public var label:String; public function new(l:String) label = l; }
+		');
 		check('Template',
 			'return new haxe.Template("Hi ::name:: ::if (n > 1)::many::else::one::end::").execute({name: "Bo", n: 2});',
 			'Hi Bo many');
@@ -113,5 +119,21 @@ class Library {
 		check('Int64 parse', 'return haxe.Int64.toStr(haxe.Int64.parseString("9007199254740993"));',
 			'9007199254740993');
 		check('FPHelper', 'return haxe.io.FPHelper.floatToI32(1.5);', '1069547520');
+		check('Xml through Access',
+			'var a = new haxe.xml.Access(Xml.parse(\'<n k="1"><a v="2">x</a><b/><a v="3"/></n>\').firstElement()); return a.has.k + "," + a.has.z + "," + a.att.k + a.node.a.att.v + a.node.a.innerData + [for (e in a.nodes.a) e.att.v].join("+") + [for (e in a.elements) e.name].join("") + a.hasNode.b;',
+			'true,false,12x2+3abatrue');
+		check('Int64 division with a remainder',
+			'var r = haxe.Int64.divMod(haxe.Int64.parseString("9223372034707292163"), haxe.Int64.ofInt(10)); return haxe.Int64.toStr(r.quotient) + "," + r.modulus.low;',
+			'922337203470729216,3');
+		check('Json of an object',
+			'return haxe.Json.stringify(new P(1)) + haxe.Json.stringify([{p: new P(2)}]);', '{"x":1}[{"p":{"x":2}}]', '',
+			'class P { public var x:Int; public function new(x:Int) this.x = x; public function f():Int return x; }');
+		check('Serializer of an object',
+			'var p = new P(3); p.next = p; var s = new haxe.Serializer(); s.useCache = true; s.serialize(p); var b:P = haxe.Unserializer.run(s.toString()); return b.x + "," + (b.next == b) + "," + b.twice() + "," + (b is P);',
+			'3,true,6,true', '',
+			'class P { public var x:Int; public var next:P; public function new(x:Int) this.x = x; public function twice():Int return x * 2; }');
+		check('Serializer of an enum value',
+			'var b:E = haxe.Unserializer.run(haxe.Serializer.run(B(4, [A]))); return switch (b) { case B(n, [A]): "B" + n; case _: "other"; }', 'B4', '',
+			'enum E { A; B(n:Int, l:Array<E>); }');
 	}
 }

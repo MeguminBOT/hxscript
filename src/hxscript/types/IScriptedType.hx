@@ -24,6 +24,9 @@ interface IScriptedType {
 	/** Whether initialization failed. */
 	public var failed:Bool;
 
+	/** What initialization failed with, or null. */
+	public var failure:Null<String>;
+
 	/** Whether the type has finished initializing. */
 	public var initialized:Bool;
 

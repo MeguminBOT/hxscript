@@ -72,9 +72,16 @@ class Scripted {
 		if (traceBuild)
 			Context.info('Preparing ${cls.name}', pos);
 
+		cls.meta.add(':keep', [], pos);
 		cls.meta.add(':access', [macro hxscript.Module], pos);
 		cls.meta.add(':access', [macro hxscript.runtime.Interp], pos);
 		cls.meta.add(':access', [macro hxscript.types.ScriptedClass], pos);
+
+		/** The methods the bridge itself declares, which are not the instance's. */
+		var bridgeOnly:Array<String> = [
+			for (field in fields)
+				if (field.name != 'new' && field.kind.match(FFun(_)) && !field.access.contains(AStatic)) field.name
+		];
 
 		var knownFields:Array<String> = [];
 		var inlinedFields:Array<String> = [];
@@ -874,6 +881,32 @@ class Scripted {
 				}
 
 				/**
+				 * @param taken What the constructor of a base takes.
+				 * @return A function that runs the bridge's own constructor, which calls the base's, on the instance it
+				 *         is called on.
+				 */
+				function constructorInPlace(taken:Array<{name:String, opt:Bool, t:Type}>):Expr {
+					var passed:Array<Expr> = [for (arg in taken) macro $i{arg.name}];
+					var run:Expr;
+
+					if (Context.defined('hl')) {
+						run = macro hxscript.types.Construction.construct(this, [$a{passed.map(p -> macro (cast $p : Dynamic))}]);
+					} else {
+						var places:String = [for (i in 0...taken.length) '{$i}'].join(', ');
+						run = macro untyped __cpp__($a{[macro $v{'__construct($places)'}].concat(passed)});
+					}
+
+					return {
+						pos: pos,
+						expr: EFunction(FAnonymous, {
+							args: [for (arg in taken) {name: arg.name, opt: arg.opt, type: toCT(arg.t)}],
+							expr: run,
+							ret: macro :Void
+						})
+					};
+				}
+
+				/**
 				 * @param path A dotted type path.
 				 * @return It with every segment capitalised and the dots dropped, as `Bridges` names them.
 				 */
@@ -1372,11 +1405,10 @@ class Scripted {
 							/**
 							 * Nothing to rebuild it from, so it is not rebuilt: Haxe constructs it.
 							 *
-							 * The bridge gets a real constructor calling a real `super`, and the instance
-							 * is allocated through it rather than emptily. What that costs is that the
-							 * base's arguments must be known before the instance exists, which is why
-							 * `ScriptedClass` evaluates the script's `super(...)` arguments first and
-							 * runs the rest of its constructor after.
+							 * The bridge gets a real constructor calling a real `super`. On hxcpp and
+							 * HashLink that one can be run on an instance that exists, so the script's
+							 * `super(...)` does. Elsewhere the instance is allocated through it rather
+							 * than emptily, which `Construction.constructed` deals with.
 							 */
 							nativeSuper = true;
 							nativeSuperArgs = args;
@@ -1712,7 +1744,12 @@ class Scripted {
 					};
 				}
 
-				switch (mapConstructor(type, types).expr) {
+				var rebuilt:Expr = mapConstructor(type, types);
+				var inPlace:Bool = nativeSuper && !Context.defined('cppia') && (Context.defined('cpp') || Context.defined('hl'));
+				if (inPlace)
+					rebuilt = constructorInPlace(superArgumentsOf(type));
+
+				switch (rebuilt.expr) {
 					default:
 					case EFunction(_, fun):
 						hasConstructor = true;
@@ -1746,27 +1783,33 @@ class Scripted {
 					 */
 					var direct:Array<{name:String, opt:Bool, t:Type}> = superArgumentsOf(type);
 
+					var construct:Expr = {
+						pos: pos,
+						expr: ECall({pos: pos, expr: EConst(CIdent('super'))}, [for (arg in direct) macro $i{arg.name}])
+					};
+
 					fields.push({
 						pos: pos,
 						access: [APublic],
+						meta: [{pos: pos, name: ':keep'}],
 						name: 'new',
 						kind: FFun({
 							args: [for (arg in direct) {name: arg.name, opt: arg.opt, type: toCT(arg.t)}],
-							expr: {
-								pos: pos,
-								expr: ECall({pos: pos, expr: EConst(CIdent('super'))},
-									[for (arg in direct) macro $i{arg.name}])
+							expr: inPlace ? construct : macro {
+								hxscript.types.Construction.begin(this);
+								$construct;
 							},
 							ret: macro :Void
 						})
 					});
 
-					fields.push({
-						pos: pos,
-						access: [APublic, AStatic],
-						name: '__nativeSuper',
-						kind: FVar(macro :Bool, macro true)
-					});
+					if (!inPlace)
+						fields.push({
+							pos: pos,
+							access: [APublic, AStatic],
+							name: '__nativeSuper',
+							kind: FVar(macro :Bool, macro true)
+						});
 				}
 			}
 
@@ -1816,9 +1859,16 @@ class Scripted {
 								}
 						}
 
-						if (field.name == 'toString') {
-							hasToString = true;
-						} else {
+						/**
+						 * A `toString` that takes arguments stays the host's. hxcpp hides the one every object has behind
+						 * such a method, and the class it generates for scripts then does not compile.
+						 */
+						var takesArguments:Bool = switch (TypeTools.follow(field.type)) {
+							case TFun(taken, _): taken.length > 0;
+							case _: true;
+						};
+
+						if (field.name != 'toString' || !takesArguments) {
 							var args:Array<{t:Type, opt:Bool, name:String}> = null, ret = null, expr:Expr;
 							switch (field.type) {
 								default:
@@ -1877,25 +1927,8 @@ class Scripted {
 							 */
 							expr = macro {
 								var __name:String = $v{f};
-								if (__interp != null && __func != __name && __interp.locals.exists(__name)) {
-									var __previous:String = __func;
-									__func = __name;
-									var __result:Dynamic;
-									if (__safe) {
-										__interp.inTry = true;
-										try {
-											__result = std.Reflect.callMethod($receiver, __interp.getLocal(__name),
-												$a{argsArray});
-										} catch (__e:Dynamic) {
-											__base.threw(__e, __name);
-											__base.onInstanceError(__e, __name, this);
-											__result = null;
-										}
-									} else {
-										__result = std.Reflect.callMethod($receiver, __interp.getLocal(__name),
-											$a{argsArray});
-									}
-									__func = __previous;
+								if (__vars != null && __func != __name && __vars.exists(__name)) {
+									var __result:Dynamic = hxscript.types.Construction.callOverride(this, $receiver, __name, $a{argsArray});
 									${isVoid?macro return:macro return cast __result}
 								}
 
@@ -2090,8 +2123,8 @@ class Scripted {
 				kind: FFun({
 					args: [],
 					expr: macro {
-						if (__interp.locals.exists('toString'))
-							return __interp.locals.get('toString').r();
+						if (__vars != null && __vars.exists('toString'))
+							return __vars.get('toString').r();
 
 						return __base.path;
 					},
@@ -2105,7 +2138,10 @@ class Scripted {
 				name: '__constructSuper',
 				kind: FFun({
 					args: [],
-					expr: macro throw '${__base.path} does not have a constructor',
+					expr: macro {
+						if (!hxscript.types.ScriptedTools.isConstructible(__base))
+							throw '${__base.path} does not have a constructor';
+					},
 					ret: macro :Void
 				})
 			});
@@ -2114,275 +2150,20 @@ class Scripted {
 		var newExpr = macro {
 			__vars = new Map();
 			__func = '';
+			__fields = [];
 
 			__base = base;
 			__safe = base.safe;
 			__interp = std.Type.createInstance(hxscript.Config.interpClass, [base.interp.environment, this]);
-			__interp.ownerClass = base;
-			__interp.pushStack(hxscript.runtime.ScriptStack.StackItem.SModule(base.module?.path ?? base.name));
 
-			__interp.setDefaults(true, false);
-			__interp.variables.set('this', this);
-			__interp.variables.set('interp', __interp);
-
-			/**
-			 * Stood on rather than copied. Copying the class's table into every instance made a host's
-			 * script API cost something per object spawned: 5.7us to construct at eight bound values
-			 * and 12.9us at fifty-eight, growing with the API forever. A read falls through and a write
-			 * does not, so an instance assigning to one of these still gets its own entry from that
-			 * moment, which is what the copy gave it.
-			 */
-			__interp.see(base);
-
-			for (k => v in base.__vars)
-				if (!__interp.locals.exists(k))
-					__interp.locals.set(k, v);
-
-			if (base.name != null && !__interp.variables.exists(base.name))
-				__interp.variables.set(base.name, base);
-
-			__fields = [];
-			var constructor:Dynamic = null;
-			/**
-			 * Binds a native superclass instance's fields as interpreter locals, so a scripted override
-			 * reads and writes the real object rather than a shadow copy.
-			 *
-			 * @param i The native instance.
-			 */
-			function setInstanceFields(i:Dynamic) {
-				var instanceFields:Array<String> = i.instanceFields;
-				if (instanceFields == null)
-					return;
-
-				var superLocals:Map<String, hxscript.runtime.Variable> = __interp.duplicateLocals();
-
-				for (field in instanceFields) {
-					if (hxscript.macro.Scripted.ignoreFields.contains(field))
-						continue;
-
-					if (!__interp.variables.exists(field))
-						__interp.variables.set(field, hxscript.runtime.Reference.RProperty(this, field));
-
-					var f = std.Reflect.field(this, field);
-					if (std.Reflect.isFunction(f))
-						superLocals.set(field, {ref: f});
-				}
-
-				/** Kept in `__vars` too, since a compiled body asks from outside any frame of the interpreter's. */
-				var __superRef:hxscript.runtime.Variable = {
-					ref: hxscript.runtime.Reference.RSuper(superLocals, __constructSuper,
-						std.Type.getSuperClass(std.Type.getClass(this)))
-				};
-				__interp.locals.set('super', __superRef);
-				__vars.set('super', __superRef);
-			}
-			/**
-			 * Binds a scripted class's own fields as interpreter locals.
-			 *
-			 * @param t The scripted class.
-			 * @param isSuper Whether it is being bound as an ancestor rather than the instance itself.
-			 */
-			function setFields(t:hxscript.types.ScriptedClass, isSuper:Bool = false) {
-				/** Its members are evaluated and built seeing the names of the module that declares them. */
-				__interp.see(t);
-
-				/**
-				 * What `super` means inside this class's own bodies, taken before the scope holds
-				 * this class's methods. A compiled body has no closure carrying a lexical `super` and
-				 * has to ask the instance, and asking without saying which class is asking finds the
-				 * nearest answer and calls itself forever.
-				 */
-				if (__interp.locals.exists('super'))
-					__vars.set('super@' + t.path, __interp.locals.get('super'));
-
-				for (field in t.decl.fields) {
-					var f:String = field.name;
-
-					if (f == 'new' || field.access.contains(AStatic))
-						continue;
-
-					switch (field.kind) {
-						case KFunction(fun):
-							__interp.locals.set(f, {ref: null, access: field.access});
-
-						case KVar(v):
-							if (instanceFields.contains(f)) {
-								std.Reflect.setField(this, f, __interp.exprReturn(v.expr));
-							} else {
-								var l:hxscript.runtime.Variable = {
-									ref: null,
-									get: v.get,
-									set: v.set
-								};
-								if (v.get != null)
-									l.get = v.get;
-								if (v.set != null)
-									l.set = v.set;
-
-								// A `null` accessor is checked against the interpreter making the access,
-								// which is only tracked once one is noted. Statics and locals noted theirs;
-								// an instance field did not, so its own class was refused it too.
-								hxscript.runtime.Interp.noteAccessor(v.get);
-								hxscript.runtime.Interp.noteAccessor(v.set);
-
-								__interp.locals.set(f, l);
-							}
-					}
-				}
-
-				var superLocals:Map<String, hxscript.runtime.Variable> = __interp.duplicateLocals();
-				for (loc => v in t.__vars)
-					superLocals.set(loc, v);
-
-				var instanceFields:Array<String> = t.extending?.instanceFields;
-				if (instanceFields != null) {
-					for (field in instanceFields) {
-						if (hxscript.macro.Scripted.ignoreFields.contains(field))
-							continue;
-
-						if (!__interp.variables.exists(field))
-							__interp.variables.set(field, hxscript.runtime.Reference.RProperty(this, field));
-
-						var f = std.Reflect.field(this, field);
-						if (std.Reflect.isFunction(f))
-							superLocals.set(field, {ref: f});
-					}
-				}
-
-				for (field in t.decl.fields) {
-					var f:String = field.name;
-
-					if (field.access.contains(AStatic))
-						continue;
-					if (f != 'new')
-						__fields.push(f);
-
-					switch (field.kind) {
-						case KFunction(fun):
-							if (f == 'new') {
-								/**
-								 * Without its `super(...)` when Haxe already ran the base's constructor,
-								 * so the arguments it passes are evaluated once rather than twice. They
-								 * were evaluated before the instance existed, to make it.
-								 */
-								var body:hxscript.syntax.Expr = std.Reflect.field(std.Type.getClass(this),
-									'__nativeSuper') == true ? hxscript.types.ScriptedTools.withoutSuper(fun.expr) : fun.expr;
-
-								constructor = __interp.buildFunction(f, fun.args, body, fun.ret, superLocals, true);
-								continue;
-							}
-
-							/** A backend that compiled this method hands back a closure bound to this instance. */
-							var __compiled:Dynamic = t.boundMember(f, this);
-							__interp.locals.get(f).r = __compiled != null ? __compiled : __interp.buildFunction(f,
-								fun.args, fun.expr, fun.ret, superLocals);
-
-						case KVar(v):
-							if (__interp.locals.exists(f)) {
-								var __value:Dynamic = (v.expr == null) ? null : __interp.exprReturn(v.expr, v.type);
-								var __slot:hxscript.runtime.Variable = __interp.locals.get(f);
-								var __bound:hxscript.runtime.Variable = __interp.bindDeclared(__value, v.type);
-								__slot.r = __bound.r;
-								__slot.a = __bound.a;
-								if (__bound.t != null)
-									__slot.t = __bound.t;
-							}
-					}
-
-					__vars.set(f, __interp.locals.get(f));
-					superLocals.set(f, __interp.locals.get(f));
-				}
-
-				if (isSuper) {
-					/**
-					 * The base is named only when `__constructSuper` is what will run, since that is the
-					 * one whose parameters belong to the host class rather than to a script.
-					 */
-					var __superRef:hxscript.runtime.Variable = {
-						ref: hxscript.runtime.Reference.RSuper(superLocals, constructor ?? __constructSuper,
-							constructor != null ? null : std.Type.getSuperClass(std.Type.getClass(this)))
-					};
-					__interp.locals.set('super', __superRef);
-					__vars.set('super', __superRef);
-				}
-			}
-
-			/**
-			 * Walks the inheritance chain from the top down, binding each ancestor's fields so a subclass
-			 * override shadows the ancestor's rather than the other way round.
-			 *
-			 * @param extending The class or instance being extended.
-			 */
-			function setSuperFields(extending:Dynamic) {
-				if (extending is hxscript.types.ScriptedClass) {
-					var extend:hxscript.types.ScriptedClass = cast extending;
-
-					if (extend.extending != null)
-						setSuperFields(extend.extending);
-
-					setFields(extend, true);
-				} else if (extending != null) {
-					setInstanceFields(extending);
-				}
-			}
-
-			setSuperFields(base.extending);
-			setFields(base);
-
-			/**
-			 * Points an ancestor's methods at the overrides of its subclasses.
-			 *
-			 * In Haxe, a method calling `init()` calls `this.init()`, the most derived override. A
-			 * class's methods run on the table of names it was bound with, taken before its subclasses
-			 * bound theirs, so a bare call from an ancestor's method reached the ancestor's own: a base
-			 * whose hook does nothing and whose subclass fills it in never ran the subclass's.
-			 * `this.init()` reached the override, through the instance.
-			 *
-			 * Each class with a scripted parent holds the `super` that parent made, which reads the
-			 * parent's table: that is how the table is found again. A method declared below the parent
-			 * whose slot there is not the instance's is pointed at the instance's. A static of the parent
-			 * is left alone, since a subclass may have a method of the same name. The `super` is handed a
-			 * copy of the table first, since it has to keep reaching the parent's method. Only an instance
-			 * of a class with a scripted parent does any of this.
-			 */
-			var __chain:hxscript.types.ScriptedClass = base;
-			while (__chain.extending is hxscript.types.ScriptedClass) {
-				var superRef:hxscript.runtime.Variable = __vars.get('super@' + __chain.path);
-				var __parent:hxscript.types.ScriptedClass = cast __chain.extending;
-
-				if (superRef != null) {
-					switch ((superRef.ref : hxscript.runtime.Reference)) {
-						case hxscript.runtime.Reference.RSuper(frame, constructor, rebuilt) if (frame != null):
-							var copy:Map<String, hxscript.runtime.Variable> = null;
-							var __below:hxscript.types.ScriptedClass = base;
-
-							while (__below != __parent) {
-								for (f in __below.methods) {
-									var slot:hxscript.runtime.Variable = frame.get(f);
-									var latest:hxscript.runtime.Variable = __vars.get(f);
-									if (slot == null || latest == null || latest == slot || __parent.__vars.get(f) == slot)
-										continue;
-
-									if (copy == null) {
-										copy = frame.copy();
-										superRef.ref = hxscript.runtime.Reference.RSuper(copy, constructor, rebuilt);
-									}
-									frame.set(f, latest);
-								}
-								__below = cast __below.extending;
-							}
-						case _:
-					}
-				}
-
-				__chain = __parent;
-			}
+			var entry:Dynamic = hxscript.types.Construction.bind(this, base, __interp, __vars, __fields, __constructSuper, arguments != null);
 
 			/** Built before the constructor runs, so a compiled constructor body can reach a slot too. */
 			if (hxscript.types.ScriptedTools.wantsSlots)
 				__slots = hxscript.types.ScriptedTools.slotsFor(base, __vars);
 
-			var entry:Dynamic = (constructor ?? __constructSuper);
+			if (arguments == null)
+				return;
 
 			if (__safe) {
 				try {
@@ -2418,6 +2199,25 @@ class Scripted {
 			path = cls.pack.copy();
 			path.push(cls.name);
 		}
+
+		/**
+		 * @param name What holds the name of a field.
+		 * @return Whether the host's part of the instance has it.
+		 */
+		function hostHas(name:Expr):Expr {
+			if (bridgeOnly.length == 0)
+				return macro (instanceFields.contains($name) || std.Reflect.hasField(this, $name));
+
+			return macro (instanceFields.contains($name) || (!bridgeFields.contains($name) && std.Reflect.hasField(this, $name)));
+		}
+
+		if (bridgeOnly.length > 0)
+			fields.push({
+				pos: pos,
+				access: [AStatic],
+				name: 'bridgeFields',
+				kind: FVar(macro :Array<String>, macro $v{bridgeOnly}),
+			});
 
 		fields = fields.concat([
 			{
@@ -2492,8 +2292,7 @@ class Scripted {
 					expr: macro {
 						if (hxscript.macro.Scripted.ignoreFields.contains(field))
 							return false;
-						return (instanceFields.contains(field) || std.Reflect.hasField(this,
-							field) || __vars.exists(field));
+						return (${hostHas(macro field)} || __vars.exists(field));
 					},
 					ret: macro :Bool
 				})
@@ -2507,10 +2306,11 @@ class Scripted {
 					expr: macro {
 						if (hxscript.macro.Scripted.ignoreFields.contains(field))
 							return null;
-						if (instanceFields.contains(field) || std.Reflect.hasField(this, field)) {
+						if (${hostHas(macro field)}) {
 							return std.Reflect.field(this, field);
 						} else if (__vars.exists(field)) {
-							return __vars.get(field).r;
+							var __slot:hxscript.runtime.Variable = __vars.get(field);
+							return __slot.a ?? __slot.r;
 						}
 						return null;
 					},
@@ -2526,7 +2326,7 @@ class Scripted {
 					expr: macro {
 						if (hxscript.macro.Scripted.ignoreFields.contains(field))
 							return null;
-						if (instanceFields.contains(field) || std.Reflect.hasField(this, field)) {
+						if (${hostHas(macro field)}) {
 							std.Reflect.setField(this, field, value);
 							return std.Reflect.field(this, field);
 						} else if (__vars.exists(field)) {
@@ -2546,7 +2346,7 @@ class Scripted {
 					expr: macro {
 						if (hxscript.macro.Scripted.ignoreFields.contains(property))
 							return null;
-						if (instanceFields.contains(property) || std.Reflect.hasField(this, property)) {
+						if (${hostHas(macro property)}) {
 							return std.Reflect.getProperty(this, property);
 						} else if (__vars.exists(property)) {
 							return __interp.getLocal(property, __vars);
@@ -2565,9 +2365,9 @@ class Scripted {
 					expr: macro {
 						if (hxscript.macro.Scripted.ignoreFields.contains(property))
 							return null;
-						if (instanceFields.contains(property) || std.Reflect.hasField(this, property)) {
+						if (${hostHas(macro property)}) {
 							std.Reflect.setProperty(this, property, value);
-							return std.Reflect.field(this, property);
+							return std.Reflect.getProperty(this, property);
 						} else if (__vars.exists(property)) {
 							return __interp.setLocal(property, value, __vars);
 						}
@@ -2583,11 +2383,9 @@ class Scripted {
 				kind: FFun({
 					args: [],
 					/**
-						A method is not a field. `Reflect.fields` answers with what an instance
-						stores, and the slots carry a class's methods beside its variables, so
-						listing every slot named methods that no other spelling of the same question
-						has ever listed. A backend that replaces the class agrees with `Reflect`
-						rather than with the slots, which is how this was found.
+						`Reflect.fields` answers with what an instance stores. The slots carry a class's
+						methods beside its variables, properties nothing is stored for, and what `super`
+						is in each class above, so each is asked of the class.
 					**/
 					expr: macro {
 						var fields = [
@@ -2597,9 +2395,8 @@ class Scripted {
 						for (f in __vars.keys()) {
 							if (hxscript.macro.Scripted.ignoreFields.contains(f) || fields.contains(f))
 								continue;
-							if (__base != null && __base.declaresMethod(f))
-								continue;
-							fields.push(f);
+							if (__base == null || __base.stores(f))
+								fields.push(f);
 						}
 						return fields;
 					},

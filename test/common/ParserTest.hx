@@ -813,6 +813,7 @@ class ParserTest {
 			return '_';
 
 		return switch (t) {
+			case CTPath(['Dynamic'], [CTNamed(_, erased)]): ourType(erased);
 			case CTPath(path, params): path.join('.')
 				+ (params == null || params.length == 0 ? '' : '<' + list(params, ourType) + '>');
 			case CTFun(args, ret): '(['

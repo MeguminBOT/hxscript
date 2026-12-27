@@ -64,6 +64,12 @@ class Enums {
 		check('structure patterns',
 			'function f(o:{k:String, n:Int}):String return switch (o) { case {k: "a", n: 1}: "a1"; case {k: "a", n: n}: "a" + n; case {n: 5}: "five"; case _: "no"; }; return f({k: "a", n: 1}) + f({k: "a", n: 9}) + f({k: "z", n: 5}) + f({k: "z", n: 6});',
 			'a1a9fiveno');
+		check('structure patterns with a field that may be missing',
+			'function f(o:{n:Int, ?k:String}):String return switch (o) { case {k: null, n: 1}: "none"; case {k: k}: "k" + k; }; return f({n: 1}) + f({n: 2}) + f({n: 1, k: "x"});',
+			'noneknullkx');
+		check('nested structure patterns with a field that may be missing',
+			'function f(l:Array<Part>):String return switch (l) { case [{of: {name: null}}]: "nameless"; case [{of: {name: n}}, _]: "two " + n; case _: "other"; }; return f([{of: {}}]) + "," + f([{of: {name: "a"}}, {of: {}}]) + "," + f([{of: {}}, {of: {}}]) + "," + f([]);',
+			'nameless,two a,two null,other', '', 'typedef Named = {?name:String}; typedef Part = {of:Named};');
 		check('extractor patterns',
 			'function f(s:String):String return switch (s) { case _.toLowerCase() => "yes": "Y"; case _.length => 3: "three"; case _: "?"; }; return f("YES") + f("abc") + f("zz");',
 			'Ythree?');
@@ -79,6 +85,9 @@ class Enums {
 		check('null pattern',
 			'function f(s:Null<String>):String return switch (s) { case null: "none"; case "a": "A"; case v: v; }; return f(null) + f("a") + f("q");',
 			'noneAq');
+		check('comparing with an enum value that is null',
+			'var none:E = null; return [Type.enumEq(none, B(1)), Type.enumEq(B(1), none), Type.enumEq(none, none), Type.enumEq(B(1), B(1)), Type.enumEq(B(1), B(2)), Type.enumEq(A, B(1))].join(",");',
+			'false,false,true,true,false,false', '', 'enum E { A; B(n:Int); }');
 		check('regular expression in a guard',
 			'function f(s:String):Int return switch (s) { case v if (~/^[0-9]+$$/.match(v)): 1; case _: 0; }; return f("12") * 10 + f("a");',
 			'10');

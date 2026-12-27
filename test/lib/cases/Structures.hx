@@ -49,5 +49,21 @@ class Structures {
 		');
 		check('typedef of a function', 'var f:Op = function(a, b) return a - b; return f(5, 3);', '2', '',
 			'typedef Op = Int->Int->Int;');
+		check('list and text as a structure with a length',
+			'return S.size([1, 2, 3]) + S.size("ab");', '5', '',
+			'class S { public static function size(o:{var length(default, null):Int;}):Int return o.length; }');
+		check('typedef of a number', 'var a:Count = 3; var b:Seconds = a; return b / 2 + a;', '4.5', '',
+			'typedef Count = Int; typedef Seconds = Float;');
+		check('null into a typedef of a number',
+			'var n:Null<Int> = null; var c:Count = n; return [c, C.taken(n), C.given(n), C.read(new C())].join(",");', '0,0,0,0', '', '
+			typedef Count = Int;
+			class C {
+				public var n:Count;
+				public function new() {}
+				public static function taken(c:Count):Int return c;
+				public static function given(n:Null<Int>):Count return n;
+				public static function read(c:C):Int return c.n;
+			}
+		');
 	}
 }

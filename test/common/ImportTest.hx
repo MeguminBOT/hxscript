@@ -27,8 +27,11 @@ class ImportTest {
 			worldReversed(pack, 'game', 'Play', 'import game.core.*;', 'return Modes.tag();') == 'modes');
 
 		ok('a wildcard does not reach a nested package',
-			world([{pack: 'game.core.deep', name: 'Buried', body: 'public static function tag():String return "buried";'}],
-				'game', 'Play', 'import game.core.*;', 'return Buried.tag();').indexOf('threw') == 0);
+			world([
+				{pack: 'game.core.deep', name: 'Buried', body: 'public static function tag():String return "buried";'},
+				{pack: 'game', name: 'Buried', body: 'public static function tag():String return "sibling";'}
+			], 'game', 'Play', 'import game.core.*;', 'return Buried.tag();')
+			== 'sibling');
 
 		ok('naming one type still works', world(pack, 'game', 'Play', 'import game.core.Handoff;', 'return Handoff.tag();') == 'handoff');
 
@@ -71,15 +74,21 @@ class ImportTest {
 			], 'game', 'Play', 'import other.Twin;', 'return Twin.tag();')
 			== 'theirs');
 
-		// The other half of the same rule. Reaching a sibling must not turn into reaching anything.
-		ok('another package is still not reached without an import',
+		// Haxe refuses a name no import explains. A script compiled on hxcpp has always been given what another module
+		// means by it, so every mode does, and only when nothing else answers.
+		ok('another package is reached last, without an import',
 			world([{pack: 'far', name: 'Away', body: 'public static function tag():String return "away";'}], 'game', 'Play', '',
-				'return Away.tag();')
-				.indexOf('threw') == 0);
+				'return Away.tag();') == 'away');
 
-		ok('a nested package of the module\'s own is still not reached',
-			world([{pack: 'game.deep', name: 'Buried', body: 'public static function tag():String return "buried";'}], 'game', 'Play', '',
-				'return Buried.tag();')
+		ok('a sibling wins over another package\'s type of that name',
+			world([
+				{pack: 'game', name: 'Away', body: 'public static function tag():String return "near";'},
+				{pack: 'far', name: 'Away', body: 'public static function tag():String return "away";'}
+			], 'game', 'Play', '', 'return Away.tag();') == 'near');
+
+		ok('a name nobody knows is still an error',
+			world([{pack: 'far', name: 'Away', body: 'public static function tag():String return "away";'}], 'game', 'Play', '',
+				'return Gone.tag();')
 				.indexOf('threw') == 0);
 
 		/*

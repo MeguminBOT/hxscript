@@ -46,9 +46,10 @@ done
 die() { printf '%s\n' "$*" >&2; exit 1; }
 note() { [ "$FLAGS_ONLY" = "1" ] || printf '%s\n' "$*"; }
 
+LINUX=0
 case "$(uname -s 2>/dev/null || echo unknown)" in
 	MINGW*|MSYS*|CYGWIN*) WINDOWS=1; EXT=hdll ;;
-	Darwin) WINDOWS=0; EXT=hdll ;;
+	Linux) WINDOWS=0; LINUX=1; EXT=hdll ;;
 	*) WINDOWS=0; EXT=hdll ;;
 esac
 
@@ -96,7 +97,8 @@ LOADER="$LOADER_DIR/code.c $LOADER_DIR/module.c $LOADER_DIR/jit.c"
 
 # --- what to compile with -------------------------------------------------------------------------
 
-CFLAGS="-O3 -std=c11 -fvisibility=hidden -DHXS_NATIVE_TABLE $ANY_VERSION -include $VENDOR/hxs_vendor.h -I $INC -I $LOADER_INC"
+# The C Haxe writes counts on numbers that wrap and reads one piece of memory as several types.
+CFLAGS="-O3 -std=gnu11 -fno-strict-aliasing -fwrapv -fvisibility=hidden -DHXS_NATIVE_TABLE $ANY_VERSION -include $VENDOR/hxs_vendor.h -I $INC -I $LOADER_INC"
 SOURCES="$HERE/hxs.c"
 
 if [ "$JIT" = "1" ]; then
@@ -166,10 +168,12 @@ ENTRY=$(sed -n '/"files"/,/\]/p' "$HLC/hlc.json" | grep -oE '"[^"]+\.c"' | head 
 # rather than linked against: that is what makes the result one binary with nothing beside it.
 BINDS=$(sed -n '/"libs"/p' "$HLC/hlc.json" | grep -oE '"[^"]+"' | tr -d '"' | grep -v '^libs$' || true)
 
+# On Linux what lies beside the program is found there, so that a copy of it runs where no HashLink is installed.
 if [ "$WINDOWS" = "1" ]; then
 	LINK="$HL/libhl.dll"
 else
 	LINK="-L$HL -L$HL/lib -lhl"
+	[ "$LINUX" = "1" ] && LINK="$LINK -Wl,-rpath,\$ORIGIN"
 fi
 
 for lib in $BINDS; do
@@ -177,17 +181,25 @@ for lib in $BINDS; do
 		std|hxscript) continue ;;
 	esac
 
-	if [ "$WINDOWS" = "1" ]; then
-		[ -f "$HL/$lib.hdll" ] && LINK="$LINK $HL/$lib.hdll"
-	else
+	FILE=
+	for folder in "$HL" "$HL/lib"; do
+		[ -z "$FILE" ] && [ -f "$folder/$lib.hdll" ] && FILE="$folder/$lib.hdll"
+	done
+
+	if [ -n "$FILE" ] && [ "$LINUX" = "1" ]; then
+		LINK="$LINK -l:$lib.hdll"
+	elif [ -n "$FILE" ]; then
+		LINK="$LINK $FILE"
+	elif [ "$WINDOWS" = "0" ]; then
 		LINK="$LINK -l$lib"
 	fi
 done
 
 if [ "$WINDOWS" = "1" ]; then
 	# hlc_main.c's entry point is wmain and it resolves symbols through dbghelp. Both are what any
-	# HL/C program on Windows needs, with or without this module in it.
-	PLATFORM="-municode"
+	# HL/C program on Windows needs, with or without this module in it. The stack is what other systems
+	# give a program, for scripts that call themselves.
+	PLATFORM="-municode -Wl,--stack,8388608"
 	LINK="$LINK -ldbghelp -luser32 -lkernel32"
 	[ -n "$OUT" ] || OUT="$HLC/main.exe"
 else
@@ -206,6 +218,6 @@ note "building $OUT"
 CFLAGS=$(printf '%s' "$CFLAGS" | sed 's/-fvisibility=hidden //')
 
 # shellcheck disable=SC2086
-$CC -O2 $PLATFORM $CFLAGS -I "$HLC" -o "$OUT" "$HLC/$ENTRY" $SOURCES $LINK
+$CC -O2 -DHXS_PROGRAM $PLATFORM $CFLAGS -I "$HLC" -o "$OUT" "$HLC/$ENTRY" $SOURCES $LINK
 
 note "built: $OUT"

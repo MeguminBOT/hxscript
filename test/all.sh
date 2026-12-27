@@ -3,7 +3,7 @@
 #
 #   sh test/all.sh                  everything that can run here
 #   sh test/all.sh --quick          only `modes` and `host`
-#   sh test/all.sh --no-sandbox     skip the heaps app, which needs HashLink and a checkout
+#   sh test/all.sh --no-sandbox     skip the two sandboxes, which have to be built first
 #
 # There are five parts, and each answers a question of its own:
 #
@@ -13,8 +13,8 @@
 #   modes     does a script give them, interpreted and compiled, on each target
 #   host      does a real project's interop hold up, interpreted against compiled
 #
-# `host` drives the sandbox's conformance projects, which an ordinary build of that app does not carry: build
-# it with `./build.sh --with-tests` or this part reports itself skipped.
+# `host` drives both sandboxes. The conformance projects of the heaps one are not carried by an ordinary build
+# of it: build it with `./build.sh --with-tests`. What is not built is reported as skipped.
 #
 # Exit is non-zero only on an unexpected failure. What known-failing.txt lists does not fail the run.
 set -eu
@@ -119,6 +119,13 @@ if [ "$SANDBOX" = "1" ]; then
 		if [ "$differing" -eq 0 ]; then
 			note "host" "nothing differs"
 		fi
+	fi
+
+	if [ -d "$ROOT/apps/sandbox/export" ]; then
+		part sandbox '^==|FAIL' sh "$HERE/sandbox.sh"
+	else
+		note "sandbox" "skipped, no build of apps/sandbox"
+		echo "  build it with: cd apps/sandbox && ./build.sh"
 	fi
 fi
 

@@ -9,7 +9,7 @@ of running a script is asked the whole list.
 Everything that can run on this machine:
 
 ```sh
-sh test/all.sh                 # --quick for the script cases alone, --no-sandbox without the heaps app
+sh test/all.sh                 # --quick for the script cases alone, --no-sandbox without the two sandboxes
 ```
 
 Or one part of it, from the repository root:
@@ -23,10 +23,11 @@ Or one part of it, from the repository root:
 | `haxe test/lib/judge.hxml` | are the answers written beside the cases Haxe's own |
 | `sh test/lib/conformance.sh` | collects what every way of running a script answers |
 | `haxe test/lib/table.hxml` | is any of that wrong, and writes [`docs/support-table.md`](../docs/support-table.md) |
+| `sh test/sandbox.sh` | do projects over lime, openfl and flixel give the same in every mode and every mix |
 
-hxcpp with the compilers of Linux and macOS runs on GitHub for every push and pull request, see
-[`tests.yml`](../.github/workflows/tests.yml). Lua, php and java have no job there: `sh test/run.sh lua` and the
-like run them where they are installed.
+All of it runs on GitHub for every push and pull request, see [`tests.yml`](../.github/workflows/tests.yml).
+Python, lua, php and java have no job there and are asked only by name: `sh test/run.sh python`,
+`sh test/lib/conformance.sh python-interp`.
 
 While working on something:
 
@@ -62,6 +63,13 @@ several modules gives their sources instead, the one with `answer()` among them.
 Write what **Haxe** answers. `lib/Judge.hx` compiles every case as the ordinary Haxe program it also is, on eval
 and on hxcpp, and fails when neither gives the written answer.
 
+Two more kinds of questions need no written answer:
+
+- **Twins**, in [`lib/twins`](lib/twins): a file Haxe compiles into the program and the program also loads as a
+  script. Each of its functions says what it works out line by line, and both have to say the same.
+- **Haxe's own tests**, which `sh test/lib/haxe-tests.sh` fetches for the Haxe in use. They are loaded as they
+  are. [`lib/haxe-tests.txt`](lib/haxe-tests.txt) names those that ask the compiler rather than a program.
+
 What is made of a case, by [`Conformance.hx`](lib/Conformance.hx):
 
 - once as a class, which the interpreted columns interpret and the compiled ones compile,
@@ -78,7 +86,8 @@ Two lists stand beside the cases:
   These hold for every column alike.
 - [`known-failing.txt`](known-failing.txt): what is wrong today, one case per line. A failure it does not name fails
   the run, and so does a line whose case answers right, so it only gets shorter. After a fix,
-  `HXS_RECORD=1 haxe test/lib/table.hxml` takes the lines out.
+  `HXS_RECORD=1 haxe test/lib/table.hxml` takes the lines out. What is wrong on one system only names it behind
+  the column: `hxcpp-cppia@Windows`.
 
 ## The suites
 

@@ -121,6 +121,8 @@ abstract Meters(Float) from Float to Float {
 		ok("own members still win", evalWith(all, "{ var b = new Bag(); Std.string(b); }") == "[]");
 
 		trace("-- enum abstract still works --");
+		ok("a static named toString", evalWith("abstract A(Int) { public static function toString() return 'at'; }", "A.toString()") == "at");
+
 		is("enum abstract constant", "{ enum abstract Col(Int) { var Red = 3; var Blue = 4; } Col.Red; }", "3");
 		is("enum abstract unqualified", "{ enum abstract Col(Int) { var Red = 3; var Blue = 4; } Blue; }", "4");
 

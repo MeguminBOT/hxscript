@@ -32,6 +32,12 @@ using hxscript.types.TypeTools;
 
 /** A recursive-descent parser/lexer that turns script source into `Expr`/`ModuleDecl` trees. */
 class Lexer {
+	/**
+	 * The token of the assignment that writes only where null is, put together at runtime: written out, a C or C++
+	 * compiler that knows trigraphs reads it as `#`.
+	 */
+	public static final NULL_ASSIGN:String = '??' + String.fromCharCode('='.code);
+
 	/** Operator precedence, keyed by operator (lower binds looser). */
 	public var opPriority:Map<String, Int>;
 
@@ -534,6 +540,23 @@ class Lexer {
 	}
 
 	/**
+	 * Copies a character of the source. Where a text is made of UTF-16 units, one past 0xFFFF stands there as two halves,
+	 * which are added together: HashLink takes neither alone.
+	 *
+	 * @param b The buffer to append the character to.
+	 * @param c The character just read.
+	 */
+	inline function copyChar(b:StringBuf, c:Int):Void {
+		var low:Int = (c >= 0xD800 && c < 0xDC00) ? peekChar() : 0;
+
+		if (low >= 0xDC00 && low < 0xE000) {
+			readPos++;
+			b.addChar(0x10000 + ((c - 0xD800) << 10) + (low - 0xDC00));
+		} else
+			b.addChar(c);
+	}
+
+	/**
 	 * Reads a string literal up to its closing quote, decoding escapes.
 	 *
 	 * @param until The closing quote character code.
@@ -571,7 +594,7 @@ class Lexer {
 					readPos--;
 				}
 			} else
-				b.addChar(c);
+				copyChar(b, c);
 		}
 		return TConst(CString(b.toString()));
 	}
@@ -579,11 +602,11 @@ class Lexer {
 	/**
 	 * Writes an escape of a regular-expression literal to the pattern.
 	 *
-	 * An escape a string also has (`\n`, `\r`, `\t`, `\\`, `\"`, `\'`, and `\u` where JSON escapes
-	 * are allowed) is decoded as a string's, as it always was: scripts that load today keep their
-	 * meaning, `~/^panel_\\d+$/` included, which is the pattern `^panel_\d+$`. Haxe's lexer keeps
-	 * `\\` whole and refuses the quotes. `\/` gives the slash. The regular expression's own escapes
-	 * (`\d`, `\.`, `\w`...), refused before, reach the pattern with their backslash, as in Haxe.
+	 * An escape a string also has (`\n`, `\r`, `\t`, `\"`, `\'`, and `\u` where JSON escapes are allowed) is decoded
+	 * as a string's, as it always was, though Haxe refuses the quotes. `\/` gives the slash. The regular expression's
+	 * own escapes (`\d`, `\.`, `\w`...), refused before, reach the pattern with their backslash, as in Haxe. Until then
+	 * scripts wrote them with two, so `~/^panel_\\d+$/` still is the pattern `^panel_\d+$`. Before anything else `\\`
+	 * reaches the pattern whole and is a backslash.
 	 *
 	 * @param c The character following the backslash.
 	 * @param p The buffer holding the pattern.
@@ -591,15 +614,17 @@ class Lexer {
 	 */
 	inline function parseRegexEscape(c:Int, p:StringBuf, start:Int) {
 		switch (c) {
-			case 'n'.code, 'r'.code, 't'.code, '\\'.code, '"'.code, "'".code:
+			case '\\'.code:
+				p.addChar(c);
+				if (!isRegexEscape(StringTools.fastCodeAt(input, readPos)))
+					p.addChar(c);
+			case 'n'.code, 'r'.code, 't'.code, '"'.code, "'".code:
 				parseEscape(c, p, start);
 			case 'u'.code if (allowJSON):
 				parseEscape(c, p, start);
 			case '/'.code:
 				p.addChar(c);
-			case '$'.code, '.'.code, '*'.code, '+'.code, '^'.code, '|'.code, '{'.code, '}'.code, '['.code,
-				']'.code, '('.code, ')'.code, '?'.code, '-'.code, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 'w'.code,
-				'W'.code, 'b'.code, 'B'.code, 's'.code, 'S'.code, 'd'.code, 'D'.code, 'x'.code:
+			case _ if (isRegexEscape(c) && c != 'u'.code && c != 'U'.code):
 				p.addChar('\\'.code);
 				p.addChar(c);
 			case 'u'.code, 'U'.code:
@@ -613,6 +638,18 @@ class Lexer {
 				}
 			default:
 				invalidChar(c);
+		}
+	}
+
+	/** @return Whether a letter behind a backslash is an escape of regular expressions and of nothing else. */
+	static function isRegexEscape(c:Int):Bool {
+		return switch (c) {
+			case '$'.code, '.'.code, '*'.code, '+'.code, '^'.code, '|'.code, '{'.code, '}'.code, '['.code, ']'.code, '('.code, ')'.code,
+				'?'.code, '-'.code, 'w'.code, 'W'.code, 'b'.code, 'B'.code, 's'.code, 'S'.code, 'd'.code, 'D'.code, 'x'.code, 'u'.code,
+				'U'.code:
+				true;
+			case _:
+				c >= '0'.code && c <= '9'.code;
 		}
 	}
 
@@ -760,7 +797,7 @@ class Lexer {
 					} else if (char == '?'.code) {
 						char = readChar();
 						if (char == "=".code)
-							return TOp('??=');
+							return TOp(NULL_ASSIGN);
 						this.char = char;
 						return TOp('??');
 					}
@@ -784,6 +821,9 @@ class Lexer {
 							char = readChar();
 							if (StringTools.isEof(char))
 								char = 0;
+							if (char == '.'.code && StringTools.fastCodeAt(input, start) == ':'.code
+								&& idents[StringTools.fastCodeAt(input, readPos)] == true)
+								continue;
 							if (idents[char] != true) {
 								this.char = char;
 								return TMeta(input.substr(start, readPos - 1 - start), char == '('.code);
@@ -1301,7 +1341,7 @@ class Lexer {
 			/*  7 */ ["..."],
 			/*  8 */ ["&&"],
 			/*  9 */ ["||"],
-			/* 10 */ ["=", "+=", "-=", "*=", "/=", "%=", "<<=", ">>=", ">>>=", "|=", "&=", "^=", "=>", "??="],
+			/* 10 */ ["=", "+=", "-=", "*=", "/=", "%=", "<<=", ">>=", ">>>=", "|=", "&=", "^=", "=>", NULL_ASSIGN],
 			/* 11 */ ["->"],
 			/* 12 */ ["in"]
 		];
@@ -1331,7 +1371,7 @@ class Lexer {
 		conditions = 0;
 		skipping = false;
 		this.origin = origin;
-		readPos = 0;
+		readPos = markLength();
 		tokenMin = oldTokenMin = pos;
 		tokenMax = oldTokenMax = pos;
 		tokens = [];
@@ -1343,6 +1383,15 @@ class Lexer {
 			ops[opChars.charCodeAt(i)] = true;
 		for (i in 0...identChars.length)
 			idents[identChars.charCodeAt(i)] = true;
+	}
+
+	/** @return How much of the source is the mark some editors put first, which is one character or its three bytes. */
+	function markLength():Int {
+		return switch (StringTools.fastCodeAt(input, 0)) {
+			case 0xFEFF: 1;
+			case 0xEF if (StringTools.fastCodeAt(input, 1) == 0xBB && StringTools.fastCodeAt(input, 2) == 0xBF): 3;
+			case _: 0;
+		}
 	}
 
 	/**

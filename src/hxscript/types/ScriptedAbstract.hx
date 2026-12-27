@@ -3,6 +3,7 @@ package hxscript.types;
 import hxscript.Environment;
 import hxscript.Module;
 import hxscript.proxy.ReflectProxy;
+import hxscript.proxy.TypeProxy;
 import hxscript.runtime.Interp;
 import hxscript.syntax.Expr;
 
@@ -38,17 +39,32 @@ class ScriptedAbstract implements IScriptedType {
 	/** Which method serves each operator, keyed as `@:op` and `@:arrayAccess` record them. */
 	public var ops:Map<String, String> = [];
 
-	/** For each `@:to` method, the name of the type it converts to. */
-	public var toTargets:Map<String, String> = [];
+	/** Every function serving an operator, in the order declared, keyed as `AbstractOperator.symbol` names it. */
+	public var operators:Map<String, Array<AbstractOperator>> = [];
 
-	/** For each `@:from` method, the name of the type it converts from. */
-	public var fromSources:Map<String, String> = [];
+	/** For each `@:to` method, the name of the type it converts to, or null where only its value tells. */
+	public var toTargets:Map<String, Null<String>> = [];
+
+	/** What makes a value where the constructor has no body, as `@:multiType` allows: a static `@:to` function. */
+	var maker:Null<String> = null;
+
+	/** The `@:from` methods in the order declared, with what each takes. */
+	var conversions:Array<{name:String, takes:Null<CType>}> = [];
 
 	/** Whether `@:forward` was declared without a field list, forwarding everything. */
 	public var forwardsAll:Bool = false;
 
 	/** The field names `@:forward` lists, when it lists any. */
 	public var forwarded:Array<String> = [];
+
+	/** Whether `@:forwardStatics` was declared without a field list, forwarding everything. */
+	var forwardsAllStatics:Bool = false;
+
+	/** The names `@:forwardStatics` lists, when it lists any. */
+	var forwardedStatics:Array<String> = [];
+
+	/** Whether `new` makes a value of the type underneath, as `@:forward.new` says. */
+	var forwardsNew:Bool = false;
 
 	/** The statics the abstract's fields compile to, including its methods. */
 	public var impl:ScriptedClass;
@@ -65,6 +81,9 @@ class ScriptedAbstract implements IScriptedType {
 
 	/** True if initialization failed. */
 	public var failed:Bool = false;
+
+	/** What initialization failed with, or null. */
+	public var failure:Null<String> = null;
 
 	/** True once initialized. */
 	public var initialized:Bool = false;
@@ -100,10 +119,15 @@ class ScriptedAbstract implements IScriptedType {
 		from = (decl.from ?? []);
 		to = (decl.to ?? []);
 		ops = [];
+		operators = [];
 		toTargets = [];
-		fromSources = [];
+		conversions = [];
+		maker = null;
 		forwardsAll = false;
 		forwarded = [];
+		forwardsAllStatics = false;
+		forwardedStatics = [];
+		forwardsNew = false;
 		readForwards();
 
 		var printer = new Printer();
@@ -111,7 +135,8 @@ class ScriptedAbstract implements IScriptedType {
 		for (f in decl.fields) {
 			recordOperators(f);
 			recordCasts(f, printer);
-			fields.push(f.access.contains(AStatic) ? f : asStatic(f));
+			if (!isBare(f))
+				fields.push(f.access.contains(AStatic) ? f : asStatic(f));
 		}
 
 		impl = new ScriptedClass({
@@ -132,29 +157,42 @@ class ScriptedAbstract implements IScriptedType {
 	}
 
 	/**
-	 * Reads the abstract's `@:forward` metadata: bare it forwards every field of the underlying value,
-	 * with arguments it forwards only those named.
+	 * Reads what the abstract hands on to the type underneath: `@:forward` for fields, `@:forwardStatics` for statics,
+	 * bare for every one and with arguments for those named, and `@:forward.new`.
 	 */
 	function readForwards():Void {
 		if (decl.meta == null)
 			return;
 
 		for (m in decl.meta) {
-			if (m.name != ':forward')
-				continue;
+			var all:Bool = m.params == null || m.params.length == 0;
 
-			if (m.params == null || m.params.length == 0) {
-				forwardsAll = true;
-				continue;
+			switch (m.name) {
+				case ':forward':
+					if (all)
+						forwardsAll = true;
+					else
+						named(m.params, forwarded);
+				case ':forwardStatics':
+					if (all)
+						forwardsAllStatics = true;
+					else
+						named(m.params, forwardedStatics);
+				case ':forward.new':
+					forwardsNew = true;
+				case _:
 			}
-
-			for (p in m.params)
-				switch (ExprTools.expr(p)) {
-					case EIdent(n):
-						forwarded.push(n);
-					default:
-				}
 		}
+	}
+
+	/** Adds the names among some arguments to a list. */
+	static function named(params:Array<Expr>, into:Array<String>):Void {
+		for (p in params)
+			switch (ExprTools.expr(p)) {
+				case EIdent(n):
+					into.push(n);
+				default:
+			}
 	}
 
 	/**
@@ -168,9 +206,7 @@ class ScriptedAbstract implements IScriptedType {
 	}
 
 	/**
-	 * Records the operators a field serves, so `a + b` can be dispatched to it. Keys match the ones
-	 * the interpreter looks up: the operator symbol for a binary operator, `u` plus the symbol for a
-	 * unary one, and `[]` / `[]=` for array access.
+	 * Records the operators a field serves, so `a + b` can be dispatched to it.
 	 *
 	 * @param f The field to inspect.
 	 */
@@ -178,26 +214,32 @@ class ScriptedAbstract implements IScriptedType {
 		if (f.meta == null)
 			return;
 
+		var fun:FunctionDecl = switch (f.kind) {
+			case KFunction(fn): fn;
+			default: return;
+		}
+
+		var serving:AbstractOperator = new AbstractOperator(f, fun);
+		var operands:Int = serving.takes.length;
+
 		for (m in f.meta) {
-			if (m.name == ':arrayAccess') {
-				var args:Int = switch (f.kind) {
-					case KFunction(fn): fn.args.length;
-					default: 0;
-				}
-				ops.set(args > 1 ? '[]=' : '[]', f.name);
-				continue;
-			}
+			var symbol:Null<String> = null;
+			if (m.name == ':arrayAccess')
+				symbol = operands > 1 ? '[]=' : '[]';
+			else if (m.name == ':resolve')
+				symbol = operands > (serving.isStatic ? 2 : 1) ? '.=' : '.';
+			else if (m.name == ':op' && m.params != null && m.params.length > 0)
+				symbol = AbstractOperator.symbol(m.params[0], operands);
 
-			if (m.name != ':op' || m.params == null || m.params.length == 0)
+			if (symbol == null)
 				continue;
 
-			switch (ExprTools.expr(m.params[0])) {
-				case EBinop(op, _, _):
-					ops.set(op, f.name);
-				case EUnop(op, _, _):
-					ops.set('u' + op, f.name);
-				default:
-			}
+			if (!operators.exists(symbol))
+				operators.set(symbol, []);
+			operators.get(symbol).push(serving);
+
+			if (fun.expr != null)
+				ops.set(symbol, f.name);
 		}
 	}
 
@@ -220,10 +262,45 @@ class ScriptedAbstract implements IScriptedType {
 			return;
 
 		for (m in f.meta) {
-			if (m.name == ':to' && fn.ret != null)
-				toTargets.set(f.name, printer.typeToString(fn.ret));
-			else if (m.name == ':from' && fn.args.length > 0 && fn.args[0].t != null)
-				fromSources.set(f.name, printer.typeToString(fn.args[0].t));
+			if (m.name == ':to') {
+				toTargets.set(f.name, targetName(fn.ret));
+				if (f.access.contains(AStatic) && maker == null && Lambda.exists(decl.fields, isBare))
+					maker = f.name;
+			} else if (m.name == ':from' && fn.args.length > 0)
+				conversions.push({name: f.name, takes: fn.args[0].t});
+		}
+	}
+
+	/** @return Whether a field is a constructor without a body. */
+	static function isBare(f:FieldDecl):Bool {
+		return switch (f.kind) {
+			case KFunction(fn): f.name == 'new' && fn.expr == null;
+			case _: false;
+		}
+	}
+
+	/** @return The name of a type as a conversion is asked for by, without its parameters. */
+	static function targetName(t:Null<CType>):Null<String> {
+		return switch (t) {
+			case CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner): targetName(inner);
+			case CTPath(['Dynamic'], [CTNamed(_, _)]): null;
+			case CTPath(path, _): path.join('.');
+			case _: null;
+		}
+	}
+
+	/**
+	 * Whether a value fits what a conversion takes, an array or a map by what is in it as well: that is all a value shows
+	 * of the type parameters Haxe picks the conversion by.
+	 */
+	function takes(v:Dynamic, t:Null<CType>):Bool {
+		if (!impl.interp.isOf(v, t))
+			return false;
+
+		return switch (t) {
+			case CTPath(['Array'], [inner]) if (v is Array): (v : Array<Dynamic>).length == 0 || takes((v : Array<Dynamic>)[0], inner);
+			case CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner): v == null || takes(v, inner);
+			case _: true;
 		}
 	}
 
@@ -239,16 +316,102 @@ class ScriptedAbstract implements IScriptedType {
 		if (v is ScriptedAbstractValue && (cast v : ScriptedAbstractValue).owner == this)
 			return v;
 
-		var name:String = AbstractTools.resolveName(v);
-		for (f => src in fromSources) {
-			if (src != name)
-				continue;
-			var fn:Dynamic = impl.reflectGetField(f);
-			if (fn != null && ReflectProxy.isFunction(fn))
-				return new ScriptedAbstractValue(ReflectProxy.callMethod(null, fn, [v]), this);
-		}
+		if (!(v is AbstractValue))
+			for (t in from)
+				if (takes(v, t))
+					return new ScriptedAbstractValue(v, this);
+
+		for (conversion in conversions)
+			if (takes(v, conversion.takes))
+				return boxOf(ReflectProxy.callMethod(null, impl.reflectGetField(conversion.name), [v]));
 
 		return new ScriptedAbstractValue(AbstractTools.underlying(v), this);
+	}
+
+	/** @return What null is where this abstract is declared: 0 or false in its box over a type that cannot hold null. */
+	public function empty():Null<ScriptedAbstractValue> {
+		#if target.static
+		var held:Dynamic = Interp.unset(underlying);
+		if (held != null)
+			return new ScriptedAbstractValue(held, this);
+		#end
+		return null;
+	}
+
+	/**
+	 * Whether a value that is none of this abstract's becomes one by itself, as Haxe decides.
+	 *
+	 * @param v The value.
+	 * @return Whether a `from` or a `@:from` method takes it.
+	 */
+	public function accepts(v:Dynamic):Bool {
+		for (t in from)
+			if (impl.interp.isOf(v, t))
+				return true;
+
+		for (conversion in conversions)
+			if (impl.interp.isOf(v, conversion.takes))
+				return true;
+
+		return false;
+	}
+
+	/**
+	 * @param field The name of a member.
+	 * @return The type its value is declared with, which is what `@:op(a.b)` answers for a name nothing is declared
+	 *         under. Null when nothing says.
+	 */
+	public function memberType(field:String):Null<CType> {
+		return impl.reflectHasField(field) || impl.declares(field) ? impl.variableType(field) : ops.exists('.') ? impl.returnType(ops.get('.')) : null;
+	}
+
+	/**
+	 * @param id A bare name where a value of this abstract is meant.
+	 * @return The constructor of that name of an enum whose values become one by themselves, or null.
+	 */
+	public function constructorFor(id:String):Dynamic {
+		for (t in from) {
+			var found:Dynamic = @:privateAccess impl.interp.constructorIn(t, id);
+			if (found != null)
+				return found;
+		}
+
+		return null;
+	}
+
+	/**
+	 * @param made What a method of this abstract answered where a value of it is meant.
+	 * @return It, boxed.
+	 */
+	public function boxOf(made:Dynamic):ScriptedAbstractValue {
+		if (made is ScriptedAbstractValue && (cast made : ScriptedAbstractValue).owner == this)
+			return made;
+
+		return new ScriptedAbstractValue(AbstractTools.underlying(made), this);
+	}
+
+	/**
+	 * @param t A type as written inside this abstract's module.
+	 * @return Whether it names this abstract.
+	 */
+	public function isNamedBy(t:Null<CType>):Bool {
+		return switch (t) {
+			case CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner): isNamedBy(inner);
+			case CTPath(p, _): p[p.length - 1] == name;
+			case _: false;
+		}
+	}
+
+	/** @return Whether a value of it can be used as one of the type underneath, with no method behind that. */
+	public function opens():Bool {
+		var printer:Printer = new Printer();
+		var held:String = underlying == null ? '' : printer.typeToString(underlying);
+
+		for (t in to)
+			if (printer.typeToString(t) == held)
+				return true;
+
+		return false;
 	}
 
 	/**
@@ -260,7 +423,7 @@ class ScriptedAbstract implements IScriptedType {
 	 * @return The equivalent static field.
 	 */
 	function asStatic(f:FieldDecl):FieldDecl {
-		return staticForm(f, name, underlying);
+		return staticForm(f, name, underlying, true);
 	}
 
 	/**
@@ -269,12 +432,14 @@ class ScriptedAbstract implements IScriptedType {
 	 * @param f The declared field.
 	 * @param name The abstract's own name, for spotting self-typed parameters.
 	 * @param underlying The type the abstract boxes.
+	 * @param boxed Whether a parameter of the abstract's own type is one of its values, with its methods and operators.
+	 *              Otherwise it is the value underneath.
 	 * @return The field as it appears on the implementation class.
 	 */
-	public static function staticForm(f:FieldDecl, name:String, underlying:Null<CType>):FieldDecl {
+	public static function staticForm(f:FieldDecl, name:String, underlying:Null<CType>, boxed:Bool = false):FieldDecl {
 		function unbox(t:Null<CType>):Null<CType> {
 			return switch (t) {
-				case CTPath(p, _) if (p.length > 0 && p[p.length - 1] == name): underlying;
+				case CTPath(p, _) if (!boxed && p.length > 0 && p[p.length - 1] == name): underlying;
 				default: t;
 			}
 		}
@@ -311,22 +476,6 @@ class ScriptedAbstract implements IScriptedType {
 	}
 
 	/**
-	 * Replaces a reference to this abstract with the type it boxes, the way Haxe types the arguments
-	 * of an abstract's implementation methods. Inside the body a parameter of the abstract's own type
-	 * is the underlying value, exactly like `this`, so arithmetic against `this` works and does not
-	 * dispatch straight back into the operator method that is running.
-	 *
-	 * @param t The declared argument type.
-	 * @return The type to bind the argument with.
-	 */
-	function unbox(t:Null<CType>):Null<CType> {
-		return switch (t) {
-			case CTPath(p, _) if (p.length > 0 && p[p.length - 1] == name): underlying;
-			default: t;
-		}
-	}
-
-	/**
 	 * Boxes a value as an instance of this abstract, running the constructor when one is declared.
 	 *
 	 * @param args The constructor arguments, or the single value to box when there is no constructor.
@@ -334,10 +483,31 @@ class ScriptedAbstract implements IScriptedType {
 	 */
 	public function create(args:Array<Dynamic>):ScriptedAbstractValue {
 		var ctor:Dynamic = impl.reflectGetField(CTOR);
-		if (ctor == null)
-			return new ScriptedAbstractValue(args[0], this);
+		if (ctor != null)
+			return boxOf(ReflectProxy.callMethod(null, ctor, [null].concat(args)));
+		if (maker != null)
+			return boxOf(ReflectProxy.callMethod(null, impl.reflectGetField(maker), [null].concat(args)));
 
-		return new ScriptedAbstractValue(ReflectProxy.callMethod(null, ctor, [null].concat(args)), this);
+		return switch (underlying) {
+			case CTPath(path, _) if (forwardsNew): boxOf(impl.interp.cnew(path.join('.'), args));
+			case _: boxOf(args[0]);
+		}
+	}
+
+	/**
+	 * Finds where a static named on this abstract is.
+	 *
+	 * @param field The name.
+	 * @return The type underneath, when `@:forwardStatics` hands the name on to it, else null.
+	 */
+	public function staticOwner(field:String):Dynamic {
+		if (!forwardsAllStatics && !forwardedStatics.contains(field))
+			return null;
+
+		return switch (underlying) {
+			case CTPath(path, _): impl.interp.resolve(path.join('.'));
+			case _: null;
+		}
 	}
 
 	/**
@@ -374,15 +544,20 @@ class ScriptedAbstract implements IScriptedType {
 	 * @return The field's value.
 	 */
 	public function getField(value:Dynamic, field:String):Dynamic {
-		if (impl.reflectHasField('get_$field'))
-			return callField(value, 'get_$field', []);
+		if (impl.reflectHasField('get_$field')) {
+			var answer:Dynamic = callField(value, 'get_$field', []);
+			var declared:Null<CType> = answer == null || answer is AbstractValue ? null : impl.variableType(field);
+			return (declared != null && impl.interp.isAbstractType(declared)) ? impl.interp.tryCast(answer, declared) : answer;
+		}
 
 		var f:Dynamic = impl.reflectGetField(field);
 		if (f != null && ReflectProxy.isFunction(f))
 			return ReflectProxy.makeVarArgs(function(args:Array<Dynamic>):Dynamic return callField(value, field, args));
 
-		if (f == null && !impl.reflectHasField(field) && forwards(field)) {
+		if (f == null && !impl.reflectHasField(field) && (forwards(field) || impl.interp.isInside(impl))) {
 			var forwarded:Dynamic = ReflectProxy.getProperty(value, field);
+			if (forwarded == null && ops.exists('.') && !lists(value, field))
+				return callField(value, ops.get('.'), [field]);
 
 			#if (js || neko)
 			/**
@@ -399,7 +574,18 @@ class ScriptedAbstract implements IScriptedType {
 			return forwarded;
 		}
 
+		if (f == null && ops.exists('.') && !impl.reflectHasField(field))
+			return callField(value, ops.get('.'), [field]);
+
 		return f;
+	}
+
+	/** @return Whether a value has a field or a method of a name, as far as the build knows. */
+	static function lists(value:Dynamic, field:String):Bool {
+		if (TypeTools.isPlain(value) || value is String || value is Array)
+			return TypeTools.answers(value, field);
+
+		return TypeProxy.getInstanceFields(TypeProxy.getClass(value)).contains(field);
 	}
 
 	/**
@@ -414,9 +600,14 @@ class ScriptedAbstract implements IScriptedType {
 		if (impl.reflectHasField('set_$field'))
 			return callField(value, 'set_$field', [v]);
 
-		if (!impl.reflectHasField(field) && forwards(field)) {
-			ReflectProxy.setProperty(value, field, v);
-			return v;
+		if (!impl.reflectHasField(field)) {
+			if (forwards(field) || (!ops.exists('.=') && impl.interp.isInside(impl))) {
+				ReflectProxy.setProperty(value, field, v);
+				return v;
+			}
+
+			if (ops.exists('.='))
+				return callField(value, ops.get('.='), [field, v]);
 		}
 
 		return impl.reflectSetField(field, v);

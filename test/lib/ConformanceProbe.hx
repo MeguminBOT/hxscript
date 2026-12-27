@@ -26,7 +26,8 @@ import hxscript.types.ScriptedClass;
  * answer the script gave, for a refused module the interpreter's, and `note` the first thing the library
  * reported.
  *
- * A line `#ask` with the index comes before each, so that a case that ends the process has a name.
+ * A line `#ask` with the index and the id comes before each, so that a case that ends the process has a name. Which
+ * of Haxe's own tests there are depends on the target, so lines `#list` name them first.
  *
  * **A refused module falls back to the interpreter without a word**, so a harness that only looks at the
  * answer compares the interpreter with itself and reports a compiled column that is entirely right.
@@ -44,8 +45,8 @@ class ConformanceProbe {
 	/** The index to start at, so that a run can be resumed past a case that ended the process. */
 	static var from:Int = 0;
 
-	/** Run only the questions whose id starts with this, when given. */
-	static var only:Null<String> = null;
+	/** Run only the questions whose id starts with one of these, when given. */
+	static var only:Null<Array<String>> = null;
 
 	/** What the library reported while the current question ran. */
 	static var said:Array<Diagnostic> = [];
@@ -62,8 +63,13 @@ class ConformanceProbe {
 
 		var list:Array<Question> = Conformance.questions();
 
+		if (rows && from == 0)
+			for (i in 0...list.length)
+				if (list[i].borrowed && Conformance.asks(list[i], TARGET, !interpretOnly))
+					Shell.line('#list\t' + i + '\t' + list[i].id);
+
 		for (i in from...list.length) {
-			if (Conformance.asks(list[i], TARGET, !interpretOnly) && (only == null || StringTools.startsWith(list[i].id, only)))
+			if (Conformance.asks(list[i], TARGET, !interpretOnly) && (only == null || only.filter(start -> StringTools.startsWith(list[i].id, start)).length > 0))
 				ask(i, list[i]);
 		}
 
@@ -86,7 +92,7 @@ class ConformanceProbe {
 				case '--from':
 					from = Std.parseInt(args[++i]);
 				case '--only':
-					only = args.slice(++i).join(' ');
+					only = args.slice(++i).join(' ').split(' ;; ');
 					return;
 				case _:
 			}
@@ -97,7 +103,7 @@ class ConformanceProbe {
 
 	static function ask(index:Int, question:Question):Void {
 		if (rows)
-			Shell.line('#ask\t' + index);
+			Shell.line('#ask\t' + index + '\t' + question.id);
 
 		said = [];
 		Fixtures.reset();
@@ -113,9 +119,11 @@ class ConformanceProbe {
 		var script:Script = new Script(question.modules[0].code, 'loose' + index);
 		var value:Dynamic = script.start();
 
-		if (script.program == null || script.failed)
-			say(index, question, 'threw', 'interp', 'threw ' + (said.length > 0 ? said[said.length - 1].message : 'and nothing said why'));
-		else
+		if (script.program == null || script.failed) {
+			var message:String = said.length > 0 ? said[said.length - 1].message : 'and nothing said why';
+			var named:String = 'script loose$index: ';
+			say(index, question, 'threw', 'interp', 'threw ' + (StringTools.startsWith(message, named) ? message.substr(named.length) : message));
+		} else
 			say(index, question, 'ok', 'interp', Std.string(value));
 	}
 
@@ -177,6 +185,12 @@ class ConformanceProbe {
 			return;
 		}
 
+		if (question.haxe != null) {
+			var haxe:Array<String> = heard(question.haxe, index);
+			say(index, question, status, via, Say.compare(heard(() -> Reflect.callMethod(null, fn, []), index), haxe));
+			return;
+		}
+
 		var value:String;
 
 		try {
@@ -189,6 +203,19 @@ class ConformanceProbe {
 		}
 
 		say(index, question, status, via, value);
+	}
+
+	/** @return What a twin says when it runs, the error that ends it included. */
+	static function heard(run:Void->Void, index:Int):Array<String> {
+		Say.all();
+
+		try {
+			run();
+		} catch (e:Dynamic) {
+			Say.that('threw ' + Std.string(e));
+		}
+
+		return [for (line in Say.all()) StringTools.replace(Conformance.plain(line, index), 'twins.', 'world.')];
 	}
 
 	static function say(index:Int, question:Question, status:String, via:String, value:String):Void {

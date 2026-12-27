@@ -1,9 +1,10 @@
 package hxscript.types;
 
+import hxscript.runtime.Interp;
 import hxscript.types.TypeCollection.TypeInfo;
 
 /**
- * Hands a constructor what the call meant, which is not always the array the call built.
+ * Hands a constructor or a method of the host what the call meant, which is not always the array the call built.
  *
  * **Haxe lets a call leave out an optional parameter in the middle, and decides which one by type.**
  * `new Mesh(prim, parent)` against `(primitive, ?material, ?parent)` is a two-argument call to a
@@ -31,6 +32,12 @@ class ArgumentTools {
 	/** Parsed shapes, by class name, including the classes that turned out to have none. */
 	static var shapes:Map<String, Null<Shape>> = new Map();
 
+	/** The names of the host's methods that have a shape in some class, or null until one is asked for. */
+	static var named:Null<Map<String, Bool>> = null;
+
+	/** The shapes of methods asked for so far, by the class they were asked of and their name. */
+	static var methods:Map<String, Null<Shape>> = new Map();
+
 	/** Resolved parameter types, by the path recorded for them. */
 	static var tested:Map<String, Dynamic> = new Map();
 
@@ -43,20 +50,23 @@ class ArgumentTools {
 	 * Two things, both of which an ordinary method call has done for a long time and a constructor
 	 * never had. A boxed abstract is unwrapped, so `new DirLight(new Vector(0, 0, -1), parent)` hands
 	 * the constructor a vector rather than this library's wrapper around one. Then the arguments are
-	 * placed in the parameters they were written for.
+	 * placed in the parameters they were written for. A script's constructor does both itself.
 	 *
 	 * @param cl The class being constructed.
 	 * @param args The arguments as the call wrote them.
+	 * @param caller What makes the call, for a constructor that is told where.
 	 * @return The arguments to construct with: a longer array with a `null` where a parameter was
 	 *         skipped, or the array given when nothing was skipped or nothing could be decided.
 	 */
-	public static function forConstructor(cl:Dynamic, args:Array<Dynamic>):Array<Dynamic> {
-		if (args == null || args.length == 0)
+	public static function forConstructor(cl:Dynamic, args:Array<Dynamic>, ?caller:Interp):Array<Dynamic> {
+		if (args == null || cl is ScriptedClass || (args.length == 0 && caller == null))
 			return args;
 
 		for (i => arg in args)
 			if (arg is AbstractValue)
 				args[i] = AbstractTools.underlying(arg);
+			else if (AbstractTools.nested)
+				AbstractTools.openInside(arg);
 
 		if (!TypeTools.isClass(cl))
 			return args;
@@ -69,17 +79,80 @@ class ArgumentTools {
 		if (shape == null || args.length >= shape.opt.length)
 			return args;
 
-		return fit(shape, args);
+		return fit(shape, args, caller);
+	}
+
+	/**
+	 * @param fun A function.
+	 * @param args What it is to be called with.
+	 * @return Whether it may take more than that, which is true where the target does not say.
+	 */
+	public static inline function isShort(fun:Dynamic, args:Array<Dynamic>):Bool {
+		#if cpp
+		return args.length < (untyped fun.__ArgCount() : Int);
+		#elseif hl
+		return args.length < hl.Type.getDynamic(fun).getArgsCount();
+		#else
+		return true;
+		#end
+	}
+
+	/**
+	 * Prepares the arguments of a call of a host's method that has more parameters than it was given.
+	 *
+	 * @param o The object, or the class for a static function.
+	 * @param f The method.
+	 * @param args The arguments as the call wrote them.
+	 * @param caller What makes the call.
+	 * @return The arguments to call with, as for a constructor.
+	 */
+	public static function forMethod(o:Dynamic, f:String, args:Array<Dynamic>, caller:Interp):Array<Dynamic> {
+		if (named == null) {
+			named = new Map();
+			for (info in TypeCollection.main.types.all)
+				if (info.methodSkip != null)
+					for (name in info.methodSkip.keys())
+						named.set(name, true);
+		}
+
+		if (!named.exists(f))
+			return args;
+
+		var c:Class<Dynamic> = TypeTools.isClass(o) ? o : Type.getClass(o);
+		if (c == null)
+			return args;
+
+		var key:String = Type.getClassName(c) + '.' + f;
+		if (!methods.exists(key))
+			methods.set(key, shapeOfMethod(c, f));
+
+		var shape:Null<Shape> = methods.get(key);
+		return (shape == null || args.length >= shape.opt.length) ? args : fit(shape, args, caller);
+	}
+
+	/** @return The shape of a method where the class nearest to an object's own recorded one, or null. */
+	static function shapeOfMethod(c:Class<Dynamic>, f:String):Null<Shape> {
+		while (c != null) {
+			var infos:Array<TypeInfo> = TypeCollection.main.fromCompilePath(Type.getClassName(c));
+			var skips:Null<Map<String, String>> = infos == null ? null : infos[0].methodSkip;
+			if (skips != null && skips.exists(f))
+				return read(skips.get(f));
+
+			c = Type.getSuperClass(c);
+		}
+
+		return null;
 	}
 
 	/**
 	 * Walks parameters and arguments together, the way the compiler does.
 	 *
-	 * @param shape The constructor's parameters.
+	 * @param shape The parameters.
 	 * @param args The arguments as the call wrote them.
+	 * @param caller What makes the call, or null when nothing can say where it is.
 	 * @return The placed arguments, or the ones given when the walk did not account for all of them.
 	 */
-	static function fit(shape:Shape, args:Array<Dynamic>):Array<Dynamic> {
+	static function fit(shape:Shape, args:Array<Dynamic>, caller:Null<Interp>):Array<Dynamic> {
 		var out:Array<Dynamic> = [];
 		var at:Int = 0;
 		var skipped:Bool = false;
@@ -90,7 +163,12 @@ class ArgumentTools {
 				if (!shape.opt[i])
 					return args;
 
-				out.push(null);
+				if (shape.key[i] == '@' && caller != null) {
+					out.push(caller.posInfos());
+					skipped = true;
+				} else {
+					out.push(null);
+				}
 				continue;
 			}
 
@@ -98,7 +176,7 @@ class ArgumentTools {
 				out.push(args[at]);
 				at++;
 			} else if (shape.opt[i]) {
-				out.push(null);
+				out.push(shape.key[i] == '@' && caller != null ? caller.posInfos() : null);
 				skipped = true;
 			} else {
 				return args;
@@ -140,6 +218,8 @@ class ArgumentTools {
 				return (v is String);
 			case 'Array':
 				return (v is Array);
+			case '@':
+				return Type.typeof(v).match(TObject) && Reflect.hasField(v, 'lineNumber');
 			case _:
 		}
 
@@ -189,10 +269,11 @@ class ArgumentTools {
 			return null;
 
 		var written:Null<String> = infos[0].ctorSkip;
+		return (written == null || written.length == 0) ? null : read(written);
+	}
 
-		if (written == null || written.length == 0)
-			return null;
-
+	/** @return A shape as the build's type table writes it, parsed. */
+	static function read(written:String):Shape {
 		var parts:Array<String> = written.split('|');
 		var shape:Shape = new Shape();
 
@@ -206,7 +287,7 @@ class ArgumentTools {
 	}
 }
 
-/** One constructor's parameters: which are optional, and what each takes. */
+/** The parameters of a constructor or a method: which are optional, and what each takes. */
 private class Shape {
 	/** Whether each parameter may be skipped. */
 	public var opt:Array<Bool> = [];

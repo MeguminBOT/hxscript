@@ -28,6 +28,21 @@ class Environment {
 	 */
 	public var importCache:Map<String, Array<hxscript.runtime.ImportEntry>> = [];
 
+	/** When each module was added, by its path. */
+	var turns:Map<String, {module:Module, at:Int}> = [];
+
+	/** The modules in the order they were added, worked out when it is asked for. */
+	var ordered:Null<Array<Module>> = null;
+
+	/** How many modules have been added so far. */
+	var added:Int = 0;
+
+	/** First values of statics that wait for every type to have started. */
+	public var postponed(default, null):Postponed = new Postponed();
+
+	/** How often the set of modules has changed. */
+	public var revision(default, null):Int = 0;
+
 	/** Callbacks run once `start` finishes; returning false removes the callback. */
 	public var onInitialized:Array<Map<String, IScriptedType>->Bool> = [];
 
@@ -82,8 +97,10 @@ class Environment {
 		hxscript.setup.Boot.ensure();
 
 		if (modules != null) {
-			for (module in modules)
+			for (module in modules) {
 				this.modules.set(module.path, module);
+				turns.set(module.path, {module: module, at: ++added});
+			}
 		}
 
 		rebuildTypes();
@@ -129,12 +146,52 @@ class Environment {
 	}
 
 	/**
+	 * Finds what a bare name means in another module of this world, for one that names it without importing it.
+	 *
+	 * Haxe refuses that. The compiled back ends have always taken it, so every mode does: the module added last answers
+	 * first.
+	 *
+	 * @param name The name.
+	 * @return What it stands for there, or null when no module knows it.
+	 */
+	public function borrow(name:String):Dynamic {
+		var modules:Array<Module> = inOrder();
+		var at:Int = modules.length;
+
+		while (--at >= 0) {
+			var module:Module = modules[at];
+			if (!module.started && !module.starting && module.interp.environment == this)
+				module.start(this);
+
+			var found:Dynamic = module.interp.imports.get(name);
+			if (found != null)
+				return found;
+		}
+
+		return null;
+	}
+
+	/** @return The modules in the order they were added, the same on every platform. */
+	function inOrder():Array<Module> {
+		if (ordered == null) {
+			ordered = [for (module in modules) module];
+			ordered.sort((a, b) -> turns.get(a.path).at - turns.get(b.path).at);
+		}
+
+		return ordered;
+	}
+
+	/**
 	 * Runs the full startup across every module in phases (`init` all, then `start` all, then
 	 * `startTypes` all) so a module can reference another before either has finished, and finally
 	 * fires the `onInitialized` callbacks with the combined type table.
 	 */
 	public function start():Void {
 		var allTypes:Map<String, IScriptedType> = [];
+		var modules:Array<Module> = inOrder();
+
+		postponed = new Postponed();
+		postponed.begin();
 
 		for (module in modules)
 			module.init(this);
@@ -148,6 +205,8 @@ class Environment {
 			for (n => t in module.types)
 				allTypes.set(n, t);
 		}
+
+		postponed.end();
 
 		var i:Int = onInitialized.length;
 		while (--i >= 0) {
@@ -170,6 +229,14 @@ class Environment {
 	 */
 	public function rebuildTypes():TypeCollection {
 		importCache.clear();
+		ordered = null;
+		revision++;
+
+		for (module in modules) {
+			var turn:Null<{module:Module, at:Int}> = turns.get(module.path);
+			if (turn == null || turn.module != module)
+				turns.set(module.path, {module: module, at: ++added});
+		}
 
 		var map:TypeMap = {
 			byPackage: [],

@@ -3,6 +3,7 @@ package hxscript.types;
 import hxscript.runtime.Interp;
 import hxscript.runtime.Variable;
 import hxscript.syntax.Expr;
+import hxscript.Environment;
 import hxscript.Module;
 
 using StringTools;
@@ -26,10 +27,10 @@ class ScriptedTools {
 	 * constructor whose `super` is anywhere else is one Haxe would not have compiled either.
 	 *
 	 * @param body The constructor's body.
-	 * @return The statements before it and the arguments it passes, or null when there is no `super`
-	 *         call to be found and the base must be constructed with none.
+	 * @return The statements before it, the arguments it passes and the statements after it, or null when there is no
+	 *         `super` call to be found and the base must be constructed with none.
 	 */
-	public static function opensWithSuper(body:Expr):Null<{before:Array<Expr>, args:Array<Expr>}> {
+	public static function opensWithSuper(body:Expr):Null<{before:Array<Expr>, args:Array<Expr>, after:Array<Expr>}> {
 		var statements:Array<Expr> = switch (ExprTools.expr(body)) {
 			case EBlock(list): list;
 			case _: [body];
@@ -37,12 +38,12 @@ class ScriptedTools {
 
 		var before:Array<Expr> = [];
 
-		for (statement in statements) {
+		for (at => statement in statements) {
 			switch (ExprTools.expr(statement)) {
 				case ECall(callee, args):
 					switch (ExprTools.expr(callee)) {
 						case EIdent('super'):
-							return {before: before, args: args};
+							return {before: before, args: args, after: statements.slice(at + 1)};
 						case _:
 					}
 
@@ -56,36 +57,23 @@ class ScriptedTools {
 	}
 
 	/**
-	 * @param body A constructor's body.
-	 * @return It without the `super(...)` call, for a base that has already been constructed.
-	 *
-	 * The call is dropped rather than made a no-op so that its arguments are evaluated once. They
-	 * were already evaluated to construct the base, and evaluating them again would run whatever
-	 * they do a second time.
+	 * @param base A class with no constructor in its lineage.
+	 * @return Whether Haxe gives it one, which it does where a variable of its instances has a value to start with.
 	 */
-	public static function withoutSuper(body:Expr):Expr {
-		var statements:Array<Expr> = switch (ExprTools.expr(body)) {
-			case EBlock(list): list;
-			case _: [body];
+	public static function isConstructible(base:ScriptedClass):Bool {
+		var above:Dynamic = base;
+
+		while (above is ScriptedClass) {
+			var one:ScriptedClass = cast above;
+			for (field in @:privateAccess one.decl.fields)
+				switch (field.kind) {
+					case KVar({expr: value}) if (value != null && !field.access.contains(AStatic)): return true;
+					case _:
+				}
+			above = one.extending;
 		}
 
-		var kept:Array<Expr> = [];
-
-		for (statement in statements) {
-			var isSuper:Bool = switch (ExprTools.expr(statement)) {
-				case ECall(callee, _):
-					switch (ExprTools.expr(callee)) {
-						case EIdent('super'): true;
-						case _: false;
-					}
-				case _: false;
-			}
-
-			if (!isSuper)
-				kept.push(statement);
-		}
-
-		return ({e: EBlock(kept), pos: body.pos} : Expr);
+		return false;
 	}
 
 	/**
@@ -138,8 +126,16 @@ class ScriptedTools {
 	 * @return Bridge classes keyed by the base class each one extends.
 	 */
 	static function get_scriptedClasses():Map<String, Class<IScriptedInstance>> {
-		if (bridgesByBase == null)
+		if (bridgesByBase == null) {
 			bridgesByBase = hxscript.macro.Scripted.listScriptedClasses();
+
+			#if (cpp || hl || eval || neko)
+			if (!bridgesByBase.exists('haxe.Exception'))
+				bridgesByBase.set('haxe.Exception', ScriptedException);
+			if (!bridgesByBase.exists('haxe.ValueException'))
+				bridgesByBase.set('haxe.ValueException', hxscript.types.ScriptedException.ScriptedValueException);
+			#end
+		}
 
 		return bridgesByBase;
 	}
@@ -159,13 +155,10 @@ class ScriptedTools {
 			case CTPath(path, _):
 				var p:String = path.join('.');
 
-				/**
-				 * The declaring module's own package last, which is where Haxe finds a sibling named
-				 * with no import. An annotation reads this table directly rather than through
-				 * `Interp.resolve`, so it has to ask the same question that does.
-				 */
-				var type = (module?.interp.imports.get(p) ?? interp?.imports.get(p) ?? TypeTools.resolve(p,
-					interp?.environment) ?? module?.interp.packageType(p) ?? interp?.packageType(p));
+				var type:Dynamic = (module?.interp.typeNamed(p) ?? interp?.typeNamed(p) ?? TypeTools.resolve(p,
+					interp?.environment ?? module?.interp.environment) ?? module?.interp.borrowed(p));
+				if (type is ScriptedTypedef)
+					type = (cast type : ScriptedTypedef).alias ?? type;
 				if (type == null)
 					throw 'Type not found: $p';
 
@@ -196,8 +189,8 @@ class ScriptedTools {
 			default: throw 'Invalid interface $t';
 		}
 
-		var type = (module?.interp.imports.get(p) ?? interp?.imports.get(p) ?? TypeTools.resolve(p,
-			interp?.environment) ?? module?.interp.packageType(p) ?? interp?.packageType(p));
+		var type:Dynamic = (module?.interp.typeNamed(p) ?? interp?.typeNamed(p) ?? TypeTools.resolve(p,
+			interp?.environment ?? module?.interp.environment) ?? module?.interp.borrowed(p));
 		if (type != null)
 			return type;
 
@@ -205,6 +198,40 @@ class ScriptedTools {
 			throw 'Type not found: $p';
 
 		return null;
+	}
+
+	/**
+	 * The types a declaration brings along for its own values with `@:using`.
+	 *
+	 * @param meta The declaration's metadata.
+	 * @param module The module declaring it, if any.
+	 * @param env The world it belongs to, if any.
+	 * @return The types that could be found, or null for none.
+	 */
+	public static function boundTypes(meta:Metadata, ?module:Module, ?env:Environment):Null<Array<Dynamic>> {
+		var found:Null<Array<Dynamic>> = null;
+
+		for (entry in meta) {
+			if (entry.name != ':using' || entry.params == null)
+				continue;
+
+			for (param in entry.params) {
+				var path:Null<String> = ScriptedClass.dotted(param);
+				if (path == null)
+					continue;
+
+				var types:Null<Array<TypeInfo>> = TypeTools.listTypesEx(path, false, true, [TypeCollection.main, env?.types]);
+				var named:Array<Dynamic> = types == null ? [] : [for (type in types) type.resolve(env)];
+				if (named.length == 0)
+					named = [module?.interp.typeNamed(path) ?? TypeTools.resolve(path, env)];
+
+				for (type in named)
+					if (type != null)
+						(found ??= []).push(type is ScriptedAbstract ? (cast type : ScriptedAbstract).impl : type);
+			}
+		}
+
+		return found;
 	}
 
 	/**

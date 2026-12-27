@@ -35,14 +35,26 @@ class ScriptedEnum implements IScriptedType implements ICustomReflection impleme
 	/** Constructor declarations keyed by name (populated by `init`). */
 	public var constructs:Map<String, EnumFieldDecl>;
 
+	/** The values of the constructors without parameters made so far, by name. There is one of each, as in a compiled enum. */
+	var constants:Map<String, ScriptedEnumValue> = new Map();
+
 	/** Builder functions for parameterized constructors, keyed by name. */
 	var constructFunctions:Map<String, Array<Dynamic>->ScriptedEnumValue>;
+
+	/** What `@:using` on the declaration names, once asked for. */
+	var bound:Null<Array<Dynamic>> = null;
+
+	/** Whether `bound` has been filled in. */
+	var boundResolved:Bool = false;
 
 	/** The parsed enum declaration. */
 	var decl:EnumDecl;
 
 	/** True if initialization failed. */
 	public var failed:Bool = false;
+
+	/** What initialization failed with, or null. */
+	public var failure:Null<String> = null;
 
 	/** True once initialized. */
 	public var initialized:Bool = false;
@@ -63,17 +75,25 @@ class ScriptedEnum implements IScriptedType implements ICustomReflection impleme
 		this.decl = decl;
 
 		path = TypeTools.pathToString(name, pack);
+		describe();
 	}
 
 	/**
-	 * Populates the constructor names/declarations and builds a validating var-args builder for each
-	 * parameterized constructor.
+	 * Takes the declaration again. The constructors are known from the start, since a variable of another type may be
+	 * given one before this type's turn comes.
 	 *
 	 * @param env Unused; present for interface-uniform signatures.
 	 * @param baseInterp Unused; present for interface-uniform signatures.
 	 * @param restore Unused; present for interface-uniform signatures.
 	 */
 	public function init(?env:Environment, ?baseInterp:Interp, restore:Bool = true):Void {
+		boundResolved = false;
+		argumentTypes = [];
+		describe();
+	}
+
+	/** Lists the constructors and makes a function for each with parameters, which checks how many it is given. */
+	function describe():Void {
 		values = decl.names.copy();
 		constructs = decl.constructs.copy();
 		constructFunctions = new Map();
@@ -107,6 +127,19 @@ class ScriptedEnum implements IScriptedType implements ICustomReflection impleme
 	}
 
 	/**
+	 * @param env The world the enum belongs to.
+	 * @return The types `@:using` names on it, or null for none.
+	 */
+	public function extensions(?env:Environment):Null<Array<Dynamic>> {
+		if (!boundResolved) {
+			boundResolved = true;
+			bound = ScriptedTools.boundTypes(decl.meta, module, env);
+		}
+
+		return bound;
+	}
+
+	/**
 	 * Constructor names, readable before `init` has run (falls back to the declaration).
 	 *
 	 * @return The constructor names, or null if unavailable.
@@ -135,6 +168,27 @@ class ScriptedEnum implements IScriptedType implements ICustomReflection impleme
 		return c != null && c.arguments != null;
 	}
 
+	/**
+	 * @param constructor The name of a constructor.
+	 * @param at Which of its arguments.
+	 * @return The type that is declared with, with the full path of every type in it, or null.
+	 */
+	public function argumentType(constructor:String, at:Int):Null<CType> {
+		var named:Null<EnumFieldDecl> = decl.constructs.get(constructor);
+		if (named == null || named.arguments == null || at >= named.arguments.length)
+			return null;
+
+		var key:String = '$constructor $at';
+		if (!argumentTypes.exists(key)) {
+			var t:Null<CType> = named.arguments[at].t;
+			argumentTypes.set(key, t == null || module == null ? t : @:privateAccess module.interp.absolute(t));
+		}
+		return argumentTypes.get(key);
+	}
+
+	/** What `argumentType` answered so far. */
+	var argumentTypes:Map<String, Null<CType>> = [];
+
 	/** @return A debug string identifying this enum. */
 	public function toString():String {
 		return 'ScriptedEnum<$path>';
@@ -157,11 +211,21 @@ class ScriptedEnum implements IScriptedType implements ICustomReflection impleme
 		if (construct != null) {
 			if (constructFunctions.exists(constr)) {
 				return Reflect.callMethod(this, constructFunctions.get(constr), arguments ?? []);
-			} else {
-				return new ScriptedEnumValue(this, values.indexOf(constr));
 			}
+
+			return constant(constr);
 		}
 		return null;
+	}
+
+	/** @return The value of a constructor without parameters. */
+	function constant(constr:String):ScriptedEnumValue {
+		var made:Null<ScriptedEnumValue> = constants.get(constr);
+		if (made == null) {
+			made = new ScriptedEnumValue(this, values.indexOf(constr));
+			constants.set(constr, made);
+		}
+		return made;
 	}
 
 	/**
@@ -184,9 +248,9 @@ class ScriptedEnum implements IScriptedType implements ICustomReflection impleme
 	public function typeAllEnums():Array<Dynamic> {
 		var enums:Array<ScriptedEnumValue> = [];
 
-		for (index => constr in values) {
+		for (constr in values) {
 			if (constructs.get(constr).arguments == null)
-				enums.push(new ScriptedEnumValue(this, index));
+				enums.push(constant(constr));
 		}
 
 		return enums;
@@ -214,7 +278,7 @@ class ScriptedEnum implements IScriptedType implements ICustomReflection impleme
 			if (constructFunctions.exists(field)) {
 				return constructFunctions.get(field);
 			} else {
-				return new ScriptedEnumValue(this, values.indexOf(field));
+				return constant(field);
 			}
 		}
 		return null;
