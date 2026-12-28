@@ -354,6 +354,7 @@ class Types {
 			case KAbstract(_, params): Lambda.exists(params, isFree) && isFree(plain(kind));
 			case KClass(_, params) | KInterface(_, params) | KEnum(_, params) | KHost(_, params):
 				Lambda.exists(params, isFree);
+			case KStructure(shape): comparison(shape, shape, false, () -> Lambda.exists(shape.fields, field -> isFree(shape.kindOf(field.name))));
 			case _: false;
 		}
 	}
@@ -451,7 +452,7 @@ class Types {
 		switch ([wanted, given]) {
 			case [KParameter(name), _]:
 				var known:Null<Kind> = into.get(name);
-				if (given != KNothing && given != KUnknown)
+				if (given != KNothing && given != KUnknown && (known == null || known == KNever || isOpen(known) || isAbstract(known) == isAbstract(given)))
 					into.set(name, known == null ? given : join(known, given));
 			case [KNull(a), KNull(b)]: infer(a, b, into);
 			case [KNull(a), _]: infer(a, given, into);

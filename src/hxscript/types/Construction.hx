@@ -237,14 +237,14 @@ class Construction {
 		if (levels.length == 0)
 			return null;
 
-		return Interp.closure(function(args:Array<Dynamic>):Dynamic {
+		return Interp.closure(function(args:Array<Dynamic>, isCalled:Bool):Dynamic {
 			interp.keepCall(function():Void {
 				for (at in levels)
 					interp.fillAll(lineage[at], tables[at]);
 			});
 
 			if (declared != null || above != null)
-				return Interp.ask(null, declared ?? above, args);
+				return Interp.handOn(null, declared ?? above, args, isCalled);
 			return host == null ? null : Reflect.callMethod(null, host, hostClass == null ? args : ArgumentTools.forConstructor(hostClass, args, interp));
 		});
 	}

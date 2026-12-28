@@ -13,7 +13,7 @@ import hxscript.types.ScriptedEnumValue;
  * compiled code reading it needs. So what the number was is noted on the variable the structure is put in.
  */
 class Shapes {
-	/** Whether a script has put a value of an abstract inside another value so far. Nothing here is asked before. */
+	/** Whether a script has an abstract so far, or uses one of the host or of the library. Nothing here is asked before. */
 	public static var any(default, null):Bool = false;
 
 	/** The `Variable.castState` of a variable whose type is the first one in `noted`, the next ones count down from it. */
@@ -82,7 +82,7 @@ class Shapes {
 		return Reflect.isEnumValue(v) && Type.enumParameters(v).length == 0;
 	}
 
-	/** Has structures looked at from now on, for one whose declared type says that it holds values of abstracts. */
+	/** Has it noted from now on what values hold: a script has a type whose values tell that by their declared type alone. */
 	public static inline function expect():Void {
 		any = true;
 	}

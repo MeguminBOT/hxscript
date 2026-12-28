@@ -198,10 +198,8 @@ class Lower {
 
 		var args:Array<Argument> = fn.args;
 		var isMaker:Bool = field.name == ScriptedAbstract.CTOR;
-		if (isMaker) {
+		if (isMaker)
 			args = args.slice(1);
-			expr = answering(expr);
-		}
 
 		var body:Body = new Body(world, shape, isStatic, field.name);
 		body.params = fn.params ?? [];
@@ -270,14 +268,6 @@ class Lower {
 			e: mk(EBlock([mk(ETry(composed.e, 'failure@', CTPath(['Dynamic'], null), mk(EBlock([tell].concat(answer))), null))])),
 			gives: composed.gives
 		};
-	}
-
-	/** @return The body of the constructor of an abstract, which answers the value it made. */
-	static function answering(e:Expr):Expr {
-		return switch (e.e) {
-			case EBlock([work, self]): {e: EBlock([work, {e: EReturn(self), pos: self.pos}]), pos: e.pos};
-			case _: throw new Unsupported('a constructor in another form', e.pos);
-		}
 	}
 
 	/** Makes a function that works on packed lists hand on what it is given to another version of it, when a list is stored in another way. */

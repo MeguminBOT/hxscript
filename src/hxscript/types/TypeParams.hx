@@ -4,6 +4,12 @@ import hxscript.runtime.Interp;
 import hxscript.runtime.Shapes;
 import hxscript.syntax.Expr;
 
+/** Some type parameters, and what is known to be given for each, null where nothing is. */
+typedef Told = {
+	var names:Array<String>;
+	var given:Array<Null<CType>>;
+}
+
 /** The type parameters of classes, enums and typedefs of scripts, and what is given for them where one is used. */
 @:access(hxscript.types.ScriptedClass)
 @:access(hxscript.runtime.Interp)
@@ -17,20 +23,88 @@ class TypeParams {
 			any = true;
 	}
 
-	/** @return Whether a type mentions a type parameter. */
-	public static function isOpen(t:Null<CType>):Bool {
-		if (!any || t == null)
-			return false;
+	/** @return Whether a type mentions a type parameter of a script's type or function. */
+	public static inline function isOpen(t:Null<CType>):Bool {
+		return any && mentions(t);
+	}
 
+	/** @return Whether a type mentions a type parameter. */
+	public static function mentions(t:Null<CType>):Bool {
 		return switch (t) {
+			case null: false;
 			case CTPath(['Dynamic'], [CTNamed(_, _)]): true;
-			case CTPath(_, params): params != null && Lambda.exists(params, isOpen);
-			case CTFun(args, ret): isOpen(ret) || Lambda.exists(args, isOpen);
-			case CTAnon(fields): Lambda.exists(fields, field -> isOpen(field.t));
-			case CTParent(inner) | CTOpt(inner) | CTNamed(_, inner): isOpen(inner);
-			case CTIntersect(types): Lambda.exists(types, isOpen);
+			case CTPath(_, params): params != null && Lambda.exists(params, mentions);
+			case CTFun(args, ret): mentions(ret) || Lambda.exists(args, mentions);
+			case CTAnon(fields): Lambda.exists(fields, field -> mentions(field.t));
+			case CTParent(inner) | CTOpt(inner) | CTNamed(_, inner): mentions(inner);
+			case CTIntersect(types): Lambda.exists(types, mentions);
 			case _: false;
 		}
+	}
+
+	/**
+	 * Finds the type parameters in a type.
+	 *
+	 * @param t The type.
+	 * @param into Where the names go that are not there yet.
+	 */
+	public static function name(t:CType, into:Array<String>):Void {
+		switch (t) {
+			case CTPath(['Dynamic'], [CTNamed(one, _)]):
+				if (!into.contains(one))
+					into.push(one);
+			case CTPath(_, params):
+				if (params != null)
+					for (one in params)
+						name(one, into);
+			case CTFun(args, ret):
+				for (one in args)
+					name(one, into);
+				name(ret, into);
+			case CTAnon(fields):
+				for (field in fields)
+					name(field.t, into);
+			case CTParent(inner) | CTOpt(inner) | CTNamed(_, inner):
+				name(inner, into);
+			case CTIntersect(types):
+				for (one in types)
+					name(one, into);
+			case _:
+		}
+	}
+
+	/**
+	 * @param t A type.
+	 * @param by What else is known of it, or null.
+	 * @return The type with what that says where a type parameter stands in it.
+	 */
+	public static function completed(t:CType, by:Null<CType>):CType {
+		return switch ([t, by]) {
+			case [_, null]: t;
+			case [CTPath(['Dynamic'], [CTNamed(_, _)]), _]: isUnknown(by) ? t : by;
+			case [CTPath(['Null'], [inner]), CTPath(['Null'], [other])]: CTPath(['Null'], [completed(inner, other)]);
+			case [CTPath(['Null'], [inner]), _]: CTPath(['Null'], [completed(inner, by)]);
+			case [CTPath(path, inner), CTPath(other, held)] if (inner != null && held != null && inner.length == held.length && path.join('.') == other.join('.')):
+				CTPath(path, [for (i => one in inner) completed(one, held[i])]);
+			case [CTFun(args, ret), CTFun(others, given)] if (args.length == others.length):
+				CTFun([for (i => one in args) completed(one, others[i])], completed(ret, given));
+			case [CTAnon(fields), CTAnon(held)]:
+				CTAnon([for (field in fields) {name: field.name, t: completed(field.t, fieldOf(held, field.name)), meta: field.meta}]);
+			case _: t;
+		}
+	}
+
+	/** @return The type of a field of a structure, or null when it has none of that name. */
+	static function fieldOf(fields:Array<{name:String, t:CType, ?meta:Metadata}>, name:String):Null<CType> {
+		for (field in fields)
+			if (field.name == name)
+				return field.t;
+		return null;
+	}
+
+	/** @return Whether a type says nothing about its values. */
+	static function isUnknown(t:CType):Bool {
+		return t.match(CTPath(['Dynamic'] | ['Any'], _));
 	}
 
 	/**
@@ -137,10 +211,10 @@ class TypeParams {
 	 * @param names Some type parameters.
 	 * @param types The types of what something takes, which may mention them.
 	 * @param args What it is given.
-	 * @return What the values of abstracts among that, and what holds some, tell about the type parameters, or null when they
-	 *         tell nothing.
+	 * @return What the values of abstracts among that, and what holds some, tell about the type parameters, null for those
+	 *         they do not tell about. Null when they tell nothing.
 	 */
-	public static function toldBy(names:Array<String>, types:Array<Null<CType>>, args:Array<Dynamic>):Null<Array<CType>> {
+	public static function toldBy(names:Array<String>, types:Array<Null<CType>>, args:Array<Dynamic>):Null<Array<Null<CType>>> {
 		var given:Array<Null<CType>> = [for (_ in names) null];
 		var isTold:Bool = false;
 		for (i => arg in args) {
@@ -150,7 +224,7 @@ class TypeParams {
 			if (t != null && types[i] != null)
 				isTold = compare(types[i], t, names, given) || isTold;
 		}
-		return isTold ? [for (one in given) one ?? CTPath(['Dynamic'], null)] : null;
+		return isTold ? given : null;
 	}
 
 	/**
@@ -160,15 +234,25 @@ class TypeParams {
 	 * @param given What is known to be given for each, which is added to.
 	 * @return Whether the second tells anything about them.
 	 */
-	static function compare(open:CType, t:CType, names:Array<String>, given:Array<Null<CType>>):Bool {
+	public static function compare(open:CType, t:CType, names:Array<String>, given:Array<Null<CType>>):Bool {
 		return switch ([open, t]) {
 			case [CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner), _] if (!open.match(CTPath(['Dynamic'], _))): compare(inner, t, names, given);
 			case [_, CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner)]: compare(open, inner, names, given);
+			case [_, CTPath(['Dynamic'] | ['Any'], _)]: false;
 			case [CTPath(['Dynamic'], [CTNamed(name, _)]), _]:
 				var at:Int = names.indexOf(name);
 				if (at >= 0 && given[at] == null)
 					given[at] = t;
 				at >= 0;
+			case [CTPath(['Iterable'] | ['Iterator'], [inner]), CTPath(path, _)] if (path.length > 1 || path[0] != 'Iterable' && path[0] != 'Iterator'):
+				var held:Null<CType> = Interp.elementType(t);
+				held != null && compare(inner, held, names, given);
+			case [CTFun(args, ret), CTFun(others, answer)]:
+				var isTold:Bool = false;
+				for (i => one in args)
+					if (i < others.length)
+						isTold = compare(one, others[i], names, given) || isTold;
+				compare(ret, answer, names, given) || isTold;
 			case [CTPath(_, inner), CTPath(_, held)] if (inner != null && held != null && inner.length == held.length):
 				var isTold:Bool = false;
 				for (i => one in inner)

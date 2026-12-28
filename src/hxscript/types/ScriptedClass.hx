@@ -884,6 +884,31 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		return (extending is ScriptedClass) ? (cast extending : ScriptedClass).argumentType(method, at) : null;
 	}
 
+	/** @return The type of a function of this class or of one it extends, with the full path of every type in it, or null. */
+	public function methodType(name:String):Null<CType> {
+		for (field in decl.fields)
+			if (field.name == name)
+				return field.kind.match(KFunction(_)) ? interp.absolute(Externs.typeOf(field)) : null;
+
+		return extending is ScriptedClass ? (cast extending : ScriptedClass).methodType(name) : null;
+	}
+
+	/** Whether each function it declares has type parameters of its own, by name, once that was asked for. */
+	var openFunctions:Null<Map<String, Bool>> = null;
+
+	/** @return Whether a function of this class, or of one it extends, has type parameters of its own. */
+	public function isOpenFunction(name:String):Bool {
+		if (openFunctions == null) {
+			openFunctions = [];
+			for (field in decl.fields)
+				switch (field.kind) {
+					case KFunction(fun): openFunctions.set(field.name, fun.params != null && fun.params.length > 0);
+					case KVar(_):
+				}
+		}
+		return openFunctions.get(name) ?? (extending is ScriptedClass && (cast extending : ScriptedClass).isOpenFunction(name));
+	}
+
 	/** @return How many arguments a method, or a function that a variable is declared to hold, is written with. */
 	public function takes(method:String):Int {
 		for (field in decl.fields)

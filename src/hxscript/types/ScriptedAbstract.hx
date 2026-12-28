@@ -190,6 +190,7 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 			isPrivate: decl.isPrivate,
 			isExtern: false
 		}, module);
+		hxscript.runtime.Shapes.expect();
 		impl.init(env, baseInterp, restore);
 		impl.initialized = true;
 		#if (hxscript_cppia || hxscript_hl)
@@ -490,6 +491,28 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 		return impl.reflectHasField(field) || impl.declares(field) ? impl.variableType(field) : ops.exists('.') ? impl.returnType(ops.get('.')) : null;
 	}
 
+	/** @return The names of its type parameters. */
+	public inline function params():Array<String> {
+		return decl.params ?? [];
+	}
+
+	/** @return Whether one of its functions may take or answer something whose type a type parameter stands for. */
+	public inline function isOpen(name:String):Bool {
+		return params().length > 0 || impl.isOpenFunction(name);
+	}
+
+	/** @return The type of a method as it is called on a value of this abstract, or null when there is none of that name. */
+	public function methodType(name:String):Null<CType> {
+		for (field in impl.decl.fields)
+			if (field.name == name)
+				return switch (field.kind) {
+					case KFunction(fn): Externs.ofFunction(impl.receivers != null && impl.receivers.exists(name) ? fn.args.slice(1) : fn.args, fn.ret);
+					case KVar(_): null;
+				}
+
+		return null;
+	}
+
 	/**
 	 * @param id A bare name where a value of this abstract is meant.
 	 * @return The constant of that name, or the constructor of an enum whose values become one by themselves, or null.
@@ -590,7 +613,7 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 
 				if (f.name == 'new') {
 					var self:Expr = {e: EIdent('this'), pos: body.pos};
-					body = {e: EBlock([answering(fn.expr, self), self]), pos: body.pos};
+					body = {e: EBlock([answering(fn.expr, self), {e: EReturn(self), pos: body.pos}]), pos: body.pos};
 				}
 
 				KFunction({args: args, expr: body, ret: (f.name == 'new') ? underlying : fn.ret});
@@ -666,13 +689,14 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 	 * @param value The boxed underlying value, passed as the method's `this`.
 	 * @param field The method name.
 	 * @param args The call arguments.
+	 * @param isCalled Whether a script calls it.
 	 * @return The method's result.
 	 */
-	public function callField(value:Dynamic, field:String, args:Array<Dynamic>):Dynamic {
+	public function callField(value:Dynamic, field:String, args:Array<Dynamic>, isCalled:Bool = true):Dynamic {
 		var f:Dynamic = own(field);
 		if (f == null || !ReflectProxy.isFunction(f))
 			return f;
-		return Interp.ask(null, f, [value].concat(args ?? []));
+		return Interp.handOn(null, f, [value].concat(args ?? []), isCalled);
 	}
 
 	/**
@@ -692,7 +716,7 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 
 		var f:Dynamic = impl.reflectGetField(field);
 		if (f != null && ReflectProxy.isFunction(f))
-			return Interp.closure(function(args:Array<Dynamic>):Dynamic return callField(value, field, args));
+			return Interp.closure((args, isCalled) -> callField(value, field, args, isCalled));
 
 		if (f == null && !impl.reflectHasField(field) && (forwards(field) || impl.interp.isInside(impl))) {
 			var forwarded:Dynamic = ReflectProxy.keptProperty(value, field);

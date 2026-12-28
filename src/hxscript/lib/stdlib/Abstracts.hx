@@ -226,14 +226,14 @@ abstract Vector<T>(Dynamic) {
 	@:op([]) public function get(index:Int):T return __host.get(this, index);
 	@:op([]) public function set(index:Int, val:T):T return __host.set(this, index, val);
 	public function fill(value:T):Void __host.fill(this, value);
-	public static function blit(src:Vector, srcPos:Int, dest:Vector, destPos:Int, len:Int):Void __host.blit(src, srcPos, dest, destPos, len);
+	public static function blit<T>(src:Vector<T>, srcPos:Int, dest:Vector<T>, destPos:Int, len:Int):Void __host.blit(src, srcPos, dest, destPos, len);
 	public function toArray():Array<T> return __host.toArray(this);
 	public function toData():Dynamic return this;
-	public static function fromData(data:Dynamic):Vector return data;
-	public static function fromArrayCopy(array:Array<T>):Vector return __host.fromArrayCopy(array);
-	public function copy():Vector return __host.copy(this);
+	public static function fromData<T>(data:Dynamic):Vector<T> return data;
+	public static function fromArrayCopy<T>(array:Array<T>):Vector<T> return __host.fromArrayCopy(array);
+	public function copy():Vector<T> return __host.copy(this);
 	public function join(sep:String):String return __host.toArray(this).join(sep);
-	public function map(f:Dynamic):Vector return __host.fromArrayCopy(__host.toArray(this).map(f));
-	public function sort(f:Dynamic):Void __host.sort(this, f);
+	public function map<S>(f:T->S):Vector<S> return fromArrayCopy(__host.toArray(this).map(f));
+	public function sort(f:(T, T)->Int):Void __host.sort(this, f);
 }';
 }

@@ -805,8 +805,18 @@ class Calls {
 		return {args: [for (term in terms.slice(before.length)) term.e], bound: [], spread: spread?.e};
 	}
 
+	/** @return Whether an argument is a function that does not say what it takes, where a type parameter stands that is not known so far. */
+	static function isAsking(arg:Expr, kind:Kind):Bool {
+		return switch ([ExprTools.expr(arg), Types.solid(kind)]) {
+			case [EFunction(args, _, null, _, _), KCallable(takes, _)]:
+				Lambda.exists(args, one -> one.t == null && one.value == null) && Lambda.exists(takes, one -> Types.isFree(one.kind));
+			case _: false;
+		}
+	}
+
 	/**
-	 * Reads arguments and puts them where a function takes them.
+	 * Reads arguments and puts them where a function takes them. A function that does not say what it takes is read last,
+	 * when the others have told what the type parameters stand for.
 	 *
 	 * @param params What the function takes.
 	 * @param args What it is given.
@@ -824,6 +834,7 @@ class Calls {
 		var spread:Null<Term> = null;
 		var fixed:Null<Int> = null;
 		var at:Int = 0;
+		var late:Array<{term:Int, read:Int, arg:Expr, param:Parameter}> = [];
 
 		var spare:Int = args.length;
 		for (param in params)
@@ -861,6 +872,15 @@ class Calls {
 				continue;
 			}
 
+			if (at < args.length - 1 && !param.opt && isAsking(args[at], kind)) {
+				late.push({term: terms.length, read: read == null ? 0 : read.length, arg: args[at], param: param});
+				terms.push(body.nothing());
+				if (read != null)
+					read.push(body.nothing());
+				at++;
+				continue;
+			}
+
 			var mark:Int = body.out.length;
 			if (param.opt)
 				kind = Types.nullable(kind);
@@ -888,6 +908,16 @@ class Calls {
 
 		if (at < args.length)
 			throw new Unsupported('too many arguments', from);
+
+		for (one in late) {
+			var kind:Kind = Types.substitute(one.param.kind, known);
+			var given:Term = body.value(one.arg, kind);
+			body.at = from;
+			if (read != null)
+				read[one.read] = given;
+			Types.inferMore(one.param.kind, given.kind, known, bound);
+			terms[one.term] = isLoose ? body.convert.towards(given, kind) : body.convert.to(given, kind);
+		}
 
 		for (i in 0...before.length)
 			before[i] = terms[i];
@@ -1145,19 +1175,15 @@ class Calls {
 		var name:String = World.nameOf(type);
 
 		if (holder == null) {
-			var given:Given;
-			if (shape.host == null) {
-				if (args.length > 0)
-					throw new Unsupported('${type.path} takes no arguments', body.at);
-				given = {args: [], bound: []};
-			} else {
-				var infos:Null<Array<TypeInfo>> = TypeCollection.main.fromCompilePath(Type.getClassName(shape.host));
-				var written:Null<String> = infos == null || infos.length == 0 ? null : infos[0].ctorSkip;
-				given = written == null || written == '' ? open(args, []) : arrangeHost(readShape(written), args, []);
-				if (given.spread != null)
-					throw new Unsupported('a list handed on to the constructor of ${type.path}', body.at);
-				given.args = completed(shape.host, null, given);
-			}
+			if (shape.host == null)
+				throw new Unsupported('${type.path} has no constructor', body.at);
+
+			var infos:Null<Array<TypeInfo>> = TypeCollection.main.fromCompilePath(Type.getClassName(shape.host));
+			var written:Null<String> = infos == null || infos.length == 0 ? null : infos[0].ctorSkip;
+			var given:Given = written == null || written == '' ? open(args, []) : arrangeHost(readShape(written), args, []);
+			if (given.spread != null)
+				throw new Unsupported('a list handed on to the constructor of ${type.path}', body.at);
+			given.args = completed(shape.host, null, given);
 			return body.make(ENew(name, given.args), KClass(type, [for (param in names) KUnknown]));
 		}
 

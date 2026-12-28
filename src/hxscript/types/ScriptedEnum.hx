@@ -195,14 +195,16 @@ class ScriptedEnum implements IScriptedType implements ICustomReflection impleme
 
 	/**
 	 * @param index Which constructor.
-	 * @param args What a script gives it.
+	 * @param args What it is given.
+	 * @param isCalled Whether a script gives it that, whose values are converted. The library hands over what lies
+	 *        underneath a value of an abstract.
 	 * @return That, with what is declared as an abstract converted to it.
 	 */
-	public function taken(index:Int, args:Array<Dynamic>):Array<Dynamic> {
+	public function taken(index:Int, args:Array<Dynamic>, isCalled:Bool):Array<Dynamic> {
 		var name:String = values[index];
 		if (!crossings.exists(name))
 			crossings.set(name, module == null ? null : @:privateAccess Crossing.ofFunction(module.interp, constructs.get(name).arguments ?? [], null));
-		return crossings.get(name)?.into(args) ?? args;
+		return crossings.get(name)?.into(args, isCalled) ?? args;
 	}
 
 	/** What `argumentType` answered so far. */
@@ -247,7 +249,7 @@ class ScriptedEnum implements IScriptedType implements ICustomReflection impleme
 		var given:Null<Array<CType>> = decl.params == null || decl.params.length == 0 ? null : TypeParams.toldBy(decl.params, [for (i in 0...args.length) argumentType(constr, i)], args);
 		var made:Dynamic = type == this ? new ScriptedEnumValue(this, values.indexOf(constr), args) : Type.createEnum(type, constr, args.map(AbstractTools.opened));
 		if (given != null)
-			Shapes.note(made, CTPath(path.split('.'), given));
+			Shapes.note(made, CTPath(path.split('.'), [for (one in given) one ?? CTPath(['Dynamic'], null)]));
 		return made;
 	}
 

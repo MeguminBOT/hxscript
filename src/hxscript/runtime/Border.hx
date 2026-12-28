@@ -243,11 +243,14 @@ class Crossing {
 	/** The class of a script the variable is of, or null. */
 	var holds:Null<ScriptedClass> = null;
 
-	/** What the function answers where a type parameter of its own stands for that or for what it holds, or null. */
+	/** What the function answers where that mentions type parameters which its arguments tell about, or null. */
 	var unfilled:Null<CType> = null;
 
-	/** Which argument tells what is given for that type parameter, -1 when none does. */
-	var telling:Int = -1;
+	/** Those type parameters. */
+	var names:Array<String> = [];
+
+	/** The types of the parameters that mention any, null for the others. */
+	var telling:Array<Null<CType>> = [];
 
 	function new(reader:Interp) {
 		this.reader = reader;
@@ -307,7 +310,8 @@ class Crossing {
 		made.params = params;
 		made.gives = made.meant(gives);
 		var isGuarded:Bool = false;
-		var answers:Null<String> = openName(gives);
+		if (gives != null)
+			TypeParams.name(gives, made.names);
 
 		for (i => param in params) {
 			var isRest:Bool = param.rest == true || Interp.isRestType(param.t);
@@ -315,10 +319,10 @@ class Crossing {
 			var of:Null<CType> = t != null && reader.isAbstractType(t) ? t : null;
 			var type:Null<ScriptedClass> = of == null ? made.classOf(t) : null;
 			isGuarded = isGuarded || type != null || made.meant(t) != null;
-			if (answers != null && made.telling < 0 && openName(t) == answers) {
-				made.telling = i;
+			var isTelling:Bool = made.names.length > 0 && t != null && TypeParams.mentions(t);
+			made.telling.push(isTelling ? t : null);
+			if (isTelling)
 				made.unfilled = gives;
-			}
 			made.classes.push(type);
 			made.takes.push(of);
 			made.isTaking = made.isTaking || of != null;
@@ -329,30 +333,16 @@ class Crossing {
 			else if (!param.opt)
 				made.required++;
 		}
-		return made.gives != null || made.isTaking || made.isSkipping || isGuarded || made.telling >= 0 ? made : null;
-	}
-
-	/** @return The type parameter a type is, or is a list of, or null. */
-	static function openName(t:Null<CType>):Null<String> {
-		return switch (t) {
-			case CTPath(['Null'] | ['Array'], [inner]) | CTOpt(inner) | CTParent(inner): openName(inner);
-			case CTPath(['Dynamic'], [CTNamed(name, _)]): name;
-			case _: null;
-		}
+		return made.gives != null || made.isTaking || made.isSkipping || isGuarded || made.unfilled != null ? made : null;
 	}
 
 	/**
 	 * @param args What an interpreted script calls the function with.
-	 * @return The type of what it answers to that, where a value of an abstract among it tells that, else null.
+	 * @return The type of what it answers to that, where a value of an abstract among it or in it tells that, else null.
 	 */
 	public function answered(args:Array<Dynamic>):Null<CType> {
-		if (telling < 0 || telling >= args.length)
-			return null;
-
-		var held:Dynamic = args[telling];
-		if (held is Array)
-			held = (cast held : Array<Dynamic>)[0];
-		return held is AbstractValue ? TypeParams.filled(unfilled, [openName(unfilled)], [Shapes.ofBox(held)]) : null;
+		var given:Null<Array<Null<CType>>> = unfilled == null ? null : TypeParams.toldBy(names, telling, args);
+		return given == null ? null : TypeParams.filled(unfilled, names, given);
 	}
 
 	/** @return A type when a value of it is one of an abstract, holds some, or is a function that takes or gives one. */
@@ -408,23 +398,25 @@ class Crossing {
 
 	/**
 	 * @param args What an interpreted script calls the function with.
+	 * @param isCalled Whether it is a script that calls. The library hands over what lies underneath a value of an abstract.
 	 * @return The arguments the way compiled code takes them, one for each parameter.
 	 */
-	public function into(args:Array<Dynamic>):Array<Dynamic> {
+	public function into(args:Array<Dynamic>, isCalled:Bool = true):Array<Dynamic> {
 		var given:Array<Dynamic> = args.length < params.length ? reader.place(params, args, required, hasRest) : args.copy();
 		for (i => v in given) {
 			var at:Int = i < takes.length ? i : takes.length - 1;
 			var of:Null<CType> = takes[at];
-			given[i] = checked(AbstractTools.opened(v != null && of != null ? reader.tryCast(v, of) : v), classes[at]);
+			given[i] = checked(AbstractTools.opened(isCalled && v != null && of != null ? reader.tryCast(v, of) : v), classes[at]);
 		}
 		return given;
 	}
 
 	/**
 	 * @param args What an interpreted script calls an interpreted function with.
+	 * @param isCalled Whether it is a script that calls. The library hands over what lies underneath a value of an abstract.
 	 * @return The arguments with those that are of an abstract as values of it.
 	 */
-	public function boxed(args:Array<Dynamic>):Array<Dynamic> {
+	public function boxed(args:Array<Dynamic>, isCalled:Bool = true):Array<Dynamic> {
 		if (!isTaking)
 			return args;
 
@@ -432,7 +424,7 @@ class Crossing {
 		for (i => v in given) {
 			var of:Null<CType> = takes[i < takes.length ? i : takes.length - 1];
 			if (v != null && of != null)
-				given[i] = reader.tryCast(v, of);
+				given[i] = isCalled ? reader.tryCast(v, of) : reader.madeOf(v, of) ?? v;
 		}
 		return given;
 	}
@@ -474,11 +466,11 @@ class Crossing {
 	 * @return It as a function an interpreted script can call.
 	 */
 	public function around(o:Dynamic, f:Dynamic):Dynamic {
-		return Interp.closure(function(args:Array<Dynamic>):Dynamic {
+		return Interp.closure(function(args:Array<Dynamic>, isCalled:Bool):Dynamic {
 			var boxes:Null<Array<Dynamic>> = Interp.takePassing();
 			var given:Array<Dynamic> = boxes == null ? args : reader.rewrapped(args, boxes);
 			var told:Null<CType> = answered(given);
-			return back(Reflect.callMethod(o, f, into(given)), told);
+			return back(Reflect.callMethod(o, f, into(given, isCalled)), told);
 		});
 	}
 }
