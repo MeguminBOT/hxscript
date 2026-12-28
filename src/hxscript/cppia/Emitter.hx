@@ -32,7 +32,7 @@ typedef Slot = {
  * It reads the few forms that pass writes and refuses everything else. An expression's own type is only taken for true
  * where the pass has written one; everywhere else a value is an object and is handled as cppia handles one.
  */
-class Assembler {
+class Emitter {
 	/** The class compiled code asks for everything an instruction cannot answer. */
 	static inline var HELPER:String = 'hxscript.runtime.Compiled';
 

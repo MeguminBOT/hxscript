@@ -314,8 +314,8 @@ class Backend {
 			var apart:Array<Module> = interpreted(world, ready);
 			var extended:Map<String, String> = extendedBy(apart);
 			var layout:Layout = new Layout([for (input in ready) input.decls], [for (module in apart) module.decls]);
-			var assembler:Assembler = new Assembler(layout, missing, globalNames);
-			assembler.echoTarget = echoTarget;
+			var emitter:Emitter = new Emitter(layout, missing, globalNames);
+			emitter.echoTarget = echoTarget;
 
 			var kept:Array<Unit> = [];
 			for (input in ready) {
@@ -325,7 +325,7 @@ class Backend {
 						failure = {name: input.name, reason: '${extended.get(path)}, which is interpreted, extends $path'};
 
 				if (failure == null)
-					failure = written(assembler, input);
+					failure = written(emitter, input);
 				if (failure == null)
 					kept.push(input);
 				else
@@ -337,16 +337,16 @@ class Backend {
 				continue;
 			}
 
-			if (assembler.echoed != null)
-				echoed = assembler.echoed;
+			if (emitter.echoed != null)
+				echoed = emitter.echoed;
 			if (home != null)
-				assembler.awaited = expect([for (input in ready) if (!isLibrary(input) && input.module.interp.environment == home) input.module], home);
+				emitter.awaited = expect([for (input in ready) if (!isLibrary(input) && input.module.interp.environment == home) input.module], home);
 			return {
-				bytes: assembler.finish(),
+				bytes: emitter.finish(),
 				compiled: [for (input in ready) moduleId(input)],
 				skipped: skipped,
-				globals: assembler.globalUses,
-				mentioning: () -> [for (input in ready) moduleId(input) => mentioned(new Assembler(layout, missing, globalNames), input)]
+				globals: emitter.globalUses,
+				mentioning: () -> [for (input in ready) moduleId(input) => mentioned(new Emitter(layout, missing, globalNames), input)]
 			};
 		}
 
@@ -373,9 +373,9 @@ class Backend {
 	}
 
 	/** @return Why a module cannot be written, or null once it is. */
-	static function written(assembler:Assembler, input:Unit):Null<Skip> {
+	static function written(emitter:Emitter, input:Unit):Null<Skip> {
 		try {
-			assembler.emit(input.decls, moduleId(input), input.scope);
+			emitter.emit(input.decls, moduleId(input), input.scope);
 			return null;
 		} catch (e:Unsupported) {
 			return Skip.from(input.name, e);
@@ -385,9 +385,9 @@ class Backend {
 	}
 
 	/** @return The strings and types a module writes. */
-	static function mentioned(assembler:Assembler, input:Unit):Array<String> {
-		written(assembler, input);
-		return assembler.mentions();
+	static function mentioned(emitter:Emitter, input:Unit):Array<String> {
+		written(emitter, input);
+		return emitter.mentions();
 	}
 
 	/**

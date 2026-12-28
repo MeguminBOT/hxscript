@@ -203,17 +203,60 @@ class Scripted {
 		}
 
 		/**
+		 * @param owner A class.
+		 * @param name A method it has.
+		 * @return The type of each parameter where the topmost class declares the method, or null where none does.
+		 */
+		function takenAtTop(owner:ClassType, name:String):Null<Array<Type>> {
+			var above:Null<Array<Type>> = owner.superClass == null ? null : takenAtTop(owner.superClass.t.get(), name);
+			if (above != null)
+				return above;
+
+			return switch (owner.fields.get().find(function(f:ClassField):Bool return f.name == name)?.type.follow()) {
+				case TFun(taken, _): [for (one in taken) one.t];
+				case _: null;
+			}
+		}
+
+		/** @return Whether a type is written as `Null` of something. */
+		function isNull(t:Type):Bool {
+			return switch (t) {
+				case TLazy(f): isNull(f());
+				case TType(_, _): isNull(t.follow(true));
+				case TAbstract(_.get() => {pack: [], name: 'Null'}, _): true;
+				case _: false;
+			}
+		}
+
+		/** @return The basic type a static platform holds a value of a type as, an empty text for an object, or null for others. */
+		function heldAs(t:Type):Null<String> {
+			return switch (t) {
+				case TLazy(f):
+					heldAs(f());
+				case TType(_, _):
+					heldAs(t.follow(true));
+				case TAbstract(_.get() => a, params) if (!isNull(t)):
+					a.meta.has(':coreType') ? (a.pack.length == 0 ? a.name : null) : heldAs(a.type.applyTypeParameters(a.params, params));
+				case _:
+					'';
+			}
+		}
+
+		/**
 		 * How the bridge's version of a method learns that the host left an argument out which has a default value there: the
 		 * script's version may have another one.
 		 *
-		 * hxcpp has the argument as it was given beside the one with the default value filled in. HashLink does not, so
-		 * there a number no host gives stands in for the default value, and what is left out of a `Bool` cannot be told.
+		 * hxcpp has the argument as it was given beside the one with the default value filled in. Haxe gives an override
+		 * the types of the topmost version, and one the bridge has with another type `_tmp_` in front of its name. HashLink
+		 * has the filled in one alone, so there a number no host gives stands in for the default value, and what is left
+		 * out of a `Bool` cannot be told.
 		 *
 		 * @param arg The parameter.
 		 * @param at Its place.
 		 * @param value Its default value.
+		 * @param top Its type in the topmost version of the method.
 		 */
-		function omission(arg:{t:Type, opt:Bool, name:String}, at:Int, value:Expr):Omission {
+		function omission(arg:{t:Type, opt:Bool, name:String}, at:Int, value:Expr, top:Type):Omission {
 			var isAny:Bool = arg.t.follow().match(TDynamic(_));
 			var type:Null<ComplexType> = isAny ? macro :Dynamic : isText(value) ? macro :String : null;
 			var name:String = arg.name;
@@ -221,34 +264,36 @@ class Scripted {
 			if (value.expr.match(ECast({expr: EConst(CIdent('null'))}, null)))
 				return {name: name, standIn: value, type: null, test: null, value: macro $i{name}};
 
-			if (isAny && !Context.defined('cpp') || ['js', 'neko', 'eval', 'python', 'lua', 'php'].exists(target -> Context.defined(target)))
-				return {name: name, standIn: null, type: macro :Dynamic, test: macro $i{name} == null, value: macro($i{name} == null ? $value : $i{name})};
-
-			var kind:Null<String> = switch (TypeTools.followWithAbstracts(arg.t)) {
-				case TAbstract(_.get() => {pack: [], name: name}, _): name;
-				case TInst(_, _) | TEnum(_, _) | TAnonymous(_) | TFun(_, _) | TDynamic(_): '';
-				case _: null;
-			}
+			if (isAny && !Context.defined('cpp') && heldAs(top) == '' || ['js', 'neko', 'eval', 'python', 'lua', 'php'].exists(target -> Context.defined(target)))
+				return {name: name, standIn: null, type: isNull(arg.t) ? null : macro :Dynamic, test: macro $i{name} == null, value: macro($i{name} == null ? $value : $i{name})};
 
 			if (Context.defined('cpp') && !Context.defined('cppia')) {
 				name = 'givenAt$at';
-				var test:Null<String> = switch (kind) {
-					case 'Int' | 'Float' | 'Bool' | 'Single': '__o_$name.isNull';
-					case '': '::hx::IsNull(__o_$name)';
+				var given:String = top.follow().toString() == arg.t.follow().toString() ? '__o_$name' : '__o__tmp_$name';
+				var test:Null<String> = switch (heldAs(top)) {
+					case 'Int' | 'Float' | 'Bool' | 'Single': '$given.isNull';
+					case '': '::hx::IsNull($given)';
 					case _: null;
 				}
 				return {name: name, standIn: value, type: type, test: test == null ? null : macro (untyped __cpp__($v{test}) : Bool), value: macro $i{name}};
 			}
 
-			var standIn:Null<Expr> = !Context.defined('hl') ? null : isText(value) ? macro '\x01left out\x01' : switch (kind) {
+			var held:Null<String> = switch (TypeTools.followWithAbstracts(isAny ? top : arg.t)) {
+				case TAbstract(_.get() => {pack: [], name: name}, _): name;
+				case TInst(_.get() => {pack: [], name: 'String'}, _): 'String';
+				case _: null;
+			}
+			var plain:ComplexType = TPath({pack: [], name: held ?? 'Dynamic'});
+			var standIn:Null<Expr> = !Context.defined('hl') ? null : switch (held) {
 				case 'Int': macro -1391756043;
 				case 'Float': macro -1.3917560430123457e-297;
+				case 'String': macro '\x01left out\x01';
 				case _: null;
 			}
 			if (standIn == null)
 				return {name: name, standIn: value, type: type, test: null, value: macro $i{name}};
 
-			var test:Expr = isText(value) ? macro $i{name} == $standIn : kind == 'Int' ? macro (cast $i{name} : Int) == $standIn : macro (cast $i{name} : Float) == $standIn;
+			var test:Expr = macro (cast $i{name} : $plain) == $standIn;
 			return {name: name, standIn: isText(value) ? standIn : macro cast $standIn, type: type, test: test, value: macro($test ? $value : $i{name})};
 		}
 
@@ -1988,7 +2033,8 @@ class Scripted {
 							}
 
 							var defaults:Array<Null<Expr>> = defaultsOf(field);
-							var omissions:Array<Omission> = [for (i => arg in args) defaults[i] == null ? null : omission(arg, i, defaults[i])];
+							var top:Null<Array<Type>> = defaults.exists(value -> value != null) ? takenAtTop(type, field.name) : null;
+							var omissions:Array<Omission> = [for (i => arg in args) defaults[i] == null ? null : omission(arg, i, defaults[i], top[i])];
 
 							var argsArray:Array<Expr> = [for (i => arg in args) omissions[i] == null ? macro cast $i{arg.name} : macro cast ${omissions[i].value}];
 							var superArgs:Array<Expr> = [for (i => arg in args) omissions[i] == null ? macro $i{arg.name} : omissions[i].value];

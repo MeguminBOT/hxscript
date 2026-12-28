@@ -86,6 +86,31 @@ class Overrides {
 				class Bare extends HostCalling { public function new() super(); override public function given(a = 4, b = 0.5, c = false, d = "s") return super.given(a) + super.given(a, b, c); }'
 		],
 			'4/0.5/false/s 5/0.5/false/s 5/2.5/false/s 6/1/true/z|4,1.5,true,d4,0.5,false,d 5,1.5,true,d5,0.5,false,d 5,1.5,true,d5,2.5,false,d 6,1.5,true,d6,1,true,d');
+		world('arguments the host leaves out, of other types in the topmost version', [
+			'package world;
+				import HostRetyped;
+				class T { public static function answer():Dynamic { var out = []; var all:Array<HostRetyped> = [new Own(), new Bare(), new Handed(), new Low()]; for (one in all) for (name in ["shades", "basics", "perhaps", "tight"]) out.push(one.ask(name)); return out.join("|"); } }
+				class Own extends HostRetyped { public function new() super();
+					override public function shades(n:Int, a:Int = 11, b:Float = 0.75, c:String = "own"):String return n + "/" + a + "/" + b + "/" + c;
+					override public function basics(n:Int, a:HostShade = DARK, b:HostWeight = THICK, c:HostWord = LONG):String return n + "/" + a + "/" + b + "/" + c;
+					override public function perhaps(n:Int, a:Null<HostShade> = DARK, b:Null<Float> = 0.75, c:Null<String> = "own"):String return n + "/" + a + "/" + b + "/" + c;
+					override public function tight(n:Int, a:Dynamic = 11, b:Dynamic = 0.75, c:Dynamic = "own"):String return n + "/" + a + "/" + b + "/" + c; }
+				class Bare extends HostRetyped { public function new() super();
+					override public function shades(n, a = 11, b = 0.75, c = "own") return super.shades(n, a, b, c) + n;
+					override public function basics(n, a = 12, b = 0.75, c = "own") return super.basics(n, a, b, c) + n; }
+				class Handed extends HostRetyped { public function new() super(); }
+				class Low extends HostRetypedLow { public function new() super();
+					override public function shades(n:Int, a:HostShade = 11, b:HostWeight = 0.75, c:HostWord = "own"):String return super.shades(n, a, b, c) + n;
+					override public function basics(n:Int, a:Int = 12, b:Float = 0.75, c:String = "own"):String return super.basics(n, a, b, c) + n; }'
+		],
+			'1/11/0.75/own 2/9/0.75/own 3/7/0.25/own 4/2/0.5/s|1/2/2.5/long 2/8/2.5/long 3/8/0.25/long 4/8/0.25/z|1/2/0.75/own 2/8/0.75/own 3/2/0.25/own 4/8/0.75/z|1/11/0.75/own 2/8/0.75/own 3/8/0.25/own 4/8/0.25/z|mid1,11,0.75,own1 mid2,9,0.75,own2 mid3,7,0.25,own3 mid4,2,0.5,s4|mid1,12,0.75,own1 mid2,8,0.75,own2 mid3,8,0.25,own3 mid4,8,0.25,z4|mid1,9,4.5,g mid2,8,4.5,g mid3,9,0.25,g mid4,8,4.5,z|mid1,5,5.5,f mid2,8,5.5,f mid3,8,0.25,f mid4,8,0.25,z|mid1,4,3.5,e mid2,9,3.5,e mid3,7,0.25,e mid4,2,0.5,s|mid1,9,0.5,s mid2,8,0.5,s mid3,8,0.25,s mid4,8,0.25,z|mid1,9,4.5,g mid2,8,4.5,g mid3,9,0.25,g mid4,8,4.5,z|mid1,5,5.5,f mid2,8,5.5,f mid3,8,0.25,f mid4,8,0.25,z|low1,11,0.75,own1 low2,9,0.75,own2 low3,7,0.25,own3 low4,2,0.5,s4|low1,12,0.75,own1 low2,8,0.75,own2 low3,8,0.25,own3 low4,8,0.25,z4|mid1,9,4.5,g mid2,8,4.5,g mid3,9,0.25,g mid4,8,4.5,z|mid1,5,5.5,f mid2,8,5.5,f mid3,8,0.25,f mid4,8,0.25,z');
+		world('flags the host leaves out', [
+			'package world;
+				class T { public static function answer():Dynamic { return new Own().ask("flags") + "|" + new Bare().ask("flags"); } }
+				class Own extends HostRetyped { public function new() super(); override public function flags(n:Int, a:Bool = true, b:Bool = false):String return n + "/" + a + "/" + b; }
+				class Bare extends HostRetyped { public function new() super(); override public function flags(n, a = true, b = false) return super.flags(n, a, b) + n; }'
+		],
+			'1/true/false 2/false/false 3/true/true 4/false/false|mid1,true,false1 mid2,false,false2 mid3,true,true3 mid4,false,false4');
 		world('super with arguments left out at the end', [
 			'package world;
 				class T extends HostCalling { public function new() super(); public function all():String { return [super.left(), super.left(1), super.left(1, 2.5), super.given(), super.given(9), super.given(9, 0.5, false), this.given(8), given()].join(" "); } public static function answer():Dynamic return new T().all(); }'
