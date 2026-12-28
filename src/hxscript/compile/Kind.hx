@@ -66,8 +66,8 @@ enum Kind {
 	/** An instance of a class of the host, or a value of one of its enums. */
 	KHost(path:String, params:Array<Kind>);
 
-	/** A value of a type parameter nothing has been put in for. */
-	KParameter(name:String);
+	/** A value of a type parameter nothing has been put in for, and the abstract that is constrained to, whose methods it has. */
+	KParameter(name:String, ?by:Kind);
 
 	/** A type named as a value. */
 	KType(type:Dynamic);

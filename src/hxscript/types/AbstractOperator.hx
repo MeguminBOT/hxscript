@@ -50,6 +50,15 @@ class AbstractOperator {
 					commutative = true;
 	}
 
+	/** @return Whether a parameter says that it may be null. */
+	public static function isNullable(t:Null<CType>):Bool {
+		return switch (t) {
+			case CTPath(['Null'], _) | CTOpt(_): true;
+			case CTParent(inner): isNullable(inner);
+			case _: false;
+		}
+	}
+
 	/**
 	 * @param meta What stands before the function.
 	 * @return The operators it serves, see `symbol`.

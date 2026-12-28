@@ -54,6 +54,16 @@ class AnyMap implements IMap<Dynamic, Dynamic> {
 	}
 
 	/**
+	 * Settles which map backs this one by the type of a place it is put into, where no key was written yet.
+	 *
+	 * @param empty A map with nothing in it for the keys that type names, or null when it names none.
+	 */
+	public function settle(empty:Dynamic):Void {
+		if (inner == null && empty != null && !(empty is AnyMap))
+			inner = empty;
+	}
+
+	/**
 	 * @param t A class.
 	 * @return Whether the map its keys made of it is one of that class.
 	 */

@@ -491,6 +491,17 @@ class Compiled {
 	}
 
 	/**
+	 * @param v A map, or null.
+	 * @param empty A map with nothing in it for the keys of the place it is put into.
+	 * @return The first, which takes such keys from now on when it had none.
+	 */
+	public static function settled(v:Dynamic, empty:Dynamic):Dynamic {
+		if (v is AnyMap)
+			(cast v : AnyMap).settle(empty);
+		return v;
+	}
+
+	/**
 	 * @param e What a `catch` was given.
 	 * @return What was thrown.
 	 */

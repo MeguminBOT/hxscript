@@ -37,6 +37,30 @@ class TypeParams {
 		return any && mentions(t);
 	}
 
+	/** @return Whether a type is nothing but a type parameter, or that and null. */
+	public static function isName(t:Null<CType>):Bool {
+		return switch (t) {
+			case CTPath(['Dynamic'], [CTNamed(_, _)]): true;
+			case CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner): isName(inner);
+			case _: false;
+		}
+	}
+
+	/**
+	 * @param t A type.
+	 * @param depth How often a constraint may name another type parameter that has one.
+	 * @return It with what a type parameter is constrained to in the place of that.
+	 */
+	public static function bounded(t:CType, depth:Int = 3):CType {
+		return switch (t) {
+			case CTPath(['Dynamic'], [CTNamed(_, by)]) if (depth > 0 && !by.match(CTPath(['Dynamic'], _))): bounded(by, depth - 1);
+			case CTPath(path, params) if (params != null && path[0] != 'Dynamic'): CTPath(path, [for (one in params) bounded(one, depth)]);
+			case CTParent(inner): bounded(inner, depth);
+			case CTOpt(inner): CTOpt(bounded(inner, depth));
+			case _: t;
+		}
+	}
+
 	/** @return Whether a type mentions a type parameter. */
 	public static function mentions(t:Null<CType>):Bool {
 		return switch (t) {
@@ -241,13 +265,14 @@ class TypeParams {
 	 * @param t The type of a value given for it.
 	 * @param names The type parameters.
 	 * @param given What is known to be given for each, which is added to.
+	 * @param isBare Whether a type parameter in the second type tells something as well.
 	 * @return Whether the second tells anything about them.
 	 */
-	public static function compare(open:CType, t:CType, names:Array<String>, given:Array<Null<CType>>):Bool {
+	public static function compare(open:CType, t:CType, names:Array<String>, given:Array<Null<CType>>, isBare:Bool = false):Bool {
 		return switch ([open, t]) {
-			case [CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner), _] if (!open.match(CTPath(['Dynamic'], _))): compare(inner, t, names, given);
-			case [_, CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner)]: compare(open, inner, names, given);
-			case [_, CTPath(['Dynamic'] | ['Any'], _)]: false;
+			case [CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner), _] if (!open.match(CTPath(['Dynamic'], _))): compare(inner, t, names, given, isBare);
+			case [_, CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner)]: compare(open, inner, names, given, isBare);
+			case [_, CTPath(['Dynamic'] | ['Any'], _)] if (!isBare || !mentions(t)): false;
 			case [CTPath(['Dynamic'], [CTNamed(name, _)]), _]:
 				var at:Int = names.indexOf(name);
 				if (at >= 0 && given[at] == null)
@@ -255,24 +280,24 @@ class TypeParams {
 				at >= 0;
 			case [CTPath(['Iterable'] | ['Iterator'], [inner]), CTPath(path, _)] if (path.length > 1 || path[0] != 'Iterable' && path[0] != 'Iterator'):
 				var held:Null<CType> = Interp.elementType(t);
-				held != null && compare(inner, held, names, given);
+				held != null && compare(inner, held, names, given, isBare);
 			case [CTFun(args, ret), CTFun(others, answer)]:
 				var isTold:Bool = false;
 				for (i => one in args)
 					if (i < others.length)
-						isTold = compare(one, others[i], names, given) || isTold;
-				compare(ret, answer, names, given) || isTold;
+						isTold = compare(one, others[i], names, given, isBare) || isTold;
+				compare(ret, answer, names, given, isBare) || isTold;
 			case [CTPath(_, inner), CTPath(_, held)] if (inner != null && held != null && inner.length == held.length):
 				var isTold:Bool = false;
 				for (i => one in inner)
-					isTold = compare(one, held[i], names, given) || isTold;
+					isTold = compare(one, held[i], names, given, isBare) || isTold;
 				isTold;
 			case [CTAnon(fields), CTAnon(held)]:
 				var isTold:Bool = false;
 				for (field in fields)
 					for (one in held)
 						if (one.name == field.name)
-							isTold = compare(field.t, one.t, names, given) || isTold;
+							isTold = compare(field.t, one.t, names, given, isBare) || isTold;
 				isTold;
 			case _: false;
 		}

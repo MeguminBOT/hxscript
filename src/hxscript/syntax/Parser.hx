@@ -746,7 +746,8 @@ class Parser extends Lexer {
 				}
 				var args = parseExprList(TPClose);
 				var made = mk(ENew(mapClassFor(a.join("."), targs), args), p1);
-				targs == null ? made : mk(ECheckType(made, CTPath(a, targs)), p1);
+				var of:Null<CType> = targs != null ? CTPath(a, targs) : a.length == 1 ? typeParam(a[0]) : null;
+				of == null ? made : mk(ECheckType(made, of), p1);
 			case "throw":
 				var e = parseExpr();
 				mk(EThrow(e), p1, pmax(e));
@@ -1210,6 +1211,12 @@ class Parser extends Lexer {
 	 */
 	var openTypeParams:Array<String> = [];
 
+	/** What each of them is constrained to, or null, see `bounds`. */
+	var openBounds:Array<Null<CType>> = [];
+
+	/** What each of the type parameters read last is constrained to, or null. */
+	var bounds:Array<Null<CType>> = [];
+
 	/**
 	 * Brings a declaration's type parameters into scope.
 	 *
@@ -1219,8 +1226,11 @@ class Parser extends Lexer {
 	function openParams(params:Array<String>):Int {
 		var was:Int = openTypeParams.length;
 
-		for (p in params)
+		for (i => p in params) {
 			openTypeParams.push(p);
+			openBounds.push(bounds[i]);
+		}
+		bounds = [];
 
 		return was;
 	}
@@ -1231,8 +1241,23 @@ class Parser extends Lexer {
 	 * @param was What `openParams` answered.
 	 */
 	function closeParams(was:Int):Void {
-		while (openTypeParams.length > was)
+		while (openTypeParams.length > was) {
 			openTypeParams.pop();
+			openBounds.pop();
+		}
+	}
+
+	/**
+	 * @param name A bare type name.
+	 * @param params What is written behind it, or null.
+	 * @return The type a type parameter of that name is written as, or null when none in scope has the name.
+	 */
+	function typeParam(name:String, ?params:Array<CType>):Null<CType> {
+		if (!isTypeParam(name))
+			return null;
+
+		var bound:Null<CType> = openBounds[openTypeParams.lastIndexOf(name)];
+		return CTPath(['Dynamic'], [CTNamed(name, bound ?? CTPath(['Dynamic'], params))]);
 	}
 
 	/** @return Whether a bare type name is a type parameter of something being parsed. */
@@ -1281,16 +1306,14 @@ class Parser extends Lexer {
 
 				/**
 				 * A type parameter is written out as `Dynamic` here rather than left to be resolved.
-				 * Constraints are erased everywhere in this library, so a parameter accepts anything,
+				 * No value is checked against a constraint in this library, so a parameter accepts anything,
 				 * and an annotation naming one that survived to runtime was a name to look up: it
 				 * found nothing, or worse, it found a real type that happened to share the letter and
 				 * then rejected every value that was not one. Its name stays as an argument of the
-				 * `Dynamic`, which tells two parameters of the same type from two of any.
+				 * `Dynamic`, which tells two parameters of the same type from two of any, and so does
+				 * its constraint, which may be an abstract with methods of its own.
 				 */
-				if (path.length == 1 && isTypeParam(path[0]))
-					return parseTypeNext(CTPath(['Dynamic'], [CTNamed(path[0], CTPath(['Dynamic'], params))]));
-
-				return parseTypeNext(CTPath(path, params));
+				return parseTypeNext((path.length == 1 ? typeParam(path[0], params) : null) ?? CTPath(path, params));
 			case TQuestion:
 				return switch (parseType()) {
 					case CTFun(args, ret): CTFun([CTOpt(args[0])].concat(args.slice(1)), ret);
@@ -1612,6 +1635,7 @@ class Parser extends Lexer {
 			push(tk);
 			decls.push(parseModuleDecl(decls, importModule));
 		}
+		decls = Overloads.ofModule(decls);
 
 		// An empty module declares nothing to place, so it cannot be in the wrong package. Hosts that
 		// want parse errors reported have to build the module before its error handlers exist, which
@@ -1652,14 +1676,19 @@ class Parser extends Lexer {
 	}
 
 	/**
-	 * Parses a `<...>` type-parameter list, keeping only the parameter names (constraints are erased).
+	 * Parses a `<...>` type-parameter list. What the parameters are constrained to, which may name one in front of them,
+	 * stays in `bounds` for `openParams`.
 	 *
 	 * @return The type-parameter names.
 	 */
 	function parseParams():Array<String> {
 		var params:Array<String> = [];
+		var found:Array<Null<CType>> = [];
+		bounds = found;
 		if (!maybe(TOp("<")))
 			return params;
+
+		var outer:Int = openTypeParams.length;
 
 		while (true) {
 			parseMetadata();
@@ -1671,16 +1700,20 @@ class Parser extends Lexer {
 			if (maybe(TDoubleDot)) {
 				/** Several constraints stand in brackets, which is also how a function type begins. */
 				if (maybe(TPOpen)) {
-					parseArgumentTypes();
+					var types:Array<CType> = parseArgumentTypes();
 					if (maybe(TOp("->")) || maybe(TOp("&")))
 						parseType();
+					else
+						found[params.length - 1] = types.length == 1 ? types[0] : CTIntersect(types);
 				} else {
-					parseType();
+					found[params.length - 1] = parseType();
 				}
 			}
 
 			if (maybe(TOp("=")))
 				parseType();
+			openTypeParams.push(name);
+			openBounds.push(found[params.length - 1]);
 
 			var t = token();
 			switch (t) {
@@ -1699,6 +1732,8 @@ class Parser extends Lexer {
 			break;
 		}
 
+		closeParams(outer);
+		bounds = found;
 		return params;
 	}
 
@@ -1942,6 +1977,7 @@ class Parser extends Lexer {
 				while (!maybe(TBrClose))
 					fields.push(parseField(isExtern));
 				liftStaticLocals(fields);
+				fields = Overloads.ofClass(fields);
 
 				closeParams(outerParams);
 
@@ -2187,6 +2223,7 @@ class Parser extends Lexer {
 						unexpected(TId("abstract"));
 					access.push(AAbstract);
 				case "overload":
+					meta.push({name: Overloads.MARK, params: []});
 				case "function":
 					var name = getIdent();
 					var inf = parseFunctionDecl(allowNoBody || access.contains(AAbstract) || access.contains(AExtern));

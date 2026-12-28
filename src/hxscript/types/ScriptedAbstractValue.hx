@@ -13,6 +13,9 @@ class ScriptedAbstractValue extends AbstractValue {
 	/** What is given for the type parameters of the abstract, with full paths, or null when nothing has told so far. */
 	public var given(default, null):Null<Array<CType>> = null;
 
+	/** Whether it only stands for a null whose declared type names the abstract, while an operator for that is looked for. */
+	public var isAbsent:Bool = false;
+
 	/** The value this box wraps. */
 	public var boxed(get, never):Dynamic;
 

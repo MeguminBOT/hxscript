@@ -424,6 +424,7 @@ class Literals {
 			case KInt: body.make(ENew('@haxe.ds.IntMap', []), kind);
 			case KStructure(_) | KClass(_, _) | KInterface(_, _): body.make(ENew('@haxe.ds.ObjectMap', []), kind);
 			case KHost(path, _) if (Type.resolveEnum(path) == null && Type.resolveClass(path) != null): body.make(ENew('@haxe.ds.ObjectMap', []), kind);
+			case KEnum(_, _) | KHost(_, _): body.make(ENew('@hxscript.runtime.ScriptedEnumMap', []), kind);
 			case _: body.helper('map', [], kind);
 		}
 	}

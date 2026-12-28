@@ -16,6 +16,7 @@ import hxscript.types.ScriptedEnum;
 import hxscript.types.ScriptedInterface;
 import hxscript.types.ScriptedTypedef;
 import hxscript.types.TypeCollection;
+import hxscript.types.TypeParams;
 import hxscript.types.TypeTools;
 
 /** What a call is given, once it is known where each argument belongs. */
@@ -211,6 +212,9 @@ class Calls {
 
 			case KAbstract(_, _):
 				return body.abstracts.call(owner, name, args, from);
+
+			case KParameter(_, by) if (by != null):
+				return body.abstracts.call(owner.as(by, owner.isSure), name, args, from);
 
 			case KStructure(shape):
 				if (shape.kindOf(name) != null)
@@ -1105,7 +1109,10 @@ class Calls {
 	public function construct(path:String, args:Array<Expr>, want:Null<Kind>):Term {
 		var scope = body.shape.scope;
 		if ((path == 'Map' || path == 'haxe.ds.Map') && scope.ownMap(path) == null)
-			return body.helper('map', [], want != null && Types.solid(want).match(KMap(_, _)) ? Types.solid(want) : KMap(KNever, KNever));
+			return switch (want == null ? null : Types.solid(want)) {
+				case KMap(key, _): body.literals.newMap(key).as(Types.solid(want), true);
+				case _: body.helper('map', [], KMap(KNever, KNever));
+			}
 
 		var type:Dynamic = scope.typeNamed(path);
 		if (type is ScriptedTypedef)
@@ -1118,6 +1125,8 @@ class Calls {
 				case _:
 			}
 		if (type == null && (body.params.contains(path) || body.shape.declaration().params?.contains(path) == true)) {
+			if (body.isGeneric())
+				throw new Unsupported('new $path, whose type every use of it tells', body.at);
 			for (arg in open(args, []).args)
 				body.drop(new Term(arg.e, arg.pos, KUnknown, false));
 			return body.helper('unknown', [body.text(path)], KUnknown, false);
@@ -1270,6 +1279,7 @@ class Calls {
 			case KInterface(type, _): type.extensions(scope.environment);
 			case KEnum(type, _): type.extensions(scope.environment);
 			case KAbstract(type, _): type.impl.extensions(scope.environment);
+			case KStructure(shape): shape.brings;
 			case KType(type):
 				if (type is ScriptedClass)
 					(cast type : ScriptedClass).extensions(scope.environment);
@@ -1376,6 +1386,8 @@ class Calls {
 		var holders:Array<Dynamic> = among ?? holdersOf(owner.kind, name);
 		if (holders.length == 0)
 			return null;
+		if (holders.length > 1)
+			holders = narrowed(holders, owner.kind, name);
 
 		var type:Dynamic = holders[0];
 		if (holders.length > 1 && firstOf(type, owner.kind, name) != Yes) {
@@ -1392,6 +1404,19 @@ class Calls {
 		var made:Term = ofType(type, name, [known].concat(args));
 		body.restore(mark);
 		return made;
+	}
+
+	/** @return Of several types with a function for a value those whose constraints that fits, or all of them when it fits none. */
+	function narrowed(holders:Array<Dynamic>, kind:Kind, name:String):Array<Dynamic> {
+		var fitting:Array<Dynamic> = [
+			for (type in holders)
+				if (!(type is ScriptedClass) || switch (body.world.shapeOf(cast type).statics.get(name)?.kind) {
+					case KFunction({args: args}) if (args.length > 0 && TypeParams.mentions(args[0].t)):
+						body.abstracts.fits(kind, Types.kindOf(TypeParams.bounded(args[0].t), body.world.shapeOf(cast type).scope)) != No;
+					case _: true;
+				}) type
+		];
+		return fitting.length == 0 ? holders : fitting;
 	}
 
 	/** @return What a value that is held is called, put into a local when it is a constant. */

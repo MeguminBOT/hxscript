@@ -8,6 +8,7 @@ import hxscript.compile.Types.Fit;
 import hxscript.syntax.Expr;
 import hxscript.types.AbstractOperator;
 import hxscript.types.ScriptedAbstract;
+import hxscript.types.TypeTools;
 
 /** How a value of one kind becomes one of another. */
 typedef Conversion = {
@@ -19,6 +20,9 @@ typedef Conversion = {
 
 	/** The abstract that function is of. */
 	var rules:Null<Rules>;
+
+	/** The abstract a value becomes on the way, or stops being, where one is declared to be taken as another one or for it. */
+	var ?through:Kind;
 }
 
 /** A function that is declared for an operator, and which way round it takes the operands. */
@@ -135,7 +139,7 @@ class Abstracts {
 		var gives:Array<Kind> = out == null ? [] : [
 			for (giver in out.givers) Types.solid(Types.substitute(body.world.gives(out.shape, giver), given))
 		];
-		var takes:Array<Kind> = into == null ? [] : [for (maker in into.makers) takenBy(into, maker)];
+		var takes:Array<Kind> = into == null ? [] : [for (maker in into.makers) isInside(into) && maker.name == body.name ? KNever : takenBy(into, maker)];
 
 		for (i => kind in gives)
 			if (isExactly(kind, to))
@@ -152,7 +156,7 @@ class Abstracts {
 				case No:
 			}
 		for (i => kind in takes)
-			switch (Types.fits(from, kind)) {
+			switch (kind == KNever ? No : Types.fits(from, kind)) {
 				case Yes: return {fit: Yes, by: into.makers[i], rules: into};
 				case Maybe: perhaps ??= {fit: Maybe, by: into.makers[i], rules: into};
 				case No:
@@ -173,6 +177,13 @@ class Abstracts {
 				for (i => wanted in takes)
 					if (Types.fits(kind, wanted) == Yes)
 						return {fit: Yes, by: into.makers[i], rules: into};
+
+		for (kind in right)
+			if (Types.isAbstract(kind) && fits(from, kind) == Yes)
+				return {fit: Yes, by: null, rules: into, through: kind};
+		for (kind in left)
+			if (Types.isAbstract(kind) && fits(kind, to) == Yes)
+				return {fit: Yes, by: null, rules: out, through: kind};
 
 		return perhaps ?? {fit: No, by: null, rules: null};
 	}
@@ -201,6 +212,8 @@ class Abstracts {
 			return guessed(term, kind, rules);
 		if (way.fit == No)
 			throw new Unsupported('${Types.describe(term.kind)} should be ${rules.path}', body.at);
+		if (way.through != null)
+			return asItIs(way.rules == rules ? into(term, way.through) : into(asItIs(term, way.through), kind), kind);
 		if (way.by == null)
 			return asItIs(term, kind);
 
@@ -273,6 +286,8 @@ class Abstracts {
 		var rules:Null<Rules> = rulesOf(term.kind);
 
 		var way:Conversion = conversion(Types.solid(term.kind), Types.solid(kind));
+		if (way.through != null)
+			return outOf(asItIs(term, way.through), kind);
 		if (way.by != null)
 			return present(term, null, held -> apply(rules, way.by, [held]));
 
@@ -314,36 +329,36 @@ class Abstracts {
 		return op == '==' || op == '!=' ? compare(op, terms[0], terms[1]) : declared(op, terms);
 	}
 
-	/** Looks for an operator with the abstract of each operand, the first one first. */
+	/** Looks for an operator with the abstract of each operand, the first one first: a function that takes them, then one that is asked anyway. */
 	function declared(op:String, terms:Array<Term>):Null<Term> {
-		var asked:Null<Rules> = null;
-		for (i => term in terms) {
-			if (!Types.isAbstract(term.kind))
-				continue;
+		for (isPressed in [false, true])
+			for (at => term in terms) {
+				var rules:Null<Rules> = Types.isAbstract(term.kind) ? rulesOf(term.kind) : null;
+				var list:Null<Array<AbstractOperator>> = rules?.operators.get(op);
+				if (list != null && (op == '==' || op == '!='))
+					list = list.filter(o -> takesNothing(o, terms));
+				if (list == null || list.length == 0)
+					continue;
 
-			var rules:Null<Rules> = rulesOf(term.kind);
-			if (rules == asked)
-				continue;
+				if (isPressed) {
+					var made:Null<Term> = pressed(rules, list[list.length - 1], op, terms, at);
+					if (made != null)
+						return made;
+					continue;
+				}
 
-			asked = rules;
-			var list:Null<Array<AbstractOperator>> = rules.operators.get(op);
-			var made:Null<Term> = list == null ? null : byOne(rules, list, op, terms, i);
-			if (made != null)
-				return made;
-		}
+				var ways:Array<Choice> = chosen(rules, list, terms, at);
+				if (ways.length == 1 && !ways[0].by.isBuiltin && isOwnWork(rules, ways[0].by, terms))
+					return null;
+				if (ways.length > 0)
+					return serve(rules, ways, terms, (by, given) -> served(rules, by, op, given));
+			}
 
 		return null;
 	}
 
-	/** Works out an operator by one of the functions declared for it, or answers null when it works on what lies underneath. */
-	function byOne(rules:Rules, list:Array<AbstractOperator>, op:String, terms:Array<Term>, at:Int):Null<Term> {
-		var ways:Array<Choice> = chosen(rules, list, terms);
-		if (ways.length == 1 && !ways[0].by.isBuiltin && isOwnWork(rules, ways[0].by, terms))
-			return null;
-		if (ways.length > 0)
-			return serve(rules, ways, terms, (by, given) -> served(rules, by, op, given));
-
-		var last:AbstractOperator = list[list.length - 1];
+	/** Works out an operator by a function that does not take the operands, or answers null when it works on what lies underneath. */
+	function pressed(rules:Rules, last:AbstractOperator, op:String, terms:Array<Term>, at:Int):Null<Term> {
 		if (last.isBuiltin || isOwnWork(rules, last, terms))
 			return null;
 
@@ -421,11 +436,17 @@ class Abstracts {
 		return [body.hold(terms[1]), first];
 	}
 
-	/** @return The functions declared for an operator that may take the operands, up to the first that does so in any case. */
-	function chosen(rules:Rules, list:Array<AbstractOperator>, terms:Array<Term>):Array<Choice> {
+	/**
+	 * @param rules The abstract.
+	 * @param list Its functions for an operator.
+	 * @param terms The operands.
+	 * @param at Which of them is the value the abstract is looked for by.
+	 * @return The functions that may take the operands, up to the first that does so in any case.
+	 */
+	function chosen(rules:Rules, list:Array<AbstractOperator>, terms:Array<Term>, at:Int = 0):Array<Choice> {
 		var ways:Array<Choice> = [];
 		for (o in list) {
-			var made:{fit:Fit, isSwapped:Bool} = arranged(rules, o, terms);
+			var made:{fit:Fit, isSwapped:Bool} = arranged(rules, o, terms, at);
 			if (made.fit == No)
 				continue;
 			ways.push({by: o, isSwapped: made.isSwapped});
@@ -435,27 +456,31 @@ class Abstracts {
 		return ways;
 	}
 
-	/** Tells whether the parameters of an operator take what there is, the other way round where it says it may. */
-	function arranged(rules:Rules, o:AbstractOperator, terms:Array<Term>):{fit:Fit, isSwapped:Bool} {
+	/**
+	 * Tells whether the parameters of an operator take what there is, the other way round where it says it may. The value it
+	 * is looked for by has to stand where just its abstract is declared, only the other operand is converted.
+	 */
+	function arranged(rules:Rules, o:AbstractOperator, terms:Array<Term>, at:Int):{fit:Fit, isSwapped:Bool} {
 		var first:Int = o.isStatic ? 0 : 1;
 		if (o.takes.length + first != terms.length)
 			return {fit: No, isSwapped: false};
 
-		function fit(order:Array<Term>):Fit {
-			var made:Fit = o.isStatic || rulesOf(order[0].kind) == rules ? Yes : No;
+		function fit(order:Array<Term>, place:Int):Fit {
+			var isExact:Bool = o.isStatic ? order.length != 2 || rulesOf(Types.kindOf(o.takes[place], rules.shape.scope)) == rules : rulesOf(order[0].kind) == rules;
+			var made:Fit = isExact ? Yes : No;
 			for (i => t in o.takes)
 				made = made.and(takesOperand(rules, order[i + first], t));
 			return made;
 		}
 
 		if (!o.commutative || terms.length != 2)
-			return {fit: fit(terms), isSwapped: false};
+			return {fit: fit(terms, at), isSwapped: false};
 
-		var turned:Fit = fit([terms[1], terms[0]]);
+		var turned:Fit = fit([terms[1], terms[0]], 1 - at);
 		if (o.isStatic && rulesOf(terms[0].kind) != rules && rulesOf(terms[1].kind) == rules && turned != No)
 			return {fit: turned, isSwapped: true};
 
-		var straight:Fit = fit(terms);
+		var straight:Fit = fit(terms, at);
 		return straight == No ? {fit: turned, isSwapped: true} : {fit: straight, isSwapped: false};
 	}
 
@@ -484,30 +509,20 @@ class Abstracts {
 		return true;
 	}
 
-	/** Compares two values, by the function declared for it when neither is null. */
+	/** @return Whether a function that compares says that it takes what is written as `null` among the operands. */
+	static function takesNothing(o:AbstractOperator, terms:Array<Term>):Bool {
+		for (at => term in terms) {
+			var place:Int = o.isStatic ? at : at - 1;
+			if (term.kind == KNothing && (place < 0 || !AbstractOperator.isNullable(o.takes[place])))
+				return false;
+		}
+		return true;
+	}
+
+	/** Compares two values, by the function declared for it, whether they are null or not. A `null` written down is for one that says it takes it. */
 	function compare(op:String, a:Term, b:Term):Null<Term> {
-		if (a.kind == KNothing || b.kind == KNothing)
-			return null;
-
-		if (!hasOperator(a.kind, op) && !hasOperator(b.kind, op))
-			return underneath(op, a, b);
-		if (!mayBeNull(a) && !mayBeNull(b))
-			return declared(op, [a, b]) ?? underneath(op, a, b);
-
-		var x:Term = body.hold(a);
-		var y:Term = body.hold(b);
-		var yes:Null<Term> = null;
-		var no:Null<Term> = null;
-		var first:Array<Expr> = body.aside(() -> yes = underneath(op, x, y));
-		var second:Array<Expr> = body.aside(() -> no = declared(op, [certain(x), certain(y)]) ?? underneath(op, x, y));
-
-		var test:Null<Expr> = null;
-		for (term in [x, y])
-			if (mayBeNull(term)) {
-				var isNull:Expr = body.make(body.convert.isNull(term).e, KBool).e;
-				test = test == null ? isNull : body.make(EBinop('||', test, isNull), KBool).e;
-			}
-		return body.joined(test, {out: first, term: yes}, {out: second, term: no}, null);
+		var made:Null<Term> = hasOperator(a.kind, op) || hasOperator(b.kind, op) ? declared(op, [certain(a), certain(b)]) : null;
+		return made ?? (a.kind == KNothing || b.kind == KNothing ? null : underneath(op, a, b));
 	}
 
 	static inline function certain(term:Term):Term {
@@ -517,11 +532,6 @@ class Abstracts {
 	/** @return Whether an abstract declares an operator. */
 	function hasOperator(kind:Kind, op:String):Bool {
 		return rulesOf(kind)?.operators.exists(op) == true;
-	}
-
-	/** @return Whether a value may be null. */
-	function mayBeNull(term:Term):Bool {
-		return term.kind.match(KNull(_)) || !Types.isBasic(Types.plain(term.kind)) && !body.isPresent(term);
 	}
 
 	/** Compares what lies underneath, or what an abstract is made into for the type on the other side. */
@@ -637,7 +647,7 @@ class Abstracts {
 				continue;
 			}
 
-			var given:Term = isAsked && i == 0 ? body.convert.open(terms[0]) : terms[i];
+			var given:Term = isAsked && i == 0 ? body.convert.below(terms[0]) : terms[i];
 			if (!isAsked || i > 0)
 				Types.inferMore(param.kind, given.kind, known, bound);
 
@@ -1098,9 +1108,28 @@ class Abstracts {
 		if (!of.forwardsNew)
 			return args.length == 1 ? asItIs(body.value(args[0], Types.plain(kind)), kind) : throw new Unsupported('${rules.path} has no constructor', body.at);
 
+		if (isWanted)
+			return asItIs(construction(Types.underneath(of, switch (kind) {
+				case KAbstract(_, params): params;
+				case _: [];
+			}), args), kind);
+
 		return switch (of.underlying) {
 			case CTPath(path, _): asItIs(body.calls.constructOf(of.impl.interp.typeNamed(path.join('.')), path.join('.'), args, Types.plain(kind)), kind);
 			case _: throw new Unsupported('${rules.path} has no constructor', body.at);
+		}
+	}
+
+	/** Makes a value of a kind with `new`, for an abstract that hands that on to what it is declared over. */
+	function construction(kind:Kind, args:Array<Expr>):Term {
+		return switch (Types.solid(kind)) {
+			case KAbstract(type, _): construct(type, args, kind);
+			case KClass(type, _): body.calls.constructOf(type, type.path, args, kind);
+			case KText: body.calls.construct('String', args, kind);
+			case KArray(_, _): body.calls.construct('Array', args, kind);
+			case KMap(_, _): body.calls.construct('Map', args, kind);
+			case KHost(path, _): body.calls.constructOf(TypeTools.resolve(path, body.shape.scope.environment), path, args, kind);
+			case _: throw new Unsupported('new ${Types.describe(kind)}', body.at);
 		}
 	}
 

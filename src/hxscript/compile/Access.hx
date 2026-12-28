@@ -416,6 +416,8 @@ class Access {
 					(parts, v) -> store(parts[0], name, v, kind));
 			case KAbstract(_, _):
 				return body.abstracts.member(owner, name);
+			case KParameter(_, by) if (by != null):
+				return body.abstracts.member(owner.as(by, owner.isSure), name);
 			case KNothing:
 				return fixed(body.nothing());
 			case KVoid:

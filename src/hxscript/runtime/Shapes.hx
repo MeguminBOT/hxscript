@@ -234,7 +234,9 @@ class Shapes {
 	 * @return The `Variable.castState` of a variable whose value is of it.
 	 */
 	public static function stateOf(t:CType):Int {
-		var name:String = new Printer().typeToString(t);
+		var printer:Printer = new Printer();
+		printer.isNaming = true;
+		var name:String = printer.typeToString(t);
 		var place:Null<Int> = places.get(name);
 		if (place == null) {
 			place = noted.push(t) - 1;

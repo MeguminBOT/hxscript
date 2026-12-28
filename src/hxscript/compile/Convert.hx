@@ -82,6 +82,11 @@ class Convert {
 		if (term.kind == KVoid && kind != KVoid)
 			throw new Unsupported('the result of something that has none', body.at);
 
+		switch (Types.solid(term.kind)) {
+			case KParameter(_, by) if (by != null && Types.isAbstract(kind)): term = term.as(by, term.isSure);
+			case _:
+		}
+
 		switch (kind) {
 			case KUnknown | KParameter(_) | KNothing | KVoid | KNever | KCaught(_):
 				return open(term);
@@ -107,6 +112,8 @@ class Convert {
 			case KText: basic(term, KText, 'string');
 			case KArray(_, _) | KMap(_, _) | KHost(_, _) | KStructure(_) if (Types.solid(term.kind) == KAny): term.as(Types.loosened(kind), false);
 			case KArray(of, isFixed): list(term, of, isFixed);
+			case KMap(key, _) if (Types.solid(term.kind).match(KMap(KNever, _)) && !key.match(KNever | KUnknown | KAny)):
+				body.helper('settled', [term, body.literals.newMap(key)], kind, term.isSure);
 			case KMap(_, _): isMap(term.kind) ? term.as(kind, term.isSure) : body.helper('mapped', [certain(term, kind)], kind);
 			case KCallable(takes, _):
 				learned(term.kind, takes);

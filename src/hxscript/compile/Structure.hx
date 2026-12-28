@@ -19,6 +19,9 @@ class Structure {
 	/** What is put in for the type parameters. */
 	var bound:Null<Map<String, Kind>>;
 
+	/** The types a typedef brings along for its values with `@:using`, or null for none. */
+	public var brings(default, null):Null<Array<Dynamic>> = null;
+
 	/**
 	 * @param fields The fields as they are written down.
 	 * @param within Whose names the types are written with.
@@ -92,6 +95,16 @@ class Structure {
 		return true;
 	}
 
+	/**
+	 * @param types The types a typedef brings along for its values.
+	 * @return This structure with them.
+	 */
+	public function bringing(types:Array<Dynamic>):Structure {
+		var made:Structure = new Structure(fields, within, bound, kinds);
+		made.brings = types;
+		return made;
+	}
+
 	/** @return Whether it is what `haxe.PosInfos` stands for. */
 	public function isPosition():Bool {
 		var names:Array<String> = ['fileName', 'lineNumber', 'className', 'methodName'];
@@ -111,7 +124,9 @@ class Structure {
 			for (name => kind in bound)
 				all.set(name, Types.substitute(kind, put));
 
-		return new Structure(fields, within, all);
+		var made:Structure = new Structure(fields, within, all);
+		made.brings = brings;
+		return made;
 	}
 }
 #end

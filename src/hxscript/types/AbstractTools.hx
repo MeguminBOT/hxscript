@@ -2,8 +2,10 @@ package hxscript.types;
 
 import haxe.Constraints.IMap;
 import hxscript.lib.stdlib.Abstracts;
+import hxscript.syntax.Expr.CType;
 
 /** Helpers for the values of abstracts, which scripts hold in a box that says what they are of. */
+@:access(hxscript.runtime.Interp)
 class AbstractTools {
 	/**
 	 * @param path The path of an abstract of the host.
@@ -49,6 +51,14 @@ class AbstractTools {
 					return box.boxed;
 				case _:
 			}
+		}
+
+		for (target in box.owner.to) {
+			var on:Null<CType> = box.owner.leadsTo(target, box.given);
+			var under:Null<AbstractValue> = on == null || box.owner.isNamedBy(on) ? null : box.owner.impl.interp.madeOf(box.boxed, on);
+			var made:Dynamic = under == null ? null : openTo(under, path);
+			if (made != null)
+				return made;
 		}
 
 		return null;

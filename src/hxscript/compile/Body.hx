@@ -107,6 +107,14 @@ class Body {
 	/** The parameters that have to be given a packed list, when `isLoose` is not set. */
 	public var packed:Array<{id:String, of:Kind}> = [];
 
+	/** @return Whether the class or the function is written once for every type that is given for its type parameters. */
+	public function isGeneric():Bool {
+		inline function isMarked(meta:Null<Metadata>):Bool
+			return Lambda.exists(meta ?? [], entry -> entry.name == ':generic');
+
+		return isMarked(shape.declaration().meta) || isMarked((isStatic ? shape.statics : shape.members).get(name)?.meta);
+	}
+
 	/**
 	 * @param world The classes of the batch.
 	 * @param shape The class the function is declared in.

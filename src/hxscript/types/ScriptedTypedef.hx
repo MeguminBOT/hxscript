@@ -50,6 +50,9 @@ class ScriptedTypedef implements IScriptedType {
 	/** The interpreter that resolved this typedef, used to check field types against its imports. */
 	public var checker(default, null):Interp = null;
 
+	/** Whether any typedef brings functions along for its values with `@:using`. */
+	public static var isBringing(default, null):Bool = false;
+
 	/** The parsed typedef declaration. */
 	var decl:TypeDecl;
 
@@ -78,6 +81,35 @@ class ScriptedTypedef implements IScriptedType {
 		this.decl = decl;
 
 		path = TypeTools.pathToString(name, pack);
+		if (Lambda.exists(decl.meta, entry -> entry.name == ':using'))
+			isBringing = true;
+	}
+
+	/** What `extensions` answered. */
+	var bound:Null<Array<Dynamic>> = null;
+
+	/** Whether `extensions` was asked before. */
+	var isBound:Bool = false;
+
+	/**
+	 * @param env The world the typedef belongs to.
+	 * @return The types `@:using` names on it, then those on the typedef it stands for, or null for none.
+	 */
+	public function extensions(?env:Environment):Null<Array<Dynamic>> {
+		if (isBound)
+			return bound;
+
+		isBound = true;
+		bound = ScriptedTools.boundTypes(decl.meta, module, env);
+		switch (stands) {
+			case CTPath(named, _):
+				var further:Null<ScriptedTypedef> = checker.typedefNamed(named.join('.'));
+				var brought:Null<Array<Dynamic>> = further == null || further == this ? null : further.extensions(env);
+				if (brought != null)
+					bound = bound == null ? brought : bound.concat(brought);
+			case _:
+		}
+		return bound;
 	}
 
 	/**

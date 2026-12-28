@@ -912,6 +912,23 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		return openFunctions.get(name) ?? (extending is ScriptedClass && (cast extending : ScriptedClass).isOpenFunction(name));
 	}
 
+	/** @return Whether it has type parameters itself. */
+	public inline function hasParams():Bool {
+		return decl.params != null && decl.params.length > 0;
+	}
+
+	/** @return The type parameters that a function of this class, or of one it extends, has of its own. */
+	public function ownParams(name:String):Array<String> {
+		for (field in decl.fields)
+			if (field.name == name)
+				return switch (field.kind) {
+					case KFunction(fun): fun.params ?? [];
+					case KVar(_): [];
+				}
+
+		return extending is ScriptedClass ? (cast extending : ScriptedClass).ownParams(name) : [];
+	}
+
 	/** @return How many arguments a method, or a function that a variable is declared to hold, is written with. */
 	public function takes(method:String):Int {
 		for (field in decl.fields)

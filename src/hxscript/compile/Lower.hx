@@ -234,7 +234,7 @@ class Lower {
 		fields.push({
 			name: hasRest ? field.name + REST : field.name,
 			meta: field.meta,
-			access: field.access,
+			access: hasRest ? field.access.filter(one -> one != APrivate && one != APublic).concat([APublic]) : field.access,
 			kind: KFunction({args: composed.args, expr: composed.e, ret: ret})
 		});
 

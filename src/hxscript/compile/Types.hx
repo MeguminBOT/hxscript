@@ -94,7 +94,7 @@ class Types {
 			case null: KUnknown;
 			case CTParent(inner) | CTNamed(_, inner): kindOf(inner, within, bound);
 			case CTOpt(inner) | CTPath(['Null'], [inner]): nullable(kindOf(inner, within, bound));
-			case CTPath(['Dynamic'], [CTNamed(name, _)]): bound?.get(name) ?? KParameter(name);
+			case CTPath(['Dynamic'], [CTNamed(name, by)]): bound?.get(name) ?? KParameter(name, constraint(by, within, bound));
 			case CTPath(['Dynamic'] | ['Any'] | ['Class'] | ['Enum'], _): KAny;
 			case CTPath(['Void'], _): KVoid;
 			case CTPath(['Int'], _): KInt;
@@ -116,6 +116,19 @@ class Types {
 			case CTAnon(fields): KStructure(new Structure(fields, within, bound));
 			case CTIntersect(types): intersection(types, within, bound);
 			case CTExpr(_): KUnknown;
+		}
+	}
+
+	/** @return The abstract a type parameter is constrained to, or null. */
+	static function constraint(t:CType, within:Null<Interp>, bound:Null<Map<String, Kind>>):Null<Kind> {
+		if (t.match(CTPath(['Dynamic'], null)))
+			return null;
+
+		var kind:Kind = solid(kindOf(t, within, bound));
+		return switch (kind) {
+			case KParameter(_, by): by;
+			case KAbstract(_, _): kind;
+			case _: null;
 		}
 	}
 
@@ -189,11 +202,15 @@ class Types {
 	static function meant(alias:ScriptedTypedef, params:Array<Kind>, within:Interp):Kind {
 		var reader:Interp = alias.checker ?? alias.module?.interp ?? within;
 		var put:Map<String, Kind> = bind(alias.decl.params, params);
+		var brings:Null<Array<Dynamic>> = ScriptedTypedef.isBringing ? alias.extensions(reader.environment) : null;
 
 		return switch (alias.decl.t) {
 			case CTPath(path, _) if (reader.typedefNamed(path.join('.')) == alias): typed(alias.alias, params);
-			case CTAnon(_) | CTIntersect(_) if (alias.structFieldTypes != null): KStructure(new Structure(alias.structFieldTypes, reader, put));
-			case t: kindOf(t, reader, put);
+			case CTAnon(_) | CTIntersect(_) if (alias.structFieldTypes != null): KStructure(brings == null ? new Structure(alias.structFieldTypes, reader, put) : new Structure(alias.structFieldTypes, reader, put).bringing(brings));
+			case t: switch (kindOf(t, reader, put)) {
+					case KStructure(shape) if (brings != null): KStructure(shape.bringing(brings));
+					case found: found;
+				}
 		}
 	}
 
@@ -404,7 +421,7 @@ class Types {
 	 */
 	public static function substitute(kind:Kind, put:Map<String, Kind>):Kind {
 		return switch (kind) {
-			case KParameter(name): put.get(name) ?? kind;
+			case KParameter(name, _): put.get(name) ?? kind;
 			case KNull(of): nullable(substitute(of, put));
 			case KArray(of, fixed): KArray(substitute(of, put), fixed);
 			case KMap(key, of): KMap(substitute(key, put), substitute(of, put));
@@ -458,7 +475,7 @@ class Types {
 	 */
 	public static function infer(wanted:Kind, given:Kind, into:Map<String, Kind>):Void {
 		switch ([wanted, given]) {
-			case [KParameter(name), _]:
+			case [KParameter(name, _), _]:
 				var known:Null<Kind> = into.get(name);
 				if (given == KNothing || given == KUnknown)
 					return;
@@ -549,7 +566,7 @@ class Types {
 			case [KEnum(x, p), KEnum(y, q)]: x == y && sameAll(p, q);
 			case [KAbstract(x, p), KAbstract(y, q)]: x == y && sameAll(p, q);
 			case [KHost(x, p), KHost(y, q)]: x == y && sameAll(p, q);
-			case [KParameter(x), KParameter(y)]: x == y;
+			case [KParameter(x, _), KParameter(y, _)]: x == y;
 			case [KType(x), KType(y)]: x == y;
 			case [KCallable(p, x), KCallable(q, y)]:
 				var alike:Bool = p.length == q.length && same(x, y);
@@ -792,7 +809,7 @@ class Types {
 			case KEnum(type, params): toldPath(type.path, params, depth);
 			case KAbstract(type, params): toldPath(type.path, params, depth);
 			case KHost(path, params): toldPath(path, params, depth);
-			case KParameter(name): CTPath(['Dynamic'], [CTNamed(name, CTPath(['Dynamic'], null))]);
+			case KParameter(name, by): CTPath(['Dynamic'], [CTNamed(name, by == null ? CTPath(['Dynamic'], null) : told(by, depth))]);
 			case _: written(kind);
 		}
 	}

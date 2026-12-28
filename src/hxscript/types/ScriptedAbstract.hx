@@ -52,6 +52,12 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 	/** Every function serving an operator, in the order declared, keyed as `AbstractOperator.symbol` names it. */
 	public var operators:Map<String, Array<AbstractOperator>> = [];
 
+	/** Whether any abstract so far has an operator for two operands. One of them may be null then. */
+	public static var serving(default, null):Bool = false;
+
+	/** Whether any of them compares with a parameter declared `Null<..>`, which alone takes a `null` written down. */
+	public static var comparing(default, null):Bool = false;
+
 	/** For each `@:to` method, the name of the type it converts to, or null where only its value tells. */
 	public var toTargets:Map<String, Null<String>> = [];
 
@@ -346,6 +352,9 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 			if (!operators.exists(symbol))
 				operators.set(symbol, []);
 			operators.get(symbol).push(serving);
+			ScriptedAbstract.serving = true;
+			if (symbol == '==' || symbol == '!=')
+				comparing = comparing || Lambda.exists(serving.takes, AbstractOperator.isNullable);
 
 			if (fun.expr != null)
 				ops.set(symbol, f.name);
@@ -422,15 +431,16 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 	 * all the same is next.
 	 *
 	 * @param v The value to convert.
+	 * @param given What is given for the type parameters, with full paths, or null.
 	 * @return The boxed value.
 	 */
-	public function fromValue(v:Dynamic):ScriptedAbstractValue {
+	public function fromValue(v:Dynamic, ?given:Array<CType>):ScriptedAbstractValue {
 		if (v is ScriptedAbstractValue && (cast v : ScriptedAbstractValue).owner == this)
 			return v;
 
 		if (!(v is AbstractValue))
 			for (t in from)
-				if (isExactly(v, t))
+				if (isExactly(v, t) && (given == null || !TypeParams.mentions(t) || leadsTo(t, given) == null))
 					return boxOf(v);
 
 		for (conversion in conversions)
@@ -442,11 +452,24 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 				return convert(conversion.name, v);
 
 		if (!(v is AbstractValue))
-			for (t in from)
-				if (impl.interp.isAbstractType(t) && takes(v, t))
-					return boxOf(impl.interp.tryCast(v, t));
+			for (t in from) {
+				var on:Null<CType> = leadsTo(t, given);
+				if (on != null && takes(v, t))
+					return boxOf(impl.interp.tryCast(v, on));
+			}
 
 		return boxOf(v);
+	}
+
+	/**
+	 * @param t A type it is declared `from` or `to`.
+	 * @param given What is given for the type parameters, with full paths, or null.
+	 * @return The abstract that names, by a type parameter or itself, or null.
+	 */
+	public function leadsTo(t:CType, given:Null<Array<CType>>):Null<CType> {
+		if (given != null && TypeParams.mentions(t))
+			t = TypeParams.filled(impl.interp.absolute(t), params(), given);
+		return impl.interp.isAbstractType(t) ? t : null;
 	}
 
 	#if (hxscript_cppia || hxscript_hl)
@@ -624,6 +647,17 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 		}
 	}
 
+	/** @return Whether a value of it is taken where another type is declared, which goes for one that is null as well. */
+	public function becomes(t:CType):Bool {
+		return switch (t) {
+			case CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner): becomes(inner);
+			case CTPath(path, _):
+				var name:String = path[path.length - 1];
+				Lambda.exists(to, one -> one.match(CTPath(_[_.length - 1] => _ == name => true, _))) || Lambda.exists(toTargets, one -> one != null && one.substr(one.lastIndexOf('.') + 1) == name);
+			case _: false;
+		}
+	}
+
 	/** @return Whether a value of it can be used as one of the type underneath, with no method behind that. */
 	public function opens():Bool {
 		var printer:Printer = new Printer();
@@ -710,19 +744,26 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 	 * Boxes a value as an instance of this abstract, running the constructor when one is declared.
 	 *
 	 * @param args The constructor arguments, or the single value to box when there is no constructor.
+	 * @param given What is given for the type parameters, with full paths, or null.
 	 * @return The boxed value.
 	 */
-	public function create(args:Array<Dynamic>):ScriptedAbstractValue {
+	public function create(args:Array<Dynamic>, ?given:Array<CType>):ScriptedAbstractValue {
 		var ctor:Dynamic = own(CTOR);
 		if (ctor != null)
-			return boxOf(Interp.ask(null, ctor, [null].concat(args)));
+			return made(Interp.ask(null, ctor, [null].concat(args)), given);
 		if (maker != null)
-			return boxOf(Interp.ask(null, own(maker), [null].concat(args)));
+			return made(Interp.ask(null, own(maker), [null].concat(args)), given);
 
-		return switch (underlying) {
-			case CTPath(path, _) if (forwardsNew): boxOf(impl.interp.cnew(path.join('.'), args));
-			case _: boxOf(args[0]);
+		var under:Null<CType> = forwardsNew ? beneath(given) : null;
+		return switch (under) {
+			case CTPath(path, _): made(impl.interp.cnew(path.join('.'), args, under), given);
+			case _: made(args[0], given);
 		}
+	}
+
+	/** @return A new value over another one, which may be of this abstract itself where a type parameter stands for it. */
+	inline function made(v:Dynamic, given:Null<Array<CType>>):ScriptedAbstractValue {
+		return boxOf(given == null ? v : AbstractTools.underlying(v)).give(given);
 	}
 
 	/**

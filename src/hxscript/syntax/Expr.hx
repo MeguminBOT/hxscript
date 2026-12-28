@@ -171,8 +171,11 @@ enum ExprDef {
 	EUsing(path:Array<String>);
 }
 
-/** A function argument: name, optional type, optionality, default value, and rest (`...`) flag. */
-typedef Argument = {name:String, ?t:CType, ?opt:Bool, ?value:Expr, ?rest:Bool};
+/**
+ * A function argument: name, optional type, optionality, default value, and rest (`...`) flag. `bare` is the type parameter
+ * that is all the function itself knows of a type which the place it is written in tells.
+ */
+typedef Argument = {name:String, ?t:CType, ?opt:Bool, ?value:Expr, ?rest:Bool, ?bare:CType};
 
 /** A list of metadata entries. */
 typedef Metadata = Array<MetadataEntry>;
