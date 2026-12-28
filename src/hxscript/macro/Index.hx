@@ -179,14 +179,13 @@ class Index {
 	static var CALLED:Array<String> = ['hxscript.runtime', 'hxscript.proxy', 'hxscript.cppia'];
 
 	/**
-	 * Records how hxcpp calls the functions compiled scripts call or override: those of this library, of every class a
-	 * script can extend with the classes above it, and of interfaces.
+	 * Records how hxcpp calls the functions compiled scripts call or override: those of this library, the methods of every
+	 * class, each where it is declared first, and those of interfaces.
 	 *
 	 * @param types Every type of the build.
 	 * @param find Gives the entry of a type by its module and name.
 	 */
 	static function recordSignatures(types:Array<haxe.macro.Type.ModuleType>, find:(module:String, name:String) -> TypeInfo):Void {
-		var seen:Map<String, Bool> = [];
 		for (type in types)
 			switch (type) {
 				case TClassDecl(_.get() => cls):
@@ -194,19 +193,8 @@ class Index {
 						noteSignatures(find(cls.module, cls.name), cls.statics.get(), []);
 					else if (cls.isInterface)
 						recordInterface(find(cls.module, cls.name), cls);
-
-					if (!Lambda.exists(cls.interfaces, one -> one.t.get().name == 'IScriptedInstance'))
-						continue;
-					var above:Null<{t:Ref<ClassType>, params:Array<haxe.macro.Type>}> = cls.superClass;
-					while (above != null) {
-						var host:ClassType = above.t.get();
-						var key:String = host.module + '.' + host.name;
-						if (seen.exists(key))
-							break;
-						seen.set(key, true);
-						noteSignatures(find(host.module, host.name), host.fields.get(), [for (field in host.overrides) field.get().name]);
-						above = host.superClass;
-					}
+					else if (!cls.isExtern && !cls.kind.match(KAbstractImpl(_)))
+						noteSignatures(find(cls.module, cls.name), cls.fields.get(), [for (field in cls.overrides) field.get().name]);
 				case _:
 			}
 	}

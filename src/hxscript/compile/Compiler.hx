@@ -222,7 +222,13 @@ class Compiler {
 		}
 
 		var started:Float = haxe.Timer.stamp();
+		#if hxscript_cppia
+		var unbridged:Unbridged = new Unbridged(env, modules);
+		#end
 		Backend.run(env, modules, report);
+		#if hxscript_cppia
+		unbridged.finish();
+		#end
 		report.ms = (haxe.Timer.stamp() - started) * 1000;
 
 		report.substituting = Backend.substituting(env, report);

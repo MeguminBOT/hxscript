@@ -567,7 +567,7 @@ class Types {
 			case [KHost('haxe.ds.StringMap' | 'haxe.ds.IntMap' | 'haxe.ds.ObjectMap' | 'haxe.ds.EnumValueMap' | 'haxe.IMap' | 'haxe.Constraints.IMap', _), KMap(_, _)]: Yes;
 			case [KMap(_, _), KHost('haxe.IMap' | 'haxe.Constraints.IMap', _)]: Yes;
 			case [KClass(_, _), KMap(_, _)]: Maybe;
-			case [KMap(_, _), KHost('haxe.ds.StringMap' | 'haxe.ds.IntMap' | 'haxe.ds.ObjectMap' | 'haxe.ds.EnumValueMap' | 'haxe.IMap' | 'haxe.Constraints.IMap', _)]: Maybe;
+			case [KMap(_, _), KHost('haxe.ds.StringMap' | 'haxe.ds.IntMap' | 'haxe.ds.ObjectMap' | 'haxe.ds.EnumValueMap', _)]: Maybe;
 			case [KCallable(p, _), KCallable(q, _)]: p.length == q.length ? Yes : Maybe;
 			case [KStructure(a), KStructure(b)]: comparison(a, b, Yes, () -> fitsShape(a, b));
 			case [KStructure(_), _]: No;
@@ -576,7 +576,7 @@ class Types {
 			case [KClass(a, _), KInterface(b, _)]: a.implementsInterface(b) ? Yes : Maybe;
 			case [KInterface(a, _), KInterface(b, _)]: a == b || a.extendsInterface(b) ? Yes : No;
 			case [KInterface(_, _), KClass(_, _)]: No;
-			case [KClass(a, _), KHost(path, _)]: fitsHost(a.hostBase, path);
+			case [KClass(a, _), KHost(path, _)]: fitsHost(a.hostClass(), path);
 			case [KEnum(a, _), KEnum(b, _)]: a == b ? Yes : No;
 			case [KEnum(_, _), KHost('EnumValue', _)]: Yes;
 			case [KAbstract(a, _), KAbstract(b, _)]: a == b ? Yes : No;

@@ -348,8 +348,10 @@ class Abstracts {
 			return null;
 
 		var field:FieldDecl = rules.shape.statics.get(last.name);
-		if (at == 0)
-			return terms.length == 2 && Types.solid(terms[1].kind) == KText ? null : apply(rules, field, terms);
+		if (at == 0) {
+			var isPlain:Bool = terms.length == 2 && (Types.solid(terms[1].kind) == KText || (rules.opens() && Operators.isNumber(terms[1].kind)));
+			return isPlain ? null : apply(rules, field, terms);
+		}
 		if (last.isStatic || op != '+' && op != '*' || Types.solid(terms[0].kind) == KText || rules.opens() || isInside(rules))
 			return null;
 

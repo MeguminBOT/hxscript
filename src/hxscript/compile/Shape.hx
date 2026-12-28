@@ -50,8 +50,7 @@ class Shape {
 		this.above = above;
 		scope = type.interp;
 
-		var base:Dynamic = type.hostBase;
-		host = base == null ? null : Type.getSuperClass(base);
+		host = type.hostClass();
 
 		for (field in type.decl.fields)
 			(field.access.contains(AStatic) ? statics : members).set(field.name, field);

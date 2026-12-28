@@ -509,7 +509,7 @@ class Interp {
 	 * Applies an operator one abstract declares: the first function taking the operands.
 	 *
 	 * Where none does, the last one is asked anyway for a value on the left, so that what is wrong with the other operand
-	 * is said.
+	 * is said, except beside a number the value can be reckoned with as what lies underneath.
 	 *
 	 * @param owner The abstract.
 	 * @param declared Its functions for the operator.
@@ -537,7 +537,7 @@ class Interp {
 			return undeclared;
 
 		if (at == 0)
-			return (operands.length == 2 && operands[1] is String) ? undeclared : applyOperator(owner, last, operands);
+			return (operands.length == 2 && (operands[1] is String || (Numbers.kind(operands[1]) != Numbers.NONE && owner.opens()))) ? undeclared : applyOperator(owner, last, operands);
 
 		if (last.isStatic || (op != '+' && op != '*') || operands[0] is String || owner.opens() || isInside(owner.impl))
 			return undeclared;
@@ -681,7 +681,7 @@ class Interp {
 		if (!o.isStatic)
 			args[0] = AbstractTools.underlying(args[0]);
 
-		return ask(null, owner.impl.reflectGetField(o.name), args);
+		return ask(null, owner.impl.own(o.name), args);
 	}
 
 	/**
@@ -1695,7 +1695,8 @@ class Interp {
 	 *
 	 * The interpreter has the type of its own slots and not that of a field of a class the host compiled: Haxe keeps no
 	 * field types at runtime. Where the value cannot tell either, `unknown` is true and the field counts as a `Float`:
-	 * a total kept in a host's field is what scripts write, and wrapping it is a wrong number without a word.
+	 * a total kept in a host's field is what scripts write, and wrapping it is a wrong number without a word. How many
+	 * elements a text or a list has is an `Int` all the same.
 	 *
 	 * @param e The whole expression.
 	 * @param owner The receiver expression, which is read rather than evaluated, so asking cannot run anything twice.
@@ -1709,10 +1710,12 @@ class Interp {
 			return isDynamicType(t) ? unknown : writtenIn.isFloatType(t);
 
 		/** A name its members lack is a field of the host class this one extends, as unknown as any. */
-		var held:Null<Variable> = ExprTools.expr(owner).match(EIdent('this'))
-			? (members == null ? null : members.get(f))
-			: slotOf(namedBy(owner), f);
-		return held == null ? unknown : promoting(held);
+		var isOwn:Bool = ExprTools.expr(owner).match(EIdent('this'));
+		var from:Dynamic = isOwn || (!unknown && f == 'length') ? null : namedBy(owner);
+		var held:Null<Variable> = isOwn ? (members == null ? null : members.get(f)) : slotOf(from, f);
+		if (held != null)
+			return promoting(held);
+		return unknown && (isOwn || f != 'length' || !(from == null || from is String || from is Array || from is List || from is haxe.io.Bytes || from is StringBuf));
 	}
 
 	/**
@@ -2160,6 +2163,8 @@ class Interp {
 	 * @return It, converted when the type is an abstract.
 	 */
 	function asDeclared(v:Dynamic, t:Null<CType>, from:Expr):Dynamic {
+		if (StructInit.any)
+			v = StructInit.taken(v, t, writtenIn);
 		if (t == null || !writtenIn.isAbstractType(t))
 			return v;
 
@@ -3169,7 +3174,7 @@ class Interp {
 			return Type.inForce(a, environment) == Type.inForce(b, environment);
 		#end
 
-		return asNumbers(a, b) ? (a : Float) == (b : Float) : a == b;
+		return asNumbers(a, b) ? (a : Float) == (b : Float) : Type.isSame(a, b);
 	}
 
 	/**
@@ -6051,6 +6056,8 @@ class Interp {
 
 		var at:Null<Int> = taken.get(f);
 		if (at != null && at < args.length && args[at] != null && !(f == 'remove' && held is IMap)) {
+			if (StructInit.any && AbstractTools.isStructure(args[at]))
+				args[at] = StructInit.taken(args[at], elementType(declaredType(owner)), writtenIn);
 			var t:Null<CType> = abstractElement(owner);
 			if (t != null) {
 				args[at] = writtenIn.tryCast(args[at], t);
@@ -6244,6 +6251,12 @@ class Interp {
 	 * @return It.
 	 */
 	@:noinline function evalObject(fields:Array<{name:String, e:Expr}>, t:Null<CType>):Dynamic {
+		if (StructInit.any && t != null) {
+			var of:Null<ScriptedClass> = StructInit.wanted(t, this);
+			if (of != null)
+				return evalStruct(fields, of);
+		}
+
 		var o:Dynamic = {};
 		var of:Null<Array<{name:String, t:CType, ?meta:Metadata}>> = null;
 
@@ -6275,6 +6288,31 @@ class Interp {
 			Shapes.note(o, CTAnon(of));
 
 		return o;
+	}
+
+	/**
+	 * Makes an object of a class marked `@:structInit` of what is written as a structure.
+	 *
+	 * @param fields Its fields as written, which are read in that order.
+	 * @param of The class.
+	 * @return The object.
+	 */
+	@:noinline function evalStruct(fields:Array<{name:String, e:Expr}>, of:ScriptedClass):Dynamic {
+		if (canDefer && !of.initialized)
+			ready(of);
+
+		var params:Array<Argument> = StructInit.parameters(of) ?? [];
+		var places:Array<Int> = StructInit.places(of, params, [for (field in fields) field.name]);
+		var scope:Interp = StructInit.holder(of).interp;
+		var args:Array<Dynamic> = [for (_ in params) null];
+
+		for (i => field in fields) {
+			var t:Null<CType> = params[places[i]].t;
+			args[places[i]] = expr(field.e, t == null ? null : settled(scope.absolute(t)));
+			if (unwinding)
+				return null;
+		}
+		return construct(of, args);
 	}
 
 	/** What calls a function with elements of the value it is called on, by the number of parameters that get one. */
@@ -6809,7 +6847,7 @@ class Interp {
 			return Type.inForce(v) == Type.inForce(with);
 		#end
 
-		if (asNumbers(v, with) ? (v : Float) == (with : Float) : v == with) {
+		if (asNumbers(v, with) ? (v : Float) == (with : Float) : Type.isSame(v, with)) {
 			return true;
 		} else if (v is ICustomEnumValueType || with is ICustomEnumValueType) {
 			return Type.enumEq(v, with);
@@ -7298,6 +7336,8 @@ class Interp {
 							|| t is Enum
 							|| t is ScriptedEnum)
 							&& !Std.isOfType(e, t) && !isUnchecked()) {
+							if (StructInit.any && t is ScriptedClass && StructInit.isOn(cast t) && AbstractTools.isStructure(e))
+								return StructInit.made(cast t, e, this);
 							var meant:Dynamic = e is ICustomEnumValueType || HaxeReflect.isEnumValue(e) ? remade(e, t) : null;
 							return meant ?? error(ECustom('${AbstractTools.resolveName(e)} should be $path'));
 						}
@@ -7399,7 +7439,7 @@ class Interp {
 	 */
 	function walkedBy(v:Dynamic, by:String):Dynamic {
 		if (v == null)
-			return v;
+			return broughtWalk(v, by);
 
 		if (!(v is Float || v is Bool)) {
 			if (Reflect.field(v, 'hasNext') != null && Reflect.field(v, 'next') != null)
@@ -7415,7 +7455,7 @@ class Interp {
 	}
 
 	/**
-	 * @param v A text. Haxe has no way of its own to walk one.
+	 * @param v A text, which Haxe has no way of its own to walk, or null.
 	 * @param by The method that walks something.
 	 * @return What a `using` other than that of `StringTools` walks it with, or null.
 	 */
@@ -7445,7 +7485,7 @@ class Interp {
 		}
 
 		if (v is ScriptedAbstractValue)
-			return makeIterator(Iterators.ofAbstract(cast v, false) ?? AbstractTools.underlying(v));
+			return makeIterator(Iterators.ofAbstract(cast v, false) ?? broughtWalk(v, 'iterator') ?? Iterators.byIndex(cast v) ?? AbstractTools.underlying(v));
 
 		if (v is String) {
 			var brought:Null<Iterator<Dynamic>> = broughtWalk(v, 'iterator');
@@ -7485,7 +7525,7 @@ class Interp {
 	 */
 	function makeKeyValueIterator(v:Dynamic):KeyValueIterator<Dynamic, Dynamic> {
 		if (v is ScriptedAbstractValue) {
-			return makeKeyValueIterator(Iterators.ofAbstract(cast v, true) ?? AbstractTools.underlying(v));
+			return makeKeyValueIterator(Iterators.ofAbstract(cast v, true) ?? broughtWalk(v, 'keyValueIterator') ?? AbstractTools.underlying(v));
 		}
 
 		if (v is String) {
@@ -8283,7 +8323,7 @@ class Interp {
 			var impl:ScriptedClass = box.owner.impl;
 			if (impl.receivers != null && impl.receivers.exists(f)) {
 				checkAccess(o, f);
-				return ask(null, impl.reflectGetField(f), unboxed([(box.boxed : Dynamic)].concat(args)));
+				return ask(null, impl.own(f), unboxed([(box.boxed : Dynamic)].concat(args)));
 			}
 		}
 
@@ -8347,6 +8387,11 @@ class Interp {
 
 		if ((o is Array || o is List || o == Lambda) && KEEPING.contains(f))
 			return askAll(o, fun, args);
+
+		#if cpp
+		if (args.length > 0 && o is Array && Intrinsics.searches(f, args[0]))
+			return Intrinsics.search(o, f, args);
+		#end
 
 		return boolean(o, f, call(o, fun, args));
 	}

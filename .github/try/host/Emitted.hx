@@ -13,6 +13,24 @@ class Emitted {
 	/** Tells batches of modules with the same names apart. */
 	public static var scope:String = '';
 
+	static var numbers:Null<Map<String, Int>> = null;
+
+	/** @return The number a question has in the program that loads what is written here, which `HXS_NUMBERS` lists. */
+	public static function numbered(id:String, index:Int):Int {
+		var from:Null<String> = Sys.getEnv("HXS_NUMBERS");
+		if (from == null)
+			return index;
+		if (numbers == null) {
+			numbers = [];
+			for (line in File.getContent(from).split("\n")) {
+				var parts:Array<String> = line.split("\t");
+				if (parts.length > 1)
+					numbers.set(parts[1], Std.parseInt(parts[0]));
+			}
+		}
+		return numbers.get(id) ?? index;
+	}
+
 	static var kept:Null<Map<String, String>> = null;
 	static var writing:Null<FileOutput> = null;
 

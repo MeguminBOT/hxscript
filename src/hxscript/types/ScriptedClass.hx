@@ -126,6 +126,12 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	/** Whether `_extending` has been resolved yet. */
 	var _extendingResolved:Bool = false;
 
+	/** The class of the host it extends without a bridge, which only compiled code can, or null. */
+	var unbridged:Null<Class<Dynamic>> = null;
+
+	/** Whether it is started for a compiler alone, which needs no bridge. */
+	var isForCompiler:Bool = false;
+
 	/** The first values of its variables, looked for when the first instance is made. */
 	public var firstValues(get, null):Null<FirstValues> = null;
 
@@ -173,6 +179,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		this.decl = decl;
 
 		path = TypeTools.pathToString(name, pack);
+		StructInit.note(decl);
 
 		interp = Type.createInstance(Config.interpClass, []);
 		interp.canDefer = true;
@@ -264,6 +271,8 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 			snapshotAll = (snapshotAll || meta.name == ':snapshot');
 		}
 
+		StructInit.complete(this);
+
 		var overridingFields:Array<String> = [];
 		var knownFields:Array<String> = [];
 		var members:Map<String, FieldDecl> = [];
@@ -332,6 +341,20 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		var foundOverridingFields:Array<String> = [];
 		var inheritedFields:Array<String> = [];
 		/**
+		 * Holds this class's members against those of a class of the host there is no bridge for.
+		 *
+		 * @param host The class.
+		 */
+		function unbridgedCheck(host:Class<Dynamic>):Void {
+			for (field in Type.getInstanceFields(host)) {
+				if (!inheritedFields.contains(field))
+					inheritedFields.push(field);
+				if (overridingFields.contains(field) && !foundOverridingFields.contains(field))
+					foundOverridingFields.push(field);
+			}
+		}
+
+		/**
 		 * Holds this class's members against those of an ancestor and of every one above it.
 		 *
 		 * @param extending The class being extended.
@@ -365,6 +388,10 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 
 				if (extend.extending != null)
 					overrideFieldCheck(extend.extending);
+				else if (extend.unbridged != null)
+					unbridgedCheck(extend.unbridged);
+			} else if (unbridged != null) {
+				unbridgedCheck(unbridged);
 			} else {
 				var cls = instanceClass;
 				if (cls == null)
@@ -467,6 +494,13 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 				unfilled.set(field.name, true);
 
 		usable = true;
+
+		if (isForCompiler) {
+			for (name in unfilled.keys())
+				ranks.set(name, ranked++);
+			unfilled = new Map();
+			return;
+		}
 
 		for (field in decl.fields)
 			switch (field.kind) {
@@ -732,6 +766,15 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 
 		var ext:Dynamic = extending;
 		return (ext is ScriptedClass) ? cast(ext, ScriptedClass).declaresMethod(field) : false;
+	}
+
+	/** @return Whether this class or a script's class above it declares a member of a name for its objects. */
+	public function isDeclared(field:String):Bool {
+		for (f in decl.fields)
+			if (f.name == field && !f.access.contains(AStatic))
+				return true;
+
+		return extending is ScriptedClass && (cast extending : ScriptedClass).isDeclared(field);
 	}
 
 	/**
@@ -1005,7 +1048,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 
 			if (decl.implement != null)
 				for (t in decl.implement) {
-					var kept:Dynamic = ScriptedTools.resolveType(t, module, interp);
+					var kept:Dynamic = ScriptedTools.resolveInterface(t, module, interp);
 					var brought:Null<Array<Dynamic>> = (kept is ScriptedInterface) ? cast(kept, ScriptedInterface).extensions(env) : null;
 					if (brought != null)
 						bound = bound == null ? brought : bound.concat(brought);
@@ -1034,15 +1077,43 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	}
 	#end
 
+	/**
+	 * @param name A static function.
+	 * @return It the way a script calls it, which gives and takes values of abstracts in their boxes, or null.
+	 */
+	public function own(name:String):Dynamic {
+		#if (hxscript_cppia || hxscript_hl)
+		var home:Null<Class<Dynamic>> = standIn();
+		if (home != null)
+			return border.called(home, name);
+		#end
+		var slot:Null<Variable> = __vars.get(name);
+		return slot == null ? null : slot.a ?? slot.r;
+	}
+
 	/** @return The resolved base (scripted class or native class), resolving and caching it on first access. */
 	function get_extending():Dynamic {
 		if (_extendingResolved)
 			return _extending;
 
 		var type:Dynamic = ScriptedTools.resolveType(decl.extend, module, interp);
-		_extending = (type == null ? null : ScriptedTools.resolve(type));
+		unbridged = type == null || type is ScriptedClass || ScriptedTools.isBridged(type) ? null : type;
+		_extending = type == null || (unbridged != null && isForCompiler) ? null : ScriptedTools.resolve(type);
 		_extendingResolved = true;
 		return _extending;
+	}
+
+	/** @return Whether this class or one above it extends a class of the host there is no bridge for. */
+	function isUnbridged():Bool {
+		return unbridged != null || (_extending is ScriptedClass && (cast _extending : ScriptedClass).isUnbridged());
+	}
+
+	/** @return The class of the host at the top of this one's ancestors, or null when there is none. */
+	public function hostClass():Null<Class<Dynamic>> {
+		var at:ScriptedClass = this;
+		while (at.extending is ScriptedClass)
+			at = cast at.extending;
+		return at.extending == null ? at.unbridged : Type.getSuperClass(at.extending);
 	}
 
 	/** @return The bridge of the host class at the top of this one's ancestors, or null when there is none. */

@@ -97,7 +97,12 @@ class Compiled {
 			return TypeProxy.enumEq(a, b);
 		if (a is IScriptedType || b is IScriptedType)
 			return TypeProxy.inForce(a) == TypeProxy.inForce(b);
-		return a == b;
+		return TypeProxy.isSame(a, b);
+	}
+
+	/** See `Intrinsics.search`. */
+	public static function search(list:Dynamic, f:String, args:Array<Dynamic>):Dynamic {
+		return list is Array && Intrinsics.searches(f, args[0]) ? Intrinsics.search(list, f, args) : invoke(list, f, args);
 	}
 
 	/** @return The number as one with a fraction. */

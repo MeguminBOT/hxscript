@@ -349,6 +349,8 @@ class Calls {
 				var isSure:Bool = owner.isSure && !holdsElement(gives, name) || kind == KVoid;
 				if (isLoose || name == 'map' || !owner.kind.match(KArray(_, _) | KNull(KArray(_, _))))
 					kind = Types.loosened(kind);
+				if (terms.length > 0 && isSearch(owner.kind, name, terms[0].kind))
+					return body.convert.to(body.helper('search', [held[0], body.text(name), body.make(EArrayDecl(given.args), KUnknown, false)], KUnknown, false), kind);
 				if (name == 'sort' && !owner.kind.match(KHost(_, _)))
 					body.put(ECall(body.mk(EField(held[0].e, name, false)), given.args));
 				else
@@ -358,6 +360,12 @@ class Calls {
 			case _:
 				return ofValue(body.access.member(owner, name).read(), args);
 		}
+	}
+
+	/** @return Whether a method looks into a list for what may be a value of an enum, which `Compiled.search` does then. */
+	static function isSearch(list:Kind, name:String, of:Kind):Bool {
+		return #if hl false #else Types.solid(list).match(KArray(_, _)) && (isEnumValue(of) || Types.isOpen(of))
+			&& @:privateAccess hxscript.runtime.Intrinsics.SEARCHING.contains(name) #end;
 	}
 
 	/** @return Whether a method answers one of the elements, which only a list with a written type keeps as what they are. */

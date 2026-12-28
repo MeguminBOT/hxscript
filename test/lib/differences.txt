@@ -121,4 +121,5 @@ overrides/parameters of every kind, every other one typed|an override that leave
 overrides/parameters of every kind, the others typed|an override that leaves a type out has the one the base wrote|does not compile
 overrides/a base with a type parameter, without types|an override that leaves a type out has the one the base wrote|does not compile
 statics/first values of two classes that need each other in turn|first values that need each other are given as soon as they can be|does not compile
-host classes/a safe class*|@:safe is of this library, Haxe throws what a method throws|threw x
+host classes/a safe class, *|@:safe is of this library, Haxe throws what a method throws|threw x
+host classes/a safe class over one that is not, and one that is not over a safe one|@:safe is of this library, Haxe throws what a method throws|xxx

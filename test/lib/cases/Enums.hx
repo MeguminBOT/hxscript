@@ -104,6 +104,14 @@ class Enums {
 			'12', '', 'enum abstract Mode(String) { var Fast = "f"; var Slow = "s"; }');
 		check('one blank for all arguments of a constructor', 'return [for (e in [P(1, 2), Q(3), R]) switch (e) { case P(_): "p"; case Q(_): "q"; case R: "r"; }].join("");', 'pqr', '',
 			'enum E { P(a:Int, b:Int); Q(a:Int); R; }');
+		check('values with an argument left out compared', 'var a = B(2, "t"); var b = B(2); var c = D(A, null); var d = D(A, A); return [Type.enumEq(a, b), Type.enumEq(b, a), Type.enumEq(b, B(2)), Type.enumEq(a, B(2, "t")), a.equals(b), b.equals(B(2)), Type.enumEq(c, d), Type.enumEq(d, c), Type.enumEq(c, D(A, null)), Type.enumEq(D(b, a), D(a, b)), Type.enumEq(D(b, a), D(B(2), B(2, "t")))].join(",");',
+			'false,false,true,true,false,true,false,false,true,false,true', '', 'enum E { A; B(n:Int, ?s:String); D(a:E, b:E); }');
+		check('values with an argument left out in patterns', 'function f(e:E):String return switch (e) { case B(2, null): "none"; case B(2, "t"): "t"; case B(_, s): "s" + s; case D(null, _): "first"; case D(_, null): "second"; case D(B(n, null), _): "n" + n; case _: "other"; }; return [B(2), B(2, "t"), B(2, "q"), B(1), D(null, A), D(A, null), D(B(5), A), D(B(5, "x"), A), A].map(f).join(",");',
+			'none,t,sq,snull,first,second,n5,other,other', '', 'enum E { A; B(n:Int, ?s:String); D(a:E, b:E); }');
+		check('values with an argument left out as keys', 'var m = [B(2, "t") => 1, B(2) => 2, D(A, null) => 3]; m[D(A, A)] = 4; return [m[B(2)], m[B(2, "t")], m[D(A, null)], m[D(A, A)], m.exists(B(1)) ? 1 : 0, m.remove(B(2)) ? 1 : 0, m.exists(B(2, "t")) ? 1 : 0].join(",");',
+			'2,1,3,4,0,1,1', '', 'enum E { A; B(n:Int, ?s:String); D(a:E, b:E); }');
+		check('values with an argument left out looked for in a list', 'var a = B(2, "t"); var b = B(2); var c = D(A, null); var l = [a, D(A, A), b, c, A]; return [l.indexOf(b), l.indexOf(c), l.indexOf(A), l.lastIndexOf(a), l.contains(b) ? 1 : 0, l.remove(b) ? 1 : 0, l.length, l.indexOf(b), l.remove(c) ? 1 : 0, l.contains(c) ? 1 : 0].join(",");',
+			'2,3,4,0,1,1,4,-1,1,0', '', 'enum E { A; B(n:Int, ?s:String); D(a:E, b:E); }');
 		check('two enums with a constructor of the same name', 'var a:E = Same(1); var b = Same(2); return Type.getEnumName(Type.getEnum(a)) + " " + Type.getEnumName(Type.getEnum(b)) + Type.enumParameters(a) + Type.enumParameters(b);', 'world.E world.F[1][2]', '',
 			'enum E { Same(n:Int); } enum F { Same(n:Int); }');
 	}

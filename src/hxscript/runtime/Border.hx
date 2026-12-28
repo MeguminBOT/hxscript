@@ -60,6 +60,25 @@ class Border {
 	}
 
 	/**
+	 * @param home The compiled class.
+	 * @param name One of its static functions.
+	 * @return It the way an interpreted script calls it, or null when there is none.
+	 */
+	public function called(home:Class<Dynamic>, name:String):Dynamic {
+		var f:Dynamic = Reflect.field(home, name);
+		if (f == null || !Reflect.isFunction(f))
+			return f;
+
+		var crossing:Null<Crossing> = member(name);
+		if (crossing != null && crossing.isFunction)
+			return crossing.around(null, f);
+		return Reflect.makeVarArgs(function(args:Array<Dynamic>):Dynamic {
+			Interp.takePassing();
+			return of.interp.boolean(home, name, Reflect.callMethod(null, f, args.map(AbstractTools.underlying)));
+		});
+	}
+
+	/**
 	 * @param name A static.
 	 * @param v What the host puts into it.
 	 * @return It the way the class compiled from this one keeps it.
@@ -77,7 +96,7 @@ class Border {
 				if (field.name == name)
 					return switch (field.kind) {
 						case KVar(v): Crossing.ofVariable(by.interp, v.type ?? heldBy(by, name, v.expr));
-						case KFunction(fn): Crossing.ofFunction(by.interp, fn.args, fn.ret);
+						case KFunction(fn): Crossing.ofFunction(by.interp, fn.args, fn.ret, by.receivers?.exists(name) == true);
 					}
 			above = by.extending;
 		}
@@ -199,10 +218,14 @@ class Crossing {
 	}
 
 	/**
-	 * @return How what a function takes and gives goes over, or null when none of it is of an abstract or of a class of a
-	 *         script and all that may be left out stands at the end.
+	 * @param reader The interpreter of the module the function is written in.
+	 * @param params What it takes.
+	 * @param gives What it answers, or null when it does not say.
+	 * @param isReceiving Whether the first argument is what lies underneath the value of an abstract it is a member of.
+	 * @return How what it takes and gives goes over, or null when none of it is of an abstract or of a class of a script and
+	 *         all that may be left out stands at the end.
 	 */
-	public static function ofFunction(reader:Interp, params:Array<Argument>, gives:Null<CType>):Null<Crossing> {
+	public static function ofFunction(reader:Interp, params:Array<Argument>, gives:Null<CType>, isReceiving:Bool = false):Null<Crossing> {
 		var made:Crossing = new Crossing(reader);
 		made.isFunction = true;
 		made.params = params;
@@ -211,7 +234,7 @@ class Crossing {
 
 		for (i => param in params) {
 			var isRest:Bool = param.rest == true || Interp.isRestType(param.t);
-			var t:Null<CType> = Interp.isRestType(param.t) ? Interp.elementType(param.t) : param.t;
+			var t:Null<CType> = isReceiving && i == 0 ? null : Interp.isRestType(param.t) ? Interp.elementType(param.t) : param.t;
 			var of:Null<CType> = t != null && reader.isAbstractType(t) ? t : null;
 			var type:Null<ScriptedClass> = of == null ? made.classOf(t) : null;
 			isGuarded = isGuarded || type != null;

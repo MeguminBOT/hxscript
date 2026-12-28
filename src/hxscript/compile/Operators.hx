@@ -94,7 +94,7 @@ class Operators {
 	}
 
 	/** @return Whether a kind is a number's, or null beside one. */
-	static function isNumber(kind:Kind):Bool {
+	public static function isNumber(kind:Kind):Bool {
 		return switch (Types.solid(kind)) {
 			case KInt | KFloat: true;
 			case _: false;

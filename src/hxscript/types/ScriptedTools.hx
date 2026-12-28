@@ -234,6 +234,11 @@ class ScriptedTools {
 		return found;
 	}
 
+	/** @return Whether there is a bridge for a class of the host. */
+	public static function isBridged(t:Dynamic):Bool {
+		return scriptedClasses.exists(Type.getClassName(t));
+	}
+
 	/**
 	 * Resolves a base type to something a scripted class can extend: either an already-scripted
 	 * class, or a native class that has a generated bridge.

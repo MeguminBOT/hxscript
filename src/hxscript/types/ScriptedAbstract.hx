@@ -409,7 +409,7 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 
 	/** @return What a `@:from` method makes of a value, boxed. */
 	function convert(method:String, v:Dynamic):ScriptedAbstractValue {
-		return boxOf(Interp.ask(null, impl.reflectGetField(method), [v]));
+		return boxOf(Interp.ask(null, impl.own(method), [v]));
 	}
 
 	/** @return Whether a type takes a value and is no wider than it: a whole number is taken as a `Float`, but is none. */
@@ -589,11 +589,11 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 	 * @return The boxed value.
 	 */
 	public function create(args:Array<Dynamic>):ScriptedAbstractValue {
-		var ctor:Dynamic = impl.reflectGetField(CTOR);
+		var ctor:Dynamic = impl.own(CTOR);
 		if (ctor != null)
 			return boxOf(Interp.ask(null, ctor, [null].concat(args)));
 		if (maker != null)
-			return boxOf(Interp.ask(null, impl.reflectGetField(maker), [null].concat(args)));
+			return boxOf(Interp.ask(null, impl.own(maker), [null].concat(args)));
 
 		return switch (underlying) {
 			case CTPath(path, _) if (forwardsNew): boxOf(impl.interp.cnew(path.join('.'), args));
@@ -636,7 +636,7 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 	 * @return The method's result.
 	 */
 	public function callField(value:Dynamic, field:String, args:Array<Dynamic>):Dynamic {
-		var f:Dynamic = impl.reflectGetField(field);
+		var f:Dynamic = impl.own(field);
 		if (f == null || !ReflectProxy.isFunction(f))
 			return f;
 		return Interp.ask(null, f, [value].concat(args ?? []));

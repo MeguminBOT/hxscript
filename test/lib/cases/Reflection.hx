@@ -95,6 +95,10 @@ class Reflection {
 			class C { public var l:Array<Int> = [1, 2]; public var s:String = "set"; public function new() l = []; public function f():Int return l[0]; }
 			class D extends C { override public function f():Int return super.f() + 1; }
 		');
+		check('variables of an object asked for', 'var o = new D(3); var has = [for (f in ["n", "m", "none"]) Reflect.hasField(o, f)]; var all = Reflect.fields(o); all.sort(Reflect.compare); return has.join(",") + "," + all.join(",") + "," + Reflect.hasField(C, "count") + "," + Reflect.hasField(C, "none");', 'true,true,false,k,m,n,true,false', '', '
+			class C { public static var count:Int = 1; public var n:Int; public var k(default, null):Int = 2; public var p(get, never):Int; function get_p():Int return 1; public function new(n:Int) this.n = n; public function twice():Int return n * 2; }
+			class D extends C { public var m:String = "m"; }
+		');
 		check('typeof compared with a type of a script', '
 			var c = Type.typeof(new C()); var e = Type.typeof(E.A);
 			return [Type.enumEq(c, TClass(C)), Type.enumEq(c, TClass(D)), Type.enumEq(e, TEnum(E)), Type.enumEq(TClass(C), TClass(C)), Type.enumEq(TClass(D), TClass(C)), Type.enumEq(TClass(String), Type.typeof("a")), c.match(TClass(_)), Type.enumEq(c, e)].join(",");

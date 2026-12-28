@@ -71,6 +71,7 @@ class Conformance {
 		Abstracts.run(single);
 		section('structures');
 		Structures.run(single);
+		StructInits.run(single);
 		section('reflection');
 		Reflection.run(single);
 		section('exceptions');

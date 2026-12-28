@@ -113,7 +113,10 @@ class Names {
 		if (shape.host == null)
 			return false;
 
-		var members:Null<Map<String, Bool>> = hxscript.types.Construction.membersOf(shape.type.hostBase);
+		var bridge:Dynamic = shape.type.hostBase;
+		if (bridge == null)
+			return Type.getInstanceFields(shape.host).contains(name);
+		var members:Null<Map<String, Bool>> = hxscript.types.Construction.membersOf(bridge);
 		return members != null && members.exists(name);
 	}
 

@@ -293,8 +293,39 @@ class HostClasses {
 				class Mid extends HostActor { public function new() super(); override public function update(elapsed:Float):Void throw "x"; }
 				@:safe class Low extends Mid {}
 				class Last extends Low {}',
-			'package world;
+			'package world; import world.Mid;
 				class T { public static function answer():Dynamic { var low = new Low(); var last = new Last(); var mid = new Mid(); return HostActor.tries(function() low.tick()) + HostActor.tries(function() last.tick()) + HostActor.tries(function() mid.tick()); } }'
 		], 'nonexx');
+
+		world('no bridge, an output of the library', [
+			'package world; import haxe.io.Output; import haxe.io.Bytes;
+				class T { public static function answer():Dynamic { var t = new Text("m"); t.writeString("hello"); t.writeByte(33); var o:Output = t; o.writeString("?"); o.bigEndian = true; o.writeInt16(0x4142); return t.text() + "|" + Text.made + "|" + Text.first.text() + "|" + (o is Text) + "|" + (o is haxe.io.Input); } }
+				class Text extends Output { public static var made:Int = 0; public static var first:Text = new Text("s"); public var held:Array<Int> = []; var mark:String; public function new(mark:String) { this.mark = mark; made++; }
+					override public function writeByte(c:Int):Void held.push(c);
+					override public function writeBytes(s:Bytes, pos:Int, len:Int):Int { for (i in 0...len) writeByte(s.get(pos + i)); return len; }
+					public function text():String return mark + ":" + [for (c in held) String.fromCharCode(c)].join(""); }'
+		], 'm:hello!?AB|2|s:|true|false');
+		world('no bridge, an input of the library', [
+			'package world; import haxe.io.Eof;
+				class T { public static function answer():Dynamic { var r = new Read("line\nrest"); var out = [r.readLine(), r.readLine()]; try r.readByte() catch (e:Eof) out.push("eof"); return out.join("|"); } }
+				class Read extends haxe.io.Input { var at:Int = 0; var from:String; public function new(from:String) this.from = from; override public function readByte():Int { if (at >= from.length) throw new Eof(); return from.charCodeAt(at++); } }'
+		], 'line|rest|eof');
+		world('no bridge, two classes over a class of the library', [
+			'package world;
+				class T { public static function answer():Dynamic { var b = new Sub(); b.add(1); b.addChar(65); b.addSub("xyz", 1, 1); var s:StringBuf = b; s.add(true); return b.toString() + "|" + b.count() + "|" + s.length + "|" + Std.string(s); } }
+				class Sub extends Buf { public function new() { super(); add("sub"); } override public function toString():String return "[" + super.toString() + "]"; }
+				class Buf extends StringBuf { var n:Int = 2; public function new() { super(); add("<"); } override public function add<X>(x:X):Void { n++; super.add(x); } public function count():Int return n; }'
+		], '[<sub1Aytrue]|6|11|[<sub1Aytrue]');
+		world('no bridge, a map of the library', [
+			'package world;
+				class T { public static function answer():Dynamic { var o = new Own(); var k = {a: 1}; o.set(k, 3); o.set(k, 4); var m:haxe.ds.ObjectMap<Dynamic, Int> = o; m.set({a: 2}, 5); return o.get(k) + "|" + o.sets + "|" + m.exists(k) + "|" + Lambda.count(o); } }
+				class Own extends haxe.ds.ObjectMap<Dynamic, Int> { public var sets:Int = 0; override public function set(k:Dynamic, v:Int):Void { sets += v; super.set(k, v); } }'
+		], '4|12|true|2');
+		world('no bridge, used by another module', [
+			'package world;
+				class Hold extends HostHolding<Int> { public static var all:Int = 0; public function new() { super(); all++; } override public function added(v:Int, at:Int):Void { super.added(v, at); trail.push("own" + (v + at)); } override public function better(a:Int, b:Int):Int return a > b ? a : b; }',
+			'package world.other; import world.Hold;
+				class T { public static function answer():Dynamic { var h = new Hold(); h.add(3); h.add(9); h.add(5); h.trail.push("x"); var x:HostHolding<Int> = h; return h.best() + "|" + h.trail.join(" ") + "|" + x.members.length + "|" + Hold.all + "|" + (x is Hold); } }'
+		], '9|host0 own3 host1 own10 host2 own7 x|3|1|true');
 	}
 }

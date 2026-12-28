@@ -2,6 +2,10 @@ package hxscript.proxy;
 
 import hxscript.proxy.TypeProxy;
 import hxscript.types.AbstractTools;
+#if (hxscript_cppia || hxscript_hl)
+import hxscript.types.ScriptedClass;
+import hxscript.types.TypeTools;
+#end
 
 /**
  * A drop-in replacement for `Reflect`, aliased as `Reflect` inside the interpreter. Field/property
@@ -21,9 +25,24 @@ class ReflectProxy {
 		if (o is ICustomReflection) {
 			return cast(o, ICustomReflection).reflectHasField(field);
 		} else {
-			return Reflect.hasField(o, field);
+			return Reflect.hasField(o, field) #if (hxscript_cppia || hxscript_hl) || declaredBy(o)?.hasMember(field) == true #end;
 		}
 	}
+
+	#if (hxscript_cppia || hxscript_hl)
+	/** @return The class of a script an object is of, when it is compiled. What became of it does not tell what it declares. */
+	static function declaredBy(o:Dynamic):Null<ScriptedClass> {
+		var world:Null<Environment> = TypeProxy.environment;
+		return world == null || !world.substituting || o == null || TypeTools.isClass(o) ? null : world.sourceOf(o);
+	}
+
+	/** @return The fields an object holds, of a script's class those it stores something in. */
+	static function listed(o:Dynamic):Array<String> {
+		var of:Null<ScriptedClass> = declaredBy(o);
+		var names:Array<String> = Reflect.fields(o);
+		return of == null ? names : names.filter(name -> name.indexOf('@') < 0 && (of.stores(name) || !of.isDeclared(name)));
+	}
+	#end
 
 	/**
 	 * Reads a field's value.
@@ -127,7 +146,7 @@ class ReflectProxy {
 		if (o is ICustomReflection) {
 			return cast(o, ICustomReflection).reflectListFields();
 		} else {
-			return Reflect.fields(o);
+			return #if (hxscript_cppia || hxscript_hl) listed(o) #else Reflect.fields(o) #end;
 		}
 	}
 
@@ -167,6 +186,10 @@ class ReflectProxy {
 	 * @return A negative, zero, or positive result as `a` is less than, equal to, or greater than `b`.
 	 */
 	public inline static function compare<T>(a:T, b:T):Int {
+		#if cpp
+		if (Reflect.isEnumValue(a) && TypeProxy.isSame(a, b))
+			return 0;
+		#end
 		return Reflect.compare(a, b);
 	}
 

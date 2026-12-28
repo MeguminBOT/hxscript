@@ -47,8 +47,7 @@ class Iterators {
 	 * @param v A value of an abstract a script declared, walked with `for`.
 	 * @param pairs Whether its keys are asked for as well.
 	 * @return What is walked in its place, which its own `iterator` or `keyValueIterator` says, or the value underneath
-	 *         where the abstract hands these on. Its elements by index when it has nothing but a length and `[]`. Null
-	 *         when it cannot be walked.
+	 *         where the abstract hands these on. Null when it has nothing of the kind.
 	 */
 	public static function ofAbstract(v:ScriptedAbstractValue, pairs:Bool):Dynamic {
 		var owner:ScriptedAbstract = v.owner;
@@ -69,9 +68,13 @@ class Iterators {
 		}
 		if (owner.hasField(name))
 			return owner.callField(v.boxed, name, []);
-		if (owner.forwards(name))
-			return v.boxed;
-		if (pairs || !owner.ops.exists('[]') || !(owner.hasField('get_length') || owner.forwards('length')))
+		return owner.forwards(name) ? v.boxed : null;
+	}
+
+	/** @return What walks a value of a script's abstract by index, when it has a length and `[]`, or null. */
+	public static function byIndex(v:ScriptedAbstractValue):Null<CallIterator> {
+		var owner:ScriptedAbstract = v.owner;
+		if (!owner.ops.exists('[]') || !(owner.hasField('get_length') || owner.forwards('length')))
 			return null;
 
 		var at:Int = 0;

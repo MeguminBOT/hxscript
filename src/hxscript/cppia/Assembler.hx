@@ -44,6 +44,7 @@ class Assembler {
 		'Type' => ['resolveClass', 'resolveEnum'],
 		'haxe.rtti.Meta' => ['getType', 'getStatics', 'getFields'],
 		'haxe.Unserializer' => ['run', 'new'],
+		'Reflect' => ['hasField', 'fields'],
 		HELPER => ['kept', 'failed']
 	];
 
@@ -304,6 +305,8 @@ class Assembler {
 		if (field.access.contains(ADynamic))
 			throw refusal('${field.name} of the host as a function that can be given another value');
 		var letters:Null<String> = layout.lettersOf(plan, field.name);
+		if (letters == null && (fn.ret == null || Lambda.exists(fn.args, arg -> arg.t == null)))
+			throw refusal('${field.name} without the types its class of the host gives it');
 		if (letters != null && fn.args.length > letters.length - 1)
 			throw refusal('${field.name} with more arguments than the host hands over');
 		if (letters != null)

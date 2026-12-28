@@ -412,7 +412,53 @@ class TypeProxy {
 		if (b is ICustomEnumValueType)
 			return b is ScriptedEnumValue && (cast b : ScriptedEnumValue).isLike(a);
 
+		#if cpp
+		return isAlike(a, b);
+		#else
 		return Type.enumEq(a, b);
+		#end
+	}
+
+	#if cpp
+	/**
+	 * Compares two values of enums argument by argument. The library itself asks a text or an enum value how it compares
+	 * with null, which ends the process.
+	 *
+	 * @param a One value.
+	 * @param b The other.
+	 * @return Whether they were made alike.
+	 */
+	static function isAlike(a:Dynamic, b:Dynamic):Bool {
+		if (a == null || b == null || !Reflect.isEnumValue(a) || !Reflect.isEnumValue(b))
+			return a == null ? b == null : b != null && a == b;
+		if (Type.enumIndex(a) != Type.enumIndex(b))
+			return false;
+
+		var mine:Enum<Dynamic> = Type.getEnum(a);
+		var other:Enum<Dynamic> = Type.getEnum(b);
+		if (mine != other && Type.getEnumName(mine) != Type.getEnumName(other))
+			return false;
+
+		var held:Array<Dynamic> = Type.enumParameters(a);
+		var against:Array<Dynamic> = Type.enumParameters(b);
+		if (held.length != against.length)
+			return false;
+		for (i in 0...held.length)
+			if (!isSame(held[i], against[i]))
+				return false;
+		return true;
+	}
+	#end
+
+	/** @return Whether two values are the same, or values of an enum that were made alike. */
+	public static #if !cpp inline #end function isSame(a:Dynamic, b:Dynamic):Bool {
+		#if cpp
+		if (a == null || b == null)
+			return a == null && b == null;
+		return Reflect.isEnumValue(a) && Reflect.isEnumValue(b) ? isAlike(a, b) : a == b;
+		#else
+		return a == b;
+		#end
 	}
 
 	/**

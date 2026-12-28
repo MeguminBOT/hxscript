@@ -5,6 +5,8 @@ import hxscript.compile.Frame.Finding;
 import hxscript.compile.Frame.Local;
 import hxscript.compile.Kind;
 import hxscript.syntax.Expr;
+import hxscript.types.ScriptedClass;
+import hxscript.types.StructInit;
 
 /** A function that is ready for a compiler. */
 typedef Composed = {
@@ -291,6 +293,7 @@ class Literals {
 	public function structure(fields:Array<{name:String, e:Expr}>, want:Null<Kind>):Term {
 		var shape:Null<Structure> = switch (want == null ? KUnknown : Types.solid(want)) {
 			case KStructure(shape): shape;
+			case KClass(type, _) if (StructInit.isOn(type)): return object(type, fields, want);
 			case _: null;
 		}
 
@@ -309,6 +312,44 @@ class Literals {
 
 		var held:Array<{name:String, kind:Kind}> = [for (i => field in fields) {name: field.name, kind: Types.kept(terms[i].kind)}];
 		return body.make(EObject([for (i => field in fields) {name: field.name, e: body.convert.open(terms[i]).e}]), KStructure(Structure.of(held)));
+	}
+
+	/**
+	 * Makes an object of a class marked `@:structInit`.
+	 *
+	 * @param type The class.
+	 * @param fields What is written, which is read in that order.
+	 * @param want The kind that is wanted.
+	 * @return The object.
+	 */
+	function object(type:ScriptedClass, fields:Array<{name:String, e:Expr}>, want:Kind):Term {
+		var params:Array<Argument> = StructInit.parameters(type) ?? [];
+		var places:Array<Int> = StructInit.places(type, params, [for (field in fields) field.name]);
+		var isOrdered:Bool = true;
+		for (i in 1...places.length)
+			isOrdered = isOrdered && places[i - 1] < places[i];
+
+		var given:Array<Expr> = [for (_ in params) body.mk(EIdent('null'))];
+		var takes:Array<Parameter> = isOrdered ? [] : body.world.parameters(params, body.world.shapeOf(StructInit.holder(type)).scope);
+		for (i => field in fields) {
+			if (isOrdered) {
+				given[places[i]] = field.e;
+				continue;
+			}
+
+			var kind:Kind = takes[places[i]].opt ? Types.nullable(takes[places[i]].kind) : takes[places[i]].kind;
+			var term:Term = body.convert.to(body.value(field.e, kind), kind);
+			if (term.kind == KNever)
+				return term;
+			var name:String = 'field ' + field.name;
+			var local:Local = body.newLocal(name, field, term.kind, term.isSure, true);
+			body.put(EVar(local.id, term.e.t, term.e));
+			given[places[i]] = body.mk(EIdent(name));
+		}
+
+		while (given.length > 0 && !places.contains(given.length - 1))
+			given.pop();
+		return body.calls.constructOf(type, type.path, given, want);
 	}
 
 	/** @return A list or a map. */

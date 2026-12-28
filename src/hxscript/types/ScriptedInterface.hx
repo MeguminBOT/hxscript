@@ -94,7 +94,9 @@ class ScriptedInterface implements IScriptedType implements ICustomReflection {
 			return;
 
 		for (t in decl.implement) {
-			var parent:Dynamic = ScriptedTools.resolveType(t, module, interp);
+			var parent:Dynamic = ScriptedTools.resolveInterface(t, module, interp);
+			if (parent == null)
+				continue;
 
 			if (parent is ScriptedInterface) {
 				var scripted:ScriptedInterface = cast parent;
