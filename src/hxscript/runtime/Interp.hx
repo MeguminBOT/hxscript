@@ -1361,9 +1361,10 @@ class Interp {
 		}
 	}
 
-	/** @return Whether a type is `Dynamic` or `Any`. */
+	/** @return Whether a type is `Dynamic` or `Any`. A type parameter is written like the first one and is not. */
 	static function isDynamicType(t:Null<CType>):Bool {
 		return switch (t) {
+			case CTPath(['Dynamic'], [CTNamed(_, _)]): false;
 			case CTPath(['Dynamic'], _) | CTPath(['Any'], _): true;
 			case CTPath(['Null'], [inner]) | CTParent(inner) | CTOpt(inner): isDynamicType(inner);
 			case _: false;
@@ -1425,14 +1426,10 @@ class Interp {
 
 					case EIdent(id):
 						var l:Null<Variable> = slot(id);
-						var holder:Dynamic = l == null ? imports.get(id) : l.r;
-						if (holder is IScriptedInstance || holder is ScriptedClass)
-							return through(owner, memberType(holder, f), f, declaring(holder), holder);
-						#if (hxscript_cppia || hxscript_hl)
-						var source:Null<ScriptedClass> = sourceOf(holder);
-						if (source != null)
-							return through(owner, source.border.typeOf(f), f, source, holder);
-						#end
+						var own:Null<CType> = ownType(owner, l == null ? imports.get(id) : l.r, f);
+						if (own != null)
+							return own;
+						writtenIn = this;
 						return fieldType(l == null ? importedType(id) : typeHeld(l), f);
 
 					case _:
@@ -1566,6 +1563,14 @@ class Interp {
 		var t:Null<CType> = settled(declaredType(place));
 		if (t != null && !TypeParams.mentions(t))
 			return t;
+
+		switch (ExprTools.expr(place)) {
+			case EField(owner, f, _) if (t == null && isOfScript(o)):
+				t = settled(ownType(owner, o, f));
+				if (t != null && !TypeParams.mentions(t))
+					return t;
+			case _:
+		}
 
 		var reader:Interp = writtenIn;
 		var noted:Null<CType> = partType(o, place);
@@ -1941,6 +1946,25 @@ class Interp {
 		return around != null && (around.declares(id) || around.hasMember(id)) ? null : cast named;
 	}
 
+	/**
+	 * @param owner An object or a class as it is written.
+	 * @param o It.
+	 * @param f A variable of it.
+	 * @return The type of that as the class of a script declares it, as `writtenIn` reads it, or null.
+	 */
+	function ownType(owner:Expr, o:Dynamic, f:String):Null<CType> {
+		writtenIn = this;
+		if (o is IScriptedInstance || o is ScriptedClass)
+			return through(owner, memberType(o, f), f, declaring(o), o);
+
+		#if (hxscript_cppia || hxscript_hl)
+		var source:Null<ScriptedClass> = sourceOf(o);
+		if (source != null)
+			return through(owner, source.border.typeOf(f), f, source, o);
+		#end
+		return null;
+	}
+
 	/** @return The type of a static variable that a bare name is imported as, as `writtenIn` reads it, or null. */
 	function importedType(id:String):Null<CType> {
 		return switch (imported(id)) {
@@ -2172,7 +2196,7 @@ class Interp {
 	function fieldWidens(e:Expr, owner:Expr, f:String, unknown:Bool):Bool {
 		var t:Null<CType> = declaredType(e);
 		if (t != null)
-			return isDynamicType(t) ? unknown : writtenIn.isFloatType(t);
+			return isDynamicType(t) || TypeParams.mentions(t) ? unknown : writtenIn.isFloatType(t);
 
 		/** A name its members lack is a field of the host class this one extends, as unknown as any. */
 		var isOwn:Bool = ExprTools.expr(owner).match(EIdent('this'));
@@ -2551,6 +2575,19 @@ class Interp {
 	 * @return What the assignment answers.
 	 */
 	function setMember(o:Dynamic, f:String, v:Dynamic):Dynamic {
+		#if (hxscript_cppia || hxscript_hl)
+		var home:Dynamic = staticHost(o);
+		var crossing:Null<Crossing> = crossingOf(home, f);
+		if (crossing != null && !crossing.isFunction) {
+			var isTaken:Bool = !(v is AbstractValue) && converting != null && convertingFrom.isDynamic(converting);
+			return crossing.back(storeMember(home, f, isTaken ? crossing.putAsIs(v) : crossing.put(v)));
+		}
+		#end
+		return storeMember(o, f, v);
+	}
+
+	/** Writes a member through its setter, unless that is what writes it or the script goes past it. See `setMember`. */
+	function storeMember(o:Dynamic, f:String, v:Dynamic):Dynamic {
 		if (writing == f || getMeta(':bypassAccessor') != null) {
 			Reflect.setField(o, f, v);
 			return v;
@@ -2571,7 +2608,7 @@ class Interp {
 		switch (ExprTools.expr(e1)) {
 			case EIdent(id):
 				var l:Variable = slot(id);
-				var t:Null<CType> = l == null ? importedType(id) : l.t;
+				var t:Null<CType> = l == null ? importedType(id) : l.t ?? (Shapes.any ? Shapes.markOf(l) : null);
 				if (l == null && t != null)
 					t = writtenIn.absolute(t);
 				if (TypeParams.isOpen(t)) {
@@ -2973,6 +3010,9 @@ class Interp {
 		if (l.t != null)
 			v = enforce(l, v);
 
+		if (Shapes.any && v != null && l.a == null && !(v is AbstractValue))
+			v = asNoted(l, v);
+
 		if (l.a != null || v is AbstractValue)
 			return storeBoxed(l, v);
 
@@ -2980,6 +3020,42 @@ class Interp {
 		if (Shapes.any)
 			Shapes.keep(l, v);
 		return v;
+	}
+
+	/**
+	 * @param l A variable without a value of an abstract in it.
+	 * @param v What is put into it, which is none either.
+	 * @return It as one of the abstract the variable is noted to be of, where that takes it, else as it is.
+	 */
+	function asNoted(l:Variable, v:Dynamic):Dynamic {
+		var t:Null<CType> = Shapes.markOf(l);
+		if (t == null || !isAbstractType(t))
+			return v;
+
+		var like:Null<ScriptedAbstractValue> = madeOf(v, t);
+		return like != null && like.owner.accepts(v) ? tryCast(v, t) : v;
+	}
+
+	/**
+	 * Notes on a variable declared without a type what its first value is of, which is what Haxe takes for its type.
+	 *
+	 * @param l The variable.
+	 * @param v The value.
+	 * @param init What was written for it.
+	 */
+	function noteFirst(l:Variable, v:Dynamic, init:Expr):Void {
+		if (Shapes.any && !(v is AbstractValue || v is Float || v is String || v is Bool) && !init.e.match(ECast(_, null))) {
+			if (v == null || Shapes.of(v) == null) {
+				var known:Null<CType> = declaredType(init);
+				if (known != null && v == null && writtenIn.isAbstractType(known))
+					Shapes.mark(l, writtenIn.absolute(known));
+				else if (known != null && writtenIn.holdsAbstracts(known))
+					v == null ? Shapes.mark(l, writtenIn.absolute(known)) : Shapes.note(v, writtenIn.absolute(known));
+			}
+			Shapes.keep(l, v);
+		}
+		if (Numbers.VAGUE)
+			noteNumbers(l, init);
 	}
 
 	/**
@@ -2991,7 +3067,9 @@ class Interp {
 	 * @return The assigned value.
 	 */
 	function storeBoxed(l:Variable, v:Dynamic):Dynamic {
-		if (l.t == null && v != null && l.a != null && !(v is AbstractValue))
+		if (l.t == null && v == null)
+			Shapes.mark(l, Shapes.ofBox(l.a));
+		else if (l.t == null && l.a != null && !(v is AbstractValue))
 			v = AbstractTools.alike(l.a, v);
 		else if (l.t == null && l.a == null && l.r != null)
 			v = AbstractTools.openTo(v, l.r is String ? 'String' : (l.r is Bool ? 'Bool' : (l.r is Int ? 'Int' : 'Float'))) ?? v;
@@ -3054,8 +3132,8 @@ class Interp {
 		l.a = bound.a;
 		if (bound.t != null)
 			l.t = bound.t;
-		else if (Numbers.VAGUE && v.expr != null)
-			noteNumbers(l, v.expr);
+		else if (v.expr != null)
+			noteFirst(l, value, v.expr);
 	}
 
 	/**
@@ -3075,8 +3153,9 @@ class Interp {
 		}
 
 		var bound:Null<Variable> = null;
+		var made:Dynamic = null;
 		try {
-			var made:Dynamic = held == null ? null : madeOf(held, v.type);
+			made = held == null ? null : madeOf(held, v.type);
 			bound = bindDeclared(made ?? held, v.type);
 		} catch (d:Defer) {
 			throw d;
@@ -3088,8 +3167,8 @@ class Interp {
 		l.a = bound.a;
 		if (bound.t != null)
 			l.t = bound.t;
-		else if (Numbers.VAGUE && v.expr != null)
-			noteNumbers(l, v.expr);
+		else if (v.expr != null)
+			noteFirst(l, made ?? held, v.expr);
 		return true;
 	}
 
@@ -6491,19 +6570,8 @@ class Interp {
 		convertingFrom = this;
 		var l:Variable = t == null && init != null ? functionOf(v, init) ?? bindDeclared(v, t) : bindDeclared(v, t);
 		converting = null;
-		if (t == null && init != null) {
-			if (Shapes.any) {
-				if (v != null && !(v is AbstractValue || v is Float || v is String || v is Bool) && Shapes.of(v) == null) {
-					var known:Null<CType> = declaredType(init);
-					if (known != null && writtenIn.holdsAbstracts(known))
-						Shapes.note(v, writtenIn.absolute(known));
-				}
-				if (!init.e.match(ECast(_, null)))
-					Shapes.keep(l, v);
-			}
-			if (Numbers.VAGUE)
-				noteNumbers(l, init);
-		}
+		if (t == null && init != null)
+			noteFirst(l, v, init);
 
 		if (get != null) {
 			l.get = get;
@@ -7683,7 +7751,10 @@ class Interp {
 
 		var slot:Variable = staticLocals.get(declaration);
 		if (slot == null) {
-			slot = bindDeclared(init == null ? null : expr(init, t), t);
+			var v:Dynamic = init == null ? null : expr(init, t);
+			slot = bindDeclared(v, t);
+			if (t == null && init != null)
+				noteFirst(slot, v, init);
 			staticLocals.set(declaration, slot);
 		}
 

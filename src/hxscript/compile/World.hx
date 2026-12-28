@@ -5,6 +5,7 @@ import haxe.ds.ObjectMap;
 import hxscript.Config;
 import hxscript.compile.Kind;
 import hxscript.lib.stdlib.Abstracts;
+import hxscript.runtime.Border;
 import hxscript.runtime.Interp;
 import hxscript.syntax.Expr;
 import hxscript.types.IScriptedType;
@@ -337,6 +338,17 @@ class World {
 		var answer:Kind = try work() catch (e:Unsupported) KUnknown;
 		found.set(key, answer);
 		return answer;
+	}
+
+	/** Tells those who interpret a module beside the compiled ones what members without a written type hold and answer. */
+	public function tell():Void {
+		for (shape in [for (known in shapes) known])
+			for (field in shape.type.decl.fields)
+				switch (field.kind) {
+					case KVar(v) if (v.type == null): Border.tell(shape.type, field.name, Types.told(held(shape, field)));
+					case KFunction(fn) if (fn.ret == null && field.name != 'new'): Border.tell(shape.type, field.name, Types.told(gives(shape, field)));
+					case _:
+				}
 	}
 
 	/**

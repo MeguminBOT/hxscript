@@ -121,6 +121,22 @@ class Shapes {
 	}
 
 	/**
+	 * Notes the type of a variable declared without one.
+	 *
+	 * @param l The variable.
+	 * @param t The type, with full paths.
+	 */
+	public static function mark(l:Variable, t:CType):Void {
+		if (l.t == null && l.castState == -1)
+			l.castState = stateOf(t);
+	}
+
+	/** @return The type noted on a variable that is declared without one, or null. */
+	public static inline function markOf(l:Variable):Null<CType> {
+		return l.t == null && l.castState <= FIRST ? noted[FIRST - l.castState] : null;
+	}
+
+	/**
 	 * @param t A type.
 	 * @return The `Variable.castState` of a variable whose value is of it.
 	 */

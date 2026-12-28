@@ -41,8 +41,10 @@ class Batch {
 			ready = [for (module in modules) module == null ? {decls: null, reason: null} : lowered(module)];
 			library = [];
 			addLibrary();
-			if (!world.isOutdated)
+			if (!world.isOutdated) {
+				world.tell();
 				return;
+			}
 		}
 
 		for (i => module in modules)

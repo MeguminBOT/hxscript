@@ -774,6 +774,32 @@ class Types {
 		}
 	}
 
+	/**
+	 * @param kind A kind.
+	 * @param depth How deep structures in it are written out, as one may hold itself.
+	 * @return It the way a script writes a type, with full paths.
+	 */
+	public static function told(kind:Kind, depth:Int = 3):CType {
+		return switch (kind) {
+			case KNull(of): CTPath(['Null'], [told(of, depth)]);
+			case KArray(of, _): CTPath(['Array'], [told(of, depth)]);
+			case KMap(key, of): CTPath(['Map'], [told(key, depth), told(of, depth)]);
+			case KCallable(args, gives): CTFun([for (arg in args) arg.opt ? CTOpt(told(arg.kind, depth)) : told(arg.kind, depth)], told(gives, depth));
+			case KStructure(shape) if (depth > 0):
+				CTAnon([for (field in shape.fields) {name: field.name, t: told(shape.kindOf(field.name) ?? KUnknown, depth - 1), meta: field.meta}]);
+			case KClass(type, params): toldPath(type.path, params, depth);
+			case KInterface(type, params): toldPath(type.path, params, depth);
+			case KEnum(type, params): toldPath(type.path, params, depth);
+			case KAbstract(type, params): toldPath(type.path, params, depth);
+			case KHost(path, params): toldPath(path, params, depth);
+			case _: written(kind);
+		}
+	}
+
+	static function toldPath(path:String, params:Array<Kind>, depth:Int):CType {
+		return CTPath(path.split('.'), params.length == 0 ? null : [for (param in params) told(param, depth)]);
+	}
+
 	/** @return Whether nothing at all is known about a value, not even that it may be anything. */
 	public static inline function isUnknown(kind:Kind):Bool {
 		return solid(kind) == KUnknown;

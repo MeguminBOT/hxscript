@@ -28,6 +28,18 @@ class Border {
 	/** The types of its variables that were asked for so far, by name. */
 	var types:Map<String, Null<CType>> = [];
 
+	/** What members hold or answer that no type is written at, as the compiler found out, by the path of the class and the name. */
+	static var told:Map<String, CType> = [];
+
+	/**
+	 * @param of A class of a script.
+	 * @param name A member of it that is declared without a type.
+	 * @param type What it holds or answers, with full paths.
+	 */
+	public static function tell(of:ScriptedClass, name:String, type:CType):Void {
+		told.set(of.path + ' ' + name, type);
+	}
+
 	/** @param of The class as the script declares it. */
 	public function new(of:ScriptedClass) {
 		this.of = of;
@@ -147,7 +159,7 @@ class Border {
 		var by:Null<ScriptedClass> = declaring(name);
 		return switch (by == null ? null : declared(by, name).kind) {
 			case KVar(v): Crossing.ofVariable(by.interp, v.type ?? heldBy(by, name, v.expr));
-			case KFunction(fn): Crossing.ofFunction(by.interp, fn.args, fn.ret, by.receivers?.exists(name) == true);
+			case KFunction(fn): Crossing.ofFunction(by.interp, fn.args, fn.ret ?? told.get(by.path + ' ' + name), by.receivers?.exists(name) == true);
 			case _: null;
 		}
 	}
@@ -171,8 +183,12 @@ class Border {
 		return null;
 	}
 
-	/** @return The type of a variable that is declared without one, as its first value tells it. */
+	/** @return The type of a variable that is declared without one, as the compiler found out or its first value tells it. */
 	static function heldBy(by:ScriptedClass, name:String, first:Null<Expr>):Null<CType> {
+		var known:Null<CType> = told.get(by.path + ' ' + name);
+		if (known != null && !known.match(CTPath(['Dynamic'], null)))
+			return known;
+
 		var held:Null<Variable> = by.__vars?.get(name);
 		if (held != null && held.a != null)
 			return Shapes.ofBox(held.a);

@@ -312,6 +312,8 @@ class Module {
 			start(environment);
 
 		startFields(environment);
+		if (type.initializing || type.initialized || type.failed)
+			return type;
 
 		var waiting:Postponed = environment == null ? postponed : environment.postponed;
 		waiting.begin();
