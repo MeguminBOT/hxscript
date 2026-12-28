@@ -40,7 +40,7 @@ class Leaving {
 		Say.that({ var w:Any = new Out54(1); Std.string(w); });
 	}
 
-	public static function toInt():Void {
+	public static function intoInt():Void {
 		Say.that({ var w:Int = new Out7(1); Std.string(w); });
 		Say.that({ var w:Float = new Out7(1); Std.string(w); });
 		Say.that({ var w:Null<Int> = new Out7(1); Std.string(w); });
@@ -80,7 +80,7 @@ class Leaving {
 		Say.that({ var w:Any = new Out13(1); Std.string(w); });
 	}
 
-	public static function toFloat():Void {
+	public static function intoFloat():Void {
 		Say.that({ var w:Float = new Out14(1); Std.string(w); });
 		Say.that({ var w:Dynamic = new Out14(1); Std.string(w); });
 		Say.that({ var w:Any = new Out14(1); Std.string(w); });
@@ -110,7 +110,7 @@ class Leaving {
 		Say.that({ var w:Any = new Out20(1); Std.string(w); });
 	}
 
-	public static function toNullInt():Void {
+	public static function intoNullInt():Void {
 		Say.that({ var w:Int = new Out21(1); Std.string(w); });
 		Say.that({ var w:Float = new Out21(1); Std.string(w); });
 		Say.that({ var w:Null<Int> = new Out21(1); Std.string(w); });
@@ -150,7 +150,7 @@ class Leaving {
 		Say.that({ var w:Any = new Out27(1); Std.string(w); });
 	}
 
-	public static function toString():Void {
+	public static function intoString():Void {
 		Say.that({ var w:String = new Out28("as"); Std.string(w); });
 		Say.that({ var w:Dynamic = new Out28("as"); Std.string(w); });
 		Say.that({ var w:Any = new Out28("as"); Std.string(w); });
@@ -181,7 +181,7 @@ class Leaving {
 		Say.that({ var w:Any = new Out34("as"); Std.string(w); });
 	}
 
-	public static function toDynamic():Void {
+	public static function intoDynamic():Void {
 		Say.that({ var w:Int = new Out35(1); Std.string(w); });
 		Say.that({ var w:Float = new Out35(1); Std.string(w); });
 		Say.that({ var w:Null<Int> = new Out35(1); Std.string(w); });
@@ -224,7 +224,7 @@ class Leaving {
 		Say.that({ var w:Dynamic = new Out40(1); Std.string(w); });
 	}
 
-	public static function toDynamicMore():Void {
+	public static function intoDynamicMore():Void {
 		Say.that({ var w:Cents = new Out40(1); Std.string(w.raw()); });
 		Say.that({ var w:Any = new Out40(1); Std.string(w); });
 		Say.that({ var w:Int = new Out41(1); Std.string(w); });
@@ -236,7 +236,7 @@ class Leaving {
 		Say.that({ var w:Any = new Out41(1); Std.string(w); });
 	}
 
-	public static function toEnumAbstract():Void {
+	public static function intoEnumAbstract():Void {
 		Say.that({ var w:Dynamic = new Out42(1); Std.string(w); });
 		Say.that({ var w:Any = new Out42(1); Std.string(w); });
 		Say.that({ var w:Int = new Out43(1); Std.string(w); });
@@ -262,7 +262,7 @@ class Leaving {
 		Say.that({ var w:Any = new Out48(1); Std.string(w); });
 	}
 
-	public static function toAbstract():Void {
+	public static function intoAbstract():Void {
 		Say.that({ var w:Dynamic = new Out49(1); Std.string(w); });
 		Say.that({ var w:Cents = new Out49(1); Std.string(w.raw()); });
 		Say.that({ var w:Any = new Out49(1); Std.string(w); });

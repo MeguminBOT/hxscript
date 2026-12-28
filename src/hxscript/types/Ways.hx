@@ -175,10 +175,11 @@ class Ways {
 		if (path == null)
 			return null;
 
-		var names:Array<String> = type is ScriptedEnum ? (cast type : ScriptedEnum).decl.params ?? [] : [];
+		var declared:Null<ScriptedEnum> = type is ScriptedEnum ? cast type : #if (hxscript_cppia || hxscript_hl) TypeProxy.environment?.enumOf(v) #else null #end;
+		var names:Array<String> = declared?.decl.params ?? [];
 		var given:Array<Null<CType>> = [for (_ in names) null];
 		if (names.length > 0) {
-			var takes:Null<Array<Argument>> = (cast type : ScriptedEnum).constructs.get(TypeProxy.enumConstructor(v))?.arguments;
+			var takes:Null<Array<Argument>> = declared.constructs.get(TypeProxy.enumConstructor(v))?.arguments;
 			for (i => arg in TypeProxy.enumParameters(v)) {
 				var t:Null<CType> = typeOf(arg, depth + 1);
 				if (t != null && takes != null && takes[i] != null && takes[i].t != null)

@@ -1504,7 +1504,11 @@ class Interp {
 				fullType(inner, wanted);
 
 			case EObject(fields):
-				CTAnon([for (field in fields) {name: field.name, t: fullType(field.e) ?? openAs(field.name)}]);
+				var meant:Map<String, CType> = switch (wanted == null ? null : meantFor(e, wanted)) {
+					case CTAnon(list): [for (field in list) field.name => field.t];
+					case _: [];
+				}
+				CTAnon([for (field in fields) {name: field.name, t: meant.get(field.name) ?? fullType(field.e) ?? openAs(field.name)}]);
 
 			case EFunction(params, body, _, ret, _):
 				var takes:Array<CType> = [for (param in params) param.t == null ? openAs(param.name) : absolute(param.t)];
