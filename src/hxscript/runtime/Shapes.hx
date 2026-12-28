@@ -4,6 +4,7 @@ import hxscript.syntax.Expr;
 import hxscript.syntax.Printer;
 import hxscript.types.AbstractTools;
 import hxscript.types.AbstractValue;
+import hxscript.types.ScriptedEnumValue;
 
 /**
  * What the values inside a structure, an array or a map were of.
@@ -27,22 +28,58 @@ class Shapes {
 	/** Where each is in `noted`, by the way it is written. */
 	static var places:Map<String, Int> = [];
 
-	/** The value made last out of values of abstracts, and its type. */
-	static var made:Dynamic = null;
+	/** How many values are remembered. */
+	static inline var KEPT:Int = 8;
 
-	static var madeOf:Null<CType> = null;
+	/** The values made or handed over last that hold values of abstracts. */
+	static var made(default, never):Array<Dynamic> = [for (_ in 0...KEPT) null];
+
+	/** The type of each of them. */
+	static var kinds(default, never):Array<Null<CType>> = [for (_ in 0...KEPT) null];
+
+	/** Where the next one goes. */
+	static var next:Int = 0;
 
 	/**
-	 * @param v A value just made out of values of abstracts. A number or a text is none: two equal ones are the same.
+	 * @param v A value just made out of values of abstracts, or handed over with a type that says it holds some. A number
+	 *          or a text is none: two equal ones are the same.
 	 * @param t Its type.
 	 */
 	public static function note(v:Dynamic, t:CType):Void {
-		if (v is Float || v is String || v is Bool)
+		if (v == null || v is Float || v is String || v is Bool)
 			return;
 
 		any = true;
-		made = v;
-		madeOf = t;
+		if (isConstant(v))
+			return;
+
+		var at:Int = placeOf(v);
+		if (at < 0) {
+			at = next;
+			next = (next + 1) % KEPT;
+			made[at] = v;
+		}
+		kinds[at] = t;
+	}
+
+	/** @return Where a value is among the last ones, or -1. */
+	static function placeOf(v:Dynamic):Int {
+		for (i in 0...KEPT)
+			if (isOne(made[i], v))
+				return i;
+		return -1;
+	}
+
+	/** @return Whether two values are one and the same, which two equal values of an enum are not. */
+	static inline function isOne(a:Dynamic, b:Dynamic):Bool {
+		return #if cpp untyped __cpp__('({0}.mPtr == {1}.mPtr)', a, b) #else a == b #end;
+	}
+
+	/** @return Whether it is a value of an enum that was given nothing, of which there is one for all types it can be of. */
+	static function isConstant(v:Dynamic):Bool {
+		if (v is ScriptedEnumValue)
+			return (cast v : ScriptedEnumValue).arguments == null;
+		return Reflect.isEnumValue(v) && Type.enumParameters(v).length == 0;
 	}
 
 	/** Has structures looked at from now on, for one whose declared type says that it holds values of abstracts. */
@@ -55,7 +92,8 @@ class Shapes {
 	 * @return The type noted for it, or null.
 	 */
 	public static function of(v:Dynamic):Null<CType> {
-		return (made != null && v == made) ? madeOf : null;
+		var at:Int = v == null || !any ? -1 : placeOf(v);
+		return at < 0 ? null : kinds[at];
 	}
 
 	/**

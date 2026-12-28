@@ -4,6 +4,7 @@ import hxscript.proxy.ReflectProxy;
 import hxscript.proxy.TypeProxy;
 import hxscript.runtime.Border.Crossing;
 import hxscript.runtime.Interp;
+import hxscript.runtime.Shapes;
 import hxscript.syntax.Expr;
 import hxscript.Environment;
 import hxscript.Module;
@@ -243,7 +244,11 @@ class ScriptedEnum implements IScriptedType implements ICustomReflection impleme
 	 */
 	function make(constr:String, args:Array<Dynamic>):Dynamic {
 		var type:Dynamic = TypeProxy.inForce(this, module?.interp?.environment);
-		return type == this ? new ScriptedEnumValue(this, values.indexOf(constr), args) : Type.createEnum(type, constr, args.map(AbstractTools.opened));
+		var given:Null<Array<CType>> = decl.params == null || decl.params.length == 0 ? null : TypeParams.toldBy(decl.params, [for (i in 0...args.length) argumentType(constr, i)], args);
+		var made:Dynamic = type == this ? new ScriptedEnumValue(this, values.indexOf(constr), args) : Type.createEnum(type, constr, args.map(AbstractTools.opened));
+		if (given != null)
+			Shapes.note(made, CTPath(path.split('.'), given));
+		return made;
 	}
 
 	/** @return The value of a constructor without parameters. */

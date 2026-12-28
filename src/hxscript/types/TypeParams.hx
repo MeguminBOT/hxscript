@@ -134,6 +134,58 @@ class TypeParams {
 	}
 
 	/**
+	 * @param names Some type parameters.
+	 * @param types The types of what something takes, which may mention them.
+	 * @param args What it is given.
+	 * @return What the values of abstracts among that, and what holds some, tell about the type parameters, or null when they
+	 *         tell nothing.
+	 */
+	public static function toldBy(names:Array<String>, types:Array<Null<CType>>, args:Array<Dynamic>):Null<Array<CType>> {
+		var given:Array<Null<CType>> = [for (_ in names) null];
+		var isTold:Bool = false;
+		for (i => arg in args) {
+			var t:Null<CType> = arg is AbstractValue ? Shapes.ofBox(arg) : Shapes.of(arg);
+			if (t == null && arg is Array && (cast arg : Array<Dynamic>)[0] is AbstractValue)
+				t = CTPath(['Array'], [Shapes.ofBox((cast arg : Array<Dynamic>)[0])]);
+			if (t != null && types[i] != null)
+				isTold = compare(types[i], t, names, given) || isTold;
+		}
+		return isTold ? [for (one in given) one ?? CTPath(['Dynamic'], null)] : null;
+	}
+
+	/**
+	 * @param open A type that may mention type parameters.
+	 * @param t The type of a value given for it.
+	 * @param names The type parameters.
+	 * @param given What is known to be given for each, which is added to.
+	 * @return Whether the second tells anything about them.
+	 */
+	static function compare(open:CType, t:CType, names:Array<String>, given:Array<Null<CType>>):Bool {
+		return switch ([open, t]) {
+			case [CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner), _] if (!open.match(CTPath(['Dynamic'], _))): compare(inner, t, names, given);
+			case [_, CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner)]: compare(open, inner, names, given);
+			case [CTPath(['Dynamic'], [CTNamed(name, _)]), _]:
+				var at:Int = names.indexOf(name);
+				if (at >= 0 && given[at] == null)
+					given[at] = t;
+				at >= 0;
+			case [CTPath(_, inner), CTPath(_, held)] if (inner != null && held != null && inner.length == held.length):
+				var isTold:Bool = false;
+				for (i => one in inner)
+					isTold = compare(one, held[i], names, given) || isTold;
+				isTold;
+			case [CTAnon(fields), CTAnon(held)]:
+				var isTold:Bool = false;
+				for (field in fields)
+					for (one in held)
+						if (one.name == field.name)
+							isTold = compare(field.t, one.t, names, given) || isTold;
+				isTold;
+			case _: false;
+		}
+	}
+
+	/**
 	 * @param type A class.
 	 * @param given What is given for its type parameters, with full paths, or null.
 	 * @return What that gives for those of the class it extends, or null when nothing does.

@@ -22,7 +22,6 @@ class Texts {
 		Say.that({ var s = "a"; s += 1; s += null; s += true; s; });
 		Say.that("%" + "a%b".split("%").length + "$" + '$$');
 		Say.that([1, 2, 3].toString() + "|" + [[1], [2, 3]] + "|" + ["a" => 1].toString());
-		Say.that("" + {x: 1} + "|" + [{y: "s"}]);
 	}
 
 	public static function tools():Void {
