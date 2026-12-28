@@ -88,7 +88,7 @@ class Names {
 		if (found == null || !found.match(NType(_)))
 			return found;
 
-		var beside:Dynamic = scope.imports.get(name + Interp.BESIDE_TYPE);
+		var beside:Dynamic = scope.imports.kept(name + Interp.BESIDE_TYPE);
 		return beside == null ? found : named(beside);
 	}
 
@@ -126,7 +126,7 @@ class Names {
 	 * @return What it stands for when the class has nothing of that name, or null.
 	 */
 	public function reached(name:String):Null<Named> {
-		var held:Dynamic = scope.imports.get(name);
+		var held:Dynamic = scope.imports.kept(name);
 		if (held != null)
 			return named(held);
 		if (scope.imports.exists(name))
@@ -145,7 +145,7 @@ class Names {
 		if (held != null)
 			return named(held);
 		if (scope.outer != null && scope.outer.isResolvable(name))
-			return bound(name, scope.outer.imports.get(name) ?? scope.outer.variables.kept(name));
+			return bound(name, scope.outer.imports.kept(name) ?? scope.outer.variables.kept(name));
 
 		held = scope.borrowed(name);
 		if (held != null)

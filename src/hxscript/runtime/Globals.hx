@@ -97,7 +97,8 @@ class Globals {
 	static var slotted:StringMap<Array<Int>> = new StringMap();
 
 	/**
-	 * Claims a fast copy for a name, at emit time.
+	 * Claims a fast copy for a name, at emit time. A name compiled again as another type gets another copy, and what
+	 * was compiled before keeps the value it read last.
 	 *
 	 * @param at The site index.
 	 * @param kind Which pool its type wants.
@@ -107,14 +108,17 @@ class Globals {
 	public static function claim(at:Int, kind:Int):Null<String> {
 		var site:Site = sites[at];
 
-		if (site.kind >= 0)
+		if (site.kind == kind)
 			return hxscript.macro.Slots.nameOf(site.kind, site.slot);
 
 		if (taken[kind] >= GlobalSlots.PER_TYPE)
 			return null;
 
+		var isCopied:Bool = site.kind >= 0;
 		site.kind = kind;
 		site.slot = taken[kind]++;
+		if (isCopied)
+			return hxscript.macro.Slots.nameOf(site.kind, site.slot);
 
 		var mine:Null<Array<Int>> = slotted.get(site.key);
 		if (mine == null) {

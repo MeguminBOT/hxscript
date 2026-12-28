@@ -18,7 +18,7 @@ nulls/field of an object read|a field of null reads null|threw field access on n
 nulls/field of a field read|a field of null reads null|threw field access on null on eval, ended the process on hxcpp
 nulls/property of an object read|a field of null reads null|threw Null Access on eval, ended the process on hxcpp
 nulls/field of a structure read|a field of null reads null|threw field access on null on eval, ended the process on hxcpp
-nulls/length of an array read|a field of null reads null|threw Null Access on eval
+nulls/length of an array read|a field of null reads null|threw Null Access on eval, false on hxcpp
 host arrays/ints as Array<Float>*|an array is taken for one of another number type, which Haxe wants a cast for|does not compile
 host arrays/floats as Array<Int>*|an array is taken for one of another number type, which Haxe wants a cast for|does not compile
 host arrays/dynInts as Array<Int>*|an array is taken for one of another number type, which Haxe wants a cast for|does not compile

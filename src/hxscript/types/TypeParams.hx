@@ -141,6 +141,42 @@ class TypeParams {
 	}
 
 	/**
+	 * @param open A type that may mention type parameters, with full paths.
+	 * @param t Another one, with full paths.
+	 * @return Whether the first is the second where something their constraints allow is given for the type parameters.
+	 */
+	public static function accepts(open:CType, t:CType):Bool {
+		return switch ([open, t]) {
+			case [CTPath(['Dynamic'], [CTNamed(_, by)]), _]: allows(by, t);
+			case [CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner), _]: accepts(inner, t);
+			case [_, CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner)]: accepts(open, inner);
+			case [_, CTNamed(_, inner)] if (!open.match(CTNamed(_, _))): accepts(open, inner);
+			case [CTFun(args, ret), CTFun(others, answer)]:
+				var mine:Array<CType> = args.filter(arg -> !arg.match(CTPath(['Void'], _)));
+				var given:Array<CType> = others.filter(arg -> !arg.match(CTPath(['Void'], _)));
+				mine.length == given.length && accepts(ret, answer) && !Lambda.exists([for (i => arg in mine) accepts(arg, given[i])], fits -> !fits);
+			case [CTPath(path, inner), CTPath(other, held)]:
+				path.join('.') == other.join('.') && (inner == null || held == null || inner.length == held.length
+					&& !Lambda.exists([for (i => one in inner) accepts(one, held[i])], fits -> !fits));
+			case [CTAnon(fields), CTAnon(others)]: fields.length == others.length;
+			case _: false;
+		}
+	}
+
+	/** @return Whether a type can be given where a type parameter is constrained to another one, as far as their names tell. */
+	static function allows(by:CType, t:CType):Bool {
+		return switch ([by, t]) {
+			case [_, CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner)]: allows(by, inner);
+			case [CTPath(['Dynamic'], _), _] | [_, CTPath(['Dynamic'], _)]: true;
+			case [CTPath(['haxe', 'Constraints', 'Function'] | ['haxe', 'Function'] | ['Function'], _), _]: t.match(CTFun(_, _));
+			case [CTPath(['Float'], _), _]: t.match(CTPath(['Float'] | ['Int'], _));
+			case [CTPath([name = 'Int' | 'Bool' | 'String'], _), _]: t.match(CTPath([_ == name => true], _));
+			case [CTAnon([]), _]: !t.match(CTPath(['Int'] | ['Float'] | ['Bool'], _));
+			case _: true;
+		}
+	}
+
+	/**
 	 * @param t A type.
 	 * @param names Some type parameters.
 	 * @param given What is given for each, in the same order.

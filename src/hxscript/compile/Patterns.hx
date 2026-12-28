@@ -847,7 +847,7 @@ class Patterns {
 	function caughtKind(t:CType):Kind {
 		return switch (t) {
 			case CTParent(inner): caughtKind(inner);
-			case CTPath(['Exception'], _) if (!(body.shape.scope.imports.get('Exception') is ScriptedClass)): KHost('haxe.Exception', []);
+			case CTPath(['Exception'], _) if (!(body.shape.scope.imports.kept('Exception') is ScriptedClass)): KHost('haxe.Exception', []);
 			case _: Types.kindOf(t, body.shape.scope);
 		}
 	}

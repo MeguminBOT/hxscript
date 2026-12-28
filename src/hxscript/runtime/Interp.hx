@@ -1546,7 +1546,7 @@ class Interp {
 
 					case EIdent(id):
 						var l:Null<Variable> = slot(id);
-						var own:Null<CType> = ownType(owner, l == null ? imports.get(id) : l.r, f);
+						var own:Null<CType> = ownType(owner, l == null ? imports.kept(id) : l.r, f);
 						if (own != null)
 							return own;
 						writtenIn = this;
@@ -2300,7 +2300,7 @@ class Interp {
 
 	/** @return The static function of another type a bare name is imported as, unless the class this runs for has a member of that name. */
 	function imported(id:String):Null<Reference> {
-		var named:Dynamic = imports.get(id);
+		var named:Dynamic = imports.kept(id);
 		if (!(named is Reference) || !(cast named : Reference).match(RProperty(_, _)))
 			return null;
 
@@ -2948,7 +2948,7 @@ class Interp {
 		if (hosted != null && hosted.exists(name))
 			return setMember(parent, name, v);
 
-		var iv:Dynamic = imports.get(name);
+		var iv:Dynamic = imports.kept(name);
 		if (iv != null) {
 			if (iv is Reference) {
 				switch (cast(iv, Reference)) {
@@ -4392,10 +4392,10 @@ class Interp {
 		if (hosted != null && hosted.exists(id))
 			return readMember(parent, id);
 
-		var v:Dynamic = imports.get(id);
+		var v:Dynamic = imports.kept(id);
 		if (v != null) {
 			if (besideType && isTypeValue(v))
-				v = imports.get(id + BESIDE_TYPE) ?? v;
+				v = imports.kept(id + BESIDE_TYPE) ?? v;
 			return resolveMirror(v);
 		}
 
@@ -4444,7 +4444,7 @@ class Interp {
 				case 'Dynamic': return Dynamic;
 				case 'abstract':
 					var around:Null<ScriptedClass> = viewed ?? ownerClass;
-					var named:Dynamic = around?.interp.imports.get(around.name);
+					var named:Dynamic = around?.interp.imports.kept(around.name);
 					var self:Null<Variable> = slot('this');
 					if (self != null)
 						return named is ScriptedAbstract ? (cast named : ScriptedAbstract).boxOf(self.r) : self.r;
@@ -4493,7 +4493,7 @@ class Interp {
 		if (hosted != null && hosted.exists(id))
 			return parent;
 
-		var found:Dynamic = imports.get(id);
+		var found:Dynamic = imports.kept(id);
 		if (found == null && !imports.exists(id))
 			found = variables.kept(id);
 
@@ -4701,7 +4701,7 @@ class Interp {
 		}
 
 		importType(id, found);
-		return imports.get(id);
+		return imports.kept(id);
 	}
 
 	/** The types found so far by a path of a module and a type in it, misses written as null, see `typeNamed`. */
@@ -4719,7 +4719,7 @@ class Interp {
 	 * @return The type, or null when there is none.
 	 */
 	public function typeNamed(path:String):Dynamic {
-		var found:Dynamic = imports.get(path);
+		var found:Dynamic = imports.kept(path);
 		if (found != null && !(found is Reference))
 			return meant(found);
 
@@ -4741,7 +4741,7 @@ class Interp {
 		found = locate(path);
 		if (found == null && path.isTypeIdentifier()) {
 			var name:String = path.substr(dot + 1);
-			found = imports.get(name);
+			found = imports.kept(name);
 			if (found is Reference || !name.isTypeIdentifier())
 				found = null;
 		}
@@ -4921,7 +4921,7 @@ class Interp {
 	 * @param meant What it stands for.
 	 */
 	public function bindConstructor(name:String, meant:Reference):Void {
-		if (isTypeValue(imports.get(name))) {
+		if (isTypeValue(imports.kept(name))) {
 			besideType = true;
 			imports.set(name + BESIDE_TYPE, meant);
 		} else
@@ -4930,7 +4930,7 @@ class Interp {
 
 	/** Keeps the constructor a name stands for within reach of `bindConstructor`'s kind when a type takes the name. */
 	function keepConstructor(name:String):Void {
-		var held:Dynamic = imports.get(name);
+		var held:Dynamic = imports.kept(name);
 		if (!(held is Reference))
 			return;
 
@@ -5120,7 +5120,7 @@ class Interp {
 								if (type.name.endsWith('_Fields_')) {
 									var t = type.resolve(environment);
 
-									if (imports.get(path[i]) == null)
+									if (imports.kept(path[i]) == null)
 										imports.set(path[i], t);
 
 									for (field in staticsOf(t))
@@ -5357,7 +5357,7 @@ class Interp {
 	 *         something unknown.
 	 */
 	function isObjectType(path:String):Bool {
-		var t:Dynamic = imports.get(path) ?? TypeTools.resolve(path, environment);
+		var t:Dynamic = imports.kept(path) ?? TypeTools.resolve(path, environment);
 		return t is ScriptedClass || (t != null && TypeTools.isClass(t) && t != String);
 	}
 
@@ -5971,7 +5971,7 @@ class Interp {
 	 * @return The class the module calls that, by an import or in its package, or null when it is Haxe's.
 	 */
 	function ownMap(path:String):Dynamic {
-		var t:Dynamic = imports.get(path) ?? packageType(path);
+		var t:Dynamic = imports.kept(path) ?? packageType(path);
 		if (t is IScriptedType)
 			return t;
 		if (t == null || !TypeTools.isClass(t))
@@ -6460,7 +6460,7 @@ class Interp {
 	 * @return Whether the name was given to that constructor by an import.
 	 */
 	function renames(id:String, constructor:String, t:Dynamic):Bool {
-		var found:Dynamic = imports.get(id) ?? variables.kept(id) ?? outer?.imports.get(id);
+		var found:Dynamic = imports.kept(id) ?? variables.kept(id) ?? outer?.imports.kept(id);
 		return switch (found is Reference ? cast(found, Reference) : null) {
 			case REnumValue(from, i):
 				from = liveEnum(from);
@@ -6552,7 +6552,7 @@ class Interp {
 						return raw;
 					case ['haxe', 'Exception']:
 						type = haxe.Exception;
-					case ['Exception'] if (!(imports.get('Exception') is ScriptedClass)):
+					case ['Exception'] if (!(imports.kept('Exception') is ScriptedClass)):
 						type = haxe.Exception;
 					default:
 						try {
@@ -6797,7 +6797,7 @@ class Interp {
 		if (frameMembers != null && frameMembers.get(id) != null)
 			return true;
 
-		var held:Dynamic = imports.get(id) ?? variables.kept(id);
+		var held:Dynamic = imports.kept(id) ?? variables.kept(id);
 		if (held is Reference)
 			return switch (cast(held, Reference)) {
 				case RProperty(_, _): true;
@@ -7642,7 +7642,7 @@ class Interp {
 		if (receiver != null)
 			return ArgumentTools.forMethod(receiver, id, unboxed(args), this);
 
-		var found:Dynamic = held != null ? null : imports.get(id) ?? variables.kept(id);
+		var found:Dynamic = held != null ? null : imports.kept(id) ?? variables.kept(id);
 		if (found is Reference)
 			switch (cast(found, Reference)) {
 				case RProperty(holder, f):
@@ -8297,7 +8297,7 @@ class Interp {
 
 	/** @return Whether a name may be a constructor of the enum expected where it stands, which comes before an imported one. */
 	inline function mayBeConstructor(id:String):Bool {
-		return id.isTypeIdentifier() && slot(id) == null && !isTypeValue(imports.get(id));
+		return id.isTypeIdentifier() && slot(id) == null && !isTypeValue(imports.kept(id));
 	}
 
 	/**
@@ -8329,9 +8329,9 @@ class Interp {
 				if (given != null)
 					return ofConstructor(made, id, at, given);
 
-				var named:Dynamic = around != null && (around.declares(id) || around.hasMember(id)) ? null : imports.get(id);
+				var named:Dynamic = around != null && (around.declares(id) || around.hasMember(id)) ? null : imports.kept(id);
 				if (named != null && isTypeValue(named))
-					named = imports.get(id + BESIDE_TYPE) ?? named;
+					named = imports.kept(id + BESIDE_TYPE) ?? named;
 				switch (named) {
 					case null:
 					case found if (found is Reference):
@@ -8497,7 +8497,7 @@ class Interp {
 		return switch (ExprTools.expr(e)) {
 			case EIdent(id):
 				var l:Null<Variable> = slot(id);
-				l != null ? l.a ?? l.r : imports.get(id) ?? packageType(id);
+				l != null ? l.a ?? l.r : imports.kept(id) ?? packageType(id);
 			case EField(_, _, _):
 				var path:Null<String> = ScriptedClass.dotted(e);
 				path == null || !path.isTypeIdentifier() && path.indexOf('.') < 0 ? null : typeNamed(path);
@@ -8704,7 +8704,7 @@ class Interp {
 					} else if (hosted != null && hosted.exists(id)) {
 						base = readMember(parent, id);
 					} else {
-						var found:Dynamic = imports.get(id);
+						var found:Dynamic = imports.kept(id);
 						if (found == null)
 							found = variables.kept(id);
 						if (found != null)
@@ -9284,7 +9284,7 @@ class Interp {
 				var path:String = p[0];
 
 				/** Something imported under that name is what `tryCast` prefers, so leave it to it. */
-				if (imports.get(path) != null)
+				if (imports.kept(path) != null)
 					return CAST_SLOW;
 
 				return switch (path) {
@@ -9309,7 +9309,7 @@ class Interp {
 	 * @return The type, or null when the names seen are the instance's own class's or its module has none.
 	 */
 	inline function outerType(path:String):Dynamic {
-		return (outer == null || packageType(path) != null) ? null : outer.imports.get(path);
+		return (outer == null || packageType(path) != null) ? null : outer.imports.kept(path);
 	}
 
 	/** @return A value as the type a typedef stands for takes it. */
@@ -9345,7 +9345,7 @@ class Interp {
 				return e == null || e is AbstractValue || by.match(CTPath(['Dynamic'], _)) ? e : (madeOf(e, by) : Dynamic) ?? e;
 			case CTPath(p, params):
 				var path:String = (p.length == 1 ? p[0] : p.join('.'));
-				var t:Dynamic = meant(imports.get(path));
+				var t:Dynamic = meant(imports.kept(path));
 
 				if (t == null) {
 					if (path == 'Dynamic' || path == 'Any')

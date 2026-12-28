@@ -61,8 +61,8 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 	/** For each `@:to` method, the name of the type it converts to, or null where only its value tells. */
 	public var toTargets:Map<String, Null<String>> = [];
 
-	/** What makes a value where the constructor has no body, as `@:multiType` allows: a static `@:to` function. */
-	var maker:Null<String> = null;
+	/** What makes a value where the constructor has no body, as `@:multiType` allows: the static `@:to` functions, and what each takes. */
+	var makers:Array<{name:String, takes:Null<CType>}> = [];
 
 	/** The `@:from` methods in the order declared, with what each takes. */
 	var conversions:Array<{name:String, takes:Null<CType>}> = [];
@@ -155,7 +155,7 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 		operators = [];
 		toTargets = [];
 		conversions = [];
-		maker = null;
+		makers = [];
 		forwardsAll = false;
 		forwarded = [];
 		forwardsAllStatics = false;
@@ -172,7 +172,7 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 			if (isBare(f))
 				continue;
 			if (f.access.contains(AStatic) || !constants.contains(f.name)) {
-				fields.push(f.access.contains(AStatic) ? f : asStatic(f));
+				fields.push(!f.access.contains(AStatic) ? asStatic(f) : Lambda.exists(makers, maker -> maker.name == f.name) ? asMaker(f) : f);
 				continue;
 			}
 
@@ -382,10 +382,38 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 		for (m in f.meta) {
 			if (m.name == ':to') {
 				toTargets.set(f.name, targetName(fn.ret));
-				if (f.access.contains(AStatic) && maker == null && Lambda.exists(decl.fields, isBare))
-					maker = f.name;
+				if (f.access.contains(AStatic) && Lambda.exists(decl.fields, isBare))
+					makers.push({name: f.name, takes: fn.args.length > 0 ? fn.args[0].t : null});
 			} else if (m.name == ':from' && fn.args.length > 0)
 				conversions.push({name: f.name, takes: fn.args[0].t});
+		}
+	}
+
+	/** @return A function that makes the values, where the arguments may be left out that the constructor without a body lets out. */
+	function asMaker(f:FieldDecl):FieldDecl {
+		var bare:Null<FieldDecl> = Lambda.find(decl.fields, isBare);
+		return switch ([f.kind, bare?.kind]) {
+			case [KFunction(fn), KFunction(made)]:
+				{
+					name: f.name,
+					meta: f.meta,
+					access: f.access,
+					kind: KFunction({
+						args: [
+							for (i => arg in fn.args) {
+								name: arg.name,
+								t: arg.t,
+								opt: arg.opt || i > 0 && i <= made.args.length && made.args[i - 1].opt,
+								value: arg.value ?? (i > 0 && i <= made.args.length ? made.args[i - 1].value : null),
+								rest: arg.rest
+							}
+						],
+						expr: fn.expr,
+						ret: fn.ret,
+						params: fn.params
+					})
+				};
+			case _: f;
 		}
 	}
 
@@ -751,6 +779,7 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 		var ctor:Dynamic = own(CTOR);
 		if (ctor != null)
 			return made(Interp.ask(null, ctor, [null].concat(args)), given);
+		var maker:Null<String> = makerFor(given);
 		if (maker != null)
 			return made(Interp.ask(null, own(maker), [null].concat(args)), given);
 
@@ -759,6 +788,23 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 			case CTPath(path, _): made(impl.interp.cnew(path.join('.'), args, under), given);
 			case _: made(args[0], given);
 		}
+	}
+
+	/**
+	 * @param given What is given for the type parameters, with full paths, or null.
+	 * @return The function that makes a value of that where the constructor has no body: the first that takes it, or the first
+	 *         of all when none does. Null when there is none.
+	 */
+	public function makerFor(given:Null<Array<CType>>):Null<String> {
+		if (makers.length == 0)
+			return null;
+
+		var on:Null<CType> = given == null ? null : beneath(given);
+		if (on != null)
+			for (maker in makers)
+				if (maker.takes != null && TypeParams.accepts(impl.interp.absolute(maker.takes), on))
+					return maker.name;
+		return makers[0].name;
 	}
 
 	/** @return A new value over another one, which may be of this abstract itself where a type parameter stands for it. */

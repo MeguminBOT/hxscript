@@ -221,7 +221,7 @@ class Environment {
 			if (!module.started && !module.starting && module.interp.environment == this)
 				module.start(this);
 
-			var found:Dynamic = module.interp.imports.get(name);
+			var found:Dynamic = module.interp.imports.kept(name);
 			if (found != null)
 				return found;
 		}

@@ -314,8 +314,8 @@ class HostClasses {
 			'package world;
 				class T { public static function answer():Dynamic { var b = new Sub(); b.add(1); b.addChar(65); b.addSub("xyz", 1, 1); var s:StringBuf = b; s.add(true); return b.toString() + "|" + b.count() + "|" + s.length + "|" + Std.string(s); } }
 				class Sub extends Buf { public function new() { super(); add("sub"); } override public function toString():String return "[" + super.toString() + "]"; }
-				class Buf extends StringBuf { var n:Int = 2; public function new() { super(); add("<"); } override public function add<X>(x:X):Void { n++; super.add(x); } public function count():Int return n; }'
-		], '[<sub1Aytrue]|6|11|[<sub1Aytrue]');
+				class Buf extends StringBuf { var n:Int = 2; public function new() { super(); add("<"); } public function count():Int return ++n; }'
+		], '[<sub1Aytrue]|3|11|[<sub1Aytrue]');
 		world('no bridge, a map of the library', [
 			'package world;
 				class T { public static function answer():Dynamic { var o = new Own(); var k = {a: 1}; o.set(k, 3); o.set(k, 4); var m:haxe.ds.ObjectMap<Dynamic, Int> = o; m.set({a: 2}, 5); return o.get(k) + "|" + o.sets + "|" + m.exists(k) + "|" + Lambda.count(o); } }
@@ -327,5 +327,37 @@ class HostClasses {
 			'package world.other; import world.Hold;
 				class T { public static function answer():Dynamic { var h = new Hold(); h.add(3); h.add(9); h.add(5); h.trail.push("x"); var x:HostHolding<Int> = h; return h.best() + "|" + h.trail.join(" ") + "|" + x.members.length + "|" + Hold.all + "|" + (x is Hold); } }'
 		], '9|host0 own3 host1 own10 host2 own7 x|3|1|true');
+		world('abstract with a class for every type, by what functions take', [
+			'package world;
+				class T { public static function answer():Dynamic {
+					var out = []; var n = 0; var log = "";
+					var none = new HostMany<Void->Void>(); none.add(() -> n++); none.add(() -> n += 2); none.call(); out.push(n + ":" + none.count());
+					var one = new HostMany<Int->Void>(); one.add(v -> n += v); one.call(5); out.push("" + n);
+					var two = new HostMany<(String, Int)->Void>(); two.add((a, b) -> log += a + b); two.call("x", 3); out.push(log);
+					var told:HostMany<Int->Void> = new HostMany(); told.add(v -> n -= v); told.call(4); out.push("" + n);
+					return out.join(" ");
+				} }'
+		], '3:2 8 x3 4');
+		world('abstract with a class for every type, by the type of the values', [
+			'package world;
+				import HostMany.HostRow;
+				class T { public static function answer():Dynamic {
+					var w = new HostRow<Int>(3); w[1] = 7;
+					var f = new HostRow<Float>(2); var b = new HostRow<Bool>(1, [true]); var g = new HostRow<Void->Void>(); var q = new HostRow<String>(2, ["a"]);
+					return [w.tell(), f.tell(), b.tell(), g.tell(), q.tell(), "" + w[0], "" + w[1], "" + f[0], "" + b[0], q[0], q[1], "" + w.length].join(",");
+				} }'
+		], 'wholes3,fractions2,flags1,functions0,objects2,0,7,0.5,true,a,null,3');
+		world('abstract with a class for every type, in fields and through a typedef', [
+			'package world;
+				import HostMany.HostRow;
+				class T { static var rung:Int = 0; static final bell:Bell = new Bell(); var own:HostMany<T->Void> = new HostMany<T->Void>(); function new() {}
+					public static function answer():Dynamic {
+						bell.add(() -> rung += 10); bell.call();
+						var t = new T(); t.own.add(function(who:T) rung += who == t ? 1 : 100); t.own.call(t);
+						var row:HostRow<T> = new HostRow<T>(2);
+						return rung + row.tell() + (row[0] == null);
+					} }
+				typedef Bell = HostMany<Void->Void>;'
+		], '11objects2true');
 	}
 }

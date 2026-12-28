@@ -149,7 +149,7 @@ class ScriptedTypedef implements IScriptedType {
 								alias = haxe.ds.IntMap;
 							} else {
 								var type:TypeInfo = null;
-								var r = (TypeTools.resolve(fullPath, env) ?? baseInterp.imports.get(fullPath));
+								var r = (TypeTools.resolve(fullPath, env) ?? baseInterp.imports.kept(fullPath));
 								if (r is Class) {
 									type = TypeCollection.main.fromCompilePath(TypeProxy.getClassName(r))[0];
 								} else if (r == null) {
@@ -210,7 +210,7 @@ class ScriptedTypedef implements IScriptedType {
 				all;
 			case CTPath(path, _):
 				var named:String = path.join('.');
-				var found:Dynamic = baseInterp?.imports.get(named) ?? TypeTools.resolve(named, env);
+				var found:Dynamic = baseInterp?.imports.kept(named) ?? TypeTools.resolve(named, env);
 				var other:ScriptedTypedef = (found is ScriptedTypedef) ? cast found : null;
 				if (other != null && !other.initialized && other.module != null)
 					other.module.startType(env, other);

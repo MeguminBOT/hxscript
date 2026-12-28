@@ -1096,12 +1096,13 @@ class Abstracts {
 			return finish(rules, field, given).as(kind, !Types.isFree(kind) && !Types.isOpen(Types.plain(kind)));
 		}
 
-		if (of.maker != null) {
-			var by:FieldDecl = rules.shape.statics.get(of.maker);
+		var maker:Null<String> = of.makerFor(isWanted ? givenIn(want) : null);
+		if (maker != null) {
+			var by:FieldDecl = rules.shape.statics.get(maker);
 			var params:Array<Parameter> = body.world.parameters(functionOf(by).args, rules.shape.scope).slice(1);
 			var given:Given = body.calls.arrange(params, args, []);
 			given.args.unshift(body.nothing().e);
-			return asItIs(finish(rules, by, given), kind);
+			return asItIs(finish(rules, by, given), isWanted ? Types.solid(want) : kind);
 		}
 		if (isWanted)
 			kind = Types.solid(want);
@@ -1117,6 +1118,14 @@ class Abstracts {
 		return switch (of.underlying) {
 			case CTPath(path, _): asItIs(body.calls.constructOf(of.impl.interp.typeNamed(path.join('.')), path.join('.'), args, Types.plain(kind)), kind);
 			case _: throw new Unsupported('${rules.path} has no constructor', body.at);
+		}
+	}
+
+	/** @return What a kind gives for the type parameters of the abstract it is of, or null when that is not known. */
+	static function givenIn(kind:Kind):Null<Array<CType>> {
+		return switch (Types.solid(kind)) {
+			case KAbstract(_, params) if (!Lambda.exists(params, one -> Types.isUnknown(one) || Types.isFree(one))): [for (one in params) Types.told(one)];
+			case _: null;
 		}
 	}
 

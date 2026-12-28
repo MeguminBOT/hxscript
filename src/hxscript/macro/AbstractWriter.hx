@@ -6,6 +6,7 @@ import haxe.macro.Expr;
 import haxe.macro.Printer;
 import haxe.macro.Type;
 
+using haxe.macro.TypeTools;
 using haxe.macro.TypedExprTools;
 
 /** A parameter of a function of the host. */
@@ -417,6 +418,13 @@ class AbstractWriter {
 		var call:Expr = called(field, shape, given);
 		var applied:Null<Expr> = field.expr() == null ? operatorOf(field) : null;
 
+		if (type.meta.has(':multiType')) {
+			if (name == '_new' && field.expr() == null)
+				return access(field, false) + 'function new' + shown(shape.args) + ';';
+			if (!shape.isAsked && field.meta.has(':to'))
+				return making(field, shape);
+		}
+
 		if (applied != null) {
 			if (isBasic(type.type))
 				return marked(field.meta, MARKS) + access(field, !shape.isAsked) + 'function $name' + shown(shape.args) + ':${spell(shape.ret)};';
@@ -436,6 +444,56 @@ class AbstractWriter {
 			return null;
 
 		return line(field, shape, '${Library.HOST}.$name(' + (shape.isAsked ? ['this'] : []).concat([for (arg in shape.args) arg.name]).join(', ') + ')');
+	}
+
+	/**
+	 * Writes down a function that makes values of an abstract with `@:multiType`. Only `new` calls it, so the host's function
+	 * is a `new` of what it is meant for.
+	 */
+	function making(field:ClassField, shape:Shape):Null<String> {
+		var path:Null<TypePath> = switch (self) {
+			case TPath(path): path;
+			case _: null;
+		}
+		var given:Array<Type> = [for (_ in type.params) Context.typeof(macro null)];
+		if (path == null || shape.args.length == 0 || !Context.unify(type.type.applyTypeParameters(type.params, given), shape.args[0].t))
+			return null;
+
+		var rest:Array<Taken> = shape.args.slice(1);
+		var made:Expr = {
+			expr: ENew({pack: path.pack, name: path.name, sub: path.sub, params: [for (t in given) TPType(madeFor(t))]},
+				[for (arg in rest) macro cast $i{arg.name}]),
+			pos: pos
+		};
+		if (!add(field.name, parametersOf({args: rest, ret: shape.ret, isAsked: false, isChanging: false}), macro return $made))
+			return null;
+
+		var own:Array<String> = [
+			for (param in field.params) {
+				var by:Null<Type> = boundOf(param.t);
+				param.name + (by == null ? '' : ':' + (isAnyObject(by) ? '{}' : by.match(TAbstract(_.get() => {name: 'Function'}, _)) ? 'haxe.Constraints.Function' : spell(by)));
+			}
+		];
+		return marked(field.meta, MARKS) + access(field, true) + 'function ${field.name}' + (own.length == 0 ? '' : '<' + own.join(', ') + '>')
+			+ shown(shape.args) + ':' + spell(shape.ret) + ' return cast ${Library.HOST}.${field.name}(' + [for (arg in rest) arg.name].join(', ') + ');';
+	}
+
+	/** @return What a type parameter is constrained to, or null when it is not or the type is none. */
+	static function boundOf(t:Type):Null<Type> {
+		return switch (Context.follow(t)) {
+			case TInst(_.get().kind => KTypeParameter([by]), _): by;
+			case _: null;
+		}
+	}
+
+	static function isAnyObject(t:Type):Bool {
+		return Context.follow(t).match(TAnonymous(_.get().fields.length => 0));
+	}
+
+	/** @return What stands for a type parameter where a value is made: what it is constrained to. */
+	function madeFor(t:Type):ComplexType {
+		var by:Null<Type> = boundOf(t);
+		return by == null ? hostType(t) : isAnyObject(by) ? TAnonymous([]) : hostType(by);
 	}
 
 	/** @return How the host's function hands an argument on. */

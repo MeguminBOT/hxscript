@@ -557,7 +557,7 @@ class Backend {
 			 * something rather than a type, so it is compiled as a read of its owner instead, which
 			 * `staticImports` arranges.
 			 */
-			var imported:Dynamic = module.interp.constantMirror(module.interp.imports.get(owner));
+			var imported:Dynamic = module.interp.constantMirror(module.interp.imports.kept(owner));
 			if (imported != null)
 				return standing(imported, env);
 		}
