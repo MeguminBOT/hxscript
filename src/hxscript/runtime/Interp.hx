@@ -1497,8 +1497,14 @@ class Interp {
 			case CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner): holdsAbstracts(inner);
 			case CTAnon(fields): Lambda.exists(fields, field -> isAbstractType(field.t) || holdsAbstracts(field.t));
 			case CTFun(args, ret): Lambda.exists(args.concat([ret]), one -> isAbstractType(one) || holdsAbstracts(one));
-			case CTPath(path, params) if (TypeParams.any && params != null && params.length > 0):
-				Lambda.exists(params, one -> isAbstractType(one) || holdsAbstracts(one) || StructInit.wanted(one, this) != null);
+			case CTPath(['Int'] | ['Float'] | ['Bool'] | ['String'] | ['Dynamic'] | ['Void'] | ['Any'], _): false;
+			case CTPath(path, params):
+				if (TypeParams.any && params != null && Lambda.exists(params, one -> isAbstractType(one) || holdsAbstracts(one) || StructInit.wanted(one, this) != null)) {
+					true;
+				} else {
+					var alias:Null<ScriptedTypedef> = typedefNamed(path.length == 1 ? path[0] : path.join('.'));
+					alias != null && alias.holds();
+				}
 			case _: false;
 		}
 	}
@@ -4642,6 +4648,8 @@ class Interp {
 
 			if (onValue)
 				reassigned = Type.isSame(heldIn(self), was) ? null : self;
+			else if (reassigned != null)
+				reassigned = null;
 			if (!isAsked)
 				return AbstractTools.opened(r);
 			if (r is AbstractValue)
@@ -8005,7 +8013,7 @@ class Interp {
 		var items:Iterator<Dynamic> = makeIterator(walked);
 		var old:Int = declaredNames.length;
 		var within:Null<CType> = declaredType(it) ?? Shapes.of(walked);
-		var held:Null<CType> = writtenIn.elementBehind(within) ?? (Shapes.any && walked is IScriptedInstance ? walkedType(it, walked) : null);
+		var held:Null<CType> = writtenIn.elementBehind(within) ?? (Shapes.any && isOfScript(walked) ? walkedType(it, walked) : null);
 		var from:Interp = writtenIn;
 		var t:Null<CType> = from.isAbstractType(held) ? held : null;
 		var shape:Null<CType> = from.shapeOf(held);
@@ -8040,6 +8048,25 @@ class Interp {
 		if (t != null)
 			return writtenIn.elementBehind(t);
 		return settled(through(it, resultOf(cast from, 'next'), 'next', cast from, o));
+	}
+
+	/** @return Like `walkedType`, for the values of something walked by key and value. */
+	function pairedType(it:Expr, o:Dynamic):Null<CType> {
+		var from:Dynamic = declaring(o);
+		if (!(from is ScriptedClass))
+			return null;
+
+		writtenIn = this;
+		var t:Null<CType> = through(it, resultOf(cast from, 'keyValueIterator'), 'keyValueIterator', cast from, o);
+		return switch (t) {
+			case CTPath(['KeyValueIterator'], [_, inner]): inner;
+			case _: fieldType(writtenIn.elementBehind(t), 'value');
+		}
+	}
+
+	/** @return Whether a value is an object of a class of a script, interpreted or compiled. */
+	inline function isOfScript(o:Dynamic):Bool {
+		return o is IScriptedInstance #if (hxscript_cppia || hxscript_hl) || sourceOf(o) != null #end;
 	}
 
 	/**
@@ -8137,7 +8164,7 @@ class Interp {
 		var items:KeyValueIterator<Dynamic, Dynamic> = makeKeyValueIterator(walked);
 		var old:Int = declaredNames.length;
 		var within:Null<CType> = declaredType(it) ?? Shapes.of(walked);
-		var held:Null<CType> = writtenIn.elementBehind(within);
+		var held:Null<CType> = writtenIn.elementBehind(within) ?? (Shapes.any && isOfScript(walked) ? pairedType(it, walked) : null);
 		var from:Interp = writtenIn;
 		var t:Null<CType> = from.isAbstractType(held) ? held : null;
 		var shape:Null<CType> = from.shapeOf(held);
@@ -8789,7 +8816,8 @@ class Interp {
 		var crossing:Null<Crossing> = o == null ? null : crossingOf(o, f);
 		if (crossing != null && crossing.isFunction) {
 			checkAccess(o, f);
-			return crossing.back(boolean(o, f, call(o, Reflect.keptProperty(o, f), crossing.into(args))));
+			var answered:Null<CType> = crossing.answered(args);
+			return crossing.back(boolean(o, f, call(o, Reflect.keptProperty(o, f), crossing.into(args))), answered);
 		}
 		#end
 

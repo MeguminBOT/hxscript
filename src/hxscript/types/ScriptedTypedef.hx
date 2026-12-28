@@ -93,6 +93,7 @@ class ScriptedTypedef implements IScriptedType {
 		alias = null;
 		structural = false;
 		full = null;
+		isHolding = null;
 
 		switch (decl.t) {
 			case hxscript.syntax.Expr.CType.CTPath(path, params):
@@ -182,6 +183,28 @@ class ScriptedTypedef implements IScriptedType {
 				(other == null || other.structFieldTypes == null) ? [] : other.structFieldTypes;
 			case _: [];
 		}
+	}
+
+	/** What `holds` answered, once that is sure. */
+	var isHolding:Null<Bool> = null;
+
+	/** How many structures `holds` is looking through, one inside the other. */
+	static var looking:Int = 0;
+
+	/** @return Whether it is a structure with a field that is of an abstract, or holds values of one. */
+	public function holds():Bool {
+		if (isHolding != null)
+			return isHolding;
+		if (checker == null || structFieldTypes == null)
+			return false;
+
+		var reader:Interp = checker;
+		isHolding = false;
+		looking++;
+		var found:Bool = Lambda.exists(structFieldTypes, field -> reader.isAbstractType(field.t) || reader.holdsAbstracts(field.t));
+		looking--;
+		isHolding = found || looking == 0 ? found : null;
+		return found;
 	}
 
 	/** What it stands for with the full path of every type in it, once that was asked for. */

@@ -8,6 +8,7 @@ import hxscript.types.IScriptedInstance;
 import hxscript.types.ScriptedAbstract;
 import hxscript.types.ScriptedClass;
 import hxscript.types.StructInit;
+import hxscript.types.TypeParams;
 
 /**
  * Which values of a script's class are of an abstract, for whoever hands it some without its own interpreter in between.
@@ -242,6 +243,12 @@ class Crossing {
 	/** The class of a script the variable is of, or null. */
 	var holds:Null<ScriptedClass> = null;
 
+	/** What the function answers where a type parameter of its own stands for that or for what it holds, or null. */
+	var unfilled:Null<CType> = null;
+
+	/** Which argument tells what is given for that type parameter, -1 when none does. */
+	var telling:Int = -1;
+
 	function new(reader:Interp) {
 		this.reader = reader;
 	}
@@ -300,13 +307,18 @@ class Crossing {
 		made.params = params;
 		made.gives = made.meant(gives);
 		var isGuarded:Bool = false;
+		var answers:Null<String> = openName(gives);
 
 		for (i => param in params) {
 			var isRest:Bool = param.rest == true || Interp.isRestType(param.t);
 			var t:Null<CType> = isReceiving && i == 0 ? null : Interp.isRestType(param.t) ? Interp.elementType(param.t) : param.t;
 			var of:Null<CType> = t != null && reader.isAbstractType(t) ? t : null;
 			var type:Null<ScriptedClass> = of == null ? made.classOf(t) : null;
-			isGuarded = isGuarded || type != null;
+			isGuarded = isGuarded || type != null || made.meant(t) != null;
+			if (answers != null && made.telling < 0 && openName(t) == answers) {
+				made.telling = i;
+				made.unfilled = gives;
+			}
 			made.classes.push(type);
 			made.takes.push(of);
 			made.isTaking = made.isTaking || of != null;
@@ -317,7 +329,30 @@ class Crossing {
 			else if (!param.opt)
 				made.required++;
 		}
-		return made.gives != null || made.isTaking || made.isSkipping || isGuarded ? made : null;
+		return made.gives != null || made.isTaking || made.isSkipping || isGuarded || made.telling >= 0 ? made : null;
+	}
+
+	/** @return The type parameter a type is, or is a list of, or null. */
+	static function openName(t:Null<CType>):Null<String> {
+		return switch (t) {
+			case CTPath(['Null'] | ['Array'], [inner]) | CTOpt(inner) | CTParent(inner): openName(inner);
+			case CTPath(['Dynamic'], [CTNamed(name, _)]): name;
+			case _: null;
+		}
+	}
+
+	/**
+	 * @param args What an interpreted script calls the function with.
+	 * @return The type of what it answers to that, where a value of an abstract among it tells that, else null.
+	 */
+	public function answered(args:Array<Dynamic>):Null<CType> {
+		if (telling < 0 || telling >= args.length)
+			return null;
+
+		var held:Dynamic = args[telling];
+		if (held is Array)
+			held = (cast held : Array<Dynamic>)[0];
+		return held is AbstractValue ? TypeParams.filled(unfilled, [openName(unfilled)], [Shapes.ofBox(held)]) : null;
 	}
 
 	/** @return A type when a value of it is one of an abstract, holds some, or is a function that takes or gives one. */
@@ -404,14 +439,16 @@ class Crossing {
 
 	/**
 	 * @param v What compiled code gives.
+	 * @param t The type of that where the arguments of the function told it, see `answered`.
 	 * @return It the way an interpreted script has it: a value of an abstract as one, and of a list or a structure of such
 	 *         values it is noted what they are.
 	 */
-	public function back(v:Dynamic):Dynamic {
-		if (v == null || gives == null || v is AbstractValue)
+	public function back(v:Dynamic, ?t:CType):Dynamic {
+		t = t ?? gives;
+		if (v == null || t == null || v is AbstractValue)
 			return v;
 
-		switch (gives) {
+		switch (t) {
 			case CTFun(args, ret):
 				var within:Null<Crossing> = Reflect.isFunction(v) ? ofFunction(reader, [
 					for (i => arg in args)
@@ -424,9 +461,9 @@ class Crossing {
 				], ret) : null;
 				return within == null ? v : within.around(null, v);
 			case _:
-				if (reader.isAbstractType(gives))
-					return reader.asKept(v, gives);
-				Shapes.note(v, reader.absolute(gives));
+				if (reader.isAbstractType(t))
+					return reader.asKept(v, t);
+				Shapes.note(v, reader.absolute(t));
 				return v;
 		}
 	}
@@ -439,7 +476,9 @@ class Crossing {
 	public function around(o:Dynamic, f:Dynamic):Dynamic {
 		return Interp.closure(function(args:Array<Dynamic>):Dynamic {
 			var boxes:Null<Array<Dynamic>> = Interp.takePassing();
-			return back(Reflect.callMethod(o, f, into(boxes == null ? args : reader.rewrapped(args, boxes))));
+			var given:Array<Dynamic> = boxes == null ? args : reader.rewrapped(args, boxes);
+			var told:Null<CType> = answered(given);
+			return back(Reflect.callMethod(o, f, into(given)), told);
 		});
 	}
 }

@@ -243,7 +243,7 @@ class ScriptedEnum implements IScriptedType implements ICustomReflection impleme
 	 */
 	function make(constr:String, args:Array<Dynamic>):Dynamic {
 		var type:Dynamic = TypeProxy.inForce(this, module?.interp?.environment);
-		return type == this ? new ScriptedEnumValue(this, values.indexOf(constr), args) : Type.createEnum(type, constr, args);
+		return type == this ? new ScriptedEnumValue(this, values.indexOf(constr), args) : Type.createEnum(type, constr, args.map(AbstractTools.opened));
 	}
 
 	/** @return The value of a constructor without parameters. */
