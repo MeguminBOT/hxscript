@@ -6732,6 +6732,9 @@ class Interp {
 				if (f == 'bind' && Reflect.isFunction(obj))
 					return bindArguments(obj, params, owner);
 
+				if (canDefer && obj is IScriptedType && !(cast obj : IScriptedType).initialized)
+					ready(obj, f);
+
 				var from:Null<{index:Expr, owner:Dynamic, key:Dynamic}> = elementOf;
 				told = null;
 				var args:Array<Dynamic> = evalArguments(params, callee, obj, t);
@@ -7010,9 +7013,11 @@ class Interp {
 	}
 
 	/** @return The value a function of an abstract runs on, as a value of an abstract where it is one of another. */
-	inline function itself():Dynamic {
+	function itself():Dynamic {
 		var self:Variable = slot('this');
-		return self.a ?? self.r;
+		if (self.a != null)
+			return self.a;
+		return self.r;
 	}
 
 	/**

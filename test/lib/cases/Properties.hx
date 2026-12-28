@@ -53,5 +53,11 @@ class Properties {
 			'var c = new C(); try { c.put(1); } catch (e:String) {} c.put(2); return c.v;', '20', '', '
 			class C { public var v(default, set):Int = 0; var failed:Bool = false; public function new() {} function set_v(n:Int):Int { if (!failed) { failed = true; throw "once"; } return v = n * 10; } public function put(n:Int):Void v = n; }
 		');
+		check('??= on a property that holds null', 'var c = new C(null); var r = c.v ??= 7; return r + ":" + c.log.join(",") + ":" + c.v;', '7:get,set:7', '', '
+			class C { public var log:Array<String> = []; public var v(get, set):Null<Int>; var held:Null<Int>; public function new(n:Null<Int>) held = n; function get_v():Null<Int> { log.push("get"); return held; } function set_v(n:Null<Int>):Null<Int> { log.push("set"); return held = n; } }
+		');
+		check('??= on a property that holds something', 'var c = new C(5); var r = c.v ??= 7; return r + ":" + c.log.join(",") + ":" + c.v;', '5:get:5', '', '
+			class C { public var log:Array<String> = []; public var v(get, set):Null<Int>; var held:Null<Int>; public function new(n:Null<Int>) held = n; function get_v():Null<Int> { log.push("get"); return held; } function set_v(n:Null<Int>):Null<Int> { log.push("set"); return held = n; } }
+		');
 	}
 }

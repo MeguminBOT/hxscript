@@ -123,3 +123,4 @@ overrides/a base with a type parameter, without types|an override that leaves a 
 statics/first values of two classes that need each other in turn|first values that need each other are given as soon as they can be|does not compile
 host classes/a safe class, *|@:safe is of this library, Haxe throws what a method throws|threw x
 host classes/a safe class over one that is not, and one that is not over a safe one|@:safe is of this library, Haxe throws what a method throws|xxx
+properties/??= on a property that holds something|??= reads its place once and writes only where null is, Haxe 4.3 calls the setter every time|5:get,get,set:5

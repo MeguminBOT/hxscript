@@ -488,6 +488,19 @@ class Statics {
 				import world.a.Till;
 				class User { public static function answer():Dynamic return Log.all.join(",") + ":" + same + Till.a; }'
 		], 'start,a:42');
+		world('a first value that calls a class which has not started', [
+			'package world;
+				class Main { public static function answer():Dynamic return Log.all.join(",") + ":" + made; }
+				class Log {
+					public static var all:Array<String> = [];
+					public static function say(s:String):String { all.push(s); return s; }
+				}
+				class Late {
+					public static var first:String = Log.say("late");
+					public static function make(v:String):String return v + first;
+				}
+				var made:String = Late.make(Log.say("argument"));'
+		], 'late,argument:argumentlate');
 		world('first values of an abstract that is declared further down', [
 			'package world.a;
 				class Main {
