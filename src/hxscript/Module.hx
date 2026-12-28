@@ -351,10 +351,9 @@ class Module {
 			return;
 
 		fieldsStarted = true;
+		for (field in @:privateAccess moduleFields.decl.fields)
+			interp.imports.set(field.name, RProperty(moduleFields, field.name));
 		startType(environment, moduleFields);
-
-		for (field in hxscript.proxy.ReflectProxy.fields(moduleFields))
-			interp.imports.set(field, RProperty(moduleFields, field));
 	}
 
 	/**

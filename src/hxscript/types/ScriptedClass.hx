@@ -664,7 +664,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		for (field in decl.fields)
 			if (field.name == method)
 				return switch (field.kind) {
-					case KFunction(f): f.ret;
+					case KFunction(f): f.ret ?? Border.answerOf(this, method);
 					case KVar(_): null;
 				}
 
@@ -888,7 +888,10 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	public function methodType(name:String):Null<CType> {
 		for (field in decl.fields)
 			if (field.name == name)
-				return field.kind.match(KFunction(_)) ? interp.absolute(Externs.typeOf(field)) : null;
+				return switch (field.kind) {
+					case KFunction(fn): interp.absolute(Externs.ofFunction(fn.args, fn.ret ?? Border.answerOf(this, name)));
+					case KVar(_): null;
+				}
 
 		return extending is ScriptedClass ? (cast extending : ScriptedClass).methodType(name) : null;
 	}

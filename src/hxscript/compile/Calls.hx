@@ -982,7 +982,7 @@ class Calls {
 				var given:Given = arrange(params, args, held, true);
 				return handOn(body.nothing(), held[0], given, Types.substitute(gives, given.bound));
 
-			case KUnknown | KAny | KParameter(_):
+			case KUnknown | KAny | KNothing | KParameter(_):
 				var given:Given = open(args, held);
 				return handOn(body.nothing(), held[0], given, Types.within(callee.kind));
 

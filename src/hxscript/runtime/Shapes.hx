@@ -41,6 +41,9 @@ class Shapes {
 	/** Where the next one goes. */
 	static var next:Int = 0;
 
+	/** What the null is of that the function called last gave, when it has no written result and that is known. */
+	public static var absent:Null<CType> = null;
+
 	/**
 	 * @param v A value just made out of values of abstracts, or handed over with a type that says it holds some. A number
 	 *          or a text is none: two equal ones are the same.

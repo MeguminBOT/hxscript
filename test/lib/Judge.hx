@@ -16,6 +16,9 @@ using StringTools;
  * Every case has a package named after a number made from its name, so that a new case does not make hxcpp
  * compile all the others again.
  *
+ * What Haxe compiled of the twins has to say the same each time it runs, or a script would be asked another
+ * question than the program was.
+ *
  * `HXS_JUDGE=eval` leaves the hxcpp half out, and `HXS_JUDGE_ONLY='maps/ ;; nulls/'` every case whose name starts otherwise.
  * What Haxe answered is left in `bin_test/judge/answers.tsv`.
  */
@@ -67,12 +70,13 @@ class Judge {
 				write(Conformance.named(module.path, number), Conformance.named(module.code, number));
 		}
 
-		var eval:Map<Int, String> = onEval(asked.filter(i -> questions[i].targets.length == 0));
-		var cpp:Map<Int, String> = both ? onCpp(asked) : [];
+		var plain:Array<Int> = asked.filter(i -> questions[i].targets.length == 0);
+		var eval:Map<Int, String> = plain.length == 0 ? [] : onEval(plain);
+		var cpp:Map<Int, String> = both && asked.length > 0 ? onCpp(asked) : [];
 
 		save(asked, eval, cpp);
 
-		var wrong:Array<String> = compare(asked, eval, cpp, both);
+		var wrong:Array<String> = compare(asked, eval, cpp, both).concat(restless(only));
 		for (line in wrong)
 			Sys.println('  $line');
 
@@ -89,6 +93,44 @@ class Judge {
 			});
 
 		Sys.exit(wrong.length == 0 ? 0 : 1);
+	}
+
+	/**
+	 * Runs what Haxe compiled of every twin twice, the second time in the opposite order.
+	 *
+	 * @param only What the names of those to run start with.
+	 * @return One line for every twin that does not say the same again.
+	 */
+	static function restless(only:Array<String>):Array<String> {
+		var out:Array<String> = [];
+		var said:Map<String, String> = [];
+		var twins:Array<Question> = [
+			for (question in Conformance.questions())
+				if (question.haxe != null && question.asked == Everywhere && only.exists(start -> question.id.startsWith(start))) question
+		];
+
+		for (twin in twins)
+			said.set(twin.id, spoken(twin.haxe));
+
+		twins.reverse();
+		for (twin in twins)
+			if (spoken(twin.haxe) != said.get(twin.id))
+				out.push('${twin.id}: keeps something from one run to the next');
+
+		return out;
+	}
+
+	/** @return What a twin says when it runs, the error that ends it included. */
+	static function spoken(run:Void->Void):String {
+		Say.all();
+
+		try {
+			run();
+		} catch (e:Dynamic) {
+			Say.that('threw ' + Std.string(e));
+		}
+
+		return Say.all().join('\n');
 	}
 
 	/** @return A number for a name, the same one in every run. */

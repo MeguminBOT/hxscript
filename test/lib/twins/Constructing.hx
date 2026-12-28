@@ -44,6 +44,7 @@ class Constructing {
 		Say.that(new Counted().told());
 		Say.that(new Recounted(5).told());
 		Say.that(new Recounted(6).told());
+		Counted.made = 0;
 	}
 
 	public static function leftOut():Void {
@@ -135,7 +136,7 @@ class Between extends Middle {
 }
 
 class Counted {
-	static var made:Int = 0;
+	public static var made:Int = 0;
 
 	public var at:Int = ++made;
 	public var twice:Int = made * 2;

@@ -1608,6 +1608,20 @@ class Interp {
 	}
 
 	/**
+	 * Notes of what type the null is that a function gives.
+	 *
+	 * @param e What gave it.
+	 * @param t What the function is declared to answer, or null.
+	 */
+	function leavingEmpty(e:Expr, t:Null<CType>):Void {
+		var known:Null<CType> = t == null ? declaredType(e) : null;
+		if (known != null)
+			Shapes.absent = writtenIn.isAbstractType(known) || writtenIn.holdsAbstracts(known) ? writtenIn.absolute(known) : null;
+		else if (t != null || !ExprTools.expr(e).match(ECall(_, _)))
+			Shapes.absent = null;
+	}
+
+	/**
 	 * @param t The type a member is declared with, as `writtenIn` reads it.
 	 * @param f The member.
 	 * @param from The class it is asked of, which declares it or extends one that does, or null.
@@ -1913,6 +1927,7 @@ class Interp {
 					return through(owner, resultOf(cast holder, f), f, cast holder, on);
 
 				switch (calledType(owner, on ?? holder, f)) {
+					case CTFun(_, CTPath(['Dynamic'], null)): return null;
 					case CTFun(_, ret): return ret;
 					case _:
 				}
@@ -1954,21 +1969,18 @@ class Interp {
 	 */
 	function ownType(owner:Expr, o:Dynamic, f:String):Null<CType> {
 		writtenIn = this;
-		if (o is IScriptedInstance || o is ScriptedClass)
-			return through(owner, memberType(o, f), f, declaring(o), o);
-
 		#if (hxscript_cppia || hxscript_hl)
-		var source:Null<ScriptedClass> = sourceOf(o);
+		var source:Null<ScriptedClass> = o is IScriptedInstance ? null : sourceOf(staticHost(o));
 		if (source != null)
 			return through(owner, source.border.typeOf(f), f, source, o);
 		#end
-		return null;
+		return o is IScriptedInstance || o is ScriptedClass ? through(owner, memberType(o, f), f, declaring(o), o) : null;
 	}
 
 	/** @return The type of a static variable that a bare name is imported as, as `writtenIn` reads it, or null. */
 	function importedType(id:String):Null<CType> {
 		return switch (imported(id)) {
-			case RProperty(holder, f) if (holder is ScriptedClass): memberType(holder, f);
+			case RProperty(holder, f) if (holder is ScriptedClass): ownType({e: EIdent(id), pos: position}, holder, f);
 			case _: null;
 		}
 	}
@@ -2928,7 +2940,7 @@ class Interp {
 					return (l.a ?? l.r);
 
 				if (isOwnMember('get_$id'))
-					return callOwn('get_$id', [slot('this').r]);
+					return callOwn('get_$id', [itself()]);
 
 				var getter:Dynamic = accessor('get_$id');
 				if (getter != null)
@@ -3047,7 +3059,9 @@ class Interp {
 		if (Shapes.any && !(v is AbstractValue || v is Float || v is String || v is Bool) && !init.e.match(ECast(_, null))) {
 			if (v == null || Shapes.of(v) == null) {
 				var known:Null<CType> = declaredType(init);
-				if (known != null && v == null && writtenIn.isAbstractType(known))
+				if (known == null && v == null && Shapes.absent != null && ExprTools.expr(init).match(ECall(_, _)))
+					Shapes.mark(l, Shapes.absent);
+				else if (known != null && v == null && writtenIn.isAbstractType(known))
 					Shapes.mark(l, writtenIn.absolute(known));
 				else if (known != null && writtenIn.holdsAbstracts(known))
 					v == null ? Shapes.mark(l, writtenIn.absolute(known)) : Shapes.note(v, writtenIn.absolute(known));
@@ -3358,7 +3372,7 @@ class Interp {
 					return store(l, v);
 
 				if (isOwnMember('set_$id'))
-					return callOwn('set_$id', [slot('this').r, v]);
+					return callOwn('set_$id', [itself(), v]);
 
 				var setter:Dynamic = accessor('set_$id');
 				if (setter != null)
@@ -4564,7 +4578,7 @@ class Interp {
 							if (type.name == '${path[i]}_Fields_') {
 								var t = type.resolve(environment);
 
-								if (!Type.getClassFields(t).contains(field))
+								if (!hasStatic(t, field))
 									continue;
 
 								switch (mode) {
@@ -4629,7 +4643,7 @@ class Interp {
 									if (imports.get(path[i]) == null)
 										imports.set(path[i], t);
 
-									for (field in Reflect.fields(t))
+									for (field in staticsOf(t))
 										imports.set(field, RProperty(t, field));
 
 									continue;
@@ -4677,16 +4691,22 @@ class Interp {
 			receivers = (cast t : ScriptedClass).receivers;
 		}
 
-		for (field in Type.getClassFields(t)) {
-			if (receivers != null && receivers.exists(field))
-				continue;
-
-			imports.set(field, RProperty(t, field));
-			if (field.startsWith('get_') || field.startsWith('set_'))
-				imports.set(field.substr(4), RProperty(t, field.substr(4)));
-		}
+		for (field in staticsOf(t))
+			if (receivers == null || !receivers.exists(field))
+				imports.set(field, RProperty(t, field));
 
 		return true;
+	}
+
+	/** @return The names of a class's statics, those of properties without storage included. */
+	static function staticsOf(t:Dynamic):Array<String> {
+		var names:Array<String> = Type.getClassFields(t);
+
+		for (name in names.copy())
+			if ((name.startsWith('get_') || name.startsWith('set_')) && !names.contains(name.substr(4)))
+				names.push(name.substr(4));
+
+		return names;
 	}
 
 	/**
@@ -6352,8 +6372,8 @@ class Interp {
 			case EReturn(value):
 				var answer:Dynamic = value == null ? null : converted(value, returns);
 				if (!unwinding) {
-					if (Shapes.any && answer != null)
-						leaving(answer, value, returns);
+					if (Shapes.any && value != null)
+						answer == null ? leavingEmpty(value, returns) : leaving(answer, value, returns);
 					returnValue = answer;
 					returning = true;
 				}
@@ -6431,7 +6451,7 @@ class Interp {
 	 * @return It as a function on the value that code runs on.
 	 */
 	function ownFunction(id:String):Dynamic {
-		var self:Dynamic = slot('this').r;
+		var self:Dynamic = itself();
 		var fun:Dynamic = slot(id).r;
 		return closure((args, isCalled) -> handOn(null, fun, [self].concat(args), isCalled));
 	}
@@ -6748,8 +6768,7 @@ class Interp {
 				return TypeParams.any || Shapes.any ? asGiven(answered, callee, obj, learned) : answered;
 
 			case EIdent(id) if (isOwnMember(id)):
-				var given:Array<Dynamic> = [AbstractTools.underlying(expr({e: EIdent('this'), pos: at}))];
-				given = given.concat(evalArguments(params));
+				var given:Array<Dynamic> = [itself()].concat(evalArguments(params));
 				position = at;
 				return callOwn(id, given);
 
@@ -6988,6 +7007,12 @@ class Interp {
 		var around:Null<ScriptedClass> = viewed ?? ownerClass;
 		return around != null && around.receivers != null && around.receivers.exists(id) && !frameLocals.exists(id)
 			&& frameLocals.exists('this');
+	}
+
+	/** @return The value a function of an abstract runs on, as a value of an abstract where it is one of another. */
+	inline function itself():Dynamic {
+		var self:Variable = slot('this');
+		return self.a ?? self.r;
 	}
 
 	/**
@@ -7278,6 +7303,7 @@ class Interp {
 
 		written = params;
 		writtenBy = this;
+		Shapes.absent = null;
 		return args;
 	}
 
@@ -7394,6 +7420,7 @@ class Interp {
 		told = learned;
 		written = params;
 		writtenBy = this;
+		Shapes.absent = null;
 		return args;
 	}
 
@@ -9266,7 +9293,7 @@ class Interp {
 
 		if (o is ScriptedAbstractValue) {
 			var under:Dynamic = handedOn(cast o, f);
-			return under == null ? (cast o : ScriptedAbstractValue).owner.getField((cast o : ScriptedAbstractValue).boxed, f) : get(under, f, maybe);
+			return under == null ? (cast o : ScriptedAbstractValue).owner.getField((cast o : ScriptedAbstractValue).boxed, f, (cast o : ScriptedAbstractValue).inner()) : get(under, f, maybe);
 		}
 
 		if (o is ScriptedAbstract)
@@ -9716,7 +9743,7 @@ class Interp {
 			var impl:ScriptedClass = box.owner.impl;
 			if (impl.receivers != null && impl.receivers.exists(f)) {
 				checkAccess(o, f);
-				return ask(null, box.owner.own(f), unboxed([(box.boxed : Dynamic)].concat(args)));
+				return ask(null, box.owner.own(f), unboxed([box.inner()].concat(args)));
 			}
 		}
 

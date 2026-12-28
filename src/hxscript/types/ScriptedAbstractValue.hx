@@ -49,6 +49,14 @@ class ScriptedAbstractValue extends AbstractValue {
 		return owner.impl.interp.madeOf(__a, owner.beneath(given));
 	}
 
+	/**
+	 * @return What a function of its abstract runs on: the value underneath, as one of the abstract that is given for the type
+	 *         parameter its own one is declared over where that is so.
+	 */
+	public function inner():Dynamic {
+		return given == null ? __a : below() ?? __a;
+	}
+
 	/** @return Whether a type says nothing about its values. */
 	static function isUnknown(t:CType):Bool {
 		return t.match(CTPath(['Dynamic'] | ['Any'], _)) || TypeParams.mentions(t);

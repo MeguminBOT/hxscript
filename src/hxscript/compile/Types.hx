@@ -792,6 +792,7 @@ class Types {
 			case KEnum(type, params): toldPath(type.path, params, depth);
 			case KAbstract(type, params): toldPath(type.path, params, depth);
 			case KHost(path, params): toldPath(path, params, depth);
+			case KParameter(name): CTPath(['Dynamic'], [CTNamed(name, CTPath(['Dynamic'], null))]);
 			case _: written(kind);
 		}
 	}

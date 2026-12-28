@@ -196,6 +196,7 @@ class Compiler {
 	 */
 	public static function reset():Void {
 		Backend.reset();
+		hxscript.runtime.Border.reset();
 	}
 
 	/**

@@ -224,7 +224,7 @@ class NumberPlaces {
 		Say.that(o.property * big);
 		staticFloat = 50;
 		Say.that(staticFloat * big);
-		staticFloat = 100;
+		staticFloat = 100.0;
 		Say.that([passedFloat(100), passedMaybe(100), byDefault(50), guessedByDefault(50)]);
 		Say.that([(100 : Float) * big, (false ? 2.0 : 100) * big, Math.ffloor(100.7) * big, Math.abs(-100) * big, Math.max(1, 100) * big]);
 		var local = function(v:Float):Float return v;

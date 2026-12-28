@@ -76,8 +76,10 @@ class Environment {
 	public function sourceOf(o:Dynamic):Null<ScriptedClass> {
 		var type:Null<Class<Dynamic>> = TypeTools.isClass(o) ? o : o is IScriptedInstance ? null : Type.getClass(o);
 		var path:Null<String> = type == null ? null : Type.getClassName(type);
-		if (path == null || compiled.get(path) != type)
+		if (path == null)
 			return null;
+		if (compiled.get(path) != type)
+			return StringTools.endsWith(path, '_Fields_') ? fieldsOf(type) : null;
 
 		var known:Null<{type:Class<Dynamic>, of:ScriptedClass}> = sources.get(path);
 		if (known == null || known.type != type) {
@@ -88,6 +90,14 @@ class Environment {
 			sources.set(path, known);
 		}
 		return known.of;
+	}
+
+	/** @return The class that holds the functions and variables of a module of this world that a class is compiled from, or null. */
+	function fieldsOf(type:Class<Dynamic>):Null<ScriptedClass> {
+		for (module in modules)
+			if (module.moduleFields != null && compiled.get(module.moduleFields.path) == type)
+				return module.moduleFields;
+		return null;
 	}
 
 	/**

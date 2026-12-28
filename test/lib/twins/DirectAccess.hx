@@ -45,6 +45,7 @@ class DirectAccess {
 		@:bypassAccessor Direct.shared++;
 		Say.that(Direct.told2());
 		Say.that(Direct.shared);
+		@:bypassAccessor Direct.shared = 1;
 	}
 }
 

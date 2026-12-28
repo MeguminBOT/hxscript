@@ -10,6 +10,7 @@ import hxscript.proxy.ReflectProxy.ICustomReflection;
 import hxscript.proxy.TypeProxy;
 import hxscript.runtime.Interp;
 import hxscript.runtime.Numbers;
+import hxscript.runtime.Border;
 import hxscript.runtime.Variable;
 import hxscript.syntax.Expr;
 
@@ -571,7 +572,9 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 		for (field in impl.decl.fields)
 			if (field.name == name)
 				return switch (field.kind) {
-					case KFunction(fn): Externs.ofFunction(impl.receivers != null && impl.receivers.exists(name) ? fn.args.slice(1) : fn.args, fn.ret);
+					case KFunction(fn):
+						var gives:Null<CType> = fn.ret ?? Border.answerOf(impl, name);
+						Externs.ofFunction(impl.receivers != null && impl.receivers.exists(name) ? fn.args.slice(1) : fn.args, gives);
 					case KVar(_): null;
 				}
 
@@ -770,18 +773,19 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 	 *
 	 * @param value The boxed underlying value.
 	 * @param field The field name.
+	 * @param self What a function of the abstract runs on, when that is not the value itself.
 	 * @return The field's value.
 	 */
-	public function getField(value:Dynamic, field:String):Dynamic {
+	public function getField(value:Dynamic, field:String, ?self:Dynamic):Dynamic {
 		if (impl.reflectHasField('get_$field')) {
-			var answer:Dynamic = callField(value, 'get_$field', []);
+			var answer:Dynamic = callField(self ?? value, 'get_$field', []);
 			var declared:Null<CType> = answer == null || answer is AbstractValue ? null : impl.variableType(field);
 			return (declared != null && impl.interp.isAbstractType(declared)) ? impl.interp.tryCast(answer, declared) : answer;
 		}
 
 		var f:Dynamic = impl.reflectGetField(field);
 		if (f != null && ReflectProxy.isFunction(f))
-			return Interp.closure((args, isCalled) -> callField(value, field, args, isCalled));
+			return Interp.closure((args, isCalled) -> callField(self ?? value, field, args, isCalled));
 
 		if (f == null && !impl.reflectHasField(field) && (forwards(field) || impl.interp.isInside(impl))) {
 			var forwarded:Dynamic = ReflectProxy.keptProperty(value, field);

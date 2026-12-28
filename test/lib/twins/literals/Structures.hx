@@ -1,0 +1,147 @@
+package twins.literals;
+
+import twins.literals.Till;
+
+/** Structures written where an abstract over one is wanted. */
+class Structures {
+	public static function generic():Void {
+		Say.that({ var a:Pt<Cents> = {x: 1.5}; a.gx().show() + " " + a.x.show(); });
+		Say.that({ var a:Pt<Cents>; a = {x: 1.5}; a.gx().show() + " " + a.x.show(); });
+		Say.that({ var a = ({x: 1.5} : Pt<Cents>); a.gx().show() + " " + a.x.show(); });
+		Say.that({ var a = new Holds<Pt<Cents>>({x: 1.5}).v; a.gx().show() + " " + a.x.show(); });
+		Say.that({ var h = new Holds<Pt<Cents>>(null); h.v = {x: 1.5}; var a = h.v; a.gx().show() + " " + a.x.show(); });
+		Say.that({ var l:Array<Pt<Cents>> = [{x: 1.5}]; var a = l[0]; a.gx().show() + " " + a.x.show(); });
+		Say.that({ var m:Map<String, Pt<Cents>> = ["k" => {x: 1.5}]; var a = m["k"]; a.gx().show() + " " + a.x.show(); });
+		Say.that({ var s:{v:Pt<Cents>} = {v: {x: 1.5}}; var a = s.v; a.gx().show() + " " + a.x.show(); });
+		Say.that({ function f():Pt<Cents> return {x: 1.5}; var a = f(); a.gx().show() + " " + a.x.show(); });
+		Say.that({ function f(p:Pt<Cents>) return p; var a = f({x: 1.5}); a.gx().show() + " " + a.x.show(); });
+		Say.that({ var o:Opt<Pt<Cents>> = Some({x: 1.5}); switch (o) { case Some(a): a.gx().show() + " " + a.x.show(); case None: ""; }; });
+		Say.that({ var a:Null<Pt<Cents>> = {x: 1.5}; a.gx().show() + " " + a.x.show(); });
+		Say.that({ var a:Pt<Cents> = true ? {x: 1.5} : null; a.gx().show() + " " + a.x.show(); });
+		Say.that({ var n:Null<Pt<Cents>> = null; var a:Pt<Cents> = n ?? {x: 1.5}; a.gx().show() + " " + a.x.show(); });
+		Say.that({ var a:Pt<Cents> = { 1; {x: 1.5}; }; a.gx().show() + " " + a.x.show(); });
+		Say.that({ var a:Pt<Cents> = if (true) {x: 1.5} else {x: 1.5}; a.gx().show() + " " + a.x.show(); });
+		Say.that({ var a:Pt<Cents> = switch (1) { case 1: {x: 1.5}; case _: null; }; a.gx().show() + " " + a.x.show(); });
+		Say.that({ var a:Ty6 = {x: 1.5}; a.gx().show() + " " + a.x.show(); });
+		Say.that({ var l:Array<Pt<Cents>> = []; l.push({x: 1.5}); var a = l[0]; a.gx().show() + " " + a.x.show(); });
+		Say.that({ var c:Cents = 3.5; { var a:Pt<Cents> = {x: c}; a.gx().show() + " " + a.x.show(); }; });
+		Say.that({ var c:Cents = 3.5; { var a:Pt<Cents>; a = {x: c}; a.gx().show() + " " + a.x.show(); }; });
+		Say.that({ var c:Cents = 3.5; { var a = ({x: c} : Pt<Cents>); a.gx().show() + " " + a.x.show(); }; });
+		Say.that({ var c:Cents = 3.5; { var a = new Holds<Pt<Cents>>({x: c}).v; a.gx().show() + " " + a.x.show(); }; });
+		Say.that({ var c:Cents = 3.5; { var h = new Holds<Pt<Cents>>(null); h.v = {x: c}; var a = h.v; a.gx().show() + " " + a.x.show(); }; });
+		Say.that({ var c:Cents = 3.5; { var l:Array<Pt<Cents>> = [{x: c}]; var a = l[0]; a.gx().show() + " " + a.x.show(); }; });
+		Say.that({ var c:Cents = 3.5; { var m:Map<String, Pt<Cents>> = ["k" => {x: c}]; var a = m["k"]; a.gx().show() + " " + a.x.show(); }; });
+		Say.that({ var c:Cents = 3.5; { var s:{v:Pt<Cents>} = {v: {x: c}}; var a = s.v; a.gx().show() + " " + a.x.show(); }; });
+		Say.that({ var c:Cents = 3.5; { function f():Pt<Cents> return {x: c}; var a = f(); a.gx().show() + " " + a.x.show(); }; });
+		Say.that({ var c:Cents = 3.5; { function f(p:Pt<Cents>) return p; var a = f({x: c}); a.gx().show() + " " + a.x.show(); }; });
+		Say.that({ var c:Cents = 3.5; { var o:Opt<Pt<Cents>> = Some({x: c}); switch (o) { case Some(a): a.gx().show() + " " + a.x.show(); case None: ""; }; }; });
+		Say.that({ var c:Cents = 3.5; { var a:Null<Pt<Cents>> = {x: c}; a.gx().show() + " " + a.x.show(); }; });
+		Say.that({ var c:Cents = 3.5; { var a:Pt<Cents> = true ? {x: c} : null; a.gx().show() + " " + a.x.show(); }; });
+		Say.that({ var c:Cents = 3.5; { var n:Null<Pt<Cents>> = null; var a:Pt<Cents> = n ?? {x: c}; a.gx().show() + " " + a.x.show(); }; });
+		Say.that({ var c:Cents = 3.5; { var a:Pt<Cents> = { 1; {x: c}; }; a.gx().show() + " " + a.x.show(); }; });
+		Say.that({ var c:Cents = 3.5; { var a:Pt<Cents> = if (true) {x: c} else {x: c}; a.gx().show() + " " + a.x.show(); }; });
+		Say.that({ var c:Cents = 3.5; { var a:Pt<Cents> = switch (1) { case 1: {x: c}; case _: null; }; a.gx().show() + " " + a.x.show(); }; });
+		Say.that({ var c:Cents = 3.5; { var a:Ty6 = {x: c}; a.gx().show() + " " + a.x.show(); }; });
+		Say.that({ var c:Cents = 3.5; { var l:Array<Pt<Cents>> = []; l.push({x: c}); var a = l[0]; a.gx().show() + " " + a.x.show(); }; });
+		Say.that({ var a = new Pn<Cents>({x: 1.5}); a.gx().show(); });
+		Say.that({ new Pn<Cents>({x: 1.5}).gx().show(); });
+		Say.that({ var a:Tw<Cents> = {x: 1.5}; a.gx().show() + a.x.show(); });
+		Say.that({ var a = ({x: 1.5} : Tw<Cents>); a.x.show(); });
+		Say.that({ function f():Tw<Cents> return {x: 1.5}; f().x.show(); });
+		Say.that({ var l = [for (i in 0...2) ({x: 1.5} : Pt<Cents>)]; l[1].x.show(); });
+		Say.that({ var a:Pt<Array<Cents>> = {x: [1.5, 2.5]}; a.x[1].show() + a.gx()[0].show(); });
+		Say.that({ var a:Fb<Pt<Cents>> = () -> {x: 1.5}; a.go().x.show(); });
+		Say.that({ var c:Cents = 3.5; var a = new Pn<Cents>({x: c}); a.gx().show(); });
+		Say.that({ var c:Cents = 3.5; new Pn<Cents>({x: c}).gx().show(); });
+		Say.that({ var c:Cents = 3.5; var a:Tw<Cents> = {x: c}; a.gx().show() + a.x.show(); });
+		Say.that({ var c:Cents = 3.5; var a = ({x: c} : Tw<Cents>); a.x.show(); });
+		Say.that({ var c:Cents = 3.5; function f():Tw<Cents> return {x: c}; f().x.show(); });
+		Say.that({ var c:Cents = 3.5; var l = [for (i in 0...2) ({x: c} : Pt<Cents>)]; l[1].x.show(); });
+		Say.that({ var c:Cents = 3.5; var a:Pt<Array<Cents>> = {x: [c, 2.5]}; a.x[1].show() + a.gx()[0].show(); });
+		Say.that({ var c:Cents = 3.5; var a:Fb<Pt<Cents>> = () -> {x: c}; a.go().x.show(); });
+		Say.that({ var a = new Pn({x: (1.5 : Cents)}); a.gx().show(); });
+		Say.that({ var c:Cents = 3.5; var a = new Pn({x: (c : Cents)}); a.gx().show(); });
+	}
+
+	public static function plain():Void {
+		Say.that({ var a:PtC = {x: 1.5}; a.gx().show() + " " + a.x.show() + " " + a.gy(); });
+		Say.that({ var a:PtC; a = {x: 1.5}; a.gx().show() + " " + a.x.show() + " " + a.gy(); });
+		Say.that({ var a = ({x: 1.5} : PtC); a.gx().show() + " " + a.x.show() + " " + a.gy(); });
+		Say.that({ var a = new Holds<PtC>({x: 1.5}).v; a.gx().show() + " " + a.x.show() + " " + a.gy(); });
+		Say.that({ var h = new Holds<PtC>(null); h.v = {x: 1.5}; var a = h.v; a.gx().show() + " " + a.x.show() + " " + a.gy(); });
+		Say.that({ var l:Array<PtC> = [{x: 1.5}]; var a = l[0]; a.gx().show() + " " + a.x.show() + " " + a.gy(); });
+		Say.that({ var m:Map<String, PtC> = ["k" => {x: 1.5}]; var a = m["k"]; a.gx().show() + " " + a.x.show() + " " + a.gy(); });
+		Say.that({ var s:{v:PtC} = {v: {x: 1.5}}; var a = s.v; a.gx().show() + " " + a.x.show() + " " + a.gy(); });
+		Say.that({ function f():PtC return {x: 1.5}; var a = f(); a.gx().show() + " " + a.x.show() + " " + a.gy(); });
+		Say.that({ function f(p:PtC) return p; var a = f({x: 1.5}); a.gx().show() + " " + a.x.show() + " " + a.gy(); });
+		Say.that({ var o:Opt<PtC> = Some({x: 1.5}); switch (o) { case Some(a): a.gx().show() + " " + a.x.show() + " " + a.gy(); case None: ""; }; });
+		Say.that({ var a:Null<PtC> = {x: 1.5}; a.gx().show() + " " + a.x.show() + " " + a.gy(); });
+		Say.that({ var a:PtC = true ? {x: 1.5} : null; a.gx().show() + " " + a.x.show() + " " + a.gy(); });
+		Say.that({ var n:Null<PtC> = null; var a:PtC = n ?? {x: 1.5}; a.gx().show() + " " + a.x.show() + " " + a.gy(); });
+		Say.that({ var a:PtC = { 1; {x: 1.5}; }; a.gx().show() + " " + a.x.show() + " " + a.gy(); });
+		Say.that({ var a:PtC = if (true) {x: 1.5} else {x: 1.5}; a.gx().show() + " " + a.x.show() + " " + a.gy(); });
+		Say.that({ var a:PtC = switch (1) { case 1: {x: 1.5}; case _: null; }; a.gx().show() + " " + a.x.show() + " " + a.gy(); });
+		Say.that({ var a:Ty7 = {x: 1.5}; a.gx().show() + " " + a.x.show() + " " + a.gy(); });
+		Say.that({ var l:Array<PtC> = []; l.push({x: 1.5}); var a = l[0]; a.gx().show() + " " + a.x.show() + " " + a.gy(); });
+		Say.that({ var c:Cents = 3.5; { var a:PtC = {x: c}; a.gx().show() + " " + a.x.show() + " " + a.gy(); }; });
+		Say.that({ var c:Cents = 3.5; { var a:PtC; a = {x: c}; a.gx().show() + " " + a.x.show() + " " + a.gy(); }; });
+		Say.that({ var c:Cents = 3.5; { var a = ({x: c} : PtC); a.gx().show() + " " + a.x.show() + " " + a.gy(); }; });
+		Say.that({ var c:Cents = 3.5; { var a = new Holds<PtC>({x: c}).v; a.gx().show() + " " + a.x.show() + " " + a.gy(); }; });
+		Say.that({ var c:Cents = 3.5; { var h = new Holds<PtC>(null); h.v = {x: c}; var a = h.v; a.gx().show() + " " + a.x.show() + " " + a.gy(); }; });
+		Say.that({ var c:Cents = 3.5; { var l:Array<PtC> = [{x: c}]; var a = l[0]; a.gx().show() + " " + a.x.show() + " " + a.gy(); }; });
+		Say.that({ var c:Cents = 3.5; { var m:Map<String, PtC> = ["k" => {x: c}]; var a = m["k"]; a.gx().show() + " " + a.x.show() + " " + a.gy(); }; });
+		Say.that({ var c:Cents = 3.5; { var s:{v:PtC} = {v: {x: c}}; var a = s.v; a.gx().show() + " " + a.x.show() + " " + a.gy(); }; });
+		Say.that({ var c:Cents = 3.5; { function f():PtC return {x: c}; var a = f(); a.gx().show() + " " + a.x.show() + " " + a.gy(); }; });
+		Say.that({ var c:Cents = 3.5; { function f(p:PtC) return p; var a = f({x: c}); a.gx().show() + " " + a.x.show() + " " + a.gy(); }; });
+		Say.that({ var c:Cents = 3.5; { var o:Opt<PtC> = Some({x: c}); switch (o) { case Some(a): a.gx().show() + " " + a.x.show() + " " + a.gy(); case None: ""; }; }; });
+		Say.that({ var c:Cents = 3.5; { var a:Null<PtC> = {x: c}; a.gx().show() + " " + a.x.show() + " " + a.gy(); }; });
+		Say.that({ var c:Cents = 3.5; { var a:PtC = true ? {x: c} : null; a.gx().show() + " " + a.x.show() + " " + a.gy(); }; });
+		Say.that({ var c:Cents = 3.5; { var n:Null<PtC> = null; var a:PtC = n ?? {x: c}; a.gx().show() + " " + a.x.show() + " " + a.gy(); }; });
+		Say.that({ var c:Cents = 3.5; { var a:PtC = { 1; {x: c}; }; a.gx().show() + " " + a.x.show() + " " + a.gy(); }; });
+		Say.that({ var c:Cents = 3.5; { var a:PtC = if (true) {x: c} else {x: c}; a.gx().show() + " " + a.x.show() + " " + a.gy(); }; });
+		Say.that({ var c:Cents = 3.5; { var a:PtC = switch (1) { case 1: {x: c}; case _: null; }; a.gx().show() + " " + a.x.show() + " " + a.gy(); }; });
+		Say.that({ var c:Cents = 3.5; { var a:Ty7 = {x: c}; a.gx().show() + " " + a.x.show() + " " + a.gy(); }; });
+		Say.that({ var c:Cents = 3.5; { var l:Array<PtC> = []; l.push({x: c}); var a = l[0]; a.gx().show() + " " + a.x.show() + " " + a.gy(); }; });
+	}
+
+	public static function converted():Void {
+		Say.that({ var a:Pm = {x: 1.5}; a.gx().show(); });
+		Say.that({ var a:Pm; a = {x: 1.5}; a.gx().show(); });
+		Say.that({ var a = ({x: 1.5} : Pm); a.gx().show(); });
+		Say.that({ var a = new Holds<Pm>({x: 1.5}).v; a.gx().show(); });
+		Say.that({ var h = new Holds<Pm>(null); h.v = {x: 1.5}; var a = h.v; a.gx().show(); });
+		Say.that({ var l:Array<Pm> = [{x: 1.5}]; var a = l[0]; a.gx().show(); });
+		Say.that({ var m:Map<String, Pm> = ["k" => {x: 1.5}]; var a = m["k"]; a.gx().show(); });
+		Say.that({ var s:{v:Pm} = {v: {x: 1.5}}; var a = s.v; a.gx().show(); });
+		Say.that({ function f():Pm return {x: 1.5}; var a = f(); a.gx().show(); });
+		Say.that({ function f(p:Pm) return p; var a = f({x: 1.5}); a.gx().show(); });
+		Say.that({ var o:Opt<Pm> = Some({x: 1.5}); switch (o) { case Some(a): a.gx().show(); case None: ""; }; });
+		Say.that({ var a:Null<Pm> = {x: 1.5}; a.gx().show(); });
+		Say.that({ var a:Pm = true ? {x: 1.5} : null; a.gx().show(); });
+		Say.that({ var a:Pm = { 1; {x: 1.5}; }; a.gx().show(); });
+		Say.that({ var a:Pm = if (true) {x: 1.5} else {x: 1.5}; a.gx().show(); });
+		Say.that({ var a:Pm = switch (1) { case 1: {x: 1.5}; case _: null; }; a.gx().show(); });
+		Say.that({ var a:Ty8 = {x: 1.5}; a.gx().show(); });
+		Say.that({ var l:Array<Pm> = []; l.push({x: 1.5}); var a = l[0]; a.gx().show(); });
+		Say.that({ var c:Cents = 3.5; { var a:Pm = {x: c}; a.gx().show(); }; });
+		Say.that({ var c:Cents = 3.5; { var a:Pm; a = {x: c}; a.gx().show(); }; });
+		Say.that({ var c:Cents = 3.5; { var a = ({x: c} : Pm); a.gx().show(); }; });
+		Say.that({ var c:Cents = 3.5; { var a = new Holds<Pm>({x: c}).v; a.gx().show(); }; });
+		Say.that({ var c:Cents = 3.5; { var h = new Holds<Pm>(null); h.v = {x: c}; var a = h.v; a.gx().show(); }; });
+		Say.that({ var c:Cents = 3.5; { var l:Array<Pm> = [{x: c}]; var a = l[0]; a.gx().show(); }; });
+		Say.that({ var c:Cents = 3.5; { var m:Map<String, Pm> = ["k" => {x: c}]; var a = m["k"]; a.gx().show(); }; });
+		Say.that({ var c:Cents = 3.5; { var s:{v:Pm} = {v: {x: c}}; var a = s.v; a.gx().show(); }; });
+		Say.that({ var c:Cents = 3.5; { function f():Pm return {x: c}; var a = f(); a.gx().show(); }; });
+		Say.that({ var c:Cents = 3.5; { function f(p:Pm) return p; var a = f({x: c}); a.gx().show(); }; });
+		Say.that({ var c:Cents = 3.5; { var o:Opt<Pm> = Some({x: c}); switch (o) { case Some(a): a.gx().show(); case None: ""; }; }; });
+		Say.that({ var c:Cents = 3.5; { var a:Null<Pm> = {x: c}; a.gx().show(); }; });
+		Say.that({ var c:Cents = 3.5; { var a:Pm = true ? {x: c} : null; a.gx().show(); }; });
+		Say.that({ var c:Cents = 3.5; { var a:Pm = { 1; {x: c}; }; a.gx().show(); }; });
+		Say.that({ var c:Cents = 3.5; { var a:Pm = if (true) {x: c} else {x: c}; a.gx().show(); }; });
+		Say.that({ var c:Cents = 3.5; { var a:Pm = switch (1) { case 1: {x: c}; case _: null; }; a.gx().show(); }; });
+		Say.that({ var c:Cents = 3.5; { var a:Ty8 = {x: c}; a.gx().show(); }; });
+		Say.that({ var c:Cents = 3.5; { var l:Array<Pm> = []; l.push({x: c}); var a = l[0]; a.gx().show(); }; });
+		Say.that({ var a = new Pm({x: 1.5}); a.gx().show(); });
+		Say.that({ var c:Cents = 3.5; var a = new Pm({x: c}); a.gx().show(); });
+	}
+}

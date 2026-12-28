@@ -1,5 +1,6 @@
 package hxscript.runtime;
 
+import hxscript.Environment;
 import hxscript.proxy.TypeProxy;
 import hxscript.syntax.Expr;
 import hxscript.types.AbstractTools;
@@ -38,6 +39,25 @@ class Border {
 	 */
 	public static function tell(of:ScriptedClass, name:String, type:CType):Void {
 		told.set(of.path + ' ' + name, type);
+	}
+
+	/** Forgets all of that. */
+	public static function reset():Void {
+		told = [];
+	}
+
+	/**
+	 * @param of A class of a script.
+	 * @param name A method it declares without a result.
+	 * @return What it answers, when the class is compiled and the compiler found that out, else null.
+	 */
+	public static function answerOf(of:ScriptedClass, name:String):Null<CType> {
+		#if (hxscript_cppia || hxscript_hl)
+		var world:Null<Environment> = of.interp.environment;
+		return world != null && world.substituting && world.compiled.exists(of.path) ? told.get(of.path + ' ' + name) : null;
+		#else
+		return null;
+		#end
 	}
 
 	/** @param of The class as the script declares it. */

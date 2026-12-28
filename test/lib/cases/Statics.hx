@@ -473,5 +473,35 @@ class Statics {
 				}
 				class Other { public static var seen(get, null):Array<String>; static function get_seen() return seen == null ? seen = [] : seen; }'
 		], '4firstran');
+		world('a variable of a module that needs a class of it runs once', [
+			'package world.a;
+				class Till {
+					public static var a:Int = Log.say("a");
+					public static function same<T>(v:T):T return v;
+				}
+				class Log {
+					public static var all:Array<String> = ["start"];
+					public static function say(s:String):Int { all.push(s); return all.length; }
+				}
+				var same:Int = Till.same(4);',
+			'package world.b;
+				import world.a.Till;
+				class User { public static function answer():Dynamic return Log.all.join(",") + ":" + same + Till.a; }'
+		], 'start,a:42');
+		world('first values of an abstract that is declared further down', [
+			'package world.a;
+				class Main {
+					static var list:Few = [1, 2];
+					static var other:Other = [3];
+					static final both:Array<Few> = [[4], [5, 6]];
+					static var named:Alias = [7];
+					var own:Few = [8, 9];
+					function new() {}
+					public static function answer():Dynamic return [list.size(), other.size(), both[1].size(), named.size(), new Main().own.size()].join(",");
+				}
+				typedef Alias = Few;
+				@:forward abstract Few(Array<Int>) from Array<Int> { public function size():Int return this.length * 10; }
+				abstract Other(Array<Int>) { @:from static function of(l:Array<Int>):Other return new Other(l); inline function new(l:Array<Int>) this = l; public function size():Int return this.length + 100; }'
+		], '20,101,20,10,20');
 	}
 }
