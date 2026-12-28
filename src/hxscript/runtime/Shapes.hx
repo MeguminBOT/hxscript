@@ -4,6 +4,7 @@ import hxscript.syntax.Expr;
 import hxscript.syntax.Printer;
 import hxscript.types.AbstractTools;
 import hxscript.types.AbstractValue;
+import hxscript.types.ScriptedAbstractValue;
 import hxscript.types.ScriptedEnumValue;
 
 /**
@@ -92,6 +93,9 @@ class Shapes {
 	 * @return The type noted for it, or null.
 	 */
 	public static function of(v:Dynamic):Null<CType> {
+		if (v is AbstractValue)
+			return v is ScriptedAbstractValue && (cast v : ScriptedAbstractValue).given != null ? ofBox(v) : null;
+
 		var at:Int = v == null || !any ? -1 : placeOf(v);
 		return at < 0 ? null : kinds[at];
 	}
@@ -101,7 +105,7 @@ class Shapes {
 	 * @return The abstract.
 	 */
 	public static function ofBox(v:AbstractValue):CType {
-		return CTPath(AbstractTools.resolveName(v).split('.'), null);
+		return CTPath(AbstractTools.resolveName(v).split('.'), v is ScriptedAbstractValue ? (cast v : ScriptedAbstractValue).given : null);
 	}
 
 	/**

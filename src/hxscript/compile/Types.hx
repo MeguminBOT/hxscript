@@ -434,11 +434,19 @@ class Types {
 	 * @param bound What is known from elsewhere, or null.
 	 */
 	public static function inferMore(wanted:Kind, given:Kind, into:Map<String, Kind>, bound:Null<Map<String, Kind>>):Void {
+		if (bound == null) {
+			infer(wanted, given, into);
+			return;
+		}
+
+		for (name => of in bound)
+			if (isFree(of) && into.exists(name) && same(into.get(name), of))
+				into.remove(name);
+
 		infer(wanted, given, into);
-		if (bound != null)
-			for (name => of in bound)
-				if (of != KUnknown)
-					into.set(name, of);
+		for (name => of in bound)
+			if (of != KUnknown && !(isFree(of) && into.exists(name)))
+				into.set(name, of);
 	}
 
 	/**
@@ -452,8 +460,12 @@ class Types {
 		switch ([wanted, given]) {
 			case [KParameter(name), _]:
 				var known:Null<Kind> = into.get(name);
-				if (given != KNothing && given != KUnknown && (known == null || known == KNever || isOpen(known) || isAbstract(known) == isAbstract(given)))
-					into.set(name, known == null ? given : join(known, given));
+				if (given == KNothing || given == KUnknown)
+					return;
+				if (known == null || known.match(KNever | KUnknown | KNothing | KParameter(_)))
+					into.set(name, given);
+				else if (isOpen(known) || isAbstract(known) == isAbstract(given))
+					into.set(name, join(known, given));
 			case [KNull(a), KNull(b)]: infer(a, b, into);
 			case [KNull(a), _]: infer(a, given, into);
 			case [_, KNull(b)]: infer(wanted, b, into);

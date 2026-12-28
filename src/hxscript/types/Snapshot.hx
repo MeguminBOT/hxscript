@@ -158,7 +158,7 @@ class Snapshot {
 		var type:Null<IScriptedType> = v.owner == null ? null : declared(v.owner.path);
 		var held:Dynamic = taken(v.boxed);
 		if (type is ScriptedAbstract)
-			return (cast type : ScriptedAbstract).boxOf(held);
+			return (cast type : ScriptedAbstract).boxOf(held).give(v.given);
 		isForeign = true;
 		return v;
 	}

@@ -688,7 +688,22 @@ class Body {
 		at = e.pos;
 		var made:Term = read(e, want);
 		at = from;
-		return made;
+		return want == null || !made.kind.match(KCallable(_, _)) || !Types.isFree(made.kind) ? made : tuned(made, want);
+	}
+
+	/** @return A function with type parameters of its own as one that takes and gives what is wanted in its place. */
+	static function tuned(made:Term, want:Kind):Term {
+		switch ([made.kind, Types.solid(want)]) {
+			case [KCallable(takes, gives), KCallable(asked, answer)]:
+				var known:Map<String, Kind> = [];
+				for (i => param in takes)
+					if (i < asked.length)
+						Types.infer(param.kind, asked[i].kind, known);
+				Types.infer(gives, answer, known);
+				return made.as(Types.substitute(made.kind, known), made.isSure);
+			case _:
+				return made;
+		}
 	}
 
 	function read(e:Expr, want:Null<Kind>):Term {

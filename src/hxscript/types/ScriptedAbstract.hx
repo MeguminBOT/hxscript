@@ -304,6 +304,28 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 		return forwardsAll || forwarded.contains(field);
 	}
 
+	/** @return Whether a field is one that is handed on to the type underneath, as this abstract has none of that name itself. */
+	public function passesOn(field:String):Bool {
+		return forwards(field) && !impl.declares(field);
+	}
+
+	/** @return Whether a value of this abstract has a field of a name, one it hands on to another abstract included. */
+	public function answers(field:String):Bool {
+		return impl.declares(field) || forwards(field);
+	}
+
+	/**
+	 * @param given What is given for the type parameters, with full paths, or null.
+	 * @return The type this abstract is declared over, with full paths, or null when there is none.
+	 */
+	public function beneath(given:Null<Array<CType>>):Null<CType> {
+		if (underlying == null)
+			return null;
+
+		var full:CType = impl.interp.absolute(underlying);
+		return given == null ? full : TypeParams.filled(full, params(), given);
+	}
+
 	/**
 	 * Records the operators a field serves, so `a + b` can be dispatched to it.
 	 *
@@ -489,6 +511,44 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 	 */
 	public function memberType(field:String):Null<CType> {
 		return impl.reflectHasField(field) || impl.declares(field) ? impl.variableType(field) : ops.exists('.') ? impl.returnType(ops.get('.')) : null;
+	}
+
+	/**
+	 * @param literal A list, a map, a structure or a function as it is written where a value of this abstract is wanted.
+	 * @param given What is given for the type parameters there, with full paths, or null.
+	 * @param depth How many abstracts led here, this one included.
+	 * @return The only type of that kind which a `from` or a `@:from` method takes, with full paths, or null.
+	 */
+	public function takenAs(literal:Expr, given:Null<Array<CType>>, depth:Int):Null<CType> {
+		var reader:Interp = impl.interp;
+		var found:Null<CType> = null;
+
+		for (t in from) {
+			var full:CType = reader.absolute(t);
+			var taken:Null<CType> = reader.takenAs(literal, given == null ? full : TypeParams.filled(full, params(), given), depth);
+			if (taken != null && found != null)
+				return null;
+			found ??= taken;
+		}
+
+		for (conversion in conversions) {
+			var full:Null<CType> = conversion.takes == null ? null : reader.absolute(conversion.takes);
+			if (full != null && given != null && TypeParams.mentions(full)) {
+				var names:Array<String> = [];
+				TypeParams.name(full, names);
+				var told:Array<Null<CType>> = [for (_ in names) null];
+				var answer:Null<CType> = impl.returnType(conversion.name);
+				if (answer != null)
+					TypeParams.compare(reader.absolute(answer), CTPath(path.split('.'), given), names, told);
+				full = TypeParams.filled(full, names, told);
+			}
+			var taken:Null<CType> = full == null ? null : reader.takenAs(literal, full, depth);
+			if (taken != null && found != null)
+				return null;
+			found ??= taken;
+		}
+
+		return found;
 	}
 
 	/** @return The names of its type parameters. */

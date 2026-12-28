@@ -263,6 +263,7 @@ class Literals {
 		var open:Array<Parameter> = [];
 		var holes:Array<Argument> = [];
 		var passed:Array<Null<Term>> = [];
+		var known:Map<String, Kind> = [];
 
 		for (i => param in params) {
 			if (param.rest == true)
@@ -279,15 +280,17 @@ class Literals {
 				holes.push({name: id, opt: param.opt});
 				passed.push(body.make(EIdent(id), KUnknown, false));
 			} else {
-				var term:Term = body.hold(body.convert.to(body.value(given, param.kind), param.kind));
+				var kind:Kind = Types.substitute(param.kind, known);
+				var term:Term = body.value(given, kind);
+				Types.infer(param.kind, term.kind, known);
+				passed.push(body.hold(body.convert.to(term, kind)));
 				body.at = from;
-				passed.push(term);
 			}
 		}
 
 		var call:Expr = body.mk(ECall(terms[0].e, [for (term in passed) term.e]));
 		var work:Expr = body.mk(EBlock([gives == KVoid ? call : body.mk(EReturn(call))]));
-		return body.make(EFunction(holes, work, null, null), KCallable(open, gives));
+		return body.make(EFunction(holes, work, null, null), Types.substitute(KCallable(open, gives), known));
 	}
 
 	/** @return A structure. */
@@ -301,7 +304,7 @@ class Literals {
 		var terms:Array<Term> = body.several([
 			for (field in fields) {
 				var wanted:Null<Kind> = shape == null ? null : shape.kindOf(field.name);
-				() -> wanted == null ? body.value(field.e) : body.convert.to(body.value(field.e, wanted), wanted);
+				() -> placed(field.e, wanted);
 			}
 		]);
 
@@ -313,6 +316,16 @@ class Literals {
 
 		var held:Array<{name:String, kind:Kind}> = [for (i => field in fields) {name: field.name, kind: Types.kept(terms[i].kind)}];
 		return body.make(EObject([for (i => field in fields) {name: field.name, e: body.convert.open(terms[i]).e}]), KStructure(Structure.of(held)));
+	}
+
+	/** Reads a value for a field of a structure. Where the type of that leaves something open, the value tells what it is. */
+	function placed(e:Expr, wanted:Null<Kind>):Term {
+		if (wanted == null || wanted.match(KParameter(_)))
+			return body.value(e);
+
+		var given:Term = body.value(e, wanted);
+		var made:Term = body.convert.to(given, wanted);
+		return Types.isFree(wanted) && !Types.isOpen(given.kind) ? made.as(given.kind, made.isSure && given.isSure) : made;
 	}
 
 	/**

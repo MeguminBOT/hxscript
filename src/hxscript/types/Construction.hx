@@ -245,6 +245,7 @@ class Construction {
 
 			if (declared != null || above != null)
 				return Interp.handOn(null, declared ?? above, args, isCalled);
+			Interp.unboxed(args);
 			return host == null ? null : Reflect.callMethod(null, host, hostClass == null ? args : ArgumentTools.forConstructor(hostClass, args, interp));
 		});
 	}

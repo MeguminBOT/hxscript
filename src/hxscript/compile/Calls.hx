@@ -847,19 +847,23 @@ class Calls {
 			var kind:Kind = Types.substitute(param.kind, known);
 
 			if (param.rest == true) {
-				var of:Kind = Types.elementOf(kind);
 				fixed = terms.length;
 				while (at < args.length) {
+					var of:Kind = Types.elementOf(Types.substitute(param.kind, known));
 					var mark:Int = body.out.length;
 					switch (args[at].e) {
 						case EUnop('...', true, inner):
 							if (at < args.length - 1)
 								throw new Unsupported('... before another argument', args[at].pos);
-							spread = body.convert.to(body.value(inner), KArray(KUnknown, false));
+							var list:Term = body.value(inner);
+							Types.inferMore(param.kind, list.kind, known, bound);
+							spread = body.convert.to(list, KArray(KUnknown, false));
 							body.at = from;
 							body.keep(terms, terms.length, mark);
 						case _:
-							terms.push(body.convert.to(body.value(args[at], of), of));
+							var given:Term = body.value(args[at], of);
+							Types.inferMore(Types.elementOf(param.kind), given.kind, known, bound);
+							terms.push(body.convert.to(given, of));
 							body.keep(terms, terms.length - 1, mark);
 					}
 					at++;
@@ -1195,10 +1199,23 @@ class Calls {
 			case KClass(other, params) if (other == type): params;
 			case _: null;
 		}
-		var bound:Null<Map<String, Kind>> = wanted == null ? null : Types.bind(holder.declaration().params, Types.asBase(type, wanted, holder.type) ?? []);
+		var above:Array<Kind> = Types.asBase(type, [for (param in names) KParameter(param)], holder.type) ?? [];
+		var bound:Null<Map<String, Kind>> = null;
+		if (wanted != null || holder != shape)
+			bound = Types.bind(holder.declaration().params, wanted == null ? above : Types.asBase(type, wanted, holder.type) ?? []);
+
 		var given:Given = arrange(body.world.parameters(fn.args, holder.scope), args, [], false, null, bound);
-		var params:Array<Kind> = wanted ?? [for (param in names) holder == shape ? given.bound.get(param) ?? KUnknown : KUnknown];
-		return body.make(ENew(name, together(given)), KClass(type, params));
+		var learned:Map<String, Kind> = [];
+		for (i => param in holder.declaration().params ?? [])
+			if (i < above.length)
+				Types.infer(above[i], given.bound.get(param) ?? KUnknown, learned);
+		return body.make(ENew(name, together(given)), KClass(type, [
+			for (i => param in names) {
+				var written:Kind = wanted == null || i >= wanted.length ? KUnknown : wanted[i];
+				var told:Kind = learned.get(param) ?? KUnknown;
+				written != KUnknown && !(Types.isFree(written) && told != KUnknown) ? written : told.match(KParameter(_)) ? KUnknown : told;
+			}
+		]));
 	}
 
 	/** @return The arguments of a function that takes any number of them, with those as a list at the end. */

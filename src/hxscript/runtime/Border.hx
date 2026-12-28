@@ -467,10 +467,8 @@ class Crossing {
 	 */
 	public function around(o:Dynamic, f:Dynamic):Dynamic {
 		return Interp.closure(function(args:Array<Dynamic>, isCalled:Bool):Dynamic {
-			var boxes:Null<Array<Dynamic>> = Interp.takePassing();
-			var given:Array<Dynamic> = boxes == null ? args : reader.rewrapped(args, boxes);
-			var told:Null<CType> = answered(given);
-			return back(Reflect.callMethod(o, f, into(given, isCalled)), told);
+			var told:Null<CType> = answered(args);
+			return back(Reflect.callMethod(o, f, into(args, isCalled)), told);
 		});
 	}
 }

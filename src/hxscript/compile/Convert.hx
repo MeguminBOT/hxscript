@@ -42,6 +42,19 @@ class Convert {
 	}
 
 	/**
+	 * @param term A value.
+	 * @return Of an abstract, it as what that is declared over, which may be a value of an abstract again or hold some.
+	 *         The same for any other.
+	 */
+	public function below(term:Term):Term {
+		return switch (term.kind) {
+			case KAbstract(type, params): term.as(Types.loosened(Types.underneath(type, params)), term.isSure);
+			case KNull(KAbstract(type, params)): term.as(Types.nullable(Types.loosened(Types.underneath(type, params))), term.isSure);
+			case _: term;
+		}
+	}
+
+	/**
 	 * Makes a value fit a place without a written type, where it only has to be stored the way the others are.
 	 *
 	 * @param term The value.

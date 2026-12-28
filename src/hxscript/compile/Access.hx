@@ -762,9 +762,7 @@ class Access {
 	public function elementOf(owner:Term, index:Term):Place {
 		if (Types.isAbstract(owner.kind)) {
 			var found:Null<Place> = body.abstracts.element(owner, index);
-			if (found != null)
-				return found;
-			owner = body.convert.open(owner);
+			return found ?? elementOf(body.convert.below(owner), index);
 		}
 
 		switch (Types.solid(owner.kind)) {

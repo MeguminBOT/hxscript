@@ -803,13 +803,13 @@ class Abstracts {
 		var sets:Null<Array<AbstractOperator>> = rules.operators.get('.=');
 		var isNamed:Bool = gets != null || sets != null;
 		if (passesOn(rules, owner.kind, name))
-			return body.access.memberOf(body.convert.open(owner), name);
+			return body.access.memberOf(body.convert.below(owner), name);
 		if (body.calls.isBrought(owner.kind, name))
 			return body.access.fixed(body.calls.brought(owner, name));
 		if (isNamed)
 			return resolved(rules, owner, name, gets, sets, at);
 		if (rules.forwards(name) || isInside(rules))
-			return body.access.memberOf(body.convert.open(owner), name);
+			return body.access.memberOf(body.convert.below(owner), name);
 
 		throw new Unsupported('${rules.path} has no field $name', body.at);
 	}
@@ -826,7 +826,9 @@ class Abstracts {
 					throw new Unsupported('$name as a value, which may change what it is of', body.at);
 
 				var known:Map<String, Kind> = boundOf(owner.kind);
-				var kind:Kind = KCallable(body.world.parameters(fn.args, rules.shape.scope, known), Types.substitute(body.world.gives(rules.shape, field), known));
+				var takes:Array<Parameter> = body.world.parameters(fn.args, rules.shape.scope, known);
+				takes[0] = {name: takes[0].name, kind: Types.plain(Types.solid(owner.kind)), opt: false};
+				var kind:Kind = KCallable(takes, Types.substitute(body.world.gives(rules.shape, field), known));
 				return body.access.fixed(body.literals.bindFirst(body.make(EField(holderOf(rules), name, false), kind), body.convert.open(owner)));
 
 			case KVar(v):
@@ -1022,7 +1024,7 @@ class Abstracts {
 	}
 
 	function onUnderlying(owner:Term, name:String, args:Array<Expr>):Term {
-		return body.calls.ofMethod(body.convert.open(owner), name, args, body.nothing().e);
+		return body.calls.ofMethod(body.convert.below(owner), name, args, body.nothing().e);
 	}
 
 	/** Finds what a bare name means inside the abstract that declares it. */
@@ -1134,8 +1136,13 @@ class Abstracts {
 
 		var bound:Map<String, Kind> = boundOf(want);
 		var found:Array<Kind> = [for (t in rules.from) Types.solid(Types.kindOf(t, rules.shape.scope, bound))];
-		for (maker in rules.makers)
-			found.push(takenBy(rules, maker));
+		for (maker in rules.makers) {
+			var ret:Null<CType> = functionOf(maker).ret;
+			var told:Map<String, Kind> = [];
+			if (ret != null)
+				Types.infer(Types.kindOf(ret, rules.shape.scope), Types.solid(want), told);
+			found.push(Types.substitute(takenBy(rules, maker), ret == null ? bound : told));
+		}
 		found = found.filter(isMeant);
 		return found.length == 1 && !Types.isFree(found[0]) ? found[0] : (found.length == 0 ? want : null);
 	}
@@ -1168,8 +1175,10 @@ class Abstracts {
 		}
 
 		var gets:Null<Array<AbstractOperator>> = isPairs || rules.forwards(name) ? null : rules.operators.get('[]');
-		if (gets == null || rules.member('length') == null && !rules.forwards('length'))
-			return {it: body.convert.open(term)};
+		if (gets == null || rules.member('length') == null && !rules.forwards('length')) {
+			var under:Term = body.convert.below(term);
+			return Types.isAbstract(under.kind) ? walked(under, isPairs) : {it: under};
+		}
 
 		var held:Term = body.hold(term);
 		return {it: held, count: () -> body.convert.to(member(held, 'length').read(), KInt), item: at -> element(held, at).read()};

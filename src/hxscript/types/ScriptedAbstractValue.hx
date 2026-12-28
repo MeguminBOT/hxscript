@@ -5,9 +5,13 @@ import hxscript.syntax.Expr;
 /**
  * A value boxed by a script-declared abstract.
  */
+@:access(hxscript.runtime.Interp)
 class ScriptedAbstractValue extends AbstractValue {
 	/** The abstract that declares this value's behavior. */
 	public var owner:ScriptedAbstract;
+
+	/** What is given for the type parameters of the abstract, with full paths, or null when nothing has told so far. */
+	public var given(default, null):Null<Array<CType>> = null;
 
 	/** The value this box wraps. */
 	public var boxed(get, never):Dynamic;
@@ -26,6 +30,28 @@ class ScriptedAbstractValue extends AbstractValue {
 	public function new(v:Dynamic, owner:ScriptedAbstract) {
 		this.owner = owner;
 		super(v);
+	}
+
+	/**
+	 * Takes note of what is given for the type parameters of the abstract, unless that is known.
+	 *
+	 * @param params That, with full paths.
+	 * @return This value.
+	 */
+	public function give(params:Null<Array<CType>>):ScriptedAbstractValue {
+		if (given == null && params != null && params.length > 0 && params.length == owner.params().length && !Lambda.exists(params, isUnknown))
+			given = params;
+		return this;
+	}
+
+	/** @return It as a value of the abstract its own one is declared over, or null where that is another type. */
+	public function below():Null<ScriptedAbstractValue> {
+		return owner.impl.interp.madeOf(__a, owner.beneath(given));
+	}
+
+	/** @return Whether a type says nothing about its values. */
+	static function isUnknown(t:CType):Bool {
+		return t.match(CTPath(['Dynamic'] | ['Any'], _)) || TypeParams.mentions(t);
 	}
 
 	/**
