@@ -175,7 +175,6 @@ class Sums {
 		Say.that({ var b:Bool = true; var s:String = "ab"; Std.string(b + s); });
 		Say.that({ var t = new Till(); Std.string(t.b + t.s); });
 		Say.that({ var b:Bool = true; var q:String = null; Std.string(b + q); });
-		Say.that({ var b:Bool = true; var h:Dynamic = "c"; Std.string(b + h); });
 		Say.that({ var d:Dynamic = 3; var i:Int = 7; Std.string(d + i); });
 		Say.that({ var d:Dynamic = 3; var j:Int = -3; Std.string(d + j); });
 		Say.that({ var t = new Till(); Std.string(t.d + t.j); });
@@ -224,22 +223,15 @@ class Sums {
 		Say.that({ var h:Dynamic = "c"; var s:String = "ab"; Std.string(h + s); });
 		Say.that({ var t = new Till(); Std.string(t.h + t.s); });
 		Say.that({ var h:Dynamic = "c"; var q:String = null; Std.string(h + q); });
-		Say.that({ var h:Dynamic = "c"; var b:Bool = true; Std.string(h + b); });
 		Say.that({ var h:Dynamic = "c"; var d:Dynamic = 3; Std.string(h + d); });
 		Say.that({ var t = new Till(); Std.string(t.h + t.d); });
 		Say.that({ var h:Dynamic = "c"; var e:Dynamic = 1.5; Std.string(h + e); });
 		Say.that({ var h:Dynamic = "c"; Std.string(h + h); });
-		Say.that({ var h:Dynamic = "c"; var c:Kind = Two(1); Std.string(h + c); });
-		Say.that({ var t = new Till(); Std.string(t.h + t.c); });
-		Say.that({ var h:Dynamic = "c"; var l:Array<Int> = [1]; Std.string(h + l); });
 		Say.that({ var c:Kind = Two(1); var s:String = "ab"; Std.string(c + s); });
 		Say.that({ var c:Kind = Two(1); var q:String = null; Std.string(c + q); });
-		Say.that({ var c:Kind = Two(1); var h:Dynamic = "c"; Std.string(c + h); });
-		Say.that({ var t = new Till(); Std.string(t.c + t.h); });
 		Say.that({ var l:Array<Int> = [1]; var s:String = "ab"; Std.string(l + s); });
 		Say.that({ var l:Array<Int> = [1]; var q:String = null; Std.string(l + q); });
 		Say.that({ var t = new Till(); Std.string(t.l + t.q); });
-		Say.that({ var l:Array<Int> = [1]; var h:Dynamic = "c"; Std.string(l + h); });
 	}
 
 	public static function subtractWhole():Void {

@@ -174,9 +174,29 @@ class Names {
 	/**
 	 * @param type A type.
 	 * @param name A name written behind it.
-	 * @return The static of it, or null when it has none.
+	 * @return The static of it, or the variable or function of the module that is called like it, or null when there is
+	 *         neither.
 	 */
 	public function staticOf(type:Dynamic, name:String):Null<Named> {
+		return ownStatic(type, name) ?? ofModule(type, name);
+	}
+
+	/** @return A variable or function of the module a type is the main one of, or null. */
+	function ofModule(type:Dynamic, name:String):Null<Named> {
+		var fields:Dynamic = null;
+
+		if (type is IScriptedType) {
+			var main:IScriptedType = cast type;
+			if (main.module != null && main.module.path == main.path)
+				fields = main.module.moduleFields;
+		} else if (TypeTools.isClass(type) || TypeTools.isEnumType(type))
+			fields = scope.getFieldsClass(TypeTools.pathOf(type));
+
+		return fields == null || fields == type ? null : ownStatic(fields, name);
+	}
+
+	/** @return The static of a type, or null when it has none of that name. */
+	function ownStatic(type:Dynamic, name:String):Null<Named> {
 		if (type is ScriptedTypedef)
 			type = (cast type : ScriptedTypedef).alias;
 		if (type == null)
@@ -187,7 +207,7 @@ class Names {
 			var field:Null<FieldDecl> = name == 'new' ? null : holder.statics.get(name);
 			if (field != null)
 				return NStatic(holder, field);
-			return holder.of == null ? null : staticOf(holder.of.staticOwner(name), name);
+			return holder.of == null ? null : ownStatic(holder.of.staticOwner(name), name);
 		}
 
 		if (type is ScriptedEnum)

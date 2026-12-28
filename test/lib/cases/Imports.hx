@@ -716,6 +716,21 @@ class Imports {
 				import world.store.Store;
 				class User { public static function answer():Dynamic { var count = 70; count += 1; return count + "," + world.store.Store.count + next(); } }'
 		], '71,12');
+		world('a variable of a module behind its full path', [
+			'package world.store;
+				class Store { public static function reset():Void { count = 1; } }
+				var count = 1;
+				var tag:String = "a";
+				var twice(get, never):Int;
+				var level(get, set):Int;
+				function get_twice():Int return count * 2;
+				function get_level():Int return count + 100;
+				function set_level(v:Int):Int return count = v - 100;
+				function next():Int return ++count;',
+			'package world;
+				import world.store.Store;
+				class User { public static function answer():Dynamic { world.store.Store.count = 5; world.store.Store.count += 2; world.store.Store.level++; return count + "," + world.store.Store.twice + "," + world.store.Store.next(); } }'
+		], '8,16,9');
 		world('import beside an own type of that name', [
 			'package world;
 				class List { public var length:Int = 100; public function new() {} }',
