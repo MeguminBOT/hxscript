@@ -33,6 +33,9 @@ class HostFiles {
 	/** Lets scripts use the abstracts of the twins that offer theirs. */
 	static function lend(dir:String):Void {
 		for (name in FileSystem.readDirectory(dir)) {
+			if (!name.endsWith('.hx'))
+				continue;
+
 			var code:String = File.getContent('$dir/$name').replace('\r', '');
 			if (!Twins.isHosted(code))
 				continue;

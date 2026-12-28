@@ -1,6 +1,7 @@
 package hxscript.types;
 
 import hxscript.runtime.Interp;
+import hxscript.runtime.Shapes;
 import hxscript.syntax.Expr;
 
 /** Classes marked `@:structInit`: what is written as a structure where such a class is wanted makes an object of it. */
@@ -12,8 +13,10 @@ class StructInit {
 
 	/** Notes a class that is declared. */
 	public static function note(decl:ClassDecl):Void {
-		if (!any && isMarked(decl))
+		if (!any && isMarked(decl)) {
 			any = true;
+			Shapes.expect();
+		}
 	}
 
 	/** @return Whether a class is marked so. */

@@ -287,6 +287,9 @@ class Interp {
 	/** The scripted class this interpreter runs on behalf of, used for `private` checks. */
 	public var ownerClass:ScriptedClass = null;
 
+	/** What is given for the type parameters of the class of the instance this runs for, with full paths, or null. */
+	public var typeArgs:Null<Array<CType>> = null;
+
 	/**
 	 * The scripted class whose names the running code sees, or null when they are this interpreter's own.
 	 *
@@ -1376,23 +1379,26 @@ class Interp {
 			case ECheckType(_, t) | ECast(_, t):
 				return t;
 
+			case ENew(path, _):
+				return CTPath(path.split('.'), null);
+
 			case EIdent(id):
-				return typeHeld(slot(id));
+				return asMine(typeHeld(slot(id)), id);
 
 			case EField(owner, f, _):
 				switch (ExprTools.expr(owner)) {
 					case EIdent('this'):
-						return members == null ? null : typeHeld(members.get(f));
+						return members == null ? null : asMine(typeHeld(members.get(f)), f);
 
 					case EIdent(id):
 						var l:Null<Variable> = slot(id);
 						var holder:Dynamic = l == null ? imports.get(id) : l.r;
 						if (holder is IScriptedInstance || holder is ScriptedClass)
-							return memberType(holder, f);
+							return through(owner, memberType(holder, f), f, declaring(holder), holder);
 						#if (hxscript_cppia || hxscript_hl)
 						var source:Null<ScriptedClass> = sourceOf(holder);
 						if (source != null)
-							return source.border.typeOf(f);
+							return through(owner, source.border.typeOf(f), f, source, holder);
 						#end
 						return fieldType(typeHeld(l), f);
 
@@ -1409,6 +1415,68 @@ class Interp {
 			case _:
 				return null;
 		}
+	}
+
+	/**
+	 * @param t The type a member is declared with, as `writtenIn` reads it.
+	 * @param f The member.
+	 * @param from The class it is asked of, which declares it or extends one that does, or null.
+	 * @param given What is given for the type parameters of that class, with full paths, or null.
+	 * @return The type as it is there, as `writtenIn` reads it then.
+	 */
+	function asSeen(t:Null<CType>, f:String, from:Null<ScriptedClass>, given:Null<Array<CType>>):Null<CType> {
+		if (from == null || !TypeParams.isOpen(t))
+			return t;
+
+		var full:CType = writtenIn.absolute(t);
+		writtenIn = this;
+		return TypeParams.seen(full, TypeParams.home(from, f), from, given);
+	}
+
+	/**
+	 * @param t The type a member of the class this runs for is declared with, or a local of one of its methods, as
+	 *          `writtenIn` reads it.
+	 * @param f The name of that.
+	 * @return The type as it is for the instance this runs for, as `writtenIn` reads it then.
+	 */
+	function asMine(t:Null<CType>, f:String):Null<CType> {
+		if (ownerClass == null || !TypeParams.isOpen(t))
+			return t;
+
+		var full:CType = writtenIn.absolute(t);
+		writtenIn = this;
+		return TypeParams.seen(full, TypeParams.home(viewed ?? ownerClass, f), ownerClass, typeArgs);
+	}
+
+	/**
+	 * @param owner What a member is asked of, as it is written.
+	 * @param t The type the member is declared with, as `writtenIn` reads it.
+	 * @param f The member.
+	 * @param from The class of that.
+	 * @param on That itself, where it is known.
+	 * @return The type as it is there, as `writtenIn` reads it then.
+	 */
+	function through(owner:Expr, t:Null<CType>, f:String, from:ScriptedClass, ?on:Dynamic):Null<CType> {
+		if (!TypeParams.isOpen(t))
+			return t;
+
+		var full:CType = writtenIn.absolute(t);
+		var known:Null<CType> = declaredType(owner);
+		if (known != null)
+			known = writtenIn.absolute(known);
+		writtenIn = this;
+
+		var home:ScriptedClass = TypeParams.home(from, f);
+		switch (known) {
+			case CTPath(['Null'], [CTPath(path, params)]) | CTPath(path, params) if (params != null && params.length > 0):
+				var named:Dynamic = typeNamed(path.join('.'));
+				if (named is ScriptedClass && from.isOrExtends(cast named) && (cast named : ScriptedClass).isOrExtends(home))
+					return TypeParams.seen(full, home, cast named, params);
+			case _:
+		}
+
+		on ??= namedBy(owner);
+		return TypeParams.seen(full, home, from, on is IScriptedInstance ? @:privateAccess (cast on : IScriptedInstance).__interp?.typeArgs : null);
 	}
 
 	/** @return The type of what a variable holds: the one it is declared with or noted for, else the abstract its value is of. */
@@ -1429,6 +1497,8 @@ class Interp {
 			case CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner): holdsAbstracts(inner);
 			case CTAnon(fields): Lambda.exists(fields, field -> isAbstractType(field.t) || holdsAbstracts(field.t));
 			case CTFun(args, ret): Lambda.exists(args.concat([ret]), one -> isAbstractType(one) || holdsAbstracts(one));
+			case CTPath(path, params) if (TypeParams.any && params != null && params.length > 0):
+				Lambda.exists(params, one -> isAbstractType(one) || holdsAbstracts(one) || StructInit.wanted(one, this) != null);
 			case _: false;
 		}
 	}
@@ -1502,8 +1572,9 @@ class Interp {
 					while (above is ScriptedClass) {
 						var declared:Null<CType> = (cast above : ScriptedClass).variableType(f);
 						if (declared != null) {
+							var given:Null<Array<CType>> = params == null || !TypeParams.isOpen(declared) ? null : params.map((writtenIn ?? this).absolute);
 							writtenIn = (cast above : ScriptedClass).interp;
-							return declared;
+							return asSeen(declared, f, cast named, given);
 						}
 						above = (cast above : ScriptedClass).extending;
 					}
@@ -1533,18 +1604,29 @@ class Interp {
 				var l:Null<Variable> = slot(id);
 				if (l is LocalFunction && (cast l : LocalFunction).gives != null)
 					return (cast l : LocalFunction).gives;
-				return switch (l == null ? null : Shapes.typeOf(l)) {
+				return asMine(switch (l == null ? null : Shapes.typeOf(l)) {
 					case CTFun(_, ret): ret;
 					case _: resultOf(viewed ?? ownerClass, id);
-				}
+				}, id);
 
 			case EField({e: EIdent('this')}, f):
-				return resultOf(viewed ?? ownerClass, f);
+				return asMine(resultOf(viewed ?? ownerClass, f), f);
 
 			case EField(owner, f):
 				var holder:Dynamic = holderOf(owner);
 				if (holder is ScriptedClass)
-					return resultOf(cast holder, f);
+					return through(owner, resultOf(cast holder, f), f, cast holder);
+
+				var known:Null<CType> = declaredType(owner);
+				switch (fieldType(known, f)) {
+					case CTFun(_, ret): return ret;
+					case _:
+				}
+				if (TypeParams.any) {
+					var made:Null<CType> = resultIn(known, f);
+					if (made != null)
+						return made;
+				}
 
 				return switch (f) {
 					case 'get' | 'pop' | 'shift' | 'first' | 'last' | 'next': heldType(owner);
@@ -1554,6 +1636,19 @@ class Interp {
 
 			case _:
 				return null;
+		}
+	}
+
+	/** @return The type a method answers that is called on something of a class of a script, by the type of that. */
+	function resultIn(t:Null<CType>, method:String):Null<CType> {
+		return switch (t) {
+			case CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner): resultIn(inner, method);
+			case CTPath(['Array'] | ['Map'] | ['String'] | ['Dynamic'] | ['Int'] | ['Float'] | ['Bool'], _): null;
+			case CTPath(path, params):
+				var reader:Interp = writtenIn;
+				var named:Dynamic = reader.typeNamed(path.length == 1 ? path[0] : path.join('.'));
+				named is ScriptedClass ? asSeen(resultOf(cast named, method), method, cast named, params == null ? null : params.map(reader.absolute)) : null;
+			case _: null;
 		}
 	}
 
@@ -2139,7 +2234,13 @@ class Interp {
 		switch (ExprTools.expr(e1)) {
 			case EIdent(id):
 				var l:Variable = slot(id);
-				v = expr(e2, l == null ? null : l.t);
+				var t:Null<CType> = l == null ? null : l.t;
+				if (TypeParams.isOpen(t)) {
+					writtenIn = this;
+					t = settled(asMine(t, id));
+					v = into(e2, t);
+				} else
+					v = expr(e2, t);
 				if (unwinding)
 					return null;
 				converting = e2;
@@ -2149,7 +2250,8 @@ class Interp {
 			case EField(e, f, _):
 				var o:Dynamic = owning(expr(e));
 				var from:Null<{index:Expr, owner:Dynamic, key:Dynamic}> = elementOf;
-				v = expr(e2, wantsType(e2) ? targetType(o, f) : null);
+				var open:Null<CType> = TypeParams.any ? openType(e, o, f) : null;
+				v = open != null ? into(e2, open) : expr(e2, wantsType(e2) ? targetType(o, f, e) : null);
 				if (unwinding)
 					return null;
 				#if (hxscript_cppia || hxscript_hl)
@@ -2174,7 +2276,7 @@ class Interp {
 				v = expr(e2, wantsType(e2) ? elementWanted(e) : null);
 				if (unwinding)
 					return null;
-				if (v != null && (arr is Array || arr is IMap))
+				if (v != null && (arr is Array || arr is IMap || arr is AbstractValue))
 					v = asDeclared(v, heldType(e), e2);
 				reassigned = null;
 				v = writeElement(arr, at, v);
@@ -2185,6 +2287,37 @@ class Interp {
 				error(EInvalidOp("="));
 		}
 		return v;
+	}
+
+	/**
+	 * Evaluates what goes into a place whose type a type parameter stands for, which takes any value as it is.
+	 *
+	 * @param e The expression.
+	 * @param t What is given for the type parameter there, with full paths, or null.
+	 * @return The value, converted when that is an abstract.
+	 */
+	function into(e:Expr, t:Null<CType>):Dynamic {
+		var v:Dynamic = expr(e, t);
+		if (t == null || v == null || unwinding)
+			return v;
+		writtenIn = this;
+		return asDeclared(v, t, e);
+	}
+
+	/**
+	 * @param owner An object as it is written.
+	 * @param o It.
+	 * @param f A variable of it.
+	 * @return What is given there for the type parameters in the type of that, with full paths, or null when the type has none.
+	 */
+	function openType(owner:Expr, o:Dynamic, f:String):Null<CType> {
+		var from:Dynamic = declaring(o);
+		if (!(from is ScriptedClass) || !(cast from : ScriptedClass).isGeneric)
+			return null;
+
+		writtenIn = this;
+		var t:Null<CType> = #if (hxscript_cppia || hxscript_hl) sourceOf(o) != null ? (cast from : ScriptedClass).border.typeOf(f) : #end memberType(o, f);
+		return TypeParams.isOpen(t) ? settled(through(owner, t, f, cast from, o)) : null;
 	}
 
 	/**
@@ -5725,12 +5858,12 @@ class Interp {
 			case EArray(owner, index):
 				return evalIndex(owner, index);
 			case ENew(cl, params):
-				var args:Array<Dynamic> = evalArguments(params, e);
+				var args:Array<Dynamic> = evalArguments(params, e, null, t);
 				if (unwinding)
 					return null;
 				if (t != null && args.length == 1 && StringTools.endsWith(cl, 'Vector'))
 					args = args.concat(blankOf(t));
-				return cnew(cl, args);
+				return cnew(cl, args, t);
 			case EThrow(value):
 				throw expr(value);
 			case ETry(body, n, caught, ecatch, extra):
@@ -5833,12 +5966,15 @@ class Interp {
 	function blankOf(t:CType):Array<Dynamic> {
 		return #if !target.static [] #else switch (t) {
 			case CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner): blankOf(inner);
-			case CTPath(path, [CTPath([element], _)]) if (typeNamed(path.join('.')) == hxscript.lib.stdlib.Abstracts.resolve('haxe.ds.Vector')):
+			case CTPath(path, [element]) if (typeNamed(path.join('.')) == hxscript.lib.stdlib.Abstracts.resolve('haxe.ds.Vector')):
 				switch (element) {
-					case 'Int' | 'UInt': [0];
-					case 'Float' | 'Single': [0.0];
-					case 'Bool': [false];
-					case _: [];
+					case CTPath(['Int' | 'UInt'], _): [0];
+					case CTPath(['Float' | 'Single'], _): [0.0];
+					case CTPath(['Bool'], _): [false];
+					case CTPath(['Null'], _): [];
+					case _:
+						var blank:Null<AbstractValue> = nullOf(element);
+						blank == null || AbstractTools.underlying(blank) == null ? [] : [blank];
 				}
 			case _: [];
 		} #end;
@@ -5865,20 +6001,18 @@ class Interp {
 	/**
 	 * @param o An object.
 	 * @param f A variable of it.
+	 * @param owner The object as it is written.
 	 * @return The type a script declares it with, by its full path, or null.
 	 */
-	function targetType(o:Dynamic, f:String):Null<CType> {
+	function targetType(o:Dynamic, f:String, ?owner:Expr):Null<CType> {
 		#if (hxscript_cppia || hxscript_hl)
 		var source:Null<ScriptedClass> = sourceOf(staticHost(o));
 		if (source != null)
 			return source.border.typeOf(f);
 		#end
 
-		if (!(o is IScriptedInstance || o is ScriptedClass))
-			return null;
-
 		writtenIn = this;
-		var t:Null<CType> = memberType(o, f);
+		var t:Null<CType> = o is IScriptedInstance || o is ScriptedClass ? memberType(o, f) : Shapes.any && owner != null ? fieldType(declaredType(owner), f) : null;
 		return (t == null || writtenIn == this) ? t : writtenIn.absolute(t);
 	}
 
@@ -5957,7 +6091,24 @@ class Interp {
 
 			case EField(owner, f, _) if (Reflect.isFunction(v)):
 				var holder:Dynamic = holderOf(owner);
-				return holder is ScriptedClass ? new LocalFunction(v, at -> (cast holder : ScriptedClass).argumentType(f, at)) : null;
+				if (holder == null && Shapes.any)
+					switch (declaredType(owner)) {
+						case CTPath(path, _): holder = writtenIn.typeNamed(path.join('.'));
+						case _:
+					}
+				if (!(holder is ScriptedClass))
+					return null;
+
+				var from:ScriptedClass = cast holder;
+				return from.isGeneric ? {
+					var takes:Array<Null<CType>> = [];
+					var count:Int = from.takes(f);
+					for (at in 0...count) {
+						writtenIn = this;
+						takes.push(through(owner, from.argumentType(f, at), f, from));
+					}
+					new LocalFunction(v, at -> takes[at]);
+				} : new LocalFunction(v, at -> from.argumentType(f, at));
 
 			case _:
 				return null;
@@ -6051,7 +6202,7 @@ class Interp {
 					return bindArguments(obj, params);
 
 				var from:Null<{index:Expr, owner:Dynamic, key:Dynamic}> = elementOf;
-				var args:Array<Dynamic> = evalArguments(params.length == 0 ? params : elementsTyped(params, owner, obj, f), callee, obj);
+				var args:Array<Dynamic> = evalArguments(params.length == 0 ? params : elementsTyped(params, owner, obj, f), callee, obj, t);
 				if (unwinding)
 					return null;
 				position = at;
@@ -6069,7 +6220,8 @@ class Interp {
 					return result;
 				}
 
-				return fcall(obj, f, args);
+				var answered:Dynamic = fcall(obj, f, args);
+				return TypeParams.any ? asGiven(answered, callee, obj) : answered;
 
 			case EIdent(id) if (isOwnMember(id)):
 				var given:Array<Dynamic> = [AbstractTools.underlying(expr({e: EIdent('this'), pos: at}))];
@@ -6080,7 +6232,7 @@ class Interp {
 			case EIdent(id):
 				var fun:Dynamic = (t == null || slot(id) != null) ? null : constructorIn(t, id);
 				fun ??= expr(callee);
-				var args:Array<Dynamic> = evalArguments(params, callee);
+				var args:Array<Dynamic> = evalArguments(params, callee, null, t);
 				if (unwinding)
 					return null;
 				position = at;
@@ -6109,7 +6261,8 @@ class Interp {
 					return call(memberReceiver(id) ?? variables.get('this'), fun, args);
 				#end
 
-				return call(null, fun, args);
+				var answered:Dynamic = call(null, fun, args);
+				return TypeParams.any ? asGiven(answered, callee, viewed ?? ownerClass) : answered;
 
 			default:
 				var fun:Dynamic = expr(callee);
@@ -6117,6 +6270,24 @@ class Interp {
 				position = at;
 				return call(null, fun, args);
 		}
+	}
+
+	/**
+	 * @param v What a method answered.
+	 * @param callee The method as written.
+	 * @param o What it was called on.
+	 * @return That in its box, when a type parameter stands for what the method answers and an abstract is given for it.
+	 */
+	function asGiven(v:Dynamic, callee:Expr, o:Dynamic):Dynamic {
+		if (v == null || v is AbstractValue || o == null)
+			return v;
+
+		var from:Dynamic = declaring(o);
+		if (!(from is ScriptedClass) || !(cast from : ScriptedClass).isGeneric)
+			return v;
+
+		var t:Null<CType> = settled(resultType(callee));
+		return t != null && writtenIn.isAbstractType(t) ? writtenIn.asKept(v, t) : v;
 	}
 
 	/** Which argument of a method of a list or a map is an element, by the method's name. */
@@ -6365,6 +6536,16 @@ class Interp {
 			} else if (Shapes.any && Shapes.of(v) != null) {
 				of ??= [];
 				of.push({name: field.name, t: Shapes.of(v)});
+			} else if (Shapes.any) {
+				switch (field.e.e) {
+					case EFunction(params, _, null, ret, _):
+						var made:CType = CTFun([for (param in params) param.t ?? CTPath(['Dynamic'], null)], ret ?? CTPath(['Dynamic'], null));
+						if (holdsAbstracts(made)) {
+							of ??= [];
+							of.push({name: field.name, t: absolute(made)});
+						}
+					case _:
+				}
 			}
 
 			Reflect.setField(o, field.name, v);
@@ -6496,10 +6677,13 @@ class Interp {
 	 * @param params The arguments as written.
 	 * @param callee What is called with them.
 	 * @param on What a method is called on, once that is known.
+	 * @param t The type expected of what the call makes, if one is.
 	 * @return Their values.
 	 */
-	function evalArguments(params:Array<Expr>, ?callee:Expr, ?on:Dynamic):Array<Dynamic> {
+	function evalArguments(params:Array<Expr>, ?callee:Expr, ?on:Dynamic, ?t:CType):Array<Dynamic> {
 		var args:Array<Dynamic> = [];
+		var left:Int = 0;
+		var isOpen:Bool = TypeParams.any && callee != null && params.length > 0 && isGeneric(callee, on, t);
 
 		for (p in params) {
 			switch (p.e) {
@@ -6507,10 +6691,20 @@ class Interp {
 					var values:Iterator<Dynamic> = makeIterator(expr(spread));
 					while (values.hasNext())
 						args.push(values.next());
+				case _ if (isOpen):
+					args.push(into(p, settled(argumentType(callee, args.length, on, t))));
 				case EIdent(id) | ECall({e: EIdent(id)}, _) if (callee != null && mayBeConstructor(id)):
 					args.push(expr(p, argumentType(callee, args.length)));
 				case EObject(_) | EArrayDecl(_) | EFunction(_, _, null, _, _) if (callee != null):
-					args.push(expr(p, argumentType(callee, args.length, on)));
+					var wanted:Null<CType> = argumentType(callee, args.length + left, on);
+					while (wanted != null && !mayBe(p, wanted)) {
+						var next:Null<CType> = argumentType(callee, args.length + left + 1, on);
+						if (next == null)
+							break;
+						wanted = next;
+						left++;
+					}
+					args.push(expr(p, wanted));
 				case EParent(_) | EMeta(_, _, _) | ETernary(_, _, _) | EIf(_, _, _) | ESwitch(_, _, _) | EBlock(_) | ETry(_, _, _, _, _) | EBinop('??', _, _) if (callee != null && wantsType(p)):
 					args.push(expr(p, argumentType(callee, args.length, on)));
 				default:
@@ -6523,6 +6717,54 @@ class Interp {
 		return args;
 	}
 
+	/**
+	 * @param literal A structure, a list, a map or a function as it is written.
+	 * @param t A type, with full paths.
+	 * @return Whether it can be of that type. If not, the argument it is meant for is one further on.
+	 */
+	function mayBe(literal:Expr, t:CType):Bool {
+		return switch (t) {
+			case CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner): mayBe(literal, inner);
+			case CTPath(['Int'] | ['Float'] | ['Bool'] | ['String'], _): false;
+			case CTPath(['Array'] | ['Map'] | ['List'] | ['haxe', 'ds', _], _): literal.e.match(EArrayDecl(_)) || !literal.e.match(EObject(_) | EFunction(_, _, _, _, _));
+			case CTFun(_, _): !literal.e.match(EArrayDecl(_) | EObject(_));
+			case CTAnon(_): !literal.e.match(EArrayDecl(_) | EFunction(_, _, _, _, _));
+			case _: true;
+		}
+	}
+
+	/** @return Whether what is called may take something whose type a type parameter stands for, see `evalArguments`. */
+	function isGeneric(callee:Expr, on:Dynamic, t:Null<CType>):Bool {
+		var holder:Dynamic = switch (ExprTools.expr(callee)) {
+			case ENew(path, _): typeNamed(path);
+			case EIdent('super'): (viewed ?? ownerClass)?.extending;
+			case EIdent(id):
+				if (t != null && slot(id) == null && enumGiven(t) != null)
+					return true;
+				viewed ?? ownerClass;
+			case EField({e: EIdent('this' | 'super')}, _): viewed ?? ownerClass;
+			case EField(owner, _): on == null ? holderOf(owner) : declaring(on);
+			case _: null;
+		}
+		if (holder is ScriptedTypedef)
+			holder = (cast holder : ScriptedTypedef).alias;
+		return holder is ScriptedClass ? (cast holder : ScriptedClass).isGeneric : t != null && holder is ScriptedEnum && enumGiven(t) != null;
+	}
+
+	/** @return What a type gives for the type parameters of an enum of a script, with full paths, or null when it names none. */
+	function enumGiven(t:Null<CType>):Null<Array<CType>> {
+		return switch (t) {
+			case CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner): enumGiven(inner);
+			case CTPath(path, params):
+				var name:String = path.length == 1 ? path[0] : path.join('.');
+				if (typedefNamed(name) != null)
+					enumGiven(behind(t));
+				else
+					params != null && params.length > 0 && typeNamed(name) is ScriptedEnum ? params.map(absolute) : null;
+			case _: null;
+		}
+	}
+
 	/** @return Whether a name may be a constructor of the enum expected where it stands, which comes before an imported one. */
 	inline function mayBeConstructor(id:String):Bool {
 		return id.isTypeIdentifier() && slot(id) == null && !isTypeValue(imports.get(id));
@@ -6532,18 +6774,30 @@ class Interp {
 	 * @param callee What is called.
 	 * @param at Which of its arguments.
 	 * @param on What a method is called on, once that is known.
+	 * @param made The type expected of what the call makes, if one is.
 	 * @return The type a script declares that argument with, with full paths, or null.
 	 */
-	function argumentType(callee:Expr, at:Int, ?on:Dynamic):Null<CType> {
+	function argumentType(callee:Expr, at:Int, ?on:Dynamic, ?made:CType):Null<CType> {
 		var around:Null<ScriptedClass> = viewed ?? ownerClass;
 
 		switch (ExprTools.expr(callee)) {
+			case EIdent('super'):
+				var base:Dynamic = around?.extending;
+				if (!(base is ScriptedClass))
+					return null;
+				return ofBase((cast base : ScriptedClass).argumentType('new', at), cast base, 'new');
+
 			case EIdent(id):
 				var l:Null<Variable> = slot(id);
 				if (l is LocalFunction)
 					return (cast l : LocalFunction).takes(at);
-				if (l != null && l.t != null)
-					return takenAt(l.t, at);
+				if (l != null && l.t != null) {
+					writtenIn = this;
+					return asMine(takenAt(l.t, at), id);
+				}
+				var given:Null<Array<CType>> = TypeParams.any && made != null ? enumGiven(made) : null;
+				if (given != null)
+					return ofConstructor(made, id, at, given);
 
 				switch (imports.get(id)) {
 					case null:
@@ -6558,30 +6812,78 @@ class Interp {
 						}
 					case _:
 				}
-				return around?.argumentType(id, at);
+				writtenIn = this;
+				return asMine(around?.argumentType(id, at), id);
 
 			case ENew(path, _):
-				var made:Dynamic = typeNamed(path);
-				return made is ScriptedClass ? (cast made : ScriptedClass).argumentType('new', at) : null;
+				var type:Dynamic = typeNamed(path);
+				if (!(type is ScriptedClass))
+					return null;
+				var t:Null<CType> = (cast type : ScriptedClass).argumentType('new', at);
+				return TypeParams.isOpen(t) ? TypeParams.seen(t, TypeParams.home(cast type, 'new'), cast type, classGiven(made, cast type)) : t;
 
-			case EField({e: EIdent('this' | 'super')}, f):
-				return around?.argumentType(f, at);
+			case EField({e: EIdent('super')}, f):
+				var base:Dynamic = around?.extending;
+				if (!(base is ScriptedClass))
+					return null;
+				return ofBase((cast base : ScriptedClass).argumentType(f, at), cast base, f);
+
+			case EField({e: EIdent('this')}, f):
+				writtenIn = this;
+				return asMine(around?.argumentType(f, at), f);
 
 			case EField(owner, f):
 				var holder:Dynamic = on == null ? holderOf(owner) : declaring(on);
-				if (holder is ScriptedEnum)
-					return (cast holder : ScriptedEnum).argumentType(f, at);
-				if (holder is ScriptedClass)
-					return (cast holder : ScriptedClass).argumentType(f, at);
+				if (holder is ScriptedEnum) {
+					var given:Null<Array<CType>> = TypeParams.any && made != null ? enumGiven(made) : null;
+					return given == null ? (cast holder : ScriptedEnum).argumentType(f, at) : ofConstructor(made, f, at, given);
+				}
+				if (holder is ScriptedClass) {
+					writtenIn = this;
+					return through(owner, (cast holder : ScriptedClass).argumentType(f, at), f, cast holder, on);
+				}
 				if (f == 'concat' && at == 0) {
 					var t:Null<CType> = declaredType(owner);
 					return t == null ? null : writtenIn.absolute(t);
 				}
-				return at == taken.get(f) ? elementWanted(owner) : null;
+				if (at == taken.get(f)) {
+					var held:Null<CType> = elementWanted(owner);
+					if (held != null)
+						return held;
+				}
+				if (!Shapes.any)
+					return null;
+				var t:Null<CType> = takenAt(fieldType(declaredType(owner), f), at);
+				return t == null ? null : writtenIn.absolute(t);
 
 			case _:
 				var t:Null<CType> = takenAt(declaredType(callee), at);
 				return t == null ? null : writtenIn.absolute(t);
+		}
+	}
+
+	/** @return A type that a base of the class this runs for is written with, as it is for the instance. */
+	function ofBase(t:Null<CType>, base:ScriptedClass, f:String):Null<CType> {
+		return TypeParams.isOpen(t) ? TypeParams.seen(t, TypeParams.home(base, f), ownerClass, typeArgs) : t;
+	}
+
+	/** @return What an argument of an enum constructor is declared to be, with what a type gives for type parameters in it. */
+	function ofConstructor(t:CType, name:String, at:Int, given:Array<CType>):Null<CType> {
+		var named:Dynamic = switch (absolute(t)) {
+			case CTPath(['Null'], [CTPath(path, _)]) | CTPath(path, _): typeNamed(path.join('.'));
+			case _: null;
+		}
+		if (!(named is ScriptedEnum))
+			return null;
+		var found:Null<CType> = (cast named : ScriptedEnum).argumentType(name, at);
+		return TypeParams.isOpen(found) ? TypeParams.filled(found, @:privateAccess (cast named : ScriptedEnum).decl.params, given) : found;
+	}
+
+	/** @return What a type gives for the type parameters of a class, with full paths, or null when it is of another one. */
+	function classGiven(t:Null<CType>, type:ScriptedClass):Null<Array<CType>> {
+		return t == null ? null : switch (absolute(t)) {
+			case CTPath(['Null'], [CTPath(path, params)]) | CTPath(path, params) if (params != null && typeNamed(path.join('.')) == type): params;
+			case _: null;
 		}
 	}
 
@@ -7703,7 +8005,7 @@ class Interp {
 		var items:Iterator<Dynamic> = makeIterator(walked);
 		var old:Int = declaredNames.length;
 		var within:Null<CType> = declaredType(it) ?? Shapes.of(walked);
-		var held:Null<CType> = writtenIn.elementBehind(within);
+		var held:Null<CType> = writtenIn.elementBehind(within) ?? (Shapes.any && walked is IScriptedInstance ? walkedType(it, walked) : null);
 		var from:Interp = writtenIn;
 		var t:Null<CType> = from.isAbstractType(held) ? held : null;
 		var shape:Null<CType> = from.shapeOf(held);
@@ -7721,6 +8023,23 @@ class Interp {
 		}
 
 		restore(old);
+	}
+
+	/**
+	 * @param it Something walked, as it is written.
+	 * @param o It, an object of a script's class.
+	 * @return The type of what walking it gives, by what its methods are declared to answer, as `writtenIn` reads it, or null.
+	 */
+	function walkedType(it:Expr, o:Dynamic):Null<CType> {
+		var from:Dynamic = declaring(o);
+		if (!(from is ScriptedClass))
+			return null;
+
+		writtenIn = this;
+		var t:Null<CType> = through(it, resultOf(cast from, 'iterator'), 'iterator', cast from, o);
+		if (t != null)
+			return writtenIn.elementBehind(t);
+		return settled(through(it, resultOf(cast from, 'next'), 'next', cast from, o));
 	}
 
 	/**
@@ -8860,9 +9179,10 @@ class Interp {
 	 *
 	 * @param cl The type's path as written.
 	 * @param args Constructor arguments.
+	 * @param t The type that is written for it or expected of it, which tells what is given for type parameters, if one is.
 	 * @return The new instance.
 	 */
-	function cnew(cl:String, args:Array<Dynamic>):Dynamic {
+	function cnew(cl:String, args:Array<Dynamic>, ?t:CType):Dynamic {
 		var c:Dynamic = null;
 
 		/** `Map` is Haxe's unless the module imported a class of that name, or its package has one. */
@@ -8879,7 +9199,34 @@ class Interp {
 			}
 		}
 
-		return construct(c, args);
+		return construct(c, args, t);
+	}
+
+	/**
+	 * Builds an instance of a class with type parameters, which is told what is given for them.
+	 *
+	 * @param c The class.
+	 * @param args Constructor arguments.
+	 * @param t See `cnew`.
+	 * @return The new instance.
+	 */
+	function constructGeneric(c:ScriptedClass, args:Array<Dynamic>, t:Null<CType>):Dynamic {
+		var before = TypeParams.made;
+		TypeParams.made = {of: c, given: classGiven(t, c) ?? TypeParams.told(c, args)};
+
+		var made:Dynamic = null;
+		var failure:Null<haxe.Exception> = null;
+		try {
+			args = c.border.member('new')?.boxed(args) ?? args;
+			made = Type.createInstance(c, ArgumentTools.forConstructor(c, args, this));
+		} catch (e:haxe.Exception) {
+			failure = e;
+		}
+
+		TypeParams.made = before;
+		if (failure != null)
+			rethrow(failure);
+		return made;
 	}
 
 	/**
@@ -8887,9 +9234,10 @@ class Interp {
 	 *
 	 * @param c The type.
 	 * @param args Constructor arguments.
+	 * @param t See `cnew`.
 	 * @return The new instance.
 	 */
-	function construct(c:Dynamic, args:Array<Dynamic>):Dynamic {
+	function construct(c:Dynamic, args:Array<Dynamic>, ?t:CType):Dynamic {
 		if (c is ScriptedTypedef)
 			c = (cast c : ScriptedTypedef).alias ?? c;
 
@@ -8909,6 +9257,9 @@ class Interp {
 
 		if (c == haxe.ds.EnumValueMap)
 			return new ScriptedEnumMap();
+
+		if (TypeParams.any && c is ScriptedClass && (cast c : ScriptedClass).isGeneric)
+			return constructGeneric(cast c, args, t);
 
 		if (c is ScriptedClass)
 			args = (cast c : ScriptedClass).border.member('new')?.boxed(args) ?? args;

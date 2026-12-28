@@ -1,0 +1,160 @@
+package hxscript.types;
+
+import hxscript.runtime.Interp;
+import hxscript.runtime.Shapes;
+import hxscript.syntax.Expr;
+
+/** The type parameters of classes, enums and typedefs of scripts, and what is given for them where one is used. */
+@:access(hxscript.types.ScriptedClass)
+@:access(hxscript.runtime.Interp)
+class TypeParams {
+	/** Whether a script has declared a type with type parameters so far. Nothing here is asked before. */
+	public static var any(default, null):Bool = false;
+
+	/** Takes note of the type parameters of a type that is declared. */
+	public static inline function note(params:Null<Array<String>>):Void {
+		if (params != null && params.length > 0)
+			any = true;
+	}
+
+	/** @return Whether a type mentions a type parameter. */
+	public static function isOpen(t:Null<CType>):Bool {
+		if (!any || t == null)
+			return false;
+
+		return switch (t) {
+			case CTPath(['Dynamic'], [CTNamed(_, _)]): true;
+			case CTPath(_, params): params != null && Lambda.exists(params, isOpen);
+			case CTFun(args, ret): isOpen(ret) || Lambda.exists(args, isOpen);
+			case CTAnon(fields): Lambda.exists(fields, field -> isOpen(field.t));
+			case CTParent(inner) | CTOpt(inner) | CTNamed(_, inner): isOpen(inner);
+			case CTIntersect(types): Lambda.exists(types, isOpen);
+			case _: false;
+		}
+	}
+
+	/**
+	 * @param t A type.
+	 * @param names Some type parameters.
+	 * @param given What is given for each, in the same order.
+	 * @return The type with that in their place.
+	 */
+	public static function filled(t:CType, names:Array<String>, given:Array<CType>):CType {
+		inline function each(inner:CType):CType
+			return filled(inner, names, given);
+
+		return switch (t) {
+			case CTPath(['Dynamic'], [CTNamed(name, _)]): names.indexOf(name) < 0 ? t : given[names.indexOf(name)] ?? t;
+			case CTPath(path, inner) if (inner != null): CTPath(path, [for (one in inner) each(one)]);
+			case CTFun(args, ret): CTFun([for (arg in args) each(arg)], each(ret));
+			case CTAnon(fields): CTAnon([for (field in fields) {name: field.name, t: each(field.t), meta: field.meta}]);
+			case CTParent(inner): CTParent(each(inner));
+			case CTOpt(inner): CTOpt(each(inner));
+			case CTNamed(name, inner): CTNamed(name, each(inner));
+			case CTIntersect(types): CTIntersect([for (one in types) each(one)]);
+			case _: t;
+		}
+	}
+
+	/**
+	 * @param t A type that is written in a class, with the full path of every type in it.
+	 * @param home That class.
+	 * @param from The class it is asked of, which is that one or extends it.
+	 * @param given What is given for the type parameters of `from`, with full paths, or null.
+	 * @return The type as it is there.
+	 */
+	public static function seen(t:CType, home:ScriptedClass, from:ScriptedClass, given:Null<Array<CType>>):CType {
+		var at:ScriptedClass = from;
+		while (at != home) {
+			if (!(at.extending is ScriptedClass))
+				return t;
+			given = above(at, given);
+			at = cast at.extending;
+		}
+		return given == null || at.decl.params == null ? t : filled(t, at.decl.params, given);
+	}
+
+	/**
+	 * @param from A class.
+	 * @param f A member of it.
+	 * @return The class that declares the member, this one or one above it, or `from` itself when none does.
+	 */
+	public static function home(from:ScriptedClass, f:String):ScriptedClass {
+		var at:Dynamic = from;
+		while (at is ScriptedClass) {
+			if ((cast at : ScriptedClass).declares(f))
+				return cast at;
+			at = (cast at : ScriptedClass).extending;
+		}
+		return from;
+	}
+
+	/** The class an instance is being made of, and what is given for its type parameters, until the instance takes that. */
+	public static var made:Null<{of:ScriptedClass, given:Null<Array<CType>>}> = null;
+
+	/** @return What is given for the type parameters of a class whose instance is being made, or null when nothing is. */
+	public static function taken(of:ScriptedClass):Null<Array<CType>> {
+		if (made == null || made.of != of)
+			return null;
+
+		var given:Null<Array<CType>> = made.given;
+		made = null;
+		return given;
+	}
+
+	/**
+	 * @param of A class with type parameters.
+	 * @param args What its constructor is given.
+	 * @return What the values of abstracts among that tell about the type parameters, or null when they tell nothing.
+	 */
+	public static function told(of:ScriptedClass, args:Array<Dynamic>):Null<Array<CType>> {
+		var names:Null<Array<String>> = of.decl.params;
+		if (names == null || names.length == 0)
+			return null;
+
+		var given:Array<CType> = [for (_ in names) null];
+		var isTold:Bool = false;
+		for (i => arg in args) {
+			var held:Dynamic = arg is Array && (cast arg : Array<Dynamic>).length > 0 ? (cast arg : Array<Dynamic>)[0] : arg;
+			if (!(held is AbstractValue))
+				continue;
+
+			var name:Null<String> = switch (of.argumentType('new', i)) {
+				case CTPath(['Dynamic'], [CTNamed(name, _)]) if (held == arg): name;
+				case CTPath(['Array'], [CTPath(['Dynamic'], [CTNamed(name, _)])]) if (held != arg): name;
+				case _: null;
+			}
+			var at:Int = name == null ? -1 : names.indexOf(name);
+			if (at >= 0 && given[at] == null) {
+				given[at] = Shapes.ofBox(held);
+				isTold = true;
+			}
+		}
+		return isTold ? given : null;
+	}
+
+	/**
+	 * @param type A class.
+	 * @param given What is given for its type parameters, with full paths, or null.
+	 * @return What that gives for those of the class it extends, or null when nothing does.
+	 */
+	public static function above(type:ScriptedClass, given:Null<Array<CType>>):Null<Array<CType>> {
+		return switch (type.decl.extend) {
+			case CTPath(_, params) if (params != null):
+				var full:Array<CType> = params.map(type.interp.absolute);
+				given == null || type.decl.params == null ? full : [for (one in full) filled(one, type.decl.params, given)];
+			case _: null;
+		}
+	}
+
+	/** @return Whether a class has type parameters, or extends one of a script that has. */
+	public static function isIn(type:ScriptedClass):Bool {
+		var at:Dynamic = type;
+		while (at is ScriptedClass) {
+			if ((cast at : ScriptedClass).decl.params != null && (cast at : ScriptedClass).decl.params.length > 0)
+				return true;
+			at = (cast at : ScriptedClass).extending;
+		}
+		return false;
+	}
+}

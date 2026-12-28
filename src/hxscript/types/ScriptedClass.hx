@@ -180,6 +180,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 
 		path = TypeTools.pathToString(name, pack);
 		StructInit.note(decl);
+		TypeParams.note(decl.params);
 
 		interp = Type.createInstance(Config.interpClass, []);
 		interp.canDefer = true;
@@ -496,8 +497,11 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		usable = true;
 
 		if (isForCompiler) {
-			for (name in unfilled.keys())
-				ranks.set(name, ranked++);
+			if (declares('__init__'))
+				ranks.set('__init__', ranked++);
+			for (field in decl.fields)
+				if (unfilled.exists(field.name))
+					ranks.set(field.name, ranked++);
 			unfilled = new Map();
 			return;
 		}
@@ -851,6 +855,13 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		return border ??= new Border(this);
 	}
 
+	/** Whether it has type parameters, or extends a class of a script that has, once that was asked for. */
+	public var isGeneric(get, null):Null<Bool> = null;
+
+	function get_isGeneric():Bool {
+		return isGeneric ??= TypeParams.isIn(this);
+	}
+
 	/**
 	 * @param method The name of a function, `new` for the constructor.
 	 * @param at Which of its arguments.
@@ -871,6 +882,19 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 				}
 
 		return (extending is ScriptedClass) ? (cast extending : ScriptedClass).argumentType(method, at) : null;
+	}
+
+	/** @return How many arguments a method, or a function that a variable is declared to hold, is written with. */
+	public function takes(method:String):Int {
+		for (field in decl.fields)
+			if (field.name == method)
+				return switch (field.kind) {
+					case KFunction(fun): fun.args.length - (receivers != null && receivers.exists(method) ? 1 : 0);
+					case KVar({type: CTFun(args, _)}): args.length;
+					case KVar(_): 0;
+				}
+
+		return (extending is ScriptedClass) ? (cast extending : ScriptedClass).takes(method) : 0;
 	}
 
 	/**

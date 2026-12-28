@@ -425,6 +425,22 @@ class Types {
 	}
 
 	/**
+	 * Works out type parameters from what is given, except for those that are known from elsewhere.
+	 *
+	 * @param wanted A kind that may name type parameters.
+	 * @param given What stands in its place.
+	 * @param into Where what was found out goes.
+	 * @param bound What is known from elsewhere, or null.
+	 */
+	public static function inferMore(wanted:Kind, given:Kind, into:Map<String, Kind>, bound:Null<Map<String, Kind>>):Void {
+		infer(wanted, given, into);
+		if (bound != null)
+			for (name => of in bound)
+				if (of != KUnknown)
+					into.set(name, of);
+	}
+
+	/**
 	 * Works out type parameters from what is given.
 	 *
 	 * @param wanted A kind that may name type parameters.

@@ -225,47 +225,57 @@ class Conformance {
 		if (entry == null)
 			throw '$part/$label has no $ANSWER()';
 
-		function put(left:Array<String>):Void {
-			var short:Array<String> = [for (path in left) swap(swap(path, 'world.', ''), 'World_', '')];
+		mixed(modules, (left:Array<String>, mix:String) -> add({
+			id: '$part/$label$mix',
+			part: part,
+			want: want,
+			modules: modules,
+			entry: entry,
+			method: ANSWER,
+			interpreted: left,
+			asked: left.length == 0 ? Everywhere : Compiled,
+			targets: targets
+		}));
+	}
 
-			add({
-				id: '$part/$label' + (left.length == 0 ? '' : ' (interpreted: ${short.join(', ')})'),
-				part: part,
-				want: want,
-				modules: modules,
-				entry: entry,
-				method: ANSWER,
-				interpreted: left,
-				asked: left.length == 0 ? Everywhere : Compiled,
-				targets: targets
-			});
-		}
-
-		put([]);
+	/**
+	 * Asks for a question about several modules, and for one more for every way of leaving some of them interpreted.
+	 *
+	 * @param modules The modules.
+	 * @param put Takes the paths of those that stay interpreted, and what to add to the question's name for them.
+	 */
+	static function mixed(modules:Array<Source>, put:(left:Array<String>, mix:String) -> Void):Void {
+		put([], '');
 
 		if (modules.length > 1)
-			for (mask in 1...(1 << modules.length) - 1)
-				put([for (i in 0...modules.length) if (mask & (1 << i) != 0) modules[i].path]);
+			for (mask in 1...(1 << modules.length) - 1) {
+				var left:Array<String> = [for (i in 0...modules.length) if (mask & (1 << i) != 0) modules[i].path];
+				var short:Array<String> = [for (path in left) swap(swap(path, 'world.', ''), 'World_', '')];
+				put(left, ' (interpreted: ${short.join(', ')})');
+			}
 	}
 
 	/** Adds one function of a file that is a script and a part of this program both. */
 	static function twinned(twin:Twins.Twin, test:Twins.TwinTest, code:String, whose:String):Void {
-		var own:String = StringTools.replace(code, 'package twins;', 'package world;');
-		if (whose == '')
-			own = StringTools.replace(own, 'using twins.', 'using world.');
+		function moved(code:String):String {
+			return StringTools.replace(StringTools.replace(StringTools.replace(code, 'package twins', 'package world'), 'using twins.', 'using world.'), 'import twins.', 'import world.');
+		}
 
-		add({
-			id: '$part/${twin.name}$whose.${test.name}',
+		var modules:Array<Source> = [for (file in twin.beside) {path: 'world.${file.name}', code: moved(file.code)}];
+		modules.push({path: 'world.${twin.name}', code: whose == '' ? moved(code) : StringTools.replace(code, 'package twins;', 'package world;')});
+
+		mixed(modules, (left:Array<String>, mix:String) -> add({
+			id: '$part/${twin.name}$whose.${test.name}$mix',
 			part: part,
 			want: 'as Haxe',
-			modules: [{path: 'world.${twin.name}', code: own}],
+			modules: modules,
 			entry: 'world.${twin.name}',
 			method: test.name,
-			interpreted: [],
-			asked: Everywhere,
+			interpreted: left,
+			asked: left.length == 0 ? Everywhere : Compiled,
 			targets: test.targets,
 			haxe: test.run
-		});
+		}));
 	}
 
 	/** Adds one of Haxe's own tests, with a module that runs it. */

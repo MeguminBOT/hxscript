@@ -132,6 +132,7 @@ class Construction {
 		var names:Map<String, Variable> = new Map();
 
 		interp.ownerClass = base;
+		interp.typeArgs = TypeParams.taken(base);
 		interp.members = members;
 		interp.hosted = membersOf(above);
 		interp.pushStack(SModule(base.module?.path ?? base.name), null, names);

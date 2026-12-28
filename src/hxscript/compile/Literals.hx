@@ -229,10 +229,11 @@ class Literals {
 	 *
 	 * @param owner The function.
 	 * @param args What it is given now, where `_` stands for what is given later.
+	 * @param isMaker Whether it is a constructor, whose arguments all have to be given once it is a value.
 	 * @return A function that takes the rest.
 	 */
-	public function bind(owner:Term, args:Array<Expr>):Term {
-		return bound(owner, args, null);
+	public function bind(owner:Term, args:Array<Expr>, isMaker:Bool):Term {
+		return bound(owner, args, null, isMaker);
 	}
 
 	/**
@@ -241,11 +242,11 @@ class Literals {
 	 * @return A function that takes the rest.
 	 */
 	public function bindFirst(owner:Term, first:Term):Term {
-		return bound(owner, [], first);
+		return bound(owner, [], first, false);
 	}
 
 	/** Does the work of `bind` and `bindFirst`. */
-	function bound(owner:Term, args:Array<Expr>, first:Null<Term>):Term {
+	function bound(owner:Term, args:Array<Expr>, first:Null<Term>, isMaker:Bool):Term {
 		var params:Array<Parameter> = [];
 		var gives:Kind = KUnknown;
 		switch (Types.solid(owner.kind)) {
@@ -270,7 +271,7 @@ class Literals {
 			var given:Null<Expr> = i < args.length ? args[i] : null;
 			if (i == 0 && first != null) {
 				passed.push(body.hold(body.convert.to(first, param.kind)));
-			} else if (given == null && param.opt && first == null) {
+			} else if (given == null && param.opt && first == null && !isMaker) {
 				passed.push(body.nothing());
 			} else if (given == null || given.e.match(EIdent('_'))) {
 				var id:String = body.frame.name('left@');

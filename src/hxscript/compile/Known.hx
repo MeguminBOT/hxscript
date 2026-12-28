@@ -240,6 +240,9 @@ extern class Date {
 			case KText: member('String', name, [], false);
 			case KArray(of, _): member('Array', name, [of], false);
 			case KMap(key, of): member('Map', name, [key, of], false);
+			case KHost('haxe.ds.StringMap', [of]): member('Map', name, [KText, of], false);
+			case KHost('haxe.ds.IntMap', [of]): member('Map', name, [KInt, of], false);
+			case KHost('haxe.ds.ObjectMap' | 'haxe.ds.EnumValueMap', [key, of]): member('Map', name, [key, of], false);
 			case KHost(path, params): member(path, name, params, false);
 			case _: null;
 		}

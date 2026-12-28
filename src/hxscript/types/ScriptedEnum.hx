@@ -76,6 +76,7 @@ class ScriptedEnum implements IScriptedType implements ICustomReflection impleme
 		this.decl = decl;
 
 		path = TypeTools.pathToString(name, pack);
+		TypeParams.note(decl.params);
 		describe();
 	}
 

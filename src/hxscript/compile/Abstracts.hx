@@ -615,7 +615,8 @@ class Abstracts {
 	function apply(rules:Rules, field:FieldDecl, terms:Array<Term>, ?at:Place):Term {
 		var params:Array<Parameter> = body.world.parameters(functionOf(field).args, rules.shape.scope);
 		var isAsked:Bool = rules.shape.isReceiver(field.name);
-		var known:Map<String, Kind> = isAsked ? boundOf(terms[0].kind) : [];
+		var bound:Null<Map<String, Kind>> = isAsked ? boundOf(terms[0].kind) : null;
+		var known:Map<String, Kind> = bound == null ? [] : bound.copy();
 		var args:Array<Term> = [];
 		var hasRest:Bool = false;
 
@@ -638,7 +639,7 @@ class Abstracts {
 
 			var given:Term = isAsked && i == 0 ? body.convert.open(terms[0]) : terms[i];
 			if (!isAsked || i > 0)
-				Types.infer(param.kind, given.kind, known);
+				Types.inferMore(param.kind, given.kind, known, bound);
 
 			var mark:Int = body.out.length;
 			args.push(body.convert.to(given, Types.substitute(param.kind, known)));

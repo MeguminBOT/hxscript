@@ -10,7 +10,7 @@ using StringTools;
 
 /** A source file that is part of this program and is given to it as a script too. */
 typedef Twin = {
-	/** The class both of them declare. */
+	/** The class both of them declare, by its path inside `twins`. */
 	var name:String;
 
 	/** The source, as the script gets it. */
@@ -18,6 +18,9 @@ typedef Twin = {
 
 	/** Its first class alone, for a script that takes every other type of the file from the program, or null. */
 	var hosted:Null<String>;
+
+	/** The files of `twins` it imports, which are modules of their own for the script as well. */
+	var beside:Array<{name:String, code:String}>;
 
 	/** The static functions to call, in the order they are written. */
 	var tests:Array<TwinTest>;
@@ -45,6 +48,9 @@ typedef TwinTest = {
  *
  * With `@:hosted` in front of that class every question is asked a second time, of a script that has only the class
  * and takes the other types of the file from the program.
+ *
+ * A folder of `twins` is a package of its own. A file in it that imports another one is asked as a world of several
+ * modules, and where scripts are compiled once for every mix of compiled and interpreted modules.
  */
 class Twins {
 	/** The targets asked where a test names none: those the library supports. */
@@ -53,15 +59,11 @@ class Twins {
 	/** @return Every twin. */
 	public static macro function all():ExprOf<Array<Twin>> {
 		var folder:String = Path.join([Path.directory(Context.resolvePath('Twins.hx')), 'twins']);
-		var files:Array<String> = FileSystem.readDirectory(folder).filter(file -> file.endsWith('.hx'));
-		files.sort(Reflect.compare);
-
 		var twins:Array<Expr> = [];
 		var declared:EReg = ~/(@:judges\(([\w, ]+)\)\s*)?public static function (\w+)\(\):Void/;
 
-		for (file in files) {
-			var name:String = Path.withoutExtension(file);
-			var path:String = Path.join([folder, file]);
+		for (name in named(folder, '')) {
+			var path:String = Path.join([folder, name.replace('.', '/') + '.hx']);
 			var code:String = File.getContent(path).replace('\r', '');
 			var tests:Array<Expr> = [];
 			var rest:String = code;
@@ -71,9 +73,14 @@ class Twins {
 				var test:String = declared.matched(3);
 				var named:Null<String> = declared.matched(2);
 				var judges:Array<String> = named == null ? JUDGES : [for (target in named.split(',')) target.trim()];
-				tests.push(macro {name: $v{test}, run: $p{['twins', name, test]}, targets: $v{judges}});
+				tests.push(macro {name: $v{test}, run: $p{['twins'].concat(name.split('.')).concat([test])}, targets: $v{judges}});
 				rest = declared.matchedRight();
 			}
+
+			var beside:Array<Expr> = [
+				for (other in imported(code))
+					macro {name: $v{other}, code: haxe.Resource.getString($v{'twin $other'})}
+			];
 
 			Context.addResource('twin $name', haxe.io.Bytes.ofString(code));
 			Context.registerModuleDependency('Twins', path);
@@ -81,6 +88,7 @@ class Twins {
 				name: $v{name},
 				code: haxe.Resource.getString($v{'twin $name'}),
 				hosted: $v{hosted},
+				beside: $a{beside},
 				tests: $a{tests}
 			});
 		}
@@ -89,6 +97,32 @@ class Twins {
 	}
 
 	#if macro
+	/** @return The files of a folder by their paths inside `twins`, and after them those of the folders in it. */
+	static function named(dir:String, pack:String):Array<String> {
+		var names:Array<String> = FileSystem.readDirectory(dir);
+		names.sort(Reflect.compare);
+
+		var files:Array<String> = [for (name in names) if (name.endsWith('.hx')) pack + Path.withoutExtension(name)];
+		for (name in names)
+			if (FileSystem.isDirectory('$dir/$name'))
+				files = files.concat(named('$dir/$name', '$pack$name.'));
+
+		return files;
+	}
+
+	/** @return The files of `twins` a file imports. */
+	static function imported(code:String):Array<String> {
+		var written:EReg = ~/\nimport twins\.([\w.]+);/;
+		var files:Array<String> = [];
+
+		while (written.match(code)) {
+			files.push(written.matched(1));
+			code = written.matchedRight();
+		}
+
+		return files;
+	}
+
 	/** @return Whether scripts take the types of a file from the program too. */
 	public static function isHosted(code:String):Bool {
 		return code.indexOf('\n@:hosted\nclass ') >= 0;

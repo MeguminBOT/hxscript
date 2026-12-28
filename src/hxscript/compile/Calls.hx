@@ -177,7 +177,7 @@ class Calls {
 		if (name == 'match' && args.length == 1 && isEnumValue(owner.kind))
 			return body.patterns.test(owner, args[0]);
 		if (name == 'bind' && owner.kind.match(KCallable(_, _)))
-			return body.literals.bind(owner, args);
+			return body.literals.bind(owner, args, from.e.match(EField(_, 'new', _)));
 
 		switch (Types.solid(owner.kind)) {
 			case KType(type):
@@ -394,7 +394,7 @@ class Calls {
 
 	/** Takes note that something else is put into a local's list. */
 	public function put(held:Frame.Local, of:Kind, given:Kind, make:Kind->Kind):Void {
-		if (given == KNothing || given == KNever)
+		if (given == KNothing || given == KNever || Types.isAbstract(of))
 			return;
 
 		var joined:Kind = Types.join(of, given);
@@ -878,11 +878,7 @@ class Calls {
 				kind = given.kind;
 			if (read != null)
 				read.push(given);
-			Types.infer(param.kind, given.kind, known);
-			if (bound != null)
-				for (name => of in bound)
-					if (of != KUnknown)
-						known.set(name, of);
+			Types.inferMore(param.kind, given.kind, known, bound);
 			terms.push(isLoose ? body.convert.towards(given, kind) : body.convert.to(given, kind));
 			body.keep(terms, terms.length - 1, mark);
 			at++;
@@ -1122,14 +1118,18 @@ class Calls {
 			case '@haxe.ds.IntMap': body.make(ENew(name, given.args), KMap(KInt, elementOf(want)));
 			case '@haxe.ds.ObjectMap': body.make(ENew(name, given.args), KMap(KUnknown, elementOf(want)));
 			case '@haxe.ds.EnumValueMap': body.make(ENew('@hxscript.runtime.ScriptedEnumMap', given.args), KMap(KUnknown, elementOf(want)));
-			case _: body.make(ENew(name, given.args), KHost(name.substr(1), []));
+			case _:
+				body.make(ENew(name, given.args), switch (want == null ? KUnknown : Types.solid(want)) {
+					case KHost(path, params) if (path == name.substr(1)): KHost(path, params);
+					case _: KHost(name.substr(1), []);
+				});
 		}
 	}
 
 	/** @return What a map holds where one is wanted. */
 	static function elementOf(want:Null<Kind>):Kind {
 		return want == null ? KNever : switch (Types.solid(want)) {
-			case KMap(_, of): of;
+			case KMap(_, of) | KHost('haxe.ds.StringMap' | 'haxe.ds.IntMap', [of]) | KHost('haxe.ds.ObjectMap' | 'haxe.ds.EnumValueMap', [_, of]): of;
 			case _: KNever;
 		}
 	}
