@@ -1413,7 +1413,8 @@ class Interp {
 				return CTPath(path.split('.'), null);
 
 			case EIdent(id):
-				return asMine(typeHeld(slot(id)), id);
+				var l:Null<Variable> = slot(id);
+				return l == null ? importedType(id) : asMine(typeHeld(l), id);
 
 			case EField(owner, f, _):
 				switch (ExprTools.expr(owner)) {
@@ -1432,7 +1433,7 @@ class Interp {
 						if (source != null)
 							return through(owner, source.border.typeOf(f), f, source, holder);
 						#end
-						return fieldType(typeHeld(l), f);
+						return fieldType(l == null ? importedType(id) : typeHeld(l), f);
 
 					case _:
 						return fieldType(declaredType(owner), f);
@@ -1654,7 +1655,7 @@ class Interp {
 		switch (known) {
 			case CTPath(['Null'], [CTPath(path, params)]) | CTPath(path, params) if (params != null && params.length > 0):
 				var named:Dynamic = typeNamed(path.join('.'));
-				if (named is ScriptedAbstract)
+				if (named is ScriptedAbstract && isReady(cast named))
 					named = (cast named : ScriptedAbstract).impl;
 				if (named is ScriptedClass && from.isOrExtends(cast named) && (cast named : ScriptedClass).isOrExtends(home))
 					return TypeParams.seen(full, home, cast named, params);
@@ -1775,7 +1776,7 @@ class Interp {
 						writtenIn = (cast above : ScriptedClass).interp;
 						return asSeen(declared, f, cast named, given);
 					}
-				} else if (named is ScriptedAbstract) {
+				} else if (named is ScriptedAbstract && isReady(cast named)) {
 					var of:ScriptedAbstract = cast named;
 					var meant:Null<CType> = params == null && of.params().length > 0 ? (writtenIn ?? this).behind(t) : null;
 					if (meant != null)
@@ -1827,6 +1828,8 @@ class Interp {
 			return lentType(HaxeType.getClassName(on), f, [], true);
 		}
 		if (on is ScriptedAbstract) {
+			if (!isReady(cast on))
+				return null;
 			writtenIn = (cast on : ScriptedAbstract).impl.interp;
 			return (cast on : ScriptedAbstract).methodType(f);
 		}
@@ -1938,6 +1941,14 @@ class Interp {
 		return around != null && (around.declares(id) || around.hasMember(id)) ? null : cast named;
 	}
 
+	/** @return The type of a static variable that a bare name is imported as, as `writtenIn` reads it, or null. */
+	function importedType(id:String):Null<CType> {
+		return switch (imported(id)) {
+			case RProperty(holder, f) if (holder is ScriptedClass): memberType(holder, f);
+			case _: null;
+		}
+	}
+
 	/** @return The type a method answers that is called on something of a class of a script, by the type of that. */
 	function resultIn(t:Null<CType>, method:String):Null<CType> {
 		return switch (t) {
@@ -2000,7 +2011,7 @@ class Interp {
 				var named:Dynamic = typeNamed(path.length == 1 ? path[0] : path.join('.'));
 				if (named is ScriptedTypedef)
 					return elementBeneath(behind(t));
-				if (!(named is ScriptedAbstract))
+				if (!(named is ScriptedAbstract) || !isReady(cast named))
 					return null;
 
 				var of:ScriptedAbstract = cast named;
@@ -2074,7 +2085,7 @@ class Interp {
 			case CTPath(path, params) if (!(v is AbstractValue)):
 				var named:Dynamic = typeNamed(path.length == 1 ? path[0] : path.join('.'));
 				if (named is ScriptedAbstract)
-					(cast named : ScriptedAbstract).boxOf(v).give(params == null ? null : params.map(absolute));
+					!isReady(cast named) ? null : (cast named : ScriptedAbstract).boxOf(v).give(params == null ? null : params.map(absolute));
 				else if (named is ScriptedTypedef && (cast named : ScriptedTypedef).stands != null)
 					params == null || params.length == 0
 						? (cast named : ScriptedTypedef).checker.madeOf(v, (cast named : ScriptedTypedef).stands)
@@ -2094,7 +2105,7 @@ class Interp {
 			case CTPath(path, _):
 				var named:Dynamic = typeNamed(path.length == 1 ? path[0] : path.join('.'));
 				if (named is ScriptedAbstract)
-					(cast named : ScriptedAbstract).empty() ?? (cast named : ScriptedAbstract).boxOf(null);
+					!isReady(cast named) ? null : (cast named : ScriptedAbstract).empty() ?? (cast named : ScriptedAbstract).boxOf(null);
 				else if (named is ScriptedTypedef && (cast named : ScriptedTypedef).stands != null)
 					(cast named : ScriptedTypedef).checker.nullOf((cast named : ScriptedTypedef).stands);
 				else
@@ -2560,7 +2571,9 @@ class Interp {
 		switch (ExprTools.expr(e1)) {
 			case EIdent(id):
 				var l:Variable = slot(id);
-				var t:Null<CType> = l == null ? null : l.t;
+				var t:Null<CType> = l == null ? importedType(id) : l.t;
+				if (l == null && t != null)
+					t = writtenIn.absolute(t);
 				if (TypeParams.isOpen(t)) {
 					writtenIn = this;
 					t = settled(asMine(t, id));
@@ -4146,11 +4159,11 @@ class Interp {
 	public function typeNamed(path:String):Dynamic {
 		var found:Dynamic = imports.get(path);
 		if (found != null && !(found is Reference))
-			return found;
+			return meant(found);
 
 		var dot:Int = path.lastIndexOf('.');
 		if (dot < 0)
-			return outerType(path) ?? packageType(path);
+			return meant(outerType(path) ?? packageType(path));
 
 		var seen:ScriptedClass = viewed ?? ownerClass;
 		if (seen != null && seen.interp != this)
@@ -4175,9 +4188,16 @@ class Interp {
 		return found;
 	}
 
+	/** @return A type that was found by its name. A typedef is started for that when its turn has not come yet, as nothing runs then. */
+	inline function meant(found:Dynamic):Dynamic {
+		if (found is ScriptedTypedef && !(cast found : ScriptedTypedef).initialized && (cast found : ScriptedTypedef).module != null)
+			(cast found : ScriptedTypedef).module.startType(environment, cast found);
+		return found;
+	}
+
 	/** Finds the type a path with dots names, see `typeNamed`. */
 	function locate(path:String):Dynamic {
-		var found:Dynamic = atPath(path);
+		var found:Dynamic = meant(atPath(path));
 		return (found is ScriptedTypedef) ? ((cast found : ScriptedTypedef).alias ?? found) : found;
 	}
 
@@ -4220,7 +4240,7 @@ class Interp {
 		} else if (pathTypedefs.exists(path))
 			return pathTypedefs.get(path);
 
-		var found:Dynamic = atPath(path);
+		var found:Dynamic = meant(atPath(path));
 		var named:Null<ScriptedTypedef> = found is ScriptedTypedef ? cast found : null;
 		pathTypedefs.set(path, named);
 		return named;
@@ -7220,7 +7240,7 @@ class Interp {
 				}
 			case _ if (on == null):
 				null;
-			case EField(_, f) if (on is AbstractValue && !isLent(on, f) || on is ScriptedAbstract && !(cast on : ScriptedAbstract).isOpen(f)):
+			case EField(_, f) if (on is AbstractValue && !isLent(on, f) || on is ScriptedAbstract && !(isReady(cast on) && (cast on : ScriptedAbstract).isOpen(f))):
 				null;
 			case EField(owner, f) if (isHanded(on, f) || !(declaring(on) is ScriptedClass)):
 				var t:Null<CType> = calledType(owner, on, f);
@@ -7390,7 +7410,7 @@ class Interp {
 				var named:Dynamic = meant == null ? typeNamed(path.length == 1 ? path[0] : path.join('.')) : null;
 				if (meant != null)
 					takenAs(literal, meant, depth);
-				else if (named is ScriptedAbstract && depth < 5)
+				else if (named is ScriptedAbstract && depth < 5 && isReady(cast named))
 					(cast named : ScriptedAbstract).takenAs(literal, params == null ? null : params.map(absolute), depth + 1);
 				else
 					null;
@@ -7504,6 +7524,8 @@ class Interp {
 			case ENew(path, _):
 				var type:Dynamic = typeNamed(path);
 				if (type is ScriptedAbstract) {
+					if (!isReady(cast type))
+						return null;
 					var made:Null<Array<CType>> = classGiven(made, type);
 					var t:Null<CType> = (cast type : ScriptedAbstract).impl.argumentType(ScriptedAbstract.CTOR, at);
 					return t == null || made == null ? t : TypeParams.filled(t, (cast type : ScriptedAbstract).params(), made);
@@ -7621,7 +7643,7 @@ class Interp {
 		if (named is ScriptedAbstractValue)
 			return (cast named : ScriptedAbstractValue).owner.impl;
 		if (named is ScriptedAbstract)
-			return (cast named : ScriptedAbstract).impl;
+			return isReady(cast named) ? (cast named : ScriptedAbstract).impl : null;
 		if (named is IScriptedInstance)
 			return @:privateAccess (cast named : IScriptedInstance).__base;
 		#if (hxscript_cppia || hxscript_hl)
@@ -7692,7 +7714,7 @@ class Interp {
 			case EField(_, _, _):
 				var t:Null<CType> = declaredType(e);
 				if (t != null && writtenIn.isAbstractType(t))
-					return fromType(expr(e), f, m);
+					return fieldOf(e, f, m);
 			case _:
 		}
 
@@ -8175,7 +8197,7 @@ class Interp {
 
 				if (rt is ScriptedAbstract) {
 					var kind:ScriptedAbstract = cast rt;
-					return isValueOf(kind, v) || (!(v is AbstractValue) && (kind.accepts(v) || isOf(v, kind.underlying)));
+					return isValueOf(kind, v) || (!(v is AbstractValue) && isReady(kind) && (kind.accepts(v) || isOf(v, kind.underlying)));
 				}
 
 				if (rt is ScriptedTypedef) {
@@ -8475,7 +8497,7 @@ class Interp {
 				return e;
 			case CTPath(p, params):
 				var path:String = (p.length == 1 ? p[0] : p.join('.'));
-				var t:Dynamic = imports.get(path);
+				var t:Dynamic = meant(imports.get(path));
 
 				if (t == null) {
 					if (path == 'Dynamic' || path == 'Any')
@@ -8508,8 +8530,8 @@ class Interp {
 
 				if (t is ScriptedAbstract) {
 					var named:ScriptedAbstract = cast t;
-					if (!named.initialized && !named.initializing && !named.failed && named.module != null)
-						named.module.startType(environment, named);
+					if (!isReady(named))
+						ready(named);
 
 					if (e == null)
 						return named.empty();
@@ -9132,6 +9154,13 @@ class Interp {
 			throw DDefer;
 
 		error(ECustom(t.failure ?? 'Type ${t.path} is not initialized'));
+	}
+
+	/** @return Whether an abstract can tell what it declares. It is started for that when its turn has not come yet. */
+	function isReady(of:ScriptedAbstract):Bool {
+		if (of.impl == null && !of.initializing && !of.failed && of.module != null)
+			of.module.startType(environment, of);
+		return of.impl != null;
 	}
 
 	/**

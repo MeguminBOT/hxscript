@@ -440,6 +440,11 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 			if (takes(v, conversion.takes))
 				return convert(conversion.name, v);
 
+		if (!(v is AbstractValue))
+			for (t in from)
+				if (impl.interp.isAbstractType(t) && takes(v, t))
+					return boxOf(impl.interp.tryCast(v, t));
+
 		return boxOf(v);
 	}
 
@@ -472,7 +477,7 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 	function isExactly(v:Dynamic, t:Null<CType>):Bool {
 		return switch (t) {
 			case null | CTPath(['Dynamic'], _) | CTPath(['Any'], _): false;
-			case _: takes(v, t) && (Numbers.kind(v) != Numbers.INT || !impl.interp.isFloatType(t));
+			case _: takes(v, t) && (Numbers.kind(v) != Numbers.INT || !impl.interp.isFloatType(t)) && (v is AbstractValue || !impl.interp.isAbstractType(t));
 		}
 	}
 

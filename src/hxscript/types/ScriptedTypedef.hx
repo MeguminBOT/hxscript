@@ -180,6 +180,8 @@ class ScriptedTypedef implements IScriptedType {
 				var named:String = path.join('.');
 				var found:Dynamic = baseInterp?.imports.get(named) ?? TypeTools.resolve(named, env);
 				var other:ScriptedTypedef = (found is ScriptedTypedef) ? cast found : null;
+				if (other != null && !other.initialized && other.module != null)
+					other.module.startType(env, other);
 				(other == null || other.structFieldTypes == null) ? [] : other.structFieldTypes;
 			case _: [];
 		}
