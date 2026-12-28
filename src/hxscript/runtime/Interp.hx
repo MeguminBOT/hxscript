@@ -5514,7 +5514,7 @@ class Interp {
 				}
 
 				arriving = (given != null && given.length == args.length) ? given : null;
-				arrivingFrom = writtenBy;
+				arrivingFrom = arriving == null ? null : writtenBy;
 
 				if (args.length < params.length)
 					args = place(params, args, minParams, hasRest);
@@ -5558,6 +5558,7 @@ class Interp {
 				}
 
 				arriving = null;
+				arrivingFrom = null;
 				r = exprReturn(fexpr, ret, true);
 			} catch (e:haxe.Exception) {
 				failure = e;
@@ -5565,6 +5566,7 @@ class Interp {
 
 			if (failure != null) {
 				arriving = null;
+				arrivingFrom = null;
 				converting = null;
 				pushStack();
 				Blame.note(failure, stack);

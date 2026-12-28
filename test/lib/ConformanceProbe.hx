@@ -36,6 +36,9 @@ import hxscript.types.ScriptedClass;
 class ConformanceProbe {
 	static final TARGET:String = haxe.macro.Compiler.getDefine('target.name');
 
+	/** Which of two ways of building for it this is, see `Column.form`. */
+	static final FORM:Null<String> = #if hlc 'hlc' #elseif hl 'hlvm' #else null #end;
+
 	/** Whether to print tab separated rows rather than a readable listing. */
 	static var rows:Bool = false;
 
@@ -65,11 +68,11 @@ class ConformanceProbe {
 
 		if (rows && from == 0)
 			for (i in 0...list.length)
-				if (list[i].borrowed && Conformance.asks(list[i], TARGET, !interpretOnly))
+				if (list[i].borrowed && Conformance.asks(list[i], TARGET, !interpretOnly, FORM))
 					Shell.line('#list\t' + i + '\t' + list[i].id);
 
 		for (i in from...list.length) {
-			if (Conformance.asks(list[i], TARGET, !interpretOnly) && (only == null || only.filter(start -> StringTools.startsWith(list[i].id, start)).length > 0))
+			if (Conformance.asks(list[i], TARGET, !interpretOnly, FORM) && (only == null || only.filter(start -> StringTools.startsWith(list[i].id, start)).length > 0))
 				ask(i, list[i]);
 		}
 

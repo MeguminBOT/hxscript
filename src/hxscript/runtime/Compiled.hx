@@ -24,7 +24,7 @@ import hxscript.types.TypeTools;
 @:keep
 class Compiled {
 	/** The worlds that wait for classes whose bytecode a host loads by itself: where each class belongs, and what it is called. */
-	static var awaited:Array<{world:hxscript.Environment, paths:Map<String, String>}> = [];
+	static var awaited:Array<Null<{world:hxscript.Environment, paths:Map<String, String>}>> = [];
 
 	/**
 	 * Notes a world that waits for classes.
@@ -39,8 +39,13 @@ class Compiled {
 
 	/** Puts classes into the world that waits for them, before anything of them runs. */
 	public static function arrive(at:Int):Void {
-		var world:hxscript.Environment = awaited[at].world;
-		for (path => name in awaited[at].paths) {
+		var waiting:Null<{world:hxscript.Environment, paths:Map<String, String>}> = awaited[at];
+		if (waiting == null)
+			return;
+
+		awaited[at] = null;
+		var world:hxscript.Environment = waiting.world;
+		for (path => name in waiting.paths) {
 			var type:Dynamic = Type.resolveClass(name);
 			if (type == null)
 				type = Type.resolveEnum(name);

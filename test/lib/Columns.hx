@@ -9,6 +9,9 @@ typedef Column = {
 	/** The Haxe target it is built for, as `target.name` spells it. */
 	var haxe:String;
 
+	/** Which of two ways of building for that target it is, for a question only one of them can be asked. */
+	var ?form:String;
+
 	/** How a script runs there. */
 	var how:String;
 
@@ -54,6 +57,7 @@ class Columns {
 			name: 'hl-interp',
 			target: 'HashLink/C',
 			haxe: 'hl',
+			form: 'hlc',
 			how: 'interpreter',
 			compiled: false
 		},
@@ -61,6 +65,7 @@ class Columns {
 			name: 'hl-bytecode',
 			target: 'HashLink/C',
 			haxe: 'hl',
+			form: 'hlc',
 			how: 'HashLink bytecode, jitted',
 			compiled: true
 		},
@@ -68,6 +73,7 @@ class Columns {
 			name: 'hlvm-interp',
 			target: 'HashLink VM',
 			haxe: 'hl',
+			form: 'hlvm',
 			how: 'interpreter',
 			compiled: false
 		},

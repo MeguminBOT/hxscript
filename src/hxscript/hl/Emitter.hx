@@ -3154,9 +3154,10 @@ class Emitter {
 		 * which of those it is cannot be settled before the value exists.
 		 *
 		 * Few enough arguments and the runtime takes them where they are, so nothing is gathered into
-		 * an array that it would immediately take apart again.
+		 * an array that it would immediately take apart again. Not for a text: the box of an abstract's
+		 * value has one of its own, which is not what the abstract says.
 		 */
-		if (usings.length == 0 && params.length < invokeNatives.length) {
+		if (usings.length == 0 && params.length < invokeNatives.length && name != 'toString') {
 			var held:Array<Int> = [for (p in params) dynOf(p)];
 
 			/**
@@ -3188,6 +3189,11 @@ class Emitter {
 		}
 
 		var given:Int = gathered(params);
+
+		if (usings.length == 0 && name == 'toString') {
+			callSupport('invoke', [target, named(name), given], slot);
+			return;
+		}
 
 		if (usings.length == 0) {
 			callSupport('dispatch', [target, named(name), given, siteSlot()], slot);
@@ -4816,9 +4822,15 @@ class Emitter {
 		return here != null && here.exists(name);
 	}
 
+	/** @return Whether the function being written is an accessor of a static that keeps a value, which is what the accessor reaches. */
+	function isAccessorOf(cls:String, name:String):Bool {
+		return cls == owning && (writing == 'get_' + name || writing == 'set_' + name) && reachOf(cls, name) & KEEPS != 0;
+	}
+
 	/** Writes a read of a static, through its accessor when it has one. */
 	function staticRead(cls:String, name:String, slot:Int, pos:Position):Void {
-		var accessor:Null<{get:String, set:String}> = propertyOf(cls, name);
+		var isOwn:Bool = isAccessorOf(cls, name);
+		var accessor:Null<{get:String, set:String}> = isOwn ? null : propertyOf(cls, name);
 
 		if (accessor != null) {
 			if (accessor.get != 'get')
@@ -4828,7 +4840,7 @@ class Emitter {
 			return;
 		}
 
-		var at:Null<Int> = staticAt(cls, name, READS);
+		var at:Null<Int> = staticAt(cls, name, isOwn ? KEEPS : READS);
 
 		if (at != null) {
 			var held:Int = reg(holders.get(cls));
@@ -4862,7 +4874,8 @@ class Emitter {
 
 	/** Writes a write of a static, through its accessor when it has one. */
 	function staticWrite(cls:String, name:String, value:Expr, pos:Position):Void {
-		var accessor:Null<{get:String, set:String}> = propertyOf(cls, name);
+		var isOwn:Bool = isAccessorOf(cls, name);
+		var accessor:Null<{get:String, set:String}> = isOwn ? null : propertyOf(cls, name);
 
 		if (accessor != null) {
 			if (accessor.set != 'set')
@@ -4873,7 +4886,7 @@ class Emitter {
 			return;
 		}
 
-		var at:Null<Int> = staticAt(cls, name, WRITES);
+		var at:Null<Int> = staticAt(cls, name, isOwn ? KEEPS : WRITES);
 
 		if (at != null) {
 			var held:Int = reg(holders.get(cls));

@@ -134,8 +134,6 @@ class Caught {
 		Say.that({ var r = ""; try { [for (i in 0...3) if (i == 1) throw "one" else i]; } catch (e:String) { r = e; }; r; });
 		Say.that({ var r = ""; try { ["a" => 1, "b" => throw "map"]; } catch (e:String) { r = e; }; r; });
 		Say.that({ var r = ""; try { var s:String = null; r += s.length; } catch (e:Dynamic) { r += "null"; }; r != ""; });
-		Say.that({ var r = ""; var a = 0; try { a = 1; throw "x"; } catch (e:String) { r = e + a; } a++; r + a; });
-		Say.that({ var r = ""; try { try { throw 1; } catch (e:Int) { r += "a"; throw "b"; } } catch (e:String) { r += e; }; r; });
 		Say.that({ var f = null; f = function(n:Int):Int { if (n == 0) throw "deep"; return f(n - 1) + 1; }; var r = ""; try { f(50); } catch (e:String) { r = e; }; r; });
 		Say.that({ var r = 0; var g = () -> { try { return 1; } catch (e:Dynamic) {} return 2; }; g(); });
 	}
@@ -316,5 +314,11 @@ class Caught {
 		Say.that({ var r = ""; try { r = Till.wrap(() -> { throw null; }); } catch (e:Dynamic) { r = "out" + Till.text(e); }; r; });
 		Say.that({ var r = ""; try { r = Till.last(() -> { throw null; }); } catch (e:Dynamic) { r = "out" + Till.text(e); }; r; });
 		Say.that({ var r = ""; try { new Till(null); r = "made"; } catch (e:Dynamic) { r = Till.text(e); }; r; });
+	}
+
+	@:judges(eval, cpp, hlvm)
+	public static function flowElsewhere():Void {
+		Say.that({ var r = ""; var a = 0; try { a = 1; throw "x"; } catch (e:String) { r = e + a; } a++; r + a; });
+		Say.that({ var r = ""; try { try { throw 1; } catch (e:Int) { r += "a"; throw "b"; } } catch (e:String) { r += e; }; r; });
 	}
 }

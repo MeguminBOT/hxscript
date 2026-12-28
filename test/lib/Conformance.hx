@@ -146,10 +146,11 @@ class Conformance {
 	 * @param question A question.
 	 * @param target The column's Haxe target, as `target.name` spells it.
 	 * @param compiled Whether the column compiles.
+	 * @param form The one way of building for that target, see `Column.form`.
 	 * @return Whether that column is asked it.
 	 */
-	public static function asks(question:Question, target:String, compiled:Bool):Bool {
-		if (question.targets.length > 0 && question.targets.indexOf(target) < 0)
+	public static function asks(question:Question, target:String, compiled:Bool, ?form:String):Bool {
+		if (question.targets.length > 0 && !question.targets.contains(target) && (form == null || !question.targets.contains(form)))
 			return false;
 
 		return question.asked == Everywhere || (question.asked == Compiled) == compiled;

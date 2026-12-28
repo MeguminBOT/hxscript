@@ -74,7 +74,7 @@ class TryHost {
 			var report:Report = Compiler.compile(env, offered);
 			for (left in report.skipped.concat(report.failed))
 				Sys.println('  left ' + left.toString());
-			#if hxscript_cppia
+			#if (hxscript_cppia || hxscript_hl)
 			var native:Null<Dynamic> = Compiler.substitute(entry);
 			if (native != null) {
 				fn = Reflect.field(native, 'answer');

@@ -1169,8 +1169,8 @@ class Runtime {
 	 * than the one the world holds.
 	 */
 	public static function make(type:Dynamic, args:Dynamic):Dynamic {
-		if (type is hxscript.types.ScriptedAbstract)
-			return (type : hxscript.types.ScriptedAbstract).create((args : Array<Dynamic>));
+		if (type is ScriptedAbstract)
+			return (cast type : ScriptedAbstract).create((args : Array<Dynamic>));
 
 		/**
 		 * A class another module compiled is built the way that module builds it.
@@ -1186,9 +1186,6 @@ class Runtime {
 			if (stood != null && stood.value != null)
 				return Type.createInstance(stood.value, (args : Array<Dynamic>));
 		}
-
-		if (type is ScriptedAbstract)
-			return AbstractTools.opened((cast type : ScriptedAbstract).create((args : Array<Dynamic>)));
 
 		/**
 		 * The arguments placed rather than passed in order, which is the same helper the interpreter
@@ -1277,10 +1274,10 @@ class Runtime {
 		return (o is Array) && (o : Array<Dynamic>).length == n;
 	}
 
-	/** @return What sits at an index or a key, which is the same spelling over an array and a map. */
+	/** @return What sits at an index or a key, which is the same spelling over an array and a map. Nothing sits below 0. */
 	public static function index(o:Dynamic, i:Dynamic):Dynamic {
 		if (o is Array)
-			return (o : Array<Dynamic>)[toInt(i)];
+			return indexInt(o, toInt(i));
 		if (o is haxe.Constraints.IMap)
 			return (o : haxe.Constraints.IMap<Dynamic, Dynamic>).get(i);
 		if (o is AbstractValue)
@@ -1296,7 +1293,7 @@ class Runtime {
 	 */
 	public static function indexInt(o:Dynamic, i:Int):Dynamic {
 		if (o is Array)
-			return (o : Array<Dynamic>)[i];
+			return i < 0 ? null : (o : Array<Dynamic>)[i];
 
 		return index(o, i);
 	}

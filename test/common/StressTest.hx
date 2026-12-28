@@ -18,6 +18,7 @@ class StressTest {
 
 		modules();
 		reloading();
+		forgetting();
 
 		Sink.printing = wasPrinting;
 	}
@@ -105,6 +106,51 @@ class StressTest {
 
 		TestCase.eq('the same two modules loaded 100 times',
 			wrong.length == 0 ? '' : wrong.length + ' wrong, first ' + wrong[0], '');
+	}
+
+	/** @return How much memory is in use when everything nobody holds is gone, in KB, or -1 where the platform does not say. */
+	static function inUse():Int {
+		#if cpp
+		cpp.vm.Gc.run(true);
+		cpp.vm.Gc.run(true);
+		return Std.int(cpp.vm.Gc.memInfo64(cpp.vm.Gc.MEM_INFO_USAGE) / 1024);
+		#elseif hl
+		hl.Gc.major();
+		return Std.int(hl.Gc.stats().currentMemory / 1024);
+		#elseif neko
+		neko.vm.Gc.run(true);
+		var said:{heap:Int, free:Int} = neko.vm.Gc.stats();
+		return Std.int((said.heap - said.free) / 1024);
+		#else
+		return -1;
+		#end
+	}
+
+	/** Loads a world whose functions are called with arguments, by the host and by each other, and drops it. */
+	static function passing(i:Int):String {
+		var env:Environment = new Environment();
+		env.addModule(new Module('package gone;\nclass Gone {\n\tvar n:Int;\n\tpublic function new(n:Int) this.n = n;\n\tfunction more(by:Int):Int return n + by;\n\tpublic static function go(by:Int):Int return new Gone($i).more(by);\n}\n',
+			'Gone', ['gone'], 'gone.Gone'));
+		env.start();
+		return Std.string(Reflect.callMethod(null, (cast env.resolve('gone.Gone') : ScriptedClass).reflectGetField('go'), [1]));
+	}
+
+	/** Interpreted worlds nobody holds any more, whose memory has to come back. */
+	static function forgetting():Void {
+		for (i in 0...40)
+			passing(i);
+
+		var before:Int = inUse();
+		if (before < 0)
+			return;
+
+		var wrong:Int = 0;
+		for (i in 0...200)
+			if (passing(i) != Std.string(i + 1))
+				wrong++;
+
+		var more:Int = inUse() - before;
+		TestCase.eq('200 worlds nobody holds are let go of', wrong + ' wrong' + (more > 6000 ? ', $more KB more' : ''), '0 wrong');
 	}
 
 	static function main():Void {

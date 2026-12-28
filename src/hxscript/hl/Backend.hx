@@ -34,6 +34,7 @@ import hxscript.hl.Binding.BindingKind;
 import hxscript.hl.Loader;
 import hxscript.runtime.Reference;
 import hxscript.syntax.Expr;
+import hxscript.types.IScriptedInstance;
 import hxscript.types.IScriptedType;
 import hxscript.types.ScriptedAbstract;
 import hxscript.types.ScriptedClass;
@@ -217,12 +218,20 @@ class Backend {
 		emitter.ambientStatics(staticImports(module, env));
 
 		var decls:Array<ModuleDecl> = Constants.asClasses(module.decls);
+		var early:Null<String> = madeBefore(decls, module, env);
+		if (early != null) {
+			report.skipped.push({name: module.name, reason: 'its static $early holds an object made before its class was compiled'});
+			return;
+		}
 
 		try {
 			emitter.declare(decls, module.name);
 			emitter.emit(decls, module.name);
 		} catch (e:Unsupported) {
 			report.skipped.push(Skip.from(module.name, e));
+			return;
+		} catch (e:haxe.Exception) {
+			report.skipped.push({name: module.name, reason: 'the compiler failed on it: ' + e.message});
 			return;
 		}
 
@@ -492,6 +501,41 @@ class Backend {
 		return out;
 	}
 
+	/** @return A static declared as a class of its own module that holds an object already, which the compiled class would not take. */
+	static function madeBefore(decls:Array<ModuleDecl>, module:Module, env:Environment):Null<String> {
+		var own:Map<String, Bool> = [];
+		for (decl in decls)
+			switch (decl.d) {
+				case DClass(c): own.set(c.name, true);
+				case _:
+			}
+
+		for (decl in decls)
+			switch (decl.d) {
+				case DClass(c):
+					var owner:Dynamic = env.resolve(pathOf(module, c.name));
+					if (!(owner is ScriptedClass))
+						continue;
+					for (f in c.fields)
+						switch (f.kind) {
+							case KVar({type: CTPath(path, _)}) if (f.access.contains(AStatic) && own.exists(path[path.length - 1])
+								&& (cast owner : ScriptedClass).reflectGetField(f.name) is IScriptedInstance):
+								return c.name + '.' + f.name;
+							case _:
+						}
+				case _:
+			}
+		return null;
+	}
+
+	/** @return Whether a name stands for a constant of an enum abstract a script declares, which the emitter has no form for. */
+	static function isOwnConstant(held:Dynamic):Bool {
+		return held is Reference && switch (cast(held, Reference)) {
+			case RProperty(owner, _): owner is ScriptedAbstract && !hxscript.lib.stdlib.Abstracts.owns(cast owner);
+			case _: false;
+		}
+	}
+
 	/**
 	 * @param held A value that may be a class.
 	 * @return The path it is known by, or null when it is not a class the host compiled.
@@ -557,7 +601,8 @@ class Backend {
 			 * something rather than a type, so it is compiled as a read of its owner instead, which
 			 * `staticImports` arranges.
 			 */
-			var imported:Dynamic = module.interp.constantMirror(module.interp.imports.kept(owner));
+			var held:Dynamic = module.interp.imports.kept(owner);
+			var imported:Dynamic = isOwnConstant(held) ? null : module.interp.constantMirror(held);
 			if (imported != null)
 				return standing(imported, env);
 		}

@@ -44,7 +44,8 @@ typedef TwinTest = {
  *
  * Every `public static function name():Void` of the class the file is named after is one question of the list. With
  * `@:judges(cpp, hl)` in front only those targets are asked: eval, for one, leaves an `Int` in a variable declared
- * `Float` an `Int`, and is no judge of what such a variable does.
+ * `Float` an `Int`, and is no judge of what such a variable does. `hl` means HashLink in both forms, `hlvm` only the
+ * virtual machine: what C leaves undefined, a program made through C answers in its own way.
  *
  * With `@:hosted` in front of that class every question is asked a second time, of a script that has only the class
  * and takes the other types of the file from the program.
