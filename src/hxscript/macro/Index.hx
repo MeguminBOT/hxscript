@@ -154,6 +154,33 @@ class Index {
 	}
 
 	/**
+	 * Records the static variables and properties of a class that hold a function or may hold one.
+	 *
+	 * @param info The entry being filled.
+	 * @param d The class being described.
+	 */
+	static function recordCallables(info:TypeInfo, d:Dynamic):Void {
+		var cls:haxe.macro.Type.ClassType = d;
+		if (cls.isExtern || cls.pack[0] == 'hxscript')
+			return;
+
+		for (field in cls.statics.get())
+			if (field.kind.match(FVar(_, _)) && !field.kind.match(FVar(AccInline, _)) && isCallable(field.type)) {
+				info.callables ??= [];
+				info.callables.push(field.name);
+			}
+	}
+
+	/** @return Whether something of a type may be called. */
+	static function isCallable(t:haxe.macro.Type):Bool {
+		return switch (Context.follow(t)) {
+			case TFun(_, _) | TDynamic(_): true;
+			case TAbstract(_.get() => {name: 'Null', pack: []}, [inner]): isCallable(inner);
+			case _: false;
+		}
+	}
+
+	/**
 	 * Records the fields of a class holding an array of functions, for HashLink.
 	 *
 	 * @param info The entry being filled.
@@ -413,6 +440,8 @@ class Index {
 							recordConstants(info, d);
 						if (Context.defined('hl'))
 							recordFunctionLists(info, d);
+						if (Context.defined('hxscript_cppia') || Context.defined('hxscript_hl'))
+							recordCallables(info, d);
 					}
 					_c['${d.module}.${d.name}'] = info;
 					return info;

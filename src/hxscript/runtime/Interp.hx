@@ -712,10 +712,8 @@ class Interp {
 		if (isOf(v, t))
 			return true;
 
-		return switch (t) {
-			case CTPath(path, _) if (v is AbstractValue): AbstractTools.openTo(cast v, path.join('.')) != null;
-			case _: false;
-		}
+		var reader:Interp = owner.impl.interp;
+		return v is ScriptedAbstractValue && AbstractTools.leave(cast v, reader.absolute(t), reader) != AbstractTools.NOWHERE;
 	}
 
 	/** @return Whether a number is taken as this type only when it is an `Int`: that is so for `Int`, and for the abstract itself when it is made from one. */
@@ -1439,6 +1437,160 @@ class Interp {
 	 */
 	function isUnchecked():Bool {
 		return converting != null ? convertingFrom.isDynamic(converting) : arriving != null && isArgumentUnchecked(arrivingAt);
+	}
+
+	/** @return Whether the value being converted was written as a `cast` that names no type. */
+	function isBareCast():Bool {
+		var given:Null<Expr> = converting ?? (arriving == null ? null : arriving[arrivingAt]);
+		return given != null && ExprTools.expr(given).match(ECast(_, null));
+	}
+
+	/** @return Whether the value being converted was written as a structure where it is converted. */
+	function isLiteral():Bool {
+		var given:Null<Expr> = converting ?? (arriving == null ? null : arriving[arrivingAt]);
+		return given != null && ExprTools.expr(given).match(EObject(_));
+	}
+
+	/**
+	 * @param v The value being converted.
+	 * @param wanted The abstract it is converted to.
+	 * @return Like `sourceType` with what the value shows of it, or null where that is not of such a type.
+	 */
+	function typeWritten(v:Dynamic, wanted:CType):Null<CType> {
+		var t:Null<CType> = sourceType(wanted);
+		if (t == null || !isOf(v, t))
+			return null;
+		return TypeParams.mentions(t) ? TypeParams.completed(t, Ways.typeOf(v)) : t;
+	}
+
+	/**
+	 * @param wanted What it is converted to, for a function that is written there.
+	 * @return The type the value being converted is declared with where it was written, with full paths, or null.
+	 */
+	function sourceType(?wanted:CType):Null<CType> {
+		if (converting != null)
+			return convertingFrom.fullType(converting, wanted == null ? null : absolute(wanted));
+
+		var given:Null<Expr> = (arriving == null) ? null : arriving[arrivingAt];
+		if (given == null || arrivingFrom == null)
+			return null;
+		if (wanted != null)
+			wanted = absolute(wanted);
+		if (arrivingFrom != this)
+			return arrivingFrom.fullType(given, wanted);
+
+		var below:Null<StackFrame> = stack.stack[1];
+		if (below == null)
+			return null;
+
+		frameLocals = below.locals;
+		frameMembers = below.members;
+		var t:Null<CType> = fullType(given, wanted);
+		frameLocals = stack.stack[0].locals;
+		frameMembers = stack.stack[0].members;
+		return t;
+	}
+
+	/**
+	 * @param e An expression.
+	 * @param wanted The abstract it is converted to, with full paths, or null. A function that is written there is of the only
+	 *               type of one that takes, as far as it says nothing itself.
+	 * @return The type it is declared with, with full paths, or null when nothing tells it before it runs. What is left out
+	 *         where a structure or a function is written is a type parameter in it.
+	 */
+	function fullType(e:Expr, ?wanted:CType):Null<CType> {
+		return switch (e.e) {
+			case EParent(inner) | EMeta(_, _, inner):
+				fullType(inner, wanted);
+
+			case EObject(fields):
+				CTAnon([for (field in fields) {name: field.name, t: fullType(field.e) ?? openAs(field.name)}]);
+
+			case EFunction(params, body, _, ret, _):
+				var takes:Array<CType> = [for (param in params) param.t == null ? openAs(param.name) : absolute(param.t)];
+				var gives:Null<CType> = ret == null ? null : absolute(ret);
+				switch (wanted == null ? null : meantFor(e, wanted)) {
+					case CTFun(args, answer):
+						for (i => param in params)
+							if (param.t == null && i < args.length)
+								takes[i] = args[i];
+						if (!isDynamicType(answer))
+							gives ??= answer;
+					case _:
+				}
+				CTFun([for (i => param in params) param.opt ? CTOpt(takes[i]) : takes[i]], gives ?? givenBy(body, params, takes));
+
+			case EIdent(id) if (slot(id) == null && !variables.exists(id) && (viewed ?? ownerClass) != null && (viewed ?? ownerClass).methodType(id) != null):
+				(viewed ?? ownerClass).methodType(id);
+
+			case EIdent(id) if (slot(id) is LocalFunction):
+				absolute((cast slot(id) : LocalFunction).type());
+
+			case _:
+				var t:Null<CType> = declaredType(e);
+				if (t == null && e.e.match(EField(_, _, _)))
+					t = functionNamed(e);
+				t == null || TypeParams.isOpen(t) ? null : writtenIn.absolute(t);
+		}
+	}
+
+	/** @return The type of a method that is named after what it belongs to, as `writtenIn` reads it, or null. */
+	function functionNamed(e:Expr):Null<CType> {
+		return switch (e.e) {
+			case EField(owner, f, _): methodValue(owner, null, f);
+			case _: null;
+		}
+	}
+
+	/** @return What stands for a type that nothing tells. */
+	static inline function openAs(name:String):CType {
+		return CTPath(['Dynamic'], [CTNamed(name, CTPath(['Dynamic'], null))]);
+	}
+
+	/**
+	 * @param body What a function does that does not say what it gives.
+	 * @param params Its parameters.
+	 * @param takes Their types.
+	 * @return The type of what it gives, as far as what is written tells.
+	 */
+	function givenBy(body:Expr, params:Array<Argument>, takes:Array<CType>):CType {
+		return switch (body.e) {
+			case EParent(inner) | EMeta(_, _, inner): givenBy(inner, params, takes);
+			case EReturn(inner) if (inner != null): givenBy(inner, params, takes);
+			case EBlock([{e: EReturn(inner)}]) if (inner != null): givenBy(inner, params, takes);
+			case EBlock([]): CTPath(['Void'], null);
+			case EConst(CInt(_)): CTPath(['Int'], null);
+			case EConst(CFloat(_)): CTPath(['Float'], null);
+			case EConst(CString(_)): CTPath(['String'], null);
+			case EIdent('true' | 'false'): CTPath(['Bool'], null);
+			case EIdent(id):
+				for (i => param in params)
+					if (param.name == id)
+						return takes[i];
+				openAs('');
+			case _: openAs('');
+		}
+	}
+
+	/** @return Whether the value being converted is declared where it was written with a type that Haxe takes for another one. */
+	function isDeclaredAs(v:Dynamic, t:CType):Bool {
+		var from:Null<CType> = sourceType();
+		return from != null && Ways.unifies(TypeParams.mentions(from) ? TypeParams.completed(from, Ways.typeOf(v)) : from, absolute(t), this);
+	}
+
+	/**
+	 * Has a method of an abstract convert the value being converted.
+	 *
+	 * @param f The method.
+	 * @param v The value.
+	 * @return What it made.
+	 */
+	public static function convertBy(f:Dynamic, v:Dynamic):Dynamic {
+		written = converting == null ? null : [converting];
+		writtenBy = convertingFrom;
+		var made:Dynamic = ask(null, f, [v]);
+		written = null;
+		return made;
 	}
 
 	/**
@@ -5227,7 +5379,8 @@ class Interp {
 				if (types != null && types.length > 0) {
 					for (type in types) {
 						var t:Dynamic = type.resolve(environment);
-						useType(t);
+						if (!isBehind(type, types))
+							useType(t);
 						imports.set(type.name, t);
 					}
 
@@ -5244,6 +5397,17 @@ class Interp {
 		}
 
 		error(EUnknownType(path.join('.')));
+	}
+
+	/** @return Whether a type is the class Haxe keeps the functions of an abstract of the same module in, which scripts have by itself. */
+	function isBehind(type:TypeInfo, types:Array<TypeInfo>):Bool {
+		if (type.kind != 'class' || !type.name.endsWith('_Impl_'))
+			return false;
+
+		for (other in types)
+			if (other.kind == 'abstract' && other.name + '_Impl_' == type.name)
+				return (other.resolve(environment) : Dynamic) is ScriptedAbstract;
+		return false;
 	}
 
 	/** Adds a type to those whose static functions are called as methods. The one named last is asked first. */
@@ -9329,6 +9493,12 @@ class Interp {
 	/** The name each core-type plan stands for, for the complaint when a value is not one. */
 	static var CORE_NAMES:Array<String> = ['', '', 'Int', 'Float', 'Bool', 'String', 'Map'];
 
+	/** @return A value of an abstract where a structure or a function is wanted: by the way out of it Haxe finds, else what lies underneath. */
+	function leftFor(e:AbstractValue, t:CType):Dynamic {
+		var made:Dynamic = e is ScriptedAbstractValue ? AbstractTools.leave(cast e, absolute(t), this) : AbstractTools.NOWHERE;
+		return AbstractTools.underlying(made == AbstractTools.NOWHERE ? e : made);
+	}
+
 	function tryCast(e:Dynamic, ?type):Dynamic {
 		switch (type) {
 			case null:
@@ -9388,12 +9558,22 @@ class Interp {
 					if (e == null)
 						return named.empty();
 					var given:Null<Array<CType>> = givenIn(type, named);
-					var made:ScriptedAbstractValue = (!(e is AbstractValue) && isUnchecked()) ? named.boxOf(e) : named.fromValue(e, given);
+					var made:ScriptedAbstractValue = null;
+					if (!(e is AbstractValue) && isUnchecked())
+						made = isBareCast() ? named.boxOf(e) : named.fromAny(e);
+					else
+						made = named.isChoosing() ? named.fromValue(e, given, typeWritten(e, type), isLiteral()) : named.fromValue(e, given);
 					return made.given != null ? made : made.give(given);
 				}
 
+				if (e is ScriptedAbstractValue) {
+					var made:Dynamic = AbstractTools.leave(cast e, absolute(type), this);
+					if (made != AbstractTools.NOWHERE)
+						e = AbstractTools.underlying(made);
+				}
+
 				if (e is AbstractValue && TypeTools.isClass(t)) {
-					var r:Dynamic = (cast e : AbstractValue).resolveTo(Type.getClassName(t)) ?? AbstractTools.openTo(cast e, path);
+					var r:Dynamic = (cast e : AbstractValue).resolveTo(Type.getClassName(t));
 					if (r != null)
 						return r;
 					var held:Dynamic = AbstractTools.underlying(e);
@@ -9410,10 +9590,6 @@ class Interp {
 						return e;
 					case 'Int' | 'Float' | 'Bool' | 'String' | 'Map' | 'IMap':
 						if (e is AbstractValue) {
-							var opened:Dynamic = AbstractTools.openTo(cast e, path);
-							if (opened != null && opened != e)
-								return castCoreType(opened, path);
-
 							var held:Dynamic = AbstractTools.underlying(e);
 							if (held == null || isOf(held, type))
 								return castCoreType(held, path);
@@ -9423,10 +9599,10 @@ class Interp {
 						if (t == null)
 							return e;
 						if (e is AbstractValue)
-							e = AbstractTools.openTo(cast e, path) ?? AbstractTools.underlying(e);
+							e = AbstractTools.underlying(e);
 						if (t is ScriptedTypedef) {
 							var td:ScriptedTypedef = cast t;
-							if (td.structural && td.structFields != null && !td.matchesStructure(e) && !isUnchecked())
+							if (td.structural && td.structFields != null && !td.matchesStructure(e) && !isUnchecked() && !isDeclaredAs(e, type))
 								return error(ECustom('${AbstractTools.resolveName(e)} should be $path'));
 							return e;
 						}
@@ -9444,30 +9620,32 @@ class Interp {
 						return e;
 				}
 			case CTAnon(fields):
+				if (e is AbstractValue)
+					e = leftFor(e, type);
 				if (!Config.typedMode || e == null)
 					return e;
-				e = AbstractTools.underlying(e);
 				if (!TypeTools.isPlain(e)) {
 					for (f in fields)
 						if (!ExprTools.isOptionalField(f) && !TypeTools.answers(e, f.name))
-							return isUnchecked() ? e : error(ECustom('${AbstractTools.resolveName(e)} should have field ${f.name}'));
+							return isUnchecked() || isDeclaredAs(e, type) ? e : error(ECustom('${AbstractTools.resolveName(e)} should have field ${f.name}'));
 					return e;
 				}
 				for (f in fields) {
 					if (!TypeTools.answers(e, f.name)) {
 						if (ExprTools.isOptionalField(f))
 							continue;
-						if (isUnchecked())
+						if (isUnchecked() || isDeclaredAs(e, type))
 							return e;
 						return error(ECustom('${AbstractTools.resolveName(e)} should have field ${f.name}'));
 					}
 					if (!matchesType(Reflect.kept(e, f.name), f.t))
-						return isUnchecked() ? e :
+						return isUnchecked() || isDeclaredAs(e, type) ? e :
 							error(ECustom('field ${f.name} of ${AbstractTools.resolveName(e)} should be ${new Printer().typeToString(f.t)}'));
 				}
 				return e;
 			case CTFun(_, _):
-				e = AbstractTools.underlying(e);
+				if (e is AbstractValue)
+					e = leftFor(e, type);
 				if (!Config.typedMode || e == null || Reflect.isFunction(e) || isUnchecked())
 					return e;
 				return error(ECustom('${AbstractTools.resolveName(e)} should be a function'));

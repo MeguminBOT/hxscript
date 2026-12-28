@@ -41,14 +41,6 @@ closed-output|python, all closed|does not start: AbstractValue_HostAxes has no _
 closed-output|java, *|does not build: IO.Overflow("write_ui16")
 python-interp|*|does not start: AttributeError: type object 'AbstractValue_HostAxes' has no attribute '_enumValues'
 java-interp|*|does not build: IO.Overflow("write_ui16")
-sandbox|interop-full-nojit-Actor,Numbers|a static of a compiled class is another one for the interpreted class that extends it
-sandbox|interop-full-jit-Actor,Numbers|a static of a compiled class is another one for the interpreted class that extends it
-sandbox|interop-full-nojit-Run,Actor,Numbers|a static of a compiled class is another one for the interpreted class that extends it
-sandbox|interop-full-jit-Run,Actor,Numbers|a static of a compiled class is another one for the interpreted class that extends it
-sandbox|interop-full-nojit-Actor,Numbers,Words|a static of a compiled class is another one for the interpreted class that extends it
-sandbox|interop-full-jit-Actor,Numbers,Words|a static of a compiled class is another one for the interpreted class that extends it
-sandbox|interop-full-nojit-Run,Actor,Numbers,Words|a static of a compiled class is another one for the interpreted class that extends it
-sandbox|interop-full-jit-Run,Actor,Numbers,Words|a static of a compiled class is another one for the interpreted class that extends it
 hl-bytecode|host/a host abstract constant|is not compiled: uses OpColor, an abstract of the host
 hl-bytecode|host/a host abstract constant, read-only accessor|is not compiled: uses OpColor, an abstract of the host
 hl-bytecode|host/a host abstract method on a value|is not compiled: uses OpColor, an abstract of the host

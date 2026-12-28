@@ -2,10 +2,13 @@ package hxscript.types;
 
 import haxe.Constraints.IMap;
 import hxscript.lib.stdlib.Abstracts;
+import hxscript.runtime.Interp;
+import hxscript.runtime.Shapes;
 import hxscript.syntax.Expr.CType;
 
 /** Helpers for the values of abstracts, which scripts hold in a box that says what they are of. */
 @:access(hxscript.runtime.Interp)
+@:access(hxscript.types.ScriptedAbstract)
 class AbstractTools {
 	/**
 	 * @param path The path of an abstract of the host.
@@ -16,52 +19,59 @@ class AbstractTools {
 		return found is ScriptedAbstract ? cast found : null;
 	}
 
+	/** What `leave` answers where nothing an abstract declares leads to a type. */
+	public static final NOWHERE:Dynamic = {isNowhere: true};
+
 	/**
-	 * Opens a boxed abstract toward a type it declares itself convertible to.
+	 * Takes a value of an abstract for one of another type, by the way Haxe finds, see `Ways`: what the abstract is declared
+	 * `to`, which hands over what lies underneath, or a method that gives the type. Then come a method that does not say what
+	 * it gives, and another abstract it is declared `to`.
 	 *
-	 * An `@:to` method answers first. Failing that, a `to` on the declaration itself hands the
-	 * underlying value over, which is what makes `abstract Metres(Float) to Float` usable as a
-	 * `Float` at all: there is no method behind that conversion, only the box coming off.
-	 *
-	 * Kept out of `Interp` deliberately. That class is large enough that adding a method to it moved
-	 * every hot path's code around and cost the whole benchmark a few percent, for a conversion no
-	 * hot path performs.
+	 * @param box The value.
+	 * @param t The type, which is no abstract, with full paths.
+	 * @param reader Who knows the names in it.
+	 * @return The value there, or `NOWHERE`.
+	 */
+	public static function leave(box:ScriptedAbstractValue, t:CType, reader:Interp):Dynamic {
+		var owner:Null<ScriptedAbstract> = box.owner;
+		if (owner == null || owner.to.length + owner.givers.length == 0)
+			return NOWHERE;
+
+		var way:Null<Way> = Ways.between(box.given == null ? owner.ways.self : Shapes.ofBox(box), t, owner, box.given, null, null, reader);
+		if (way != null)
+			return way.by == null ? box.boxed : owner.callField(box.boxed, way.by, []);
+
+		for (giver in owner.givers)
+			if (giver.gives == null) {
+				var made:Dynamic = owner.callField(box.boxed, giver.name, []);
+				if (made != null && reader.isOf(made, t))
+					return made;
+			}
+
+		for (target in owner.to) {
+			var on:Null<CType> = owner.leadsTo(target, box.given);
+			var under:Null<ScriptedAbstractValue> = on == null || owner.isNamedBy(on) ? null : owner.impl.interp.madeOf(box.boxed, on);
+			var made:Dynamic = under == null ? NOWHERE : leave(under, t, reader);
+			if (made != NOWHERE)
+				return made;
+		}
+		return NOWHERE;
+	}
+
+	/**
+	 * Opens a value of an abstract toward a type it declares itself convertible to.
 	 *
 	 * @param e The boxed value.
-	 * @param path The target type's name.
+	 * @param path The full path of the type.
 	 * @return The opened value, or null when the abstract declares no route to that type.
 	 */
 	public static function openTo(e:AbstractValue, path:String):Dynamic {
-		var direct:Dynamic = e.resolveTo(path);
-		if (direct != null)
-			return direct;
-
 		if (!(e is ScriptedAbstractValue))
-			return null;
+			return e.resolveTo(path);
 
 		var box:ScriptedAbstractValue = cast e;
-		if (box.owner == null)
-			return null;
-
-		for (target in box.owner.to) {
-			switch (target) {
-				case CTPath(p, _) if ((p.length == 1 ? p[0] : p.join('.')) == path):
-					return box.boxed;
-				case CTPath(['Int'], _) if (path == 'Float'):
-					return box.boxed;
-				case _:
-			}
-		}
-
-		for (target in box.owner.to) {
-			var on:Null<CType> = box.owner.leadsTo(target, box.given);
-			var under:Null<AbstractValue> = on == null || box.owner.isNamedBy(on) ? null : box.owner.impl.interp.madeOf(box.boxed, on);
-			var made:Dynamic = under == null ? null : openTo(under, path);
-			if (made != null)
-				return made;
-		}
-
-		return null;
+		var made:Dynamic = box.owner == null ? NOWHERE : leave(box, CTPath(path.split('.'), null), box.owner.impl.interp);
+		return made == NOWHERE ? null : made;
 	}
 
 	/**

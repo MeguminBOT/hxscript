@@ -83,6 +83,12 @@ typedef TypeInfo = {
 	var ?signatures:Map<String, String>;
 
 	/**
+	 * The static variables and properties of a class that hold a function or may hold one, in a build that compiles scripts:
+	 * calling one reads it first, as another function may be there each time.
+	 */
+	var ?callables:Array<String>;
+
+	/**
 	 * The fields of a class holding an array of functions, by name, in a HashLink build, each with the signature of the
 	 * functions as `macro.Closures` writes it.
 	 *
@@ -229,6 +235,12 @@ class TypeCollection {
 			at = above == null ? null : Type.getClassName(above);
 		}
 		return null;
+	}
+
+	/** @return Whether a static of a class of the host is a variable or a property that may hold a function. */
+	public static function isCallable(path:String, name:String):Bool {
+		var infos:Null<Array<TypeInfo>> = main.fromCompilePath(path);
+		return infos != null && infos.length > 0 && infos[0].callables != null && infos[0].callables.contains(name);
 	}
 
 	/**

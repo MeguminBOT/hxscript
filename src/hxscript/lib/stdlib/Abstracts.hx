@@ -117,7 +117,7 @@ class Abstracts {
 	}
 
 	static inline var UINT:String = '
-abstract UInt(Int) from Int to Int {
+@:transitive abstract UInt(Int) from Int to Int {
 	@:op(A + B) static function add(a:UInt, b:UInt):UInt return a.toInt() + b.toInt();
 	@:op(A / B) static function div(a:UInt, b:UInt):Float return a.toFloat() / b.toFloat();
 	@:op(A * B) static function mul(a:UInt, b:UInt):UInt return a.toInt() * b.toInt();

@@ -160,6 +160,7 @@ class Calls {
 				extension(body.access.typeTerm(type), name, args) ?? ofEnumType(type, name, args, named)
 					?? throw new Unsupported('${TypeTools.pathOf(type)} has no field $name', body.at);
 			case NStatic(holder, field): ofStatic(holder, field, args);
+			case NField(host, field) if (TypeCollection.isCallable(World.nameOf(host).substr(1), field)): ofValue(body.access.ofHost(host, field).read(), args);
 			case NField(host, field): ofHostStatic(host, field, args);
 			case NConstructor(of, constructor): ofConstructor(of, constructor, args, null);
 			case _: throw new Unsupported('$name is called', body.at);

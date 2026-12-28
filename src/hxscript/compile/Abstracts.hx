@@ -129,39 +129,45 @@ class Abstracts {
 		var left:Array<Kind> = out == null ? [] : [for (t in out.to) Types.solid(Types.kindOf(t, out.shape.scope, given))];
 		var right:Array<Kind> = into == null ? [] : [for (t in into.from) Types.solid(Types.kindOf(t, into.shape.scope, taken))];
 
-		for (kind in left)
-			if (isExactly(kind, to))
-				return {fit: Yes, by: null, rules: out};
-		for (kind in right)
-			if (isExactly(kind, from))
-				return {fit: Yes, by: null, rules: into};
-
 		var gives:Array<Kind> = out == null ? [] : [
 			for (giver in out.givers) Types.solid(Types.substitute(body.world.gives(out.shape, giver), given))
 		];
 		var takes:Array<Kind> = into == null ? [] : [for (maker in into.makers) isInside(into) && maker.name == body.name ? KNever : takenBy(into, maker)];
 
+		var perhaps:Null<Conversion> = null;
+		for (isExact in [true, false]) {
+			for (i => kind in left)
+				switch (isAnything(out.to[i]) ? No : isExact ? Types.equal(kind, to, false) : unifies(kind, to)) {
+					case Yes: return {fit: Yes, by: null, rules: out};
+					case Maybe: perhaps ??= {fit: Maybe, by: null, rules: out};
+					case No:
+				}
+			for (i => kind in right)
+				switch (isAnything(into.from[i]) ? No : isExact ? Types.equal(from, kind, true) : unifies(from, kind)) {
+					case Yes: return {fit: Yes, by: null, rules: into};
+					case Maybe: perhaps ??= {fit: Maybe, by: null, rules: into};
+					case No:
+				}
+			for (i => kind in gives)
+				switch (isAnything(functionOf(out.givers[i]).ret) ? No : isExact ? Types.equal(kind, to, false) : unifies(kind, to)) {
+					case Yes: return {fit: Yes, by: out.givers[i], rules: out};
+					case Maybe: perhaps ??= {fit: Maybe, by: out.givers[i], rules: out};
+					case No:
+				}
+			for (i => kind in takes)
+				switch (kind == KNever || isAnything(functionOf(into.makers[i]).args[0]?.t) ? No : isExact ? Types.equal(from, kind, false) : unifies(from, kind)) {
+					case Yes: return {fit: Yes, by: into.makers[i], rules: into};
+					case Maybe: perhaps ??= {fit: Maybe, by: into.makers[i], rules: into};
+					case No:
+				}
+		}
+
 		for (i => kind in gives)
-			if (isExactly(kind, to))
+			if (Types.fits(kind, to) == Yes)
 				return {fit: Yes, by: out.givers[i], rules: out};
 		for (i => kind in takes)
-			if (isExactly(kind, from))
+			if (kind != KNever && Types.fits(from, kind) == Yes)
 				return {fit: Yes, by: into.makers[i], rules: into};
-
-		var perhaps:Null<Conversion> = null;
-		for (i => kind in gives)
-			switch (Types.fits(kind, to)) {
-				case Yes: return {fit: Yes, by: out.givers[i], rules: out};
-				case Maybe: perhaps ??= {fit: Maybe, by: out.givers[i], rules: out};
-				case No:
-			}
-		for (i => kind in takes)
-			switch (kind == KNever ? No : Types.fits(from, kind)) {
-				case Yes: return {fit: Yes, by: into.makers[i], rules: into};
-				case Maybe: perhaps ??= {fit: Maybe, by: into.makers[i], rules: into};
-				case No:
-			}
-
 		for (kind in left)
 			if (Types.fits(kind, to) == Yes)
 				return {fit: Yes, by: null, rules: out};
@@ -188,8 +194,54 @@ class Abstracts {
 		return perhaps ?? {fit: No, by: null, rules: null};
 	}
 
-	static inline function isExactly(a:Kind, b:Kind):Bool {
-		return !Types.isOpen(a) && Types.same(a, b);
+	/** @return Whether a type is `Any`, which Haxe takes for a type of its own where it looks for a conversion. */
+	static inline function isAnything(t:Null<CType>):Bool {
+		return t != null && t.match(CTPath(['Any'], _));
+	}
+
+	/**
+	 * @param from What there is.
+	 * @param to What is wanted.
+	 * @return How surely Haxe takes one for the other without a function an abstract has for that. Of two abstracts only one
+	 *         that is `@:transitive` leads on to what it is declared `from` or `to`.
+	 */
+	function unifies(from:Kind, to:Kind):Fit {
+		var a:Kind = Types.solid(from);
+		var b:Kind = Types.solid(to);
+		if (a == KVoid || b == KVoid)
+			return a == b ? Yes : No;
+		if (a == KAny || b == KAny || Types.isSameAbstract(a, b))
+			return Yes;
+
+		if (Types.isAbstract(a) || Types.isAbstract(b)) {
+			var out:Null<Rules> = rulesOf(a);
+			var into:Null<Rules> = rulesOf(b);
+			if (Types.isOpen(a) || Types.isOpen(b))
+				return Types.fits(a, b);
+			if (out != null && out.isTransitive)
+				for (t in out.to)
+					if (unifies(Types.kindOf(t, out.shape.scope, boundOf(a)), b) == Yes)
+						return Yes;
+			if (into != null && into.isTransitive)
+				for (t in into.from)
+					if (unifies(a, Types.kindOf(t, into.shape.scope, boundOf(b))) == Yes)
+						return Yes;
+			return No;
+		}
+
+		return switch ([a, b]) {
+			case [KArray(_, _), KArray(_, _)] | [KMap(_, _), KMap(_, _)] | [KEnum(_, _), KEnum(_, _)]: Types.equal(a, b, true);
+			case [KClass(x, _), KClass(y, _)] if (x == y): Types.equal(a, b, true);
+			case [KCallable(p, x), KCallable(q, y)]:
+				var found:Fit = p.length != q.length ? No : (Types.solid(y) == KVoid ? Yes : unifies(x, y));
+				if (found != No)
+					for (i => one in p)
+						found = found.and(q[i].opt == true && one.opt != true ? No : unifies(q[i].kind, one.kind));
+				found;
+			case [KStructure(x), KStructure(y)]: Types.unifiesShape(x, y);
+			case [KArray(_, _) | KMap(_, _) | KText, KStructure(_)]: Types.fits(a, b).and(Types.equal(Types.elementOf(a), Types.elementOf(b), true));
+			case _: Types.fits(a, b);
+		}
 	}
 
 	/** @return What a function made by `@:from` takes. */
@@ -202,6 +254,10 @@ class Abstracts {
 	public function into(term:Term, kind:Kind):Term {
 		var rules:Rules = rulesOf(kind);
 
+		if (Types.solid(term.kind) == KAny)
+			for (maker in rules.makers)
+				if (functionOf(maker).args[0]?.t?.match(CTPath(['Dynamic'], null | [])) == true && !(isInside(rules) && maker.name == body.name))
+					return apply(rules, maker, [term]);
 		if (term.kind == KNothing || Types.solid(term.kind) == KAny || Types.isSameAbstract(term.kind, kind))
 			return asItIs(term, kind);
 		if (Types.isOpen(term.kind))
@@ -1160,6 +1216,24 @@ class Abstracts {
 			if (!o.isBuiltin && o.takes.length == args.length)
 				return ask(rules, callee, rules.shape.statics.get(o.name), args, null);
 		throw new Unsupported('a call of ${rules.path} with ${args.length} arguments', body.at);
+	}
+
+	/**
+	 * @param want What is wanted in a place.
+	 * @return The kind of the list or the map that is wanted there. What only has to be walked counts as a list of what it
+	 *         gives where an abstract takes it.
+	 */
+	public function wishedList(want:Null<Kind>):Null<Kind> {
+		var found:Null<Kind> = wish(want, kind -> kind.match(KArray(_, _) | KMap(_, _)) || isWalkable(kind));
+		return found != null && isWalkable(found) && Types.isAbstract(want) ? KArray(Types.elementOf(found), false) : found;
+	}
+
+	/** @return Whether a structure says how it is walked. */
+	static function isWalkable(kind:Kind):Bool {
+		return switch (Types.solid(kind)) {
+			case KStructure(shape): shape.kindOf('iterator') != null;
+			case _: false;
+		}
 	}
 
 	/**

@@ -67,6 +67,12 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 	/** The `@:from` methods in the order declared, with what each takes. */
 	var conversions:Array<{name:String, takes:Null<CType>}> = [];
 
+	/** The `@:to` methods in the order declared, with what each gives. */
+	var givers:Array<{name:String, gives:Null<CType>}> = [];
+
+	/** The ways into it and out of it, see `Ways`. */
+	public var ways(get, null):Null<Ways> = null;
+
 	/** Whether `@:forward` was declared without a field list, forwarding everything. */
 	public var forwardsAll:Bool = false;
 
@@ -155,6 +161,8 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 		operators = [];
 		toTargets = [];
 		conversions = [];
+		givers = [];
+		ways = null;
 		makers = [];
 		forwardsAll = false;
 		forwarded = [];
@@ -382,6 +390,7 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 		for (m in f.meta) {
 			if (m.name == ':to') {
 				toTargets.set(f.name, targetName(fn.ret));
+				givers.push({name: f.name, gives: fn.ret});
 				if (f.access.contains(AStatic) && Lambda.exists(decl.fields, isBare))
 					makers.push({name: f.name, takes: fn.args.length > 0 ? fn.args[0].t : null});
 			} else if (m.name == ':from' && fn.args.length > 0)
@@ -451,20 +460,28 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 	}
 
 	/**
-	 * Boxes a value coming from another type, through a matching `@:from` method when one is declared.
-	 * Haxe requires a `from` for an implicit conversion; boxing directly when none matches keeps a
-	 * scripted abstract usable as the thin wrapper it usually is.
+	 * Boxes a value coming from another type, by the way Haxe finds from the type of the value, see `Ways`. Where that finds
+	 * none, a method that takes the value all the same is next, then another abstract this one is made from.
 	 *
-	 * What is made for the very type of the value comes first, as in Haxe: a `from`, then a method. A method that takes it
-	 * all the same is next.
+	 * Haxe requires a `from` for an implicit conversion; boxing directly when none matches keeps a scripted abstract usable
+	 * as the thin wrapper it usually is.
 	 *
 	 * @param v The value to convert.
 	 * @param given What is given for the type parameters, with full paths, or null.
+	 * @param type The type the value is declared with, with full paths, or null when only the value tells.
+	 * @param isLiteral Whether it is a structure that was written where it is converted, which may lack an optional field.
+	 *                  That goes for a structure whose type nothing declares as well.
 	 * @return The boxed value.
 	 */
-	public function fromValue(v:Dynamic, ?given:Array<CType>):ScriptedAbstractValue {
+	public function fromValue(v:Dynamic, ?given:Array<CType>, ?type:CType, isLiteral:Bool = false):ScriptedAbstractValue {
 		if (v is ScriptedAbstractValue && (cast v : ScriptedAbstractValue).owner == this)
 			return v;
+
+		var box:Null<ScriptedAbstractValue> = v is ScriptedAbstractValue ? cast v : null;
+		var kind:Null<CType> = isChoosing() || box != null ? type ?? Ways.typeOf(v) : null;
+		var way:Null<Way> = kind == null ? null : Ways.between(kind, CTPath(path.split('.'), given), box?.owner, box?.given, this, given, impl.interp, isLiteral || type == null);
+		if (way != null)
+			return way.by == null ? boxOf(v) : way.owner == this ? convert(way.by, v) : boxOf(way.owner.callField(box.boxed, way.by, []));
 
 		if (!(v is AbstractValue))
 			for (t in from)
@@ -487,6 +504,33 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 			}
 
 		return boxOf(v);
+	}
+
+	/**
+	 * Boxes a value of something declared `Dynamic`, which only a method made for that converts.
+	 *
+	 * @param v The value.
+	 * @return The boxed value.
+	 */
+	public function fromAny(v:Dynamic):ScriptedAbstractValue {
+		for (conversion in conversions)
+			if (conversion.takes.match(CTPath(['Dynamic'], null | [])))
+				return convert(conversion.name, v);
+		return boxOf(v);
+	}
+
+	/** @return Whether a value can get into it in more than one way. */
+	public inline function isChoosing():Bool {
+		return from.length + conversions.length > 1;
+	}
+
+	/** @return Whether it leads on to what it is declared `from` and `to` where another type is wanted. */
+	public function isTransitive():Bool {
+		return decl.meta != null && Lambda.exists(decl.meta, m -> m.name == ':transitive');
+	}
+
+	function get_ways():Ways {
+		return ways ??= new Ways(this);
 	}
 
 	/**
@@ -522,7 +566,7 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 
 	/** @return What a `@:from` method makes of a value, boxed. */
 	function convert(method:String, v:Dynamic):ScriptedAbstractValue {
-		return boxOf(Interp.ask(null, own(method), [v]));
+		return boxOf(Interp.convertBy(own(method), v));
 	}
 
 	/** @return Whether a type takes a value and is no wider than it: a whole number is taken as a `Float`, but is none. */
@@ -606,6 +650,11 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 		}
 
 		return found;
+	}
+
+	/** @return Whether there is only one type whose values become one of its own by themselves. */
+	public inline function isTakingOne():Bool {
+		return from.length + conversions.length == 1;
 	}
 
 	/** @return The names of its type parameters. */

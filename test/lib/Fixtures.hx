@@ -12,6 +12,7 @@ class Fixtures {
 
 		HostLists.reset();
 		HostAccessors.reset();
+		HostCallbacks.reset();
 		HostConstants.plain = 7;
 		HostConstants.empty = null;
 		HostCounts.held = [1, 2];

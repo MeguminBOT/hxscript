@@ -579,6 +579,76 @@ class Types {
 		}
 	}
 
+	/**
+	 * Compares types the way Haxe does where one has to be the other, which looks past a null beside either.
+	 *
+	 * @param a What there is.
+	 * @param b What is declared.
+	 * @param takesAll Whether `Dynamic` in what is declared is the same as anything.
+	 * @return How surely both are the same.
+	 */
+	public static function equal(a:Kind, b:Kind, takesAll:Bool):Fit {
+		return switch ([solid(a), solid(b)]) {
+			case [KNever | KNothing, _] | [_, KParameter(_)] | [KAny, KAny]: Yes;
+			case [_, KAny]: takesAll ? Yes : No;
+			case [KUnknown | KParameter(_) | KCaught(_), _] | [_, KUnknown | KCaught(_)]: Maybe;
+			case [KArray(x, _), KArray(y, _)]: equal(x, y, takesAll);
+			case [KMap(k, x), KMap(l, y)]: equal(k, l, takesAll).and(equal(x, y, takesAll));
+			case [KCallable(p, x), KCallable(q, y)]:
+				var found:Fit = p.length != q.length ? No : (x == KUnknown ? (y == KVoid || y == KAny && !takesAll ? No : Yes) : equal(x, y, takesAll));
+				if (found != No)
+					for (i => one in p)
+						found = found.and((one.opt == true) != (q[i].opt == true) ? No : (one.kind == KUnknown ? Yes : equal(one.kind, q[i].kind, takesAll)));
+				found;
+			case [KStructure(x), KStructure(y)]: x == y ? Yes : comparison(x, y, Yes, () -> equalShape(x, y, takesAll));
+			case [KClass(x, p), KClass(y, q)]: x == y ? equalAll(p, q, takesAll) : No;
+			case [KInterface(x, p), KInterface(y, q)]: x == y ? equalAll(p, q, takesAll) : No;
+			case [KEnum(x, p), KEnum(y, q)]: x == y ? equalAll(p, q, takesAll) : No;
+			case [KAbstract(x, p), KAbstract(y, q)]: x == y ? equalAll(p, q, takesAll) : No;
+			case [KHost(x, p), KHost(y, q)]: x == y ? equalAll(p, q, takesAll) : No;
+			case [x, y]: same(x, y) ? Yes : No;
+		}
+	}
+
+	static function equalAll(a:Array<Kind>, b:Array<Kind>, takesAll:Bool):Fit {
+		var found:Fit = Yes;
+		for (i => one in a)
+			if (i < b.length)
+				found = found.and(equal(one, b[i], takesAll));
+		return found;
+	}
+
+	static function equalShape(a:Structure, b:Structure, takesAll:Bool):Fit {
+		if (a.fields.length != b.fields.length)
+			return No;
+		var found:Fit = Yes;
+		for (field in a.fields) {
+			var held:Kind = a.kindOf(field.name);
+			var other:Null<Kind> = b.kindOf(field.name);
+			found = found.and(other == null ? No : (held == KUnknown && a.isLiteral() ? Yes : equal(held, other, takesAll)));
+		}
+		return found;
+	}
+
+	/**
+	 * @param a A structure.
+	 * @param b Another one.
+	 * @return How surely Haxe takes the first for the second, whose fields have to hold the same.
+	 */
+	public static function unifiesShape(a:Structure, b:Structure):Fit {
+		return comparison(a, b, Yes, function():Fit {
+			var found:Fit = Yes;
+			for (field in b.fields) {
+				var held:Null<Kind> = a.kindOf(field.name);
+				if (held == null ? !a.isLiteral() || !b.isOptional(field.name) : false)
+					return No;
+				if (held != null && solid(held) != KAny && !(held == KUnknown && a.isLiteral()))
+					found = found.and(equal(held, b.kindOf(field.name), true));
+			}
+			return found;
+		});
+	}
+
 	static function sameAll(a:Array<Kind>, b:Array<Kind>):Bool {
 		for (i => one in a)
 			if (i < b.length && !same(one, b[i]))

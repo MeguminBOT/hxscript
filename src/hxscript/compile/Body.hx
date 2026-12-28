@@ -728,7 +728,7 @@ class Body {
 			case EUnop(op, isPrefix, a): operators.unary(op, isPrefix, a, want);
 			case ECall(callee, args): calls.call(callee, args, want);
 			case ENew(path, args): calls.construct(path, args, want);
-			case EArrayDecl(list): literals.list(list, abstracts.wish(want, kind -> kind.match(KArray(_, _) | KMap(_, _))));
+			case EArrayDecl(list): literals.list(list, abstracts.wishedList(want));
 			case EObject(fields): literals.structure(fields, abstracts.wish(want, kind -> kind.match(KStructure(_))));
 			case EFunction(args, body, name, ret):
 				if (name == null)
@@ -744,7 +744,7 @@ class Body {
 				ExprTools.isNewOf(inner, t) ? value(inner, kind == KUnknown ? want : kind) : convert.to(value(inner, kind), kind);
 			case ECast(inner, null):
 				var given:Term = convert.open(value(inner, want));
-				given.kind == KNever ? given : given.as(KAny, false);
+				given.kind == KNever ? given : (want != null && Types.isAbstract(want) ? abstracts.asItIs(given.as(KAny, false), want) : given.as(KAny, false));
 			case ECast(inner, t):
 				convert.castTo(value(inner, Types.kindOf(t, shape.scope)), Types.kindOf(t, shape.scope));
 			case EMeta(name, _, inner): marked(name, inner, want);

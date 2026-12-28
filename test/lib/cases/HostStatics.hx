@@ -363,6 +363,70 @@ static function tell(d:Dynamic):String return "got " + d;
 	}
 }'
 		], '4');
+		world('function variable called', [
+			'package world;
+				class T {
+
+	public static function answer():Dynamic {
+		return HostCallbacks.now(3);
+	}
+}'
+		], '4');
+		world('function variable the host changes', [
+			'package world;
+				class T {
+
+	public static function answer():Dynamic {
+		var a = HostCallbacks.now(3); HostCallbacks.change(5); var b = HostCallbacks.now(3); HostCallbacks.change(6); return a + "," + b + "," + HostCallbacks.now(3);
+	}
+}'
+		], '4,15,18');
+		world('function variable set after the script was made', [
+			'package world;
+				class T {
+
+	public static function answer():Dynamic {
+		HostCallbacks.change(5); return HostCallbacks.later(3) + "," + HostCallbacks.maybe("s");
+	}
+}'
+		], '8,s5');
+		world('function variable the script changes', [
+			'package world;
+				class T {
+
+	public static function answer():Dynamic {
+		HostCallbacks.now = n -> n + 100; var a = HostCallbacks.now(1); HostCallbacks.now = n -> n + 200; return a + "," + HostCallbacks.now(1);
+	}
+}'
+		], '101,201');
+		world('function variable declared Dynamic', [
+			'package world;
+				class T {
+
+	public static function answer():Dynamic {
+		HostCallbacks.change(5); var a = HostCallbacks.any(3); HostCallbacks.any = (s:String) -> s + "!"; return a + "," + HostCallbacks.any("b");
+	}
+}'
+		], 'any8,b!');
+		world('function property whose getter counts', [
+			'package world;
+				class T {
+
+	public static function answer():Dynamic {
+		var a = HostCallbacks.watched(3); HostCallbacks.change(5); var b = HostCallbacks.watched(3); return a + "," + b + "," + HostCallbacks.reads;
+	}
+}'
+		], '30,-2,2');
+		world('function variable imported by name', [
+			'package world;
+				import HostCallbacks.now;
+				class T {
+
+	public static function answer():Dynamic {
+		HostCallbacks.change(5); var a = now(3); HostCallbacks.change(6); return a + "," + now(3);
+	}
+}'
+		], '15,18');
 		world('function getter kept then called', [
 			'package world;
 				class T {

@@ -457,7 +457,7 @@ class Compiled {
 
 	/**
 	 * Finds out how a value is made one of an abstract: by the first type that is exactly its own, or else by the first
-	 * function that takes it.
+	 * that takes it.
 	 *
 	 * @param v The value.
 	 * @param takes The types that are taken as they are, and then what each function takes. Null is anything, or when it is
@@ -473,8 +473,8 @@ class Compiled {
 		for (i => type in takes)
 			if (type == null ? takes.length == 1 && AbstractTools.isKept(v) && !(v is String || v is Array) : !(isWhole && type == Float) && StdProxy.isOfType(v, type))
 				return i;
-		for (i in count...takes.length)
-			if (takes[i] == null || StdProxy.isOfType(v, takes[i]))
+		for (i => type in takes)
+			if (type == null ? i >= count : StdProxy.isOfType(v, type))
 				return i;
 		return -1;
 	}

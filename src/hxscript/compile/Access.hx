@@ -700,7 +700,7 @@ class Access {
 	 * @return The value of that name among those of the enum that is wanted, or null.
 	 */
 	public function constructorIn(want:Kind, name:String):Null<Term> {
-		var found:Null<{type:Dynamic, params:Array<Kind>}> = enumIn(want, name);
+		var found:Null<{type:Dynamic, params:Null<Array<Kind>>}> = enumIn(want, name);
 		if (found == null)
 			return null;
 		if (!(found.type is ScriptedAbstract))
@@ -711,7 +711,7 @@ class Access {
 	}
 
 	/** @return The enum or the enum abstract that is wanted, when it has a constructor or a constant of that name. */
-	public function enumIn(want:Kind, name:String):Null<{type:Dynamic, params:Array<Kind>}> {
+	public function enumIn(want:Kind, name:String):Null<{type:Dynamic, params:Null<Array<Kind>>}> {
 		switch (want) {
 			case KNull(of):
 				return enumIn(of, name);
@@ -723,7 +723,7 @@ class Access {
 				for (from in type.from) {
 					var found = enumIn(Types.kindOf(from, type.impl?.interp), name);
 					if (found != null)
-						return found;
+						return {type: found.type, params: type.isTakingOne() ? found.params : null};
 				}
 				return null;
 			case KHost(path, params):

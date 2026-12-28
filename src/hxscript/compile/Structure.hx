@@ -84,6 +84,11 @@ class Structure {
 		return null;
 	}
 
+	/** @return Whether it is that of a structure written as a value, whose fields nobody declared. */
+	public inline function isLiteral():Bool {
+		return within == null;
+	}
+
 	/**
 	 * @param name A field.
 	 * @return Whether a value may lack it.

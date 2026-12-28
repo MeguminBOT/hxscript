@@ -66,7 +66,7 @@ class AbstractWriter {
 	static final MARKS:Array<String> = [':op', ':arrayAccess', ':commutative', ':from', ':to', ':resolve'];
 
 	/** What an abstract may say about itself that a script has to know too. */
-	static final TRAITS:Array<String> = [':forward', ':forwardStatics', ':forward.new', ':callable'];
+	static final TRAITS:Array<String> = [':forward', ':forwardStatics', ':forward.new', ':callable', ':transitive'];
 
 	/** The declaration. */
 	var text:String = '';
