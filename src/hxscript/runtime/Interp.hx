@@ -7056,7 +7056,9 @@ class Interp {
 				listen(learned, inner, v);
 			case CTFun(_, ret) if (v != null && TypeParams.mentions(ret) && Reflect.isFunction(v)):
 				Shapes.forget(v);
-				(learned.asked ??= []).push({f: v, gives: ret});
+				if (learned.asked == null)
+					learned.asked = [];
+				learned.asked.push({f: v, gives: ret});
 			case _:
 		}
 	}
