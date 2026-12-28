@@ -2,11 +2,15 @@ package hxscript.types;
 
 import hxscript.Environment;
 import hxscript.Module;
+#if (hxscript_cppia || hxscript_hl)
+import hxscript.compile.Changes;
+#end
 import hxscript.proxy.ReflectProxy;
 import hxscript.proxy.ReflectProxy.ICustomReflection;
 import hxscript.proxy.TypeProxy;
 import hxscript.runtime.Interp;
 import hxscript.runtime.Numbers;
+import hxscript.runtime.Variable;
 import hxscript.syntax.Expr;
 
 using hxscript.types.TypeCollection;
@@ -18,6 +22,7 @@ using hxscript.types.TypeCollection;
  * An `enum abstract` is one whose variables are its constants: statics holding one of its values each.
  */
 @:access(hxscript.runtime.Interp)
+@:access(hxscript.types.ScriptedClass)
 class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 	/** The abstract's short name. */
 	public var name:String;
@@ -78,6 +83,11 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 
 	/** The statics the abstract's fields compile to, including its methods. */
 	public var impl:ScriptedClass;
+
+	#if (hxscript_cppia || hxscript_hl)
+	/** Which of its functions may put another value in the place of the one they are called on. */
+	public var changes(get, null):Null<Changes> = null;
+	#end
 
 	/**
 	 * The name the rewritten constructor is stored under. A class skips any field called `new`,
@@ -182,6 +192,9 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 		}, module);
 		impl.init(env, baseInterp, restore);
 		impl.initialized = true;
+		#if (hxscript_cppia || hxscript_hl)
+		changes = null;
+		#end
 
 		if (impl.interp != null)
 			impl.interp.imports.set(name, this);
@@ -407,9 +420,29 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 		return boxOf(v);
 	}
 
+	#if (hxscript_cppia || hxscript_hl)
+	function get_changes():Changes {
+		return changes ??= new Changes(this);
+	}
+	#end
+
+	/**
+	 * @param name One of its functions, which takes the value it is called on first.
+	 * @return It the way a script calls it, which gives and takes values of abstracts in their boxes, or null.
+	 */
+	public function own(name:String):Dynamic {
+		#if (hxscript_cppia || hxscript_hl)
+		var home:Null<Class<Dynamic>> = impl.standIn();
+		if (home != null)
+			return impl.border.called(home, name, changes.isChanging(name));
+		#end
+		var slot:Null<Variable> = impl.__vars.get(name);
+		return slot == null ? null : slot.a ?? slot.r;
+	}
+
 	/** @return What a `@:from` method makes of a value, boxed. */
 	function convert(method:String, v:Dynamic):ScriptedAbstractValue {
-		return boxOf(Interp.ask(null, impl.own(method), [v]));
+		return boxOf(Interp.ask(null, own(method), [v]));
 	}
 
 	/** @return Whether a type takes a value and is no wider than it: a whole number is taken as a `Float`, but is none. */
@@ -589,11 +622,11 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 	 * @return The boxed value.
 	 */
 	public function create(args:Array<Dynamic>):ScriptedAbstractValue {
-		var ctor:Dynamic = impl.own(CTOR);
+		var ctor:Dynamic = own(CTOR);
 		if (ctor != null)
 			return boxOf(Interp.ask(null, ctor, [null].concat(args)));
 		if (maker != null)
-			return boxOf(Interp.ask(null, impl.own(maker), [null].concat(args)));
+			return boxOf(Interp.ask(null, own(maker), [null].concat(args)));
 
 		return switch (underlying) {
 			case CTPath(path, _) if (forwardsNew): boxOf(impl.interp.cnew(path.join('.'), args));
@@ -636,7 +669,7 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 	 * @return The method's result.
 	 */
 	public function callField(value:Dynamic, field:String, args:Array<Dynamic>):Dynamic {
-		var f:Dynamic = impl.own(field);
+		var f:Dynamic = own(field);
 		if (f == null || !ReflectProxy.isFunction(f))
 			return f;
 		return Interp.ask(null, f, [value].concat(args ?? []));

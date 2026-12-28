@@ -92,6 +92,7 @@ class ScriptedTypedef implements IScriptedType {
 	public function init(?env:Environment, ?baseInterp:Interp, restore:Bool = true):Void {
 		alias = null;
 		structural = false;
+		full = null;
 
 		switch (decl.t) {
 			case hxscript.syntax.Expr.CType.CTPath(path, params):
@@ -180,6 +181,47 @@ class ScriptedTypedef implements IScriptedType {
 				var other:ScriptedTypedef = (found is ScriptedTypedef) ? cast found : null;
 				(other == null || other.structFieldTypes == null) ? [] : other.structFieldTypes;
 			case _: [];
+		}
+	}
+
+	/** What it stands for with the full path of every type in it, once that was asked for. */
+	var full:Null<CType> = null;
+
+	/** Whether that is being worked out. */
+	var isAsked:Bool = false;
+
+	/**
+	 * @param params What is given for its type parameters, or null.
+	 * @return The type it stands for with the full path of every type in it, or null when nothing here tells.
+	 */
+	public function meaning(params:Null<Array<CType>>):Null<CType> {
+		var reader:Null<Interp> = checker ?? module?.interp;
+		if (reader == null || isAsked || alias == this)
+			return null;
+
+		if (full == null) {
+			isAsked = true;
+			full = structFieldTypes != null ? reader.absolute(CTAnon(structFieldTypes)) : reader.behind(decl.t) ?? reader.absolute(decl.t);
+			isAsked = false;
+		}
+		return params == null || decl.params == null ? full : filled(full, decl.params, params);
+	}
+
+	/** @return A type with what is given for some type parameters in their place. */
+	static function filled(t:CType, names:Array<String>, params:Array<CType>):CType {
+		inline function each(inner:CType):CType
+			return filled(inner, names, params);
+
+		return switch (t) {
+			case CTPath(['Dynamic'], [CTNamed(name, _)]): names.indexOf(name) < 0 ? t : params[names.indexOf(name)] ?? t;
+			case CTPath(path, inner) if (inner != null): CTPath(path, [for (one in inner) each(one)]);
+			case CTFun(args, ret): CTFun([for (arg in args) each(arg)], each(ret));
+			case CTAnon(fields): CTAnon([for (field in fields) {name: field.name, t: each(field.t), meta: field.meta}]);
+			case CTParent(inner): CTParent(each(inner));
+			case CTOpt(inner): CTOpt(each(inner));
+			case CTNamed(name, inner): CTNamed(name, each(inner));
+			case CTIntersect(types): CTIntersect([for (one in types) each(one)]);
+			case _: t;
 		}
 	}
 

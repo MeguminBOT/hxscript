@@ -174,8 +174,8 @@ class ScriptedTools {
 	/**
 	 * Like `resolveType`, but for `implements` entries. A native interface the runtime cannot hand
 	 * back as a value still names a valid contract, and the generated bridge is what satisfies it, so
-	 * a known-but-unresolvable interface returns null instead of throwing. An outright unknown name
-	 * still throws.
+	 * a known-but-unresolvable interface returns null instead of throwing, and so does `ArrayAccess`,
+	 * which only the compiler knows. An outright unknown name still throws.
 	 *
 	 * @param t The interface reference to resolve.
 	 * @param module The declaring module whose imports take priority, if any.
@@ -194,7 +194,7 @@ class ScriptedTools {
 		if (type != null)
 			return type;
 
-		if (TypeCollection.main.fromPath(p) == null && interp?.environment?.types.fromPath(p) == null)
+		if (p != 'ArrayAccess' && TypeCollection.main.fromPath(p) == null && interp?.environment?.types.fromPath(p) == null)
 			throw 'Type not found: $p';
 
 		return null;

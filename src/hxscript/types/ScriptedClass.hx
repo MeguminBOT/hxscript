@@ -863,10 +863,11 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 					case KFunction(fun):
 						if (receivers != null && receivers.exists(method))
 							at++;
-						var t:Null<CType> = at < fun.args.length ? fun.args[at].t : null;
+						var t:Null<CType> = Interp.parameterAt(fun.args, at);
 						return t == null ? null : interp.absolute(t);
-					case KVar(_):
-						return null;
+					case KVar(v):
+						var t:Null<CType> = Interp.takenAt(v.type, at);
+						return t == null ? null : interp.absolute(t);
 				}
 
 		return (extending is ScriptedClass) ? (cast extending : ScriptedClass).argumentType(method, at) : null;
@@ -1076,20 +1077,6 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		return world == null || !world.substituting ? null : world.compiled.get(path);
 	}
 	#end
-
-	/**
-	 * @param name A static function.
-	 * @return It the way a script calls it, which gives and takes values of abstracts in their boxes, or null.
-	 */
-	public function own(name:String):Dynamic {
-		#if (hxscript_cppia || hxscript_hl)
-		var home:Null<Class<Dynamic>> = standIn();
-		if (home != null)
-			return border.called(home, name);
-		#end
-		var slot:Null<Variable> = __vars.get(name);
-		return slot == null ? null : slot.a ?? slot.r;
-	}
 
 	/** @return The resolved base (scripted class or native class), resolving and caching it on first access. */
 	function get_extending():Dynamic {

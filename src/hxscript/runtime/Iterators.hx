@@ -72,7 +72,7 @@ class Iterators {
 	}
 
 	/** @return What walks a value of a script's abstract by index, when it has a length and `[]`, or null. */
-	public static function byIndex(v:ScriptedAbstractValue):Null<CallIterator> {
+	public static function byIndex(v:ScriptedAbstractValue):Dynamic {
 		var owner:ScriptedAbstract = v.owner;
 		if (!owner.ops.exists('[]') || !(owner.hasField('get_length') || owner.forwards('length')))
 			return null;

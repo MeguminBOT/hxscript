@@ -173,6 +173,17 @@ extern class Reflect {
 	static function deleteField(o:Dynamic, field:String):Bool;
 	static function copy(o:Dynamic):Dynamic;
 }
+extern class Type {
+	static function typeof(v:Dynamic):ValueType;
+	static function getClassName(c:Dynamic):String;
+	static function getEnumName(e:Dynamic):String;
+	static function getInstanceFields(c:Dynamic):Array<String>;
+	static function getClassFields(c:Dynamic):Array<String>;
+	static function getEnumConstructs(e:Dynamic):Array<String>;
+	static function enumConstructor(e:Dynamic):String;
+	static function enumIndex(e:Dynamic):Int;
+	static function enumEq(a:Dynamic, b:Dynamic):Bool;
+}
 extern class EReg {
 	function match(s:String):Bool;
 	function matched(n:Int):String;

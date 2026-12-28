@@ -91,7 +91,7 @@ class Calls {
 			body.takeBare();
 		return switch (found) {
 			case null: throw new Unsupported('Unknown identifier: $name', body.at);
-			case NMember(holder, field): ofMember(body.self(), holder, field, args, []);
+			case NMember(holder, field): ofMember(body.self(), holder, field, args, body.paramsAt(holder));
 			case NStatic(holder, field): ofStatic(holder, field, args);
 			case NHosted(field): ofHosted(body.self(), body.shape.host, field, args);
 			case NType(type): throw new Unsupported('$name is a type and called', body.at);
@@ -879,6 +879,10 @@ class Calls {
 			if (read != null)
 				read.push(given);
 			Types.infer(param.kind, given.kind, known);
+			if (bound != null)
+				for (name => of in bound)
+					if (of != KUnknown)
+						known.set(name, of);
 			terms.push(isLoose ? body.convert.towards(given, kind) : body.convert.to(given, kind));
 			body.keep(terms, terms.length - 1, mark);
 			at++;
@@ -997,8 +1001,7 @@ class Calls {
 				case KFunction(fn): fn;
 				case _: null;
 			}
-			var params:Array<Kind> = Types.asBase(body.shape.type, [for (param in body.shape.declaration().params ?? []) KParameter(param)], holder.type) ?? [];
-			var given:Given = arrange(body.world.parameters(fn.args, holder.scope), args, [], false, null, Types.bind(holder.declaration().params, params));
+			var given:Given = arrange(body.world.parameters(fn.args, holder.scope), args, [], false, null, Types.bind(holder.declaration().params, body.paramsAt(holder)));
 			return body.make(ECall(callee, together(given)), KVoid);
 		}
 
@@ -1031,7 +1034,7 @@ class Calls {
 		var callee:ExprDef = EField(body.mk(EIdent('super')), name, false);
 		if (holder == null) {
 			if (!hasHosted(body.shape.host, name)) {
-				var above:Null<Term> = body.shape.above == null ? null : body.self().as(KClass(body.shape.above.type, Types.asBase(body.shape.type, [], body.shape.above.type) ?? []), true);
+				var above:Null<Term> = body.shape.above == null ? null : body.self().as(KClass(body.shape.above.type, body.paramsAt(body.shape.above)), true);
 				return (above == null ? null : extension(above, name, args)) ?? throw new Unsupported('super.$name', body.at);
 			}
 
@@ -1047,8 +1050,7 @@ class Calls {
 			case KVar(_):
 				return ofValue(body.access.ofBase(name).read(), args);
 			case KFunction(fn):
-				var params:Array<Kind> = Types.asBase(body.shape.type, [], holder.type) ?? [];
-				var given:Given = arrange(body.world.parameters(fn.args, holder.scope), args, [], false, null, Types.bind(holder.declaration().params, params));
+				var given:Given = arrange(body.world.parameters(fn.args, holder.scope), args, [], false, null, Types.bind(holder.declaration().params, body.paramsAt(holder)));
 				return finish(body.mk(EIdent('super')), name, given, body.world.gives(holder, field), body.world.isGiven(holder, field));
 		}
 	}
@@ -1163,12 +1165,13 @@ class Calls {
 			case KFunction(fn): fn;
 			case _: throw new Unsupported('${type.path} has no constructor', body.at);
 		}
-		var given:Given = arrange(body.world.parameters(fn.args, holder.scope), args, []);
-
-		var params:Array<Kind> = switch (want == null ? KUnknown : Types.solid(want)) {
+		var wanted:Null<Array<Kind>> = switch (want == null ? KUnknown : Types.solid(want)) {
 			case KClass(other, params) if (other == type): params;
-			case _: [for (param in names) holder == shape ? given.bound.get(param) ?? KUnknown : KUnknown];
+			case _: null;
 		}
+		var bound:Null<Map<String, Kind>> = wanted == null ? null : Types.bind(holder.declaration().params, Types.asBase(type, wanted, holder.type) ?? []);
+		var given:Given = arrange(body.world.parameters(fn.args, holder.scope), args, [], false, null, bound);
+		var params:Array<Kind> = wanted ?? [for (param in names) holder == shape ? given.bound.get(param) ?? KUnknown : KUnknown];
 		return body.make(ENew(name, together(given)), KClass(type, params));
 	}
 

@@ -718,7 +718,7 @@ class Body {
 			case EBlock(list): last(list, want);
 			case ECheckType(inner, t):
 				var kind:Kind = Types.kindOf(t, shape.scope);
-				convert.to(value(inner, kind), kind);
+				ExprTools.isNewOf(inner, t) ? value(inner, kind == KUnknown ? want : kind) : convert.to(value(inner, kind), kind);
 			case ECast(inner, null):
 				var given:Term = convert.open(value(inner, want));
 				given.kind == KNever ? given : given.as(KAny, false);
@@ -821,7 +821,20 @@ class Body {
 	public function self():Term {
 		if (isStatic)
 			throw new Unsupported('this in a static function', at);
-		return make(EIdent('this'), KClass(shape.type, [for (param in shape.declaration().params ?? []) KParameter(param)]));
+		return make(EIdent('this'), KClass(shape.type, ownParams()));
+	}
+
+	/** @return The type parameters of the class the function is written in. */
+	function ownParams():Array<Kind> {
+		return [for (param in shape.declaration().params ?? []) KParameter(param)];
+	}
+
+	/**
+	 * @param holder The class the function is written in, or one of its bases.
+	 * @return What the instance the function runs on gives for the type parameters of that.
+	 */
+	public function paramsAt(holder:Shape):Array<Kind> {
+		return Types.asBase(shape.type, ownParams(), holder.type) ?? [];
 	}
 
 	/** @return Whether a term is something that is never null. */

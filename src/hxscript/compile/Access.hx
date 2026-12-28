@@ -186,7 +186,7 @@ class Access {
 		var made:Place = switch (what) {
 			case null if (name == 'Class' || name == 'Enum' || name == 'Dynamic'): fixed(body.helper('type', [body.text(name)], KUnknown, false));
 			case null: throw new Unsupported('Unknown identifier: $name', body.at);
-			case NMember(holder, field): ofInstance(body.self(), holder, field, []);
+			case NMember(holder, field): ofInstance(body.self(), holder, field, body.paramsAt(holder));
 			case NStatic(holder, field): ofClass(holder, field);
 			case NHosted(field): open(body.self(), field);
 			case NType(type): fixed(typeTerm(type));
@@ -352,9 +352,9 @@ class Access {
 				var isSure:Bool = v.type != null && !Types.isFree(kind);
 				var base:Expr = body.mk(EIdent('super'));
 				return new Place(body, [], kind, function(parts:Array<Term>):Term {
-					return v.get == 'get' ? body.make(ECall(body.mk(EField(base, 'get_$name', false)), []), kind, isSure) : ofInstance(body.self(), holder, field, []).read();
+					return v.get == 'get' ? body.make(ECall(body.mk(EField(base, 'get_$name', false)), []), kind, isSure) : ofInstance(body.self(), holder, field, body.paramsAt(holder)).read();
 				}, function(parts:Array<Term>, given:Term):Term {
-					return v.set == 'set' ? body.make(ECall(body.mk(EField(base, 'set_$name', false)), [given.e]), kind, isSure) : ofInstance(body.self(), holder, field, []).write(given);
+					return v.set == 'set' ? body.make(ECall(body.mk(EField(base, 'set_$name', false)), [given.e]), kind, isSure) : ofInstance(body.self(), holder, field, body.paramsAt(holder)).write(given);
 				});
 			case KFunction(_):
 				throw new Unsupported('super.$name as a value', body.at);

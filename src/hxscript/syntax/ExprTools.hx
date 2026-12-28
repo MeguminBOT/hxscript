@@ -186,6 +186,23 @@ class ExprTools {
 	}
 
 	/**
+	 * @param e An expression.
+	 * @param t A type that is written for it.
+	 * @return Whether that only says what `new` makes there, which is how the type parameters of `new` are kept.
+	 */
+	public static function isNewOf(e:Expr, t:CType):Bool {
+		return switch (e.e) {
+			case ENew(made, _):
+				switch (t) {
+					case CTPath([name], params) if (params != null): made == name || (name == 'Map' && StringTools.startsWith(made, 'haxe.ds.'));
+					case CTPath(path, params) if (params != null): made == path.join('.') || (path[path.length - 1] == 'Map' && StringTools.startsWith(made, 'haxe.ds.'));
+					case _: false;
+				}
+			case _: false;
+		}
+	}
+
+	/**
 	 * Wraps an expression definition with a copy of a position.
 	 *
 	 * @param e The expression definition.

@@ -746,7 +746,7 @@ class Parser extends Lexer {
 				}
 				var args = parseExprList(TPClose);
 				var made = mk(ENew(mapClassFor(a.join("."), targs), args), p1);
-				isVectorOf(a, targs) ? mk(ECheckType(made, CTPath(a, targs)), p1) : made;
+				targs == null ? made : mk(ECheckType(made, CTPath(a, targs)), p1);
 			case "throw":
 				var e = parseExpr();
 				mk(EThrow(e), p1, pmax(e));
@@ -1466,17 +1466,6 @@ class Parser extends Lexer {
 			case CTPath(["Int"], _): "haxe.ds.IntMap";
 			default: path;
 		}
-	}
-
-	/**
-	 * @param path The constructed type path.
-	 * @param targs Its written type arguments, or null when it had none.
-	 * @return Whether it may be a vector whose elements are something else than null as long as none was put in, which
-	 *         only the type arguments tell.
-	 */
-	static function isVectorOf(path:Array<String>, targs:Null<Array<CType>>):Bool {
-		return path[path.length - 1] == 'Vector' && targs != null && targs.length == 1
-			&& targs[0].match(CTPath(['Int' | 'UInt' | 'Float' | 'Single' | 'Bool'], _));
 	}
 
 	/**

@@ -12,8 +12,13 @@ class Comprehension {
 	/** What it holds, when that is of an abstract or holds such values. */
 	public var held(default, null):Null<CType> = null;
 
-	/** Creates one that has yielded nothing. */
-	public function new() {}
+	/** The type expected of what it holds, or null. */
+	public var of(default, null):Null<CType>;
+
+	/** @param of The type expected of what it holds, or null. */
+	public function new(of:Null<CType>) {
+		this.of = of;
+	}
 
 	/** @param v An element of an array. */
 	public function add(v:Dynamic):Void {

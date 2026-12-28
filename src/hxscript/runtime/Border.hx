@@ -5,7 +5,9 @@ import hxscript.syntax.Expr;
 import hxscript.types.AbstractTools;
 import hxscript.types.AbstractValue;
 import hxscript.types.IScriptedInstance;
+import hxscript.types.ScriptedAbstract;
 import hxscript.types.ScriptedClass;
+import hxscript.types.StructInit;
 
 /**
  * Which values of a script's class are of an abstract, for whoever hands it some without its own interpreter in between.
@@ -21,6 +23,9 @@ class Border {
 
 	/** What was found out about its members so far, by name. */
 	var members:Map<String, Null<Crossing>> = [];
+
+	/** The types of its variables that were asked for so far, by name. */
+	var types:Map<String, Null<CType>> = [];
 
 	/** @param of The class as the script declares it. */
 	public function new(of:ScriptedClass) {
@@ -60,15 +65,19 @@ class Border {
 	}
 
 	/**
-	 * @param home The compiled class.
-	 * @param name One of its static functions.
+	 * @param home The class compiled from what an abstract declares.
+	 * @param name One of its functions, which takes the value it is called on first.
+	 * @param isChanging Whether it may put another value in the place of that one.
 	 * @return It the way an interpreted script calls it, or null when there is none.
 	 */
-	public function called(home:Class<Dynamic>, name:String):Dynamic {
+	public function called(home:Class<Dynamic>, name:String, isChanging:Bool):Dynamic {
 		var f:Dynamic = Reflect.field(home, name);
 		if (f == null || !Reflect.isFunction(f))
 			return f;
 
+		#if hxscript_cppia
+		f = asDeclared(name, f, isChanging);
+		#end
 		var crossing:Null<Crossing> = member(name);
 		if (crossing != null && crossing.isFunction)
 			return crossing.around(null, f);
@@ -77,6 +86,33 @@ class Border {
 			return of.interp.boolean(home, name, Reflect.callMethod(null, f, args.map(AbstractTools.underlying)));
 		});
 	}
+
+	#if hxscript_cppia
+	/**
+	 * What makes a value has no place for that value once compiled, and what may put another one in the place of the value
+	 * it is called on takes it in a list of one.
+	 *
+	 * @param name A function of an abstract.
+	 * @param f It, compiled.
+	 * @param isChanging Whether it may put another value in the place of the one it is called on.
+	 * @return It with the arguments it is declared with, that value first.
+	 */
+	static function asDeclared(name:String, f:Dynamic, isChanging:Bool):Dynamic {
+		if (name == ScriptedAbstract.CTOR)
+			return Reflect.makeVarArgs(args -> Reflect.callMethod(null, f, args.slice(1)));
+		if (!isChanging)
+			return f;
+
+		return Reflect.makeVarArgs(function(args:Array<Dynamic>):Dynamic {
+			var was:Dynamic = args[0];
+			var held:Array<Dynamic> = [was];
+			args[0] = held;
+			var answer:Dynamic = Reflect.callMethod(null, f, args);
+			Interp.reassigned = TypeProxy.isSame(held[0], was) ? null : {ref: held[0]};
+			return answer;
+		});
+	}
+	#end
 
 	/**
 	 * @param name A static.
@@ -88,18 +124,49 @@ class Border {
 		return crossing == null || crossing.isFunction ? AbstractTools.underlying(v) : crossing.given(v);
 	}
 
+	/**
+	 * @param name A variable.
+	 * @return Its type with the full path of every type in it, or null when nothing says or there is no such variable.
+	 */
+	public function typeOf(name:String):Null<CType> {
+		if (types.exists(name))
+			return types.get(name);
+
+		var by:Null<ScriptedClass> = declaring(name);
+		var found:Null<CType> = switch (by == null ? null : declared(by, name).kind) {
+			case KVar(v): v.type ?? heldBy(by, name, v.expr);
+			case _: null;
+		}
+		found = found == null ? null : by.interp.absolute(found);
+		types.set(name, found);
+		return found;
+	}
+
 	function find(name:String):Null<Crossing> {
+		var by:Null<ScriptedClass> = declaring(name);
+		return switch (by == null ? null : declared(by, name).kind) {
+			case KVar(v): Crossing.ofVariable(by.interp, v.type ?? heldBy(by, name, v.expr));
+			case KFunction(fn): Crossing.ofFunction(by.interp, fn.args, fn.ret, by.receivers?.exists(name) == true);
+			case _: null;
+		}
+	}
+
+	/** @return The class that declares a member, which is this one or one above it, or null. */
+	function declaring(name:String):Null<ScriptedClass> {
 		var above:Dynamic = of;
 		while (above is ScriptedClass) {
 			var by:ScriptedClass = cast above;
-			for (field in by.decl.fields)
-				if (field.name == name)
-					return switch (field.kind) {
-						case KVar(v): Crossing.ofVariable(by.interp, v.type ?? heldBy(by, name, v.expr));
-						case KFunction(fn): Crossing.ofFunction(by.interp, fn.args, fn.ret, by.receivers?.exists(name) == true);
-					}
+			if (declared(by, name) != null)
+				return by;
 			above = by.extending;
 		}
+		return null;
+	}
+
+	static function declared(by:ScriptedClass, name:String):Null<FieldDecl> {
+		for (field in by.decl.fields)
+			if (field.name == name)
+				return field;
 		return null;
 	}
 
@@ -203,7 +270,7 @@ class Crossing {
 	 *
 	 * @param v What an interpreted script hands over.
 	 * @param of The class it is declared as, or null.
-	 * @return The value.
+	 * @return The value, or the object that is made of a structure where the class is marked `@:structInit`.
 	 * @throws String When the class is compiled and the value is no object of it.
 	 */
 	function checked(v:Dynamic, of:Null<ScriptedClass>):Dynamic {
@@ -212,6 +279,8 @@ class Crossing {
 		var type:Dynamic = TypeProxy.inForce(of, reader.environment);
 		if (type == of || Std.isOfType(v, type))
 			return v;
+		if (StructInit.isOn(of) && AbstractTools.isStructure(v))
+			return StructInit.made(of, v, reader);
 
 		var base:Null<ScriptedClass> = v is IScriptedInstance ? @:privateAccess (cast v : IScriptedInstance).__base : null;
 		throw base != null && base.isOrExtends(of) ? 'This object of ${base.path} was made before its class was compiled' : '${AbstractTools.resolveName(v)} should be ${of.path}';
@@ -267,7 +336,7 @@ class Crossing {
 	 * @return It the way compiled code keeps it.
 	 */
 	public function put(v:Dynamic):Dynamic {
-		return checked(AbstractTools.underlying(v != null && gives != null && reader.isAbstractType(gives) ? reader.tryCast(v, gives) : v), holds);
+		return checked(AbstractTools.opened(v != null && gives != null && reader.isAbstractType(gives) ? reader.tryCast(v, gives) : v), holds);
 	}
 
 	/**
@@ -311,7 +380,7 @@ class Crossing {
 		for (i => v in given) {
 			var at:Int = i < takes.length ? i : takes.length - 1;
 			var of:Null<CType> = takes[at];
-			given[i] = checked(AbstractTools.underlying(v != null && of != null ? reader.tryCast(v, of) : v), classes[at]);
+			given[i] = checked(AbstractTools.opened(v != null && of != null ? reader.tryCast(v, of) : v), classes[at]);
 		}
 		return given;
 	}
