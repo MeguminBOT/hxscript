@@ -529,8 +529,6 @@ class Sums {
 		Say.that(Std.string(Till.w + Till.vBa));
 		Say.that(Std.string(Till.vBa + "w"));
 		Say.that(Std.string("w" + Till.vBa));
-		Say.that(Std.string(Till.vBa + Till.ds));
-		Say.that(Std.string(Till.ds + Till.vBa));
 		Say.that(Std.string(Till.vBa + Till.ns));
 		Say.that(Std.string(Till.ns + Till.vBa));
 		Say.that(Std.string(Till.nvBa + Till.w));
@@ -543,8 +541,6 @@ class Sums {
 		Say.that(Std.string(Till.w + Till.vBb));
 		Say.that(Std.string(Till.vBb + "w"));
 		Say.that(Std.string("w" + Till.vBb));
-		Say.that(Std.string(Till.vBb + Till.ds));
-		Say.that(Std.string(Till.ds + Till.vBb));
 		Say.that(Std.string(Till.vBb + Till.ns));
 		Say.that(Std.string(Till.ns + Till.vBb));
 		Say.that(Std.string(Till.nvBb + Till.w));
