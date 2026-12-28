@@ -13,6 +13,18 @@ typedef Ready = {
 	var reason:Null<Unsupported>;
 }
 
+/** What a host has told the compiler about names its scripts write, besides what their interpreters know. */
+typedef Offered = {
+	/** Names that stand for a static of the host, each written `name=owner.path::field`. */
+	var statics:Array<String>;
+
+	/** Names that get their value later, each written `name` or `name:Type`. */
+	var names:Array<String>;
+
+	/** Whether a name that holds a value may be asked for while the script runs. Where it may not, its module is left out. */
+	var isAsked:Bool;
+}
+
 /**
  * Makes modules ready for a compiler together, as what one of them does with a list decides how another one may read it.
  * The abstracts of the standard library that they use come along as modules of their own.
@@ -28,10 +40,14 @@ class Batch {
 	public var library(default, null):Map<String, Ready> = [];
 
 	/** What the modules declare. */
-	var world:World = new World();
+	var world:World;
 
-	/** @param modules The modules, which have started. Null stands for one that is left out in any case. */
-	public function new(modules:Array<Null<Module>>) {
+	/**
+	 * @param modules The modules, which have started. Null stands for one that is left out in any case.
+	 * @param offered What the host has told about names.
+	 */
+	public function new(modules:Array<Null<Module>>, ?offered:Offered) {
+		world = new World(offered);
 		for (module in modules)
 			if (module != null)
 				world.gather(module);

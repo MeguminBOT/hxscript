@@ -3,10 +3,12 @@ package hxscript.compile;
 #if (hxscript_cppia || hxscript_hl)
 import haxe.ds.ObjectMap;
 import hxscript.Config;
+import hxscript.compile.Batch;
 import hxscript.compile.Kind;
 import hxscript.lib.stdlib.Abstracts;
 import hxscript.runtime.Border;
 import hxscript.runtime.Interp;
+import hxscript.runtime.Reference;
 import hxscript.syntax.Expr;
 import hxscript.types.IScriptedType;
 import hxscript.types.ScriptedAbstract;
@@ -54,7 +56,31 @@ class World {
 	/** Whether something was learned that what is made already did not know. */
 	public var isOutdated(default, null):Bool = false;
 
-	public function new() {}
+	/** The statics of the host that names stand for, as the host has told the compiler. */
+	public var statics(default, null):Map<String, Reference> = [];
+
+	/** The names the host gives a value later. */
+	public var promised(default, null):Map<String, Bool> = [];
+
+	/** Whether a name that holds a value may be asked for while the script runs. */
+	public var isAsked(default, null):Bool = true;
+
+	/** @param offered What the host has told about names. */
+	public function new(?offered:Offered) {
+		if (offered == null)
+			return;
+
+		isAsked = offered.isAsked;
+		for (entry in offered.names)
+			promised.set(entry.split(':')[0], true);
+		for (entry in offered.statics) {
+			var at:Int = entry.indexOf('=');
+			var owner:Int = entry.indexOf('::');
+			var type:Null<Class<Dynamic>> = at < 0 || owner < at ? null : Type.resolveClass(entry.substring(at + 1, owner));
+			if (type != null)
+				statics.set(entry.substr(0, at), RProperty(type, entry.substr(owner + 2)));
+		}
+	}
 
 	/** Begins another round. */
 	public function start():Void {

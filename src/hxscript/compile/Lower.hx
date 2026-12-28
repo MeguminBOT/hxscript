@@ -158,7 +158,7 @@ class Lower {
 					if (field.access.contains(AStatic))
 						kept(shape, field, v, fields, pos);
 					else {
-						fields.push(variable(shape, field, v));
+						fields.push(variable(shape, field, v, pos));
 					}
 			}
 
@@ -322,8 +322,18 @@ class Lower {
 			fields.push(field);
 	}
 
+	/** Refuses a property that is reached in another way than there are, which only says so when it is read or written. */
+	static function check(field:FieldDecl, v:VarDecl, pos:Position):Void {
+		for (mode in [v.get, v.set])
+			switch (mode) {
+				case null | 'default' | 'null' | 'get' | 'set' | 'dynamic' | 'never':
+				case _: throw new Unsupported('the property access $mode of ${field.name}', v.expr?.pos ?? pos);
+			}
+	}
+
 	/** @return A variable of an instance, whose first value is written into the constructor. */
-	function variable(shape:Shape, field:FieldDecl, v:VarDecl):FieldDecl {
+	function variable(shape:Shape, field:FieldDecl, v:VarDecl, pos:Position):FieldDecl {
+		check(field, v, pos);
 		return {
 			name: field.name,
 			meta: field.meta,
@@ -334,6 +344,7 @@ class Lower {
 
 	/** Makes a static variable ready. A first value that takes more than one step is worked out by a function of its own. */
 	function kept(shape:Shape, field:FieldDecl, v:VarDecl, fields:Array<FieldDecl>, pos:Position):Void {
+		check(field, v, pos);
 		var type:Null<CType> = v.type == null ? null : Types.written(world.held(shape, field));
 		var expr:Null<Expr> = null;
 		var goesOn:Bool = shape.type.restored.exists(field.name);

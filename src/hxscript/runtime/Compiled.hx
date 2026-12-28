@@ -23,6 +23,33 @@ import hxscript.types.TypeTools;
  */
 @:keep
 class Compiled {
+	/** The worlds that wait for classes whose bytecode a host loads by itself: where each class belongs, and what it is called. */
+	static var awaited:Array<{world:hxscript.Environment, paths:Map<String, String>}> = [];
+
+	/**
+	 * Notes a world that waits for classes.
+	 *
+	 * @param world The world.
+	 * @param paths What the classes are called, by the path each has in the world.
+	 * @return The number their bytecode hands to `arrive`.
+	 */
+	public static function await(world:hxscript.Environment, paths:Map<String, String>):Int {
+		return awaited.push({world: world, paths: paths}) - 1;
+	}
+
+	/** Puts classes into the world that waits for them, before anything of them runs. */
+	public static function arrive(at:Int):Void {
+		var world:hxscript.Environment = awaited[at].world;
+		for (path => name in awaited[at].paths) {
+			var type:Dynamic = Type.resolveClass(name);
+			if (type == null)
+				type = Type.resolveEnum(name);
+			if (type != null)
+				world.compiled.set(path, type);
+		}
+		world.substituting = true;
+	}
+
 	/** @return The sum of two numbers, or the text of both one after the other when one is a text. */
 	public static function add(a:Dynamic, b:Dynamic):Dynamic {
 		var left:Int = Numbers.kind(a);

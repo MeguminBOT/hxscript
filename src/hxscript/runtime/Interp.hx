@@ -354,7 +354,7 @@ class Interp {
 
 				var cls:Dynamic = Type.resolveClass(binding.substr(0, owner));
 				if (cls != null)
-					variables.set(name, Reflect.field(cls, binding.substr(owner + 2)));
+					variables.set(name, RProperty(cls, binding.substr(owner + 2)));
 			}
 
 			for (k => v in Config.globalImports)
@@ -2227,10 +2227,13 @@ class Interp {
 				var own:Array<String> = switch (on) {
 					case CTPath(['Null'], [CTPath(path, _)]) | CTPath(path, _):
 						var of:Dynamic = writtenIn.typeNamed(path.join('.'));
-						of is ScriptedClass ? (cast of : ScriptedClass).ownParams(f) : [];
+						if (of is ScriptedClass)
+							(cast of : ScriptedClass).ownParams(f);
+						else
+							Externs.ownParams(of is Class && path.length == 1 ? HaxeType.getClassName(of).split('.') : path, f);
 					case _: [];
 				}
-				return {t: bareField(on, f), own: own};
+				return {t: bareField(TypeParams.apart(on, own), f), own: own};
 
 			case _:
 				return null;
@@ -2247,7 +2250,7 @@ class Interp {
 				else {
 					var given:Array<Null<CType>> = [for (_ in called.own) null];
 					for (i => arg in args) {
-						var t:Null<CType> = i < takes.length ? bareType(arg) : null;
+						var t:Null<CType> = i < takes.length ? bareHanded(arg, takes[i]) : null;
 						if (t != null)
 							TypeParams.compare(takes[i], t, called.own, given, true);
 					}
@@ -2258,6 +2261,40 @@ class Interp {
 					Lambda.exists(names, name -> left.contains(name)) ? null : TypeParams.filled(gives, called.own, given);
 				}
 			case _: null;
+		}
+	}
+
+	/**
+	 * @param e An argument as it is written.
+	 * @param t What is taken there.
+	 * @return Its type as `bareType` tells it. What a function answers that is written there is told by its parameters too.
+	 */
+	function bareHanded(e:Expr, t:CType):Null<CType> {
+		return switch ([e.e, t]) {
+			case [EFunction(_, _, _, _, _), CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner)]:
+				bareHanded(e, inner);
+			case [EFunction(args, body, _, ret, _), CTFun(takes, _)]:
+				var answer:Null<CType> = ret;
+				if (answer == null)
+					switch (body.e) {
+						case EReturn(given) | EBlock([{e: EReturn(given)}]) if (given != null):
+							var old:Int = declaredNames.length;
+							for (i => arg in args) {
+								var held:Variable = {ref: null};
+								held.t = arg.t ?? (switch (takes[i]) {
+									case CTNamed(_, inner): inner;
+									case one: one;
+								});
+								declare(arg.name, held);
+							}
+							answer = bareType(given);
+							restore(old);
+						case _:
+					}
+				writtenIn = this;
+				answer == null ? null : CTFun(takes, answer);
+			case _:
+				bareType(e);
 		}
 	}
 
@@ -4962,6 +4999,16 @@ class Interp {
 	}
 
 	/**
+	 * Brings a type of the host into reach of a script that does not import it, unless something has its name already.
+	 *
+	 * @param path The full path of the type.
+	 */
+	public function offer(path:String):Void {
+		if (!isResolvable(path.substr(path.lastIndexOf('.') + 1)) && TypeCollection.main.fromPath(path) != null)
+			importPath(path.split('.'), INormal);
+	}
+
+	/**
 	 * Processes an `import` declaration: a wildcard import brings in a package's types, and a plain or
 	 * aliased import brings in a single type (or one of its static fields / enum constructors).
 	 *
@@ -5493,7 +5540,7 @@ class Interp {
 					}
 
 					if ((!isCalled || onValue && i == 0) && arg != null && !(arg is AbstractValue) && p.t != null && isAbstractType(p.t))
-						arg = madeOf(arg, p.t) ?? arg;
+						arg = (madeOf(arg, p.t) : Dynamic) ?? arg;
 
 					var bound:Variable = arg is AbstractValue ? bindRewrapped(arg, p.t, params, args, i) : bindDeclared(arg, types[i]);
 					if (guessed != null && guessed[i] && Numbers.kind(arg) == Numbers.INT) {
@@ -6750,7 +6797,7 @@ class Interp {
 		if (frameMembers != null && frameMembers.get(id) != null)
 			return true;
 
-		var held:Dynamic = imports.get(id);
+		var held:Dynamic = imports.get(id) ?? variables.kept(id);
 		if (held is Reference)
 			return switch (cast(held, Reference)) {
 				case RProperty(_, _): true;
@@ -8437,7 +8484,7 @@ class Interp {
 			return @:privateAccess (cast named : IScriptedInstance).__base;
 		#if (hxscript_cppia || hxscript_hl)
 		if (named != null && environment != null && environment.substituting)
-			return environment.sourceOf(named) ?? named;
+			return (environment.sourceOf(named) : Dynamic) ?? named;
 		#end
 		return named;
 	}
@@ -9295,7 +9342,7 @@ class Interp {
 					e = tryCast(e, part);
 				return e;
 			case CTPath(['Dynamic'], [CTNamed(_, by)]):
-				return e == null || e is AbstractValue || by.match(CTPath(['Dynamic'], _)) ? e : madeOf(e, by) ?? e;
+				return e == null || e is AbstractValue || by.match(CTPath(['Dynamic'], _)) ? e : (madeOf(e, by) : Dynamic) ?? e;
 			case CTPath(p, params):
 				var path:String = (p.length == 1 ? p[0] : p.join('.'));
 				var t:Dynamic = meant(imports.get(path));
@@ -9728,7 +9775,7 @@ class Interp {
 				if (stands != null)
 					stands;
 				else {
-					var named:Dynamic = alias ?? typeNamed(name);
+					var named:Dynamic = (alias : Dynamic) ?? typeNamed(name);
 					var full:Null<String> = named == null ? null : TypeTools.pathOf(named);
 					CTPath(full == null ? path : full.split('.'), inner);
 				}
@@ -10894,6 +10941,12 @@ class Interp {
 		return o;
 	}
 
+	/** @return A map with nothing in it for the keys a type names, or one that takes the kind of its first key. */
+	function empty(t:Null<CType>):Dynamic {
+		var made:Dynamic = t == null ? null : emptyMap(t);
+		return made == null ? new AnyMap() : made;
+	}
+
 	/**
 	 * Builds an instance of a type named by path.
 	 *
@@ -10909,7 +10962,7 @@ class Interp {
 		if (cl == 'Map' || cl == 'haxe.ds.Map') {
 			c = ownMap(cl);
 			if (c == null)
-				return (t == null ? null : emptyMap(t)) ?? new AnyMap();
+				return empty(t);
 		} else {
 			c = (cl == 'Dynamic') ? null : typeNamed(cl);
 			if (c == null && t != null && TypeParams.isName(t))

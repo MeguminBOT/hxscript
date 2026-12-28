@@ -343,6 +343,23 @@ enum Either<L, R> {
 		return t;
 	}
 
+	/**
+	 * @param path The path a type is written with.
+	 * @param name One of its members.
+	 * @return The type parameters that has of its own, none when it is not known.
+	 */
+	public static function ownParams(path:Array<String>, name:String):Array<String> {
+		var path:Null<String> = named(path, [])?.path;
+		var t:Null<CType> = path == null ? null : openType(path, name, false);
+		if (t == null)
+			return [];
+
+		var names:Array<String> = [];
+		TypeParams.name(t, names);
+		var outer:Array<String> = find(path).params;
+		return names.filter(one -> !outer.contains(one));
+	}
+
 	/** @return The type of a member as it is declared. What a function says nothing about is `Dynamic` in it. */
 	public static function typeOf(field:FieldDecl):Null<CType> {
 		return switch (field.kind) {

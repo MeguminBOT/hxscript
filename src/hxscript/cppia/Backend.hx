@@ -34,7 +34,6 @@ import hxscript.compile.Skip;
 import hxscript.syntax.Expr;
 #if hxscript_cppia
 import hxscript.compile.Batch;
-import hxscript.compile.Constants;
 import hxscript.compile.World;
 #end
 
@@ -46,17 +45,11 @@ class Backend {
 	@:keep static var indexing:Class<Dynamic> = hxscript.runtime.Indexing;
 	@:keep static var arrays:Class<Dynamic> = hxscript.cppia.Arrays;
 
-	/** Names the static-extension helper for the same reason. */
-	@:keep static var extensions:Class<Dynamic> = hxscript.runtime.Using;
-
 	/** Names the host field reader and writer for the same reason. */
 	@:keep static var fields:Class<Dynamic> = hxscript.runtime.Fields;
 
 	/** Names the runtime raiser for the same reason. */
 	@:keep static var raiser:Class<Dynamic> = hxscript.runtime.Raise;
-
-	/** Names the constructor helper for the same reason. */
-	@:keep static var construction:Class<Dynamic> = hxscript.runtime.Construct;
 
 	/** Names the host-bound name reader for the same reason. */
 	@:keep static var globalReader:Class<Dynamic> = hxscript.runtime.Globals;
@@ -194,55 +187,13 @@ class Backend {
 		return input.key != null ? input.key : input.name;
 	}
 
-	/**
-	 * Drops modules that name a class which is not going to be there.
-	 *
-	 * @param accepted The modules that compiled on their own.
-	 * @param skipped Receives each module dropped here, with its reason.
-	 * @param uses What each module referenced, by `moduleId`.
-	 * @param reasons Why an abstract of the standard library is not there, by the path of its class.
-	 * @return The modules that can be emitted together.
-	 */
-	static function dropDanglingUsers(accepted:Array<Unit>, skipped:Array<Skip>, uses:Map<String, Array<String>>):Array<Unit> {
-		while (true) {
-			var present:Map<String, Bool> = new Map();
-			for (input in accepted)
-				for (path in declaredPaths(input.decls))
-					present.set(path, true);
-
-			var survivors:Array<Unit> = [];
-			var dropped:Bool = false;
-
-			for (input in accepted) {
-				var missing:String = null;
-				var referenced:Array<String> = uses.get(moduleId(input));
-
-				if (referenced != null) {
-					for (path in referenced) {
-						if (!present.exists(path)) {
-							missing = path;
-							break;
-						}
-					}
-				}
-
-				if (missing == null) {
-					survivors.push(input);
-				} else {
-					skipped.push({name: input.name, reason: 'uses $missing, which is interpreted'});
-					dropped = true;
-				}
-			}
-
-			accepted = survivors;
-			if (!dropped)
-				return accepted;
-		}
-	}
 	#end
 
 	/**
 	 * Compiles as many of the given modules as it can.
+	 *
+	 * One that is given by its declarations alone starts in a world of its own first, with the others that are, which
+	 * works out the first values of its statics once before its bytecode does.
 	 *
 	 * @param inputs The modules to compile.
 	 * @param ambient Types the host makes available without an import.
@@ -258,74 +209,13 @@ class Backend {
 	public static function compile(inputs:Array<Unit>, ?ambient:Array<String>, ?external:Array<String>,
 			?statics:Array<String>):Result {
 		#if hxscript_cppia
-		if (!Lambda.exists(inputs, input -> input.module == null))
-			return assemble(inputs, external ?? []);
-
-		inputs = [
-			for (input in inputs)
-				{name: input.name, decls: Constants.asClasses(input.decls), scope: input.scope, key: input.key, skip: input.skip}
-		];
-		var skipped:Array<Skip> = [];
-		var accepted:Array<Unit> = [];
-
-		var uses:Map<String, Array<String>> = new Map();
-		var mentions:Map<String, Array<String>> = new Map();
-
-		for (input in inputs) {
-			if (input.skip != null) {
-				skipped.push({name: input.name, reason: input.skip});
-				continue;
-			}
-
-			var trial:Emitter = prepare(inputs, ambient, external, statics);
-
-			try {
-				trial.emit(input.decls, moduleId(input));
-				trial.finish();
-				uses.set(moduleId(input), trial.references());
-				mentions.set(moduleId(input), trial.mentions());
-				accepted.push(input);
-			} catch (e:Unsupported) {
-				skipped.push({
-					name: input.name,
-					reason: e.reason,
-					origin: e.pos == null ? null : e.pos.origin,
-					line: e.pos == null ? 0 : e.pos.line
-				});
-			} catch (e:Dynamic) {
-				/**
-				 * Anything else is a fault in the emitter rather than a construct it declined, but the
-				 * module it was writing is just as runnable interpreted. Left to escape, it ended the
-				 * whole batch, every module that would have compiled included.
-				 */
-				skipped.push({name: input.name, reason: 'the compiler failed on it: ' + Std.string(e)});
-			}
+		var bare:Array<Unit> = [for (input in inputs) if (input.module == null) input];
+		var home:Null<Environment> = bare.length == 0 ? null : new Environment();
+		if (home != null) {
+			var housed:Array<Unit> = house(bare, home, ambient ?? []);
+			inputs = [for (input in inputs) input.module == null ? housed.shift() : input];
 		}
-
-		accepted = dropDanglingUsers(accepted, skipped, uses);
-
-		if (accepted.length == 0)
-			return {bytes: null, compiled: [], skipped: skipped};
-
-		var emitter:Emitter = prepare(inputs, ambient, external, statics);
-		emitter.echoTarget = echoTarget;
-
-		var compiled:Array<String> = [];
-		for (input in accepted) {
-			emitter.emit(input.decls, moduleId(input));
-			compiled.push(moduleId(input));
-		}
-
-		if (emitter.echoed != null)
-			echoed = emitter.echoed;
-
-		return {
-			bytes: emitter.finish(),
-			compiled: compiled,
-			skipped: skipped,
-			globals: emitter.globalUses,
-			mentions: mentions
-		};
+		return assemble(inputs, external ?? [], statics ?? [], home);
 		#else
 		var skipped:Array<Skip> = [];
 		for (input in inputs)
@@ -335,6 +225,42 @@ class Backend {
 	}
 
 	#if hxscript_cppia
+	/**
+	 * Makes modules of declarations that come without one, and starts them in a world.
+	 *
+	 * @param inputs The declarations.
+	 * @param env The world.
+	 * @param ambient Types they may name without an import.
+	 * @return The same with their modules.
+	 */
+	static function house(inputs:Array<Unit>, env:Environment, ambient:Array<String>):Array<Unit> {
+		var housed:Array<Unit> = [];
+		for (input in inputs) {
+			var pack:Array<String> = [];
+			for (decl in input.decls)
+				switch (decl.d) {
+					case DPackage(path): pack = path;
+					case _:
+				}
+
+			var module:Module = new Module('', input.name.substr(input.name.lastIndexOf('.') + 1), pack, input.name);
+			module.load(input.decls);
+			env.addModule(module);
+			housed.push({name: input.name, decls: module.decls, scope: module.interp, key: input.key, module: module, skip: input.skip});
+		}
+
+		var offered:Array<String> = [for (path in ambient) if (!hxscript.Config.globalImports.exists(path) && hxscript.types.TypeCollection.main.fromPath(path) != null) path];
+		for (path in offered)
+			hxscript.Config.globalImports.set(path, INormal);
+		env.start();
+		for (path in offered)
+			hxscript.Config.globalImports.remove(path);
+
+		for (unit in housed)
+			unit.skip ??= startFailure(unit.module);
+		return housed;
+	}
+
 	/** @return Whether a unit is an abstract of the standard library that others use. */
 	static inline function isLibrary(input:Unit):Bool {
 		return input.module == null;
@@ -348,9 +274,12 @@ class Backend {
 	 *
 	 * @param inputs The modules.
 	 * @param external The script types they may name that are not among them.
+	 * @param statics Bare names the host answers with a static of its own.
+	 * @param home The world of the modules that were given by their declarations, which gets their classes once the host
+	 *        has loaded the bytecode, or null when there are none.
 	 * @return The bytecode, and which modules are in it.
 	 */
-	static function assemble(inputs:Array<Unit>, external:Array<String>):Result {
+	static function assemble(inputs:Array<Unit>, external:Array<String>, statics:Array<String>, home:Null<Environment>):Result {
 		var skipped:Array<Skip> = [];
 		var ready:Array<Unit> = [];
 		var missing:Map<String, String> = [for (path in external) path => null];
@@ -363,7 +292,8 @@ class Backend {
 				skipped.push(why);
 		}
 
-		var batch:Batch = new Batch([for (input in inputs) input.skip == null ? input.module : null]);
+		var batch:Batch = new Batch([for (input in inputs) input.skip == null ? input.module : null],
+			{statics: statics, names: globalNames, isAsked: globals});
 		for (i => input in inputs) {
 			var made:Ready = batch.ready[i];
 			if (made.decls != null)
@@ -409,6 +339,8 @@ class Backend {
 
 			if (assembler.echoed != null)
 				echoed = assembler.echoed;
+			if (home != null)
+				assembler.awaited = expect([for (input in ready) if (!isLibrary(input) && input.module.interp.environment == home) input.module], home);
 			return {
 				bytes: assembler.finish(),
 				compiled: [for (input in ready) moduleId(input)],
@@ -419,6 +351,25 @@ class Backend {
 		}
 
 		return {bytes: null, compiled: [], skipped: skipped};
+	}
+
+	/**
+	 * Lets a world wait for the classes of its modules, whose bytecode the host loads.
+	 *
+	 * @param modules The modules.
+	 * @param env The world.
+	 * @return The number by which the bytecode says that they are there.
+	 */
+	static function expect(modules:Array<Module>, env:Environment):Int {
+		var paths:Map<String, String> = [];
+		for (module in modules) {
+			for (path in declaredPaths(module.decls))
+				paths.set(path, path);
+			if (module.moduleFields != null)
+				paths.set(module.moduleFields.path, World.pathOf(module.moduleFields));
+			bindGlobals(module, env);
+		}
+		return hxscript.runtime.Compiled.await(env, paths);
 	}
 
 	/** @return Why a module cannot be written, or null once it is. */
@@ -468,74 +419,6 @@ class Backend {
 		return found;
 	}
 
-	/**
-	 * Builds an emitter that knows everything about a batch except which of it to write.
-	 *
-	 * The trial pass and the real one have to be set up identically or the trial proves nothing about
-	 * the module the real pass then writes, and they drifted once already.
-	 *
-	 * @param inputs Every module of the batch, all of which are declared.
-	 * @param ambient Types usable without an import.
-	 * @param external Scripted classes elsewhere.
-	 * @param statics Bare names the host answers with a static of its own.
-	 * @return The prepared emitter.
-	 */
-	static function prepare(inputs:Array<Unit>, ?ambient:Array<String>, ?external:Array<String>,
-			?statics:Array<String>):Emitter {
-		var emitter:Emitter = new Emitter();
-
-		if (ambient != null)
-			emitter.ambient(ambient);
-		if (external != null)
-			emitter.externals(external);
-
-		/**
-		 * `Config.globalStatics` is merged in rather than left to the host, because it is the
-		 * interpreter's own list of bare names standing for host statics and the two sides disagreeing
-		 * about it is exactly the failure this is here to end: a name set there alone resolved
-		 * interpreted and refused its module compiled, with nothing saying why.
-		 */
-		var bound:Array<String> = statics == null ? [] : statics.copy();
-
-		for (name => binding in hxscript.Config.globalStatics) {
-			if (binding != null && binding.indexOf('::') >= 0)
-				bound.push(name + '=' + binding);
-		}
-
-		emitter.ambientStatics(bound);
-
-		emitter.globals = globals;
-		emitter.globalPin(globalNames);
-
-		var scopes:Map<String, hxscript.runtime.Interp> = new Map();
-
-		for (input in inputs)
-			emitter.announce(input.decls);
-
-		for (input in inputs) {
-			emitter.declare(input.decls, moduleId(input));
-
-			if (input.scope == null || input.key == null)
-				continue;
-
-			scopes.set(moduleId(input), input.scope);
-			emitter.globalScope(moduleId(input), input.key);
-		}
-
-		emitter.settleImplicitConstructors();
-
-		emitter.world = function(module:String, name:String):Dynamic {
-			var scope:Null<hxscript.runtime.Interp> = scopes.get(module);
-			return scope == null ? null : (try scope.resolve(name) catch (e:Dynamic) null);
-		};
-
-		emitter.holds = function(module:String, name:String):Bool {
-			var scope:Null<hxscript.runtime.Interp> = scopes.get(module);
-			return scope == null ? false : scope.isResolvable(name);
-		};
-
-		return emitter;
-	}
 	#end
 
 	/**
@@ -672,7 +555,7 @@ class Backend {
 				}
 		];
 
-		var result:Result = compile(inputs, ambient.concat(aliases(group)), outside(group, env), statics);
+		var result:Result = compile(inputs, ambient, outside(group, env), statics);
 
 		if (result.bytes == null) {
 			collect(result, report);
@@ -769,7 +652,7 @@ class Backend {
 					}
 			];
 
-			var attempt:Result = compile(inputs, ambient.concat(aliases(rest)), outside(rest, env), statics);
+			var attempt:Result = compile(inputs, ambient, outside(rest, env), statics);
 			if (attempt.bytes == null || load(attempt, rest, env, report) != null)
 				continue;
 
@@ -797,7 +680,7 @@ class Backend {
 	 */
 	static function suspects(group:Array<Module>, result:Result, fault:String):Array<Module> {
 		var scored:Array<{module:Module, score:Int, at:Int}> = [];
-		var mentions:Map<String, Array<String>> = result.mentioning == null ? result.mentions : result.mentioning();
+		var mentions:Map<String, Array<String>> = result.mentioning();
 
 		for (i in 0...group.length) {
 			var module:Module = group[i];
@@ -1046,54 +929,6 @@ class Backend {
 			});
 			#end
 		}
-	}
-
-	/**
-	 * Names a batch's hosts bound to a type, as ambient entries pointing at where that type lives.
-	 *
-	 * **A type is worth separating from every other bound value.** Read through a lookup it would be
-	 * a boxed `Class`, which is not something `new`, a static read or a static call can be written
-	 * against; registered as a path it is the same thing an `import` of it would have been, and costs
-	 * nothing at all at runtime. `Bucket` bound to `game.Sink` is the case: the class compiled fine
-	 * under its own name and was refused under the host's alias for it.
-	 *
-	 * Eager rather than asked for on demand, because a type has to be in place before anything is
-	 * emitted: `Bucket.ping()` is resolved as a static call on a path long before the name would ever
-	 * be read as a value.
-	 *
-	 * @param group The modules being offered.
-	 * @return Entries written `Name=full.path`, one per bound type, first binding of a name winning.
-	 */
-	static function aliases(group:Array<Module>):Array<String> {
-		if (!globals)
-			return [];
-
-		var out:Array<String> = [];
-		var taken:Map<String, Bool> = new Map();
-
-		for (module in group) {
-			if (module.interp == null)
-				continue;
-
-			for (name => held in module.interp.variables) {
-				if (taken.exists(name) || held == null || held is hxscript.types.IScriptedType)
-					continue;
-
-				/**
-				 * Asked of the class and not of the value: `Type.getClassName` of an instance answers
-				 * with its class, which would bind the name to the type of the thing rather than to a
-				 * type. Only a value that IS a class is one.
-				 */
-				var path:Null<String> = try Type.getClassName(cast held) catch (e:Dynamic) null;
-				if (path == null || path.length == 0)
-					continue;
-
-				taken.set(name, true);
-				out.push(name + '=' + path);
-			}
-		}
-
-		return out;
 	}
 
 	/**

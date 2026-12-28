@@ -16,6 +16,7 @@ class AllCommon {
 		{name: 'AccessTest', run: AccessTest.run},
 		{name: 'ArgsTest', run: ArgsTest.run},
 		{name: 'BitwiseTest', run: BitwiseTest.run},
+		{name: 'BoundTest', run: BoundTest.run},
 		{name: 'ClassProbe', run: ClassProbe.run},
 		{name: 'DiagnosticTest', run: DiagnosticTest.run},
 		{name: 'ErrorTest', run: ErrorTest.run},

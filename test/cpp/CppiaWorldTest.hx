@@ -194,9 +194,9 @@ class ShapeEntry {
 	}
 
 	/**
-	 * A method a subclass inherits from a compiled base in another module, the subclass left
-	 * interpreted: a host whose mods extend a base class of its API, the API compiled, and a mod the
-	 * compiler could not take.
+	 * A method a subclass inherits from a base in another module, the subclass left interpreted and the
+	 * base offered to the compiler: a host whose mods extend a base class of its API, and a mod the
+	 * compiler could not take. The base is left interpreted with it, since the object is of both.
 	 *
 	 * The inherited method ran on the subclass's interpreter, with the imports of the subclass's module,
 	 * and threw `Unknown identifier` on the helper only the base's module imports. So a mod left
@@ -213,7 +213,7 @@ class ShapeEntry {
 		env.start();
 
 		var report = Compiler.compile(env, [for (module in env.modules) if (module.pack[0] != 'game') module]);
-		TestCase.ok('inherited across modes: the base compiled', report.compiled.indexOf('api.Mod') >= 0
+		TestCase.ok('inherited across modes: the base stays with the subclass, what it uses compiled', report.compiled.indexOf('api.Mod') < 0
 			&& report.compiled.indexOf('api._internal.Hub') >= 0);
 		TestCase.ok('inherited across modes: the subclass did not', report.compiled.indexOf('game.Main') < 0);
 
@@ -222,8 +222,8 @@ class ShapeEntry {
 	}
 
 	/**
-	 * A compiled base whose method calls by bare name a hook a subclass left interpreted overrides: a
-	 * host whose mods extend a base class of its API, whose `onInit` calls the mod's `init`.
+	 * A base offered to the compiler whose method calls by bare name a hook a subclass left interpreted
+	 * overrides: a host whose mods extend a base class of its API, whose `onInit` calls the mod's `init`.
 	 *
 	 * The base's method ran on the table it was bound with, before the subclass bound its override, and
 	 * called the base's empty hook: a mod left interpreted loaded and never ran its `init`.
@@ -240,7 +240,7 @@ class ShapeEntry {
 		env.start();
 
 		var report = Compiler.compile(env, [for (module in env.modules) if (module.pack[0] != 'game') module]);
-		TestCase.ok('override across modes: the base compiled', report.compiled.indexOf('api.Mod') >= 0);
+		TestCase.ok('override across modes: the base stays with the subclass', report.compiled.indexOf('api.Mod') < 0);
 		TestCase.ok('override across modes: the subclass did not', report.compiled.indexOf('game.Main') < 0);
 
 		var got:Dynamic = try Reflect.callMethod(null, (cast env.resolve('game.Main') : ScriptedClass).reflectGetField('go'), []) catch (e:Dynamic) 'threw: ' + e;

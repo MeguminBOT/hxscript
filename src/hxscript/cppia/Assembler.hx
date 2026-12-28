@@ -72,8 +72,8 @@ class Assembler {
 	/** The types the host has promised for names it puts into reach. */
 	var pins:Map<String, String>;
 
-	/** The types of the batch that are named. */
-	var refs:Map<String, Bool> = [];
+	/** The types a name of the host may be read as, in the order of what copies its value. */
+	static final TYPED:Array<String> = ['Int', 'Float', 'Bool', 'String'];
 
 	/** The name each type of the host has for the loader, by its path. */
 	var natives:Map<String, String> = [];
@@ -98,6 +98,9 @@ class Assembler {
 
 	/** The first values of the static variables, each with the place it has among them. */
 	var firsts:Array<{rank:Int, at:Int, node:Node}> = [];
+
+	/** What a world is told that waits for these classes, before anything else runs, or null when none does. */
+	public var awaited:Null<Int> = null;
 
 	/** How many classes were made that hand out first values. */
 	static var starters:Int = 0;
@@ -131,11 +134,6 @@ class Assembler {
 		this.pins = [for (entry in pins) entry.split(':')[0] => entry.split(':')[1] ?? 'Dynamic'];
 	}
 
-	/** @return The types of the batch that were named. */
-	public function references():Array<String> {
-		return [for (path in refs.keys()) path];
-	}
-
 	/** @return Every text and type written, to tell which module a complaint of the loader is about. */
 	public function mentions():Array<String> {
 		start();
@@ -147,10 +145,13 @@ class Assembler {
 	 * the interpreter did it. The loader itself would do it class by class.
 	 */
 	function start():Void {
+		firsts.sort((a, b) -> a.rank == b.rank ? a.at - b.at : a.rank - b.rank);
+		if (awaited != null)
+			firsts.unshift({rank: -1, at: -1, node: new Node('BLOCK', 0, GObject, [PNumber(2),
+				PNode(helper('arrive', [new Node('i', 0, GInt, [PNumber(awaited)])], 0)), PNode(new Node('NULL', 0, GObject))])});
 		if (firsts.length == 0)
 			return;
 
-		firsts.sort((a, b) -> a.rank == b.rank ? a.at - b.at : a.rank - b.rank);
 		w.newline();
 		w.token('CLASS');
 		w.type('hxscript.compiled.Start' + starters++);
@@ -345,8 +346,7 @@ class Assembler {
 		return switch (mode) {
 			case null | 'default' | 'null': 'N';
 			case 'get' | 'set' | 'dynamic': 'V';
-			case 'never': 'n';
-			case _: throw refusal('the property access $mode');
+			case _: 'n';
 		}
 	}
 
@@ -1070,10 +1070,8 @@ class Assembler {
 
 	/** @return The name the loader finds a type under. */
 	function used(path:String):String {
-		if (layout.of(path) != null) {
-			refs.set(path, true);
+		if (layout.of(path) != null)
 			return path;
-		}
 
 		var native:Null<String> = natives.get(path);
 		if (native != null)
@@ -1279,7 +1277,7 @@ class Assembler {
 	function bound(name:String, line:Int):Node {
 		var site:Int = siteOf(name);
 		var pin:Null<String> = pins.get(name);
-		var pool:Int = pin == null ? -1 : ['Int', 'Float', 'Bool', 'String'].indexOf(pin);
+		var pool:Int = pin == null ? -1 : TYPED.indexOf(pin);
 		var isCopied:Bool = !isBooting && scope != null && scope.variables.exists(name);
 		var copy:Null<String> = isCopied ? Globals.claim(site, pool < 0 ? 4 : pool) : null;
 		if (copy != null)
@@ -1308,7 +1306,7 @@ class Assembler {
 			if (use.module == module && use.name == name)
 				isNew = false;
 		if (isNew)
-			globalUses.push({module: module, name: name, spelling: pins.get(name) ?? 'Dynamic'});
+			globalUses.push({module: module, name: name, spelling: TYPED.contains(pins.get(name)) ? pins.get(name) : 'Dynamic'});
 		return Globals.reserve(plan.path, name);
 	}
 }

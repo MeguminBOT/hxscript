@@ -304,6 +304,10 @@ class Held {
 	public static function others():Void {
 		Say.that({ var m = ["a" => new Cents(1)]; "" + m["a"]; });
 		Say.that({ var m = ["a" => new Cents(1)]; "" + m.get("a"); });
+	}
+
+	@:judges(eval, hl)
+	public static function othersElsewhere():Void {
 		Say.that({ var b = new StringBuf(); b.add(new Cents(1)); b.toString(); });
 		Say.that({ var b = new StringBuf(); var c = new Cents(1); b.add(c); b.add("" + c); b.toString(); });
 	}

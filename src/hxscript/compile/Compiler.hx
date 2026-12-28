@@ -199,6 +199,19 @@ class Compiler {
 		hxscript.runtime.Border.reset();
 	}
 
+	/** Lets the scripts of a world name a type without importing it, which the host has told the compiler and not the interpreters. */
+	static function offer(env:Environment, path:String):Void {
+		for (module in env.modules) {
+			if (module.interp == null)
+				continue;
+
+			module.interp.offer(path);
+			for (type in module.types)
+				if (type is hxscript.types.ScriptedClass)
+					@:privateAccess (cast type : hxscript.types.ScriptedClass).interp.offer(path);
+		}
+	}
+
 	/**
 	 * Compiles what it can of a world and binds the results into it.
 	 *
@@ -221,6 +234,10 @@ class Compiler {
 			for (module in env.modules)
 				modules.push(module);
 		}
+
+		for (path in ambient)
+			if (!hxscript.Config.globalImports.exists(path))
+				offer(env, path);
 
 		var started:Float = haxe.Timer.stamp();
 		#if hxscript_cppia

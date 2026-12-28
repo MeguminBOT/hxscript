@@ -14,14 +14,35 @@ import hxscript.compile.Result;
  * expected, is a defect below the script, and used to end the host process, throwing a bare string naming
  * the fault and nothing inside the module, with nothing catching it.
  *
- * The refusal path is reached from a script by one construct the emitter writes and the loader
- * rejects: a value of a host enum abstract with no wrapper. Otherwise it is tested where it can be:
- * the guard is proved against bytecode that is definitely bad, and the skip path is proved against a
- * construct the emitter definitely refuses.
+ * The refusal path is reached from a script by a static whose first value throws when the bytecode
+ * boots and did not when the world started. Otherwise it is tested where it can be: the guard is
+ * proved against bytecode that is definitely bad, and the skip path is proved against a construct the
+ * emitter definitely refuses.
  */
 class LoadFailureTest {
 	/** Read by a script's static initialiser, which throws once this is set. */
 	public static var armed:Bool = false;
+
+	/** The same for those that are to throw only after another one has. */
+	public static var late:Bool = false;
+
+	/** @return A module of class `name`, which refuses to boot and says its name, once `late` is set. */
+	static function refusing(pack:String, name:String):Module {
+		return new Module('package $pack;\nclass $name {\n\tstatic var v:Int = LoadFailureTest.late ? throw "$pack.$name does not boot" : 1;\n'
+			+ '\tpublic static function go():Int { return v; }\n}\n', name, [pack], '$name.hx');
+	}
+
+	/** @return What becomes of a world whose modules refuse to boot, compiled without the JIT, which is not what is wrong with them. */
+	static function refused(env:Environment):Report {
+		env.start();
+		var jit:Bool = Backend.jit;
+		Backend.jit = false;
+		late = true;
+		var report:Report = Compiler.compile(env);
+		late = false;
+		Backend.jit = jit;
+		return report;
+	}
 
 	public static function run():Void {
 		guarded();
@@ -139,10 +160,9 @@ class LoadFailureTest {
 	/**
 	 * A module the loader refuses is found and left out, and the rest still compiles as one batch.
 	 *
-	 * Reading a value of a host enum abstract with no wrapper is a construct the emitter writes and the
-	 * loader refuses: the static it names does not link. Split in halves to find it, the batch lost its
-	 * references across the cut, so users of a library in the other half were left interpreted as
-	 * `compiled elsewhere`. Several users of one library are what makes a split strand some of them.
+	 * Split in halves to find it, the batch lost its references across the cut, so users of a library in
+	 * the other half were left interpreted. Several users of one library are what makes a split strand
+	 * some of them.
 	 */
 	static function narrowing():Void {
 		var env:Environment = new Environment();
@@ -151,18 +171,10 @@ class LoadFailureTest {
 		for (i in 0...6)
 			env.addModule(new Module('package nlink;\nimport nlink.Lib;\nclass User$i {\n\tpublic static function go():Int { return Lib.two(); }\n}\n',
 				'User$i', ['nlink'], 'User$i.hx'));
-		env.addModule(new Module('package nlink;\nclass Bad {\n\tpublic static function go():Int { return HostAutoSize.RIGHT; }\n}\n', 'Bad',
-			['nlink'], 'Bad.hx'));
+		env.addModule(refusing('nlink', 'Bad'));
 		env.addModule(new Module('package nlink;\nclass BadUser {\n\tpublic static function go():Int { return Bad.go(); }\n}\n', 'BadUser',
 			['nlink'], 'BadUser.hx'));
-		env.start();
-
-		// The JIT is not what is wrong here, and a batch refused with it off too would leave it off for
-		// every test after this one.
-		var jit:Bool = Backend.jit;
-		Backend.jit = false;
-		var report:Report = Compiler.compile(env);
-		Backend.jit = jit;
+		var report:Report = refused(env);
 
 		var refused:Array<String> = [for (entry in report.failed) entry.name];
 		TestCase.ok('the loader refused the one module   ' + refused.join(', '), refused.length == 1 && refused[0] == 'Bad');
@@ -202,16 +214,9 @@ class LoadFailureTest {
 		for (i in 0...4)
 			env.addModule(new Module('package nboth;\nclass User$i {\n\tpublic static function go():Int { return Lib.two(); }\n}\n',
 				'User$i', ['nboth'], 'User$i.hx'));
-		env.addModule(new Module('package nboth;\nclass BadRight {\n\tpublic static function go():Int { return HostAutoSize.RIGHT; }\n}\n',
-			'BadRight', ['nboth'], 'BadRight.hx'));
-		env.addModule(new Module('package nboth;\nclass BadCenter {\n\tpublic static function go():Int { return HostAutoSize.CENTER; }\n}\n',
-			'BadCenter', ['nboth'], 'BadCenter.hx'));
-		env.start();
-
-		var jit:Bool = Backend.jit;
-		Backend.jit = false;
-		var report:Report = Compiler.compile(env);
-		Backend.jit = jit;
+		env.addModule(refusing('nboth', 'BadRight'));
+		env.addModule(refusing('nboth', 'BadCenter'));
+		var report:Report = refused(env);
 
 		var refused:Array<String> = [for (entry in report.failed) entry.name];
 		refused.sort(Reflect.compare);
@@ -241,17 +246,11 @@ class LoadFailureTest {
 		for (i in 0...6)
 			env.addModule(new Module('package npast;\nimport npast.Lib;\nclass User$i {\n\tpublic static function go():Int { return Lib.two(); }\n}\n',
 				'User$i', ['npast'], 'User$i.hx'));
-		env.addModule(new Module('package npast;\nclass Bad {\n\tpublic static function go():Int { return HostAutoSize.RIGHT; }\n}\n', 'Bad',
-			['npast'], 'Bad.hx'));
+		env.addModule(refusing('npast', 'Bad'));
 		env.addModule(new Module('package npast;\nclass Threw {\n\tstatic var v:Int = LoadFailureTest.armed ? throw "boot" : 1;\n\tpublic static function go():Int { return 1; }\n}\n',
 			'Threw', ['npast'], 'Threw.hx'));
 
-		env.start();
-
-		var jit:Bool = Backend.jit;
-		Backend.jit = false;
-		var report:Report = Compiler.compile(env);
-		Backend.jit = jit;
+		var report:Report = refused(env);
 		armed = false;
 
 		var users:Int = 0;

@@ -239,7 +239,7 @@ class Border {
 		var reader:Interp = base.interp;
 		reader.writtenIn = reader;
 		var t:Null<CType> = reader.memberType(o, f);
-		return t == null ? v : reader.writtenIn.madeOf(v, t) ?? v;
+		return t == null ? v : (reader.writtenIn.madeOf(v, t) : Dynamic) ?? v;
 	}
 }
 
@@ -405,7 +405,7 @@ class Crossing {
 	 * @return It, for one of the abstract without a conversion.
 	 */
 	public function putAsIs(v:Dynamic):Dynamic {
-		return v == null || gives == null ? checked(v, holds) : reader.madeOf(v, gives) ?? v;
+		return v == null || gives == null ? checked(v, holds) : (reader.madeOf(v, gives) : Dynamic) ?? v;
 	}
 
 	/** @return What the host puts into the variable, which has what lies underneath a value of an abstract. */
@@ -460,7 +460,7 @@ class Crossing {
 		for (i => v in given) {
 			var of:Null<CType> = takes[i < takes.length ? i : takes.length - 1];
 			if (v != null && of != null)
-				given[i] = isCalled ? reader.tryCast(v, of) : reader.madeOf(v, of) ?? v;
+				given[i] = isCalled ? reader.tryCast(v, of) : (reader.madeOf(v, of) : Dynamic) ?? v;
 		}
 		return given;
 	}

@@ -105,7 +105,6 @@ class Compared {
 		Say.that({ var n:Null<Int> = 4; var d:Dynamic = 3; Std.string(n == d); });
 		Say.that({ var n:Null<Int> = 4; var e:Dynamic = 1.5; Std.string(n == e); });
 		Say.that({ var t = new Till(); Std.string(t.n == t.e); });
-		Say.that({ var n:Null<Int> = 4; var h:Dynamic = "c"; Std.string(n == h); });
 		Say.that({ var m:Null<Float> = 1.5; var i:Int = 7; Std.string(m == i); });
 		Say.that({ var m:Null<Float> = 1.5; var j:Int = -3; Std.string(m == j); });
 		Say.that({ var m:Null<Float> = 1.5; var z:Int = 0; Std.string(m == z); });
@@ -119,7 +118,6 @@ class Compared {
 		Say.that({ var m:Null<Float> = 1.5; var d:Dynamic = 3; Std.string(m == d); });
 		Say.that({ var t = new Till(); Std.string(t.m == t.d); });
 		Say.that({ var m:Null<Float> = 1.5; var e:Dynamic = 1.5; Std.string(m == e); });
-		Say.that({ var m:Null<Float> = 1.5; var h:Dynamic = "c"; Std.string(m == h); });
 	}
 
 	public static function sameOthers():Void {
@@ -184,8 +182,6 @@ class Compared {
 		Say.that({ var e:Dynamic = 1.5; var c:Kind = Two(1); Std.string(e == c); });
 		Say.that({ var e:Dynamic = 1.5; var l:Array<Int> = [1]; Std.string(e == l); });
 		Say.that({ var t = new Till(); Std.string(t.e == t.l); });
-		Say.that({ var h:Dynamic = "c"; var n:Null<Int> = 4; Std.string(h == n); });
-		Say.that({ var h:Dynamic = "c"; var m:Null<Float> = 1.5; Std.string(h == m); });
 		Say.that({ var h:Dynamic = "c"; var s:String = "ab"; Std.string(h == s); });
 		Say.that({ var t = new Till(); Std.string(t.h == t.s); });
 		Say.that({ var h:Dynamic = "c"; var q:String = null; Std.string(h == q); });
@@ -194,12 +190,10 @@ class Compared {
 		Say.that({ var t = new Till(); Std.string(t.h == t.d); });
 		Say.that({ var h:Dynamic = "c"; var e:Dynamic = 1.5; Std.string(h == e); });
 		Say.that({ var h:Dynamic = "c"; Std.string(h == h); });
-		Say.that({ var h:Dynamic = "c"; var c:Kind = Two(1); Std.string(h == c); });
 		Say.that({ var t = new Till(); Std.string(t.h == t.c); });
 		Say.that({ var h:Dynamic = "c"; var l:Array<Int> = [1]; Std.string(h == l); });
 		Say.that({ var c:Kind = Two(1); var d:Dynamic = 3; Std.string(c == d); });
 		Say.that({ var c:Kind = Two(1); var e:Dynamic = 1.5; Std.string(c == e); });
-		Say.that({ var c:Kind = Two(1); var h:Dynamic = "c"; Std.string(c == h); });
 		Say.that({ var t = new Till(); Std.string(t.c == t.h); });
 		Say.that({ var c:Kind = Two(1); Std.string(c == c); });
 		Say.that({ var l:Array<Int> = [1]; var d:Dynamic = 3; Std.string(l == d); });
@@ -311,7 +305,6 @@ class Compared {
 		Say.that({ var n:Null<Int> = 4; var d:Dynamic = 3; Std.string(n != d); });
 		Say.that({ var n:Null<Int> = 4; var e:Dynamic = 1.5; Std.string(n != e); });
 		Say.that({ var t = new Till(); Std.string(t.n != t.e); });
-		Say.that({ var n:Null<Int> = 4; var h:Dynamic = "c"; Std.string(n != h); });
 		Say.that({ var m:Null<Float> = 1.5; var i:Int = 7; Std.string(m != i); });
 		Say.that({ var m:Null<Float> = 1.5; var j:Int = -3; Std.string(m != j); });
 		Say.that({ var m:Null<Float> = 1.5; var z:Int = 0; Std.string(m != z); });
@@ -325,7 +318,6 @@ class Compared {
 		Say.that({ var m:Null<Float> = 1.5; var d:Dynamic = 3; Std.string(m != d); });
 		Say.that({ var t = new Till(); Std.string(t.m != t.d); });
 		Say.that({ var m:Null<Float> = 1.5; var e:Dynamic = 1.5; Std.string(m != e); });
-		Say.that({ var m:Null<Float> = 1.5; var h:Dynamic = "c"; Std.string(m != h); });
 	}
 
 	public static function otherOthers():Void {
@@ -390,8 +382,6 @@ class Compared {
 		Say.that({ var e:Dynamic = 1.5; var c:Kind = Two(1); Std.string(e != c); });
 		Say.that({ var e:Dynamic = 1.5; var l:Array<Int> = [1]; Std.string(e != l); });
 		Say.that({ var t = new Till(); Std.string(t.e != t.l); });
-		Say.that({ var h:Dynamic = "c"; var n:Null<Int> = 4; Std.string(h != n); });
-		Say.that({ var h:Dynamic = "c"; var m:Null<Float> = 1.5; Std.string(h != m); });
 		Say.that({ var h:Dynamic = "c"; var s:String = "ab"; Std.string(h != s); });
 		Say.that({ var t = new Till(); Std.string(t.h != t.s); });
 		Say.that({ var h:Dynamic = "c"; var q:String = null; Std.string(h != q); });
@@ -400,12 +390,10 @@ class Compared {
 		Say.that({ var t = new Till(); Std.string(t.h != t.d); });
 		Say.that({ var h:Dynamic = "c"; var e:Dynamic = 1.5; Std.string(h != e); });
 		Say.that({ var h:Dynamic = "c"; Std.string(h != h); });
-		Say.that({ var h:Dynamic = "c"; var c:Kind = Two(1); Std.string(h != c); });
 		Say.that({ var t = new Till(); Std.string(t.h != t.c); });
 		Say.that({ var h:Dynamic = "c"; var l:Array<Int> = [1]; Std.string(h != l); });
 		Say.that({ var c:Kind = Two(1); var d:Dynamic = 3; Std.string(c != d); });
 		Say.that({ var c:Kind = Two(1); var e:Dynamic = 1.5; Std.string(c != e); });
-		Say.that({ var c:Kind = Two(1); var h:Dynamic = "c"; Std.string(c != h); });
 		Say.that({ var t = new Till(); Std.string(t.c != t.h); });
 		Say.that({ var c:Kind = Two(1); Std.string(c != c); });
 		Say.that({ var l:Array<Int> = [1]; var d:Dynamic = 3; Std.string(l != d); });

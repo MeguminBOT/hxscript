@@ -470,6 +470,12 @@ class Access {
 			throw new Unsupported('Cannot access private field $name of ${declaring.path}', body.at);
 	}
 
+	/** @return Whether what only the class of a member may do with it may be done here as well. */
+	function isAllowed(holder:Shape, name:String):Bool {
+		var own:ScriptedClass = body.shape.type;
+		return body.isAdmitted || own.isOrExtends(holder.type) || holder.type.allows(own, name) || own.reaches(holder.type, name, body.name);
+	}
+
 	/** @return Whether the function being read is the accessor `prefix` of a property, for which the property is what lies behind it. */
 	function isAccessor(place:Place, prefix:String, name:String, isOwn:Bool):Bool {
 		return place.isBare || isOwn && body.name == prefix + name;
@@ -510,7 +516,7 @@ class Access {
 				made = new Place(body, [owner], kind, function(parts:Array<Term>):Term {
 					if ((v.get == 'get' || v.get == 'dynamic') && !isAccessor(made, 'get_', name, isOwn))
 						return guarded(parts[0], o -> body.make(ECall(body.mk(EField(o.e, 'get_$name', false)), []), Types.loosened(kind), isSure));
-					if (v.get == 'never' || v.get == 'null' && !body.shape.type.isOrExtends(holder.type))
+					if (v.get == 'never' || v.get == 'null' && !isAllowed(holder, name))
 						throw new Unsupported('$name cannot be read here', body.at);
 					if (!isStored)
 						throw new Unsupported('$name has nothing behind it', body.at);
@@ -518,7 +524,7 @@ class Access {
 				}, function(parts:Array<Term>, given:Term):Term {
 					if ((v.set == 'set' || v.set == 'dynamic') && !isAccessor(made, 'set_', name, isOwn))
 						return body.make(ECall(body.mk(EField(parts[0].e, 'set_$name', false)), [given.e]), Types.loosened(kind), isSure);
-					if (v.set == 'never' || v.set == 'null' && !body.shape.type.isOrExtends(holder.type) || v.isFinal == true && body.name != 'new')
+					if (v.set == 'never' || v.set == 'null' && !isAllowed(holder, name) || v.isFinal == true && body.name != 'new')
 						throw new Unsupported('$name cannot be written here', body.at);
 					if (!isStored)
 						throw new Unsupported('$name has nothing behind it', body.at);
@@ -604,13 +610,13 @@ class Access {
 				made = new Place(body, [], kind, function(parts:Array<Term>):Term {
 					if ((v.get == 'get' || v.get == 'dynamic') && !isAccessor(made, 'get_', name, isOwn))
 						return body.make(ECall(body.mk(EField(owner, 'get_$name', false)), []), Types.loosened(kind), isSure);
-					if (v.get == 'never' || v.get == 'null' && !isOwn || !isStored)
+					if (v.get == 'never' || v.get == 'null' && !isOwn && !isAllowed(holder, name) || !isStored)
 						throw new Unsupported('$name cannot be read here', body.at);
 					return direct(body.make(EField(owner, name, false), kind, isSure), v.get);
 				}, function(parts:Array<Term>, given:Term):Term {
 					if ((v.set == 'set' || v.set == 'dynamic') && !isAccessor(made, 'set_', name, isOwn))
 						return body.make(ECall(body.mk(EField(owner, 'set_$name', false)), [given.e]), Types.loosened(kind), isSure);
-					if (isConstant || v.set == 'null' && !isOwn || !isStored)
+					if (isConstant || v.set == 'null' && !isOwn && !isAllowed(holder, name) || !isStored)
 						throw new Unsupported('$name cannot be written here', body.at);
 					if (Types.isLoose(given.kind, kind))
 						body.world.loosen(holder, field);

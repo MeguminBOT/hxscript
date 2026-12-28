@@ -56,8 +56,9 @@ class Twins {
 	/** The targets asked where a test names none: those the library supports. */
 	static final JUDGES:Array<String> = ['eval', 'cpp', 'hl'];
 
-	/** @return Every twin. */
+	/** @return Every twin. On a platform that is no judge there is nothing of theirs to call, and they are not built. */
 	public static macro function all():ExprOf<Array<Twin>> {
+		var isJudge:Bool = JUDGES.contains(Context.definedValue('target.name'));
 		var folder:String = Path.join([Path.directory(Context.resolvePath('Twins.hx')), 'twins']);
 		var twins:Array<Expr> = [];
 		var declared:EReg = ~/(@:judges\(([\w, ]+)\)\s*)?public static function (\w+)\(\):Void/;
@@ -73,7 +74,8 @@ class Twins {
 				var test:String = declared.matched(3);
 				var named:Null<String> = declared.matched(2);
 				var judges:Array<String> = named == null ? JUDGES : [for (target in named.split(',')) target.trim()];
-				tests.push(macro {name: $v{test}, run: $p{['twins'].concat(name.split('.')).concat([test])}, targets: $v{judges}});
+				var run:Expr = isJudge ? macro $p{['twins'].concat(name.split('.')).concat([test])} : macro () -> {};
+				tests.push(macro {name: $v{test}, run: $run, targets: $v{judges}});
 				rest = declared.matchedRight();
 			}
 

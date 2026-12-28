@@ -856,10 +856,15 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	}
 
 	/** Whether it has type parameters, or extends a class of a script that has, once that was asked for. */
-	public var isGeneric(get, null):Null<Bool> = null;
+	public var isGeneric(get, never):Bool;
+
+	/** What `isGeneric` answered, or null as long as it was not asked. */
+	var generic:Null<Bool> = null;
 
 	function get_isGeneric():Bool {
-		return isGeneric ??= TypeParams.isIn(this);
+		if (generic == null)
+			generic = TypeParams.isIn(this);
+		return generic;
 	}
 
 	/**

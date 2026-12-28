@@ -129,30 +129,39 @@ class Module {
 	 * @return The parsed declarations (also stored in `decls`).
 	 */
 	public function parse(string:String):Array<ModuleDecl> {
-		decls.resize(0);
-		types.clear();
-		declared.resize(0);
-
+		load([]);
 		hxscript.error.Sources.remember(origin, string);
 
 		try {
-			var declList:Array<ModuleDecl> = parser.parseModule(string, origin, pack);
-			for (decl in declList) {
-				decls.push(decl);
-
-				var type:IScriptedType = loadType(decl);
-
-				if (type != null) {
-					types.set(TypeTools.pathToString(type.name, pack), type);
-					declared.push(type);
-				}
-			}
+			load(parser.parseModule(string, origin, pack));
 		} catch (e:haxe.Exception) {
 			hxscript.error.Sink.caught(e, PParse);
 			onParsingError(e);
 		}
 
 		return decls;
+	}
+
+	/**
+	 * Builds the types of declarations that are parsed already, in place of whatever the module held before.
+	 *
+	 * @param list The declarations.
+	 */
+	public function load(list:Array<ModuleDecl>):Void {
+		decls.resize(0);
+		types.clear();
+		declared.resize(0);
+
+		for (decl in list) {
+			decls.push(decl);
+
+			var type:IScriptedType = loadType(decl);
+
+			if (type != null) {
+				types.set(TypeTools.pathToString(type.name, pack), type);
+				declared.push(type);
+			}
+		}
 	}
 
 	/**

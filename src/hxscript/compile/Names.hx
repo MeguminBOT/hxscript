@@ -1,6 +1,7 @@
 package hxscript.compile;
 
 #if (hxscript_cppia || hxscript_hl)
+import hxscript.proxy.CoreType;
 import hxscript.runtime.Interp;
 import hxscript.runtime.Reference;
 import hxscript.syntax.Expr;
@@ -131,8 +132,12 @@ class Names {
 		if (scope.imports.exists(name))
 			throw new Unsupported('Module $name does not define type $name');
 
+		held = world.statics.get(name);
+		if (held != null)
+			return named(held);
+
 		if (scope.variables.exists(name))
-			return bound(scope.variables.get(name));
+			return bound(name, scope.variables.kept(name));
 		if (scope.parent != null && scope.parentFields.exists(name))
 			throw new Unsupported('$name is reached through the parent of the script');
 
@@ -140,15 +145,21 @@ class Names {
 		if (held != null)
 			return named(held);
 		if (scope.outer != null && scope.outer.isResolvable(name))
-			return bound(scope.outer.imports.get(name));
+			return bound(name, scope.outer.imports.get(name) ?? scope.outer.variables.kept(name));
 
 		held = scope.borrowed(name);
-		return held == null ? null : named(held);
+		if (held != null)
+			return named(held);
+		if (world.promised.exists(name))
+			return NBound;
+		return Type.getClass(scope) != Interp && scope.isResolvable(name) ? bound(name, scope.resolve(name)) : null;
 	}
 
-	/** What the host has put into reach. A type is known now, everything else is asked for when it is used. */
-	function bound(held:Dynamic):Named {
-		return held is Reference || isType(held) ? named(held) : NBound;
+	/** What the host has put into reach. A type is known now, everything else is asked for when it is used, if it may be. */
+	function bound(name:String, held:Dynamic):Null<Named> {
+		if (held is Reference || isType(held))
+			return named(held);
+		return world.isAsked || name == 'trace' || held is CoreType ? NBound : null;
 	}
 
 	/** @return Whether a value is a type. */

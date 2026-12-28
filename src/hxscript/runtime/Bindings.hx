@@ -103,7 +103,13 @@ class Bindings {
 	 * @return Its value, or null when the table does not hold it. One of a script's abstract is what is underneath.
 	 */
 	public function get(name:String):Dynamic {
-		return hxscript.types.AbstractTools.opened(kept(name));
+		var found:Dynamic = kept(name);
+		if (found is Reference)
+			switch (cast(found, Reference)) {
+				case RProperty(type, field): return hxscript.proxy.ReflectProxy.getProperty(type, field);
+				case _:
+			}
+		return hxscript.types.AbstractTools.opened(found);
 	}
 
 	/**

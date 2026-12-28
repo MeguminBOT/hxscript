@@ -63,7 +63,7 @@ class Environment {
 		var path:Null<String> = TypeTools.isClass(t) ? Type.getClassName(t) : t is Enum ? Type.getEnumName(t) : null;
 		if (path == null || compiled.get(path) != t)
 			return t;
-		return resolve(path) ?? t;
+		return (resolve(path) : Dynamic) ?? t;
 	}
 
 	/** The classes of scripts found by `sourceOf` so far, by path. */

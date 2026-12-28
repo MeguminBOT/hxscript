@@ -164,6 +164,15 @@ class TypeParams {
 	}
 
 	/**
+	 * @param t A type, or null.
+	 * @param names Type parameters of something else.
+	 * @return It with other names for those type parameters in it that are called like one of these.
+	 */
+	public static function apart(t:Null<CType>, names:Array<String>):Null<CType> {
+		return names.length == 0 || !mentions(t) ? t : filled(t, names, [for (one in names) CTPath(['Dynamic'], [CTNamed('$one\'', CTPath(['Dynamic'], null))])]);
+	}
+
+	/**
 	 * @param t A type that is written in a class, with the full path of every type in it.
 	 * @param home That class.
 	 * @param from The class it is asked of, which is that one or extends it.

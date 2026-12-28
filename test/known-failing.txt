@@ -9,7 +9,6 @@
 
 suite-java|*|does not build: IO.Overflow("write_ui16")
 suite-js-es6|*|does not build: a field of InterpException has a value before super()
-suite-cppia|*|calling a method of null in compiled code ends the process
 suite-js,suite-js-full,suite-python|an error no catch takes|no error reached the host
 suite-js,suite-js-full|a NaN of the host|got failed want false,true,false,false,true
 suite-js,suite-js-full|an infinity of the host|got failed want true,true,false
