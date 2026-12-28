@@ -168,6 +168,20 @@ class Ways {
 		return CTAnon([for (name in Reflect.fields(v)) {name: name, t: typeOf(ReflectProxy.field(v, name), depth + 1)}]);
 	}
 
+	/** @return The type a value shows to be of, with `Dynamic` for each part that does not show, or null when nothing does. */
+	public static function shownBy(v:Dynamic):Null<CType> {
+		return whole(typeOf(v));
+	}
+
+	/** @return A type with `Dynamic` for each part of it that is not known. */
+	static function whole(t:Null<CType>):Null<CType> {
+		return switch (t) {
+			case CTPath(path, params) if (params != null): CTPath(path, [for (one in params) whole(one) ?? CTPath(['Dynamic'], null)]);
+			case CTAnon(fields): CTAnon([for (field in fields) {name: field.name, t: whole(field.t) ?? CTPath(['Dynamic'], null)}]);
+			case _: t;
+		}
+	}
+
 	/** @return The type of a value of an enum, with what its arguments say of the type parameters of a script's one. */
 	static function enumOf(v:Dynamic, depth:Int):Null<CType> {
 		var type:Dynamic = TypeProxy.getEnum(v);
@@ -201,7 +215,7 @@ class Ways {
 	}
 
 	/** @return A type without what says that null may stand there, and what a typedef stands for. */
-	static function opened(t:Null<CType>, reader:Interp):Null<CType> {
+	public static function opened(t:Null<CType>, reader:Interp):Null<CType> {
 		return switch (t) {
 			case CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner): opened(inner, reader);
 			case CTPath(_, _): reader.behind(t) ?? t;

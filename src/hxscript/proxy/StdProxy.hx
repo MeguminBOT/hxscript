@@ -190,6 +190,10 @@ class StdProxy {
 	 */
 	public static function string(s:Dynamic):String {
 		if (s is AbstractValue) {
+			var box:Null<ScriptedAbstractValue> = s is ScriptedAbstractValue ? cast s : null;
+			if (box != null && box.owner != null)
+				return box.owner.hasField('toString') ? box.asString() : Std.string(box.asDynamic());
+
 			var custom:Dynamic = Reflect.field(s, 'toString');
 
 			#if js

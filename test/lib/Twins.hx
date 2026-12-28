@@ -57,7 +57,10 @@ class Twins {
 	/** The targets asked where a test names none: those the library supports. */
 	static final JUDGES:Array<String> = ['eval', 'cpp', 'hl'];
 
-	/** @return Every twin. On a platform that is no judge there is nothing of theirs to call, and they are not built. */
+	/**
+	 * @return Every twin. On a platform that is no judge there is nothing of theirs to call, and they are not built.
+	 *         The list is filled one by one: Haxe runs out of stack when it writes them for neko as one literal.
+	 */
 	public static macro function all():ExprOf<Array<Twin>> {
 		var isJudge:Bool = JUDGES.contains(Context.definedValue('target.name'));
 		var folder:String = Path.join([Path.directory(Context.resolvePath('Twins.hx')), 'twins']);
@@ -87,16 +90,20 @@ class Twins {
 
 			Context.addResource('twin $name', haxe.io.Bytes.ofString(code));
 			Context.registerModuleDependency('Twins', path);
-			twins.push(macro {
+			twins.push(macro all.push({
 				name: $v{name},
 				code: haxe.Resource.getString($v{'twin $name'}),
 				hosted: $v{hosted},
 				beside: $a{beside},
 				tests: $a{tests}
-			});
+			}));
 		}
 
-		return macro ($a{twins} : Array<Twins.Twin>);
+		return macro {
+			var all:Array<Twins.Twin> = [];
+			$b{twins};
+			all;
+		};
 	}
 
 	#if macro

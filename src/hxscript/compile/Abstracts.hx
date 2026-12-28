@@ -244,6 +244,33 @@ class Abstracts {
 		}
 	}
 
+	/**
+	 * @param from What there is.
+	 * @param to What is wanted.
+	 * @return Whether a function of an abstract surely stands between, which Haxe runs whatever the value is, null too.
+	 */
+	public function isMade(from:Kind, to:Kind):Bool {
+		var a:Kind = Types.solid(from);
+		var b:Kind = Types.solid(to);
+		if (a == KAny)
+			return Types.isAbstract(b) && anyMaker(rulesOf(b)) != null;
+		if (!Types.isAbstract(a) && !Types.isAbstract(b) || Types.isOpen(a) || Types.isOpen(b))
+			return false;
+
+		var way:Conversion = conversion(a, b);
+		if (way.through != null)
+			return isMade(a, way.through) || isMade(way.through, b);
+		return way.by != null && (way.fit == Yes || Types.isAbstract(a));
+	}
+
+	/** @return The function that makes a value declared `Dynamic` one of an abstract, or null when that is taken as it is. */
+	function anyMaker(rules:Rules):Null<FieldDecl> {
+		for (maker in rules.makers)
+			if (functionOf(maker).args[0]?.t?.match(CTPath(['Dynamic'], null | [])) == true && !(isInside(rules) && maker.name == body.name))
+				return maker;
+		return null;
+	}
+
 	/** @return What a function made by `@:from` takes. */
 	static function takenBy(rules:Rules, maker:FieldDecl):Kind {
 		var params:Array<Parameter> = Types.parameters(functionOf(maker).args, rules.shape.scope);
@@ -254,10 +281,9 @@ class Abstracts {
 	public function into(term:Term, kind:Kind):Term {
 		var rules:Rules = rulesOf(kind);
 
-		if (Types.solid(term.kind) == KAny)
-			for (maker in rules.makers)
-				if (functionOf(maker).args[0]?.t?.match(CTPath(['Dynamic'], null | [])) == true && !(isInside(rules) && maker.name == body.name))
-					return apply(rules, maker, [term]);
+		var anyway:Null<FieldDecl> = Types.solid(term.kind) == KAny ? anyMaker(rules) : null;
+		if (anyway != null)
+			return apply(rules, anyway, [term]);
 		if (term.kind == KNothing || Types.solid(term.kind) == KAny || Types.isSameAbstract(term.kind, kind))
 			return asItIs(term, kind);
 		if (Types.isOpen(term.kind))
@@ -345,7 +371,7 @@ class Abstracts {
 		if (way.through != null)
 			return outOf(asItIs(term, way.through), kind);
 		if (way.by != null)
-			return present(term, null, held -> apply(rules, way.by, [held]));
+			return apply(rules, way.by, [term]);
 
 		var raw:Term = body.convert.open(term);
 		if (way.fit == No && Types.fits(Types.solid(raw.kind), kind) == No)
@@ -358,20 +384,21 @@ class Abstracts {
 		var rules:Null<Rules> = rulesOf(term.kind);
 		for (giver in rules.givers)
 			if (functionOf(giver).ret?.match(CTPath(['Dynamic'], null | [])) == true)
-				return present(term, null, held -> apply(rules, giver, [held]));
+				return apply(rules, giver, [term]);
 
 		return body.convert.open(term);
 	}
 
-	/** Works with a value unless it is null, which gives `otherwise` or null. */
-	function present(term:Term, otherwise:Null<Term>, work:Term->Term):Term {
-		if (!term.kind.match(KNull(_)))
+	/** Works with a value of an abstract unless it is null, which gives `otherwise`. */
+	function present(term:Term, otherwise:Term, work:Term->Term):Term {
+		var under:Kind = Types.plain(term.kind);
+		if (Types.isBasic(under) || under.match(KCallable(_, _)))
 			return work(term);
 
 		var held:Term = body.hold(term);
 		var made:Null<Term> = null;
 		var out:Array<Expr> = body.aside(() -> made = work(held.as(Types.solid(held.kind), held.isSure)));
-		return body.joined(body.convert.isNull(held), {out: [], term: otherwise ?? body.nothing()}, {out: out, term: made}, null);
+		return body.joined(body.convert.isNull(held), {out: [], term: otherwise}, {out: out, term: made}, null);
 	}
 
 	/**
@@ -590,30 +617,35 @@ class Abstracts {
 		return rulesOf(kind)?.operators.exists(op) == true;
 	}
 
-	/** Compares what lies underneath, or what an abstract is made into for the type on the other side. */
+	/** Compares the left operand as what the right one is where it becomes that, else the right one as what the left one is. */
 	function underneath(op:String, a:Term, b:Term):Term {
-		var x:Term = Types.isAbstract(b.kind) ? a : opened(a, Types.solid(b.kind));
-		var y:Term = Types.isAbstract(a.kind) ? b : opened(b, Types.solid(a.kind));
-		if (Types.isAbstract(a.kind) && Types.isAbstract(b.kind)) {
-			x = body.convert.open(a);
-			y = body.convert.open(b);
-		}
-
-		var made:Term = body.operators.equal(x, y);
+		var x:Null<Term> = facing(a, b.kind);
+		var y:Term = x == null ? facing(b, a.kind) ?? b : b;
+		var made:Term = body.operators.equal(body.convert.open(x ?? a), body.convert.open(y));
 		return op == '==' ? made : body.operators.not(made);
 	}
 
-	/** @return A value of an abstract as what is compared with a value of a basic kind. */
-	function opened(term:Term, kind:Kind):Term {
-		if (!Types.isAbstract(term.kind))
+	/** @return One side of a comparison as what Haxe makes of it for the kind of the other, or null where it is not taken for that. */
+	function facing(term:Term, kind:Kind):Null<Term> {
+		var from:Kind = Types.solid(term.kind);
+		var to:Kind = Types.solid(kind);
+		if (Types.isSameAbstract(from, to) || !Types.isAbstract(from) && !Types.isAbstract(to))
 			return term;
-		if (!Known.isWhole(kind))
-			return body.convert.open(term);
+		if (to == KAny)
+			return asDynamic(term);
+		if (from == KAny) {
+			var maker:Null<FieldDecl> = anyMaker(rulesOf(to));
+			return maker == null ? term : apply(rulesOf(to), maker, [term]);
+		}
+		if (Types.isOpen(from) || Types.isOpen(to))
+			return term;
 
-		var rules:Null<Rules> = rulesOf(term.kind);
-
-		var way:Conversion = conversion(Types.solid(term.kind), kind);
-		return way.by == null ? body.convert.open(term) : present(term, null, held -> apply(rules, way.by, [held]));
+		var way:Conversion = conversion(from, to);
+		if (way.fit == No)
+			return null;
+		if (way.by == null && way.through == null)
+			return term;
+		return Types.isAbstract(to) ? into(term, to) : outOf(term, to);
 	}
 
 	/**
@@ -663,10 +695,10 @@ class Abstracts {
 		var next:Term = body.operators.plainly(by > 0 ? '+' : '-', old, body.whole(1));
 		var made:Term = place.write(asItIs(next, Types.solid(now.kind)));
 		if (isPrefix)
-			return made;
+			return list == null ? body.convert.open(made) : made;
 
 		body.drop(made);
-		return old.as(Types.solid(now.kind), old.isSure);
+		return list == null ? old : old.as(Types.solid(now.kind), old.isSure);
 	}
 
 	/**
@@ -1015,7 +1047,7 @@ class Abstracts {
 		var by:Conversion = conversion(Types.solid(term.kind), KText);
 		if (by.by == null)
 			return body.convert.asText(body.convert.open(term));
-		return present(term, body.text('null'), held -> body.convert.asText(apply(by.rules, by.by, [held])));
+		return body.convert.asText(apply(by.rules, by.by, [term]));
 	}
 
 	/** @return The text the function of a value gives that is asked for one, as `Std.string` does, or null when there is none. */

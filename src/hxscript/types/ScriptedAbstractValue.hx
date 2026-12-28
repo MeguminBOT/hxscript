@@ -39,10 +39,11 @@ class ScriptedAbstractValue extends AbstractValue {
 	 * Takes note of what is given for the type parameters of the abstract, unless that is known.
 	 *
 	 * @param params That, with full paths.
+	 * @param isWritten Whether it stands in the source where the value is made, so that `Dynamic` is meant as such.
 	 * @return This value.
 	 */
-	public function give(params:Null<Array<CType>>):ScriptedAbstractValue {
-		if (given == null && params != null && params.length > 0 && params.length == owner.params().length && !Lambda.exists(params, isUnknown))
+	public function give(params:Null<Array<CType>>, isWritten:Bool = false):ScriptedAbstractValue {
+		if (given == null && params != null && params.length > 0 && params.length == owner.params().length && !Lambda.exists(params, isWritten ? TypeParams.mentions : isUnknown))
 			given = params;
 		return this;
 	}
@@ -114,9 +115,9 @@ class ScriptedAbstractValue extends AbstractValue {
 	/** @return The text it adds to another one, which a conversion to `String` decides when there is no `toString`. */
 	public function asText():String {
 		if (owner != null && !owner.hasField('toString')) {
-			var converted:Dynamic = resolveTo('String');
-			if (converted != null)
-				return converted;
+			var made:Dynamic = AbstractTools.leave(this, CTPath(['String'], null), owner.impl.interp);
+			if (made != AbstractTools.NOWHERE)
+				return Std.string(made);
 		}
 
 		return asString();

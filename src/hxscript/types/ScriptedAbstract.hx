@@ -55,6 +55,9 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 	/** Whether any abstract so far has an operator for two operands. One of them may be null then. */
 	public static var serving(default, null):Bool = false;
 
+	/** Whether any abstract has a function that converts a value, which null is given to as well. */
+	public static var converting(default, null):Bool = false;
+
 	/** Whether any of them compares with a parameter declared `Null<..>`, which alone takes a `null` written down. */
 	public static var comparing(default, null):Bool = false;
 
@@ -389,12 +392,15 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 
 		for (m in f.meta) {
 			if (m.name == ':to') {
+				converting = true;
 				toTargets.set(f.name, targetName(fn.ret));
 				givers.push({name: f.name, gives: fn.ret});
 				if (f.access.contains(AStatic) && Lambda.exists(decl.fields, isBare))
 					makers.push({name: f.name, takes: fn.args.length > 0 ? fn.args[0].t : null});
-			} else if (m.name == ':from' && fn.args.length > 0)
+			} else if (m.name == ':from' && fn.args.length > 0) {
+				converting = true;
 				conversions.push({name: f.name, takes: fn.args[0].t});
+			}
 		}
 	}
 
@@ -513,10 +519,24 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 	 * @return The boxed value.
 	 */
 	public function fromAny(v:Dynamic):ScriptedAbstractValue {
+		var way:Null<Way> = wayFromAny();
+		return way == null ? boxOf(v) : convert(way.by, v);
+	}
+
+	/** @return How something declared `Dynamic` goes into it, or null when it is taken as it is. */
+	public function wayFromAny():Null<Way> {
 		for (conversion in conversions)
-			if (conversion.takes.match(CTPath(['Dynamic'], null | [])))
-				return convert(conversion.name, v);
-		return boxOf(v);
+			if (conversion.takes != null && conversion.takes.match(CTPath(['Dynamic'], null | [])))
+				return new Way(this, conversion.name);
+		return null;
+	}
+
+	/** @return How a value of it goes where `Dynamic` is declared, or null when it does as it is. */
+	public function wayToAny():Null<Way> {
+		for (giver in givers)
+			if (giver.gives != null && giver.gives.match(CTPath(['Dynamic'], null | [])))
+				return new Way(this, giver.name);
+		return null;
 	}
 
 	/** @return Whether a value can get into it in more than one way. */
@@ -565,7 +585,7 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 	}
 
 	/** @return What a `@:from` method makes of a value, boxed. */
-	function convert(method:String, v:Dynamic):ScriptedAbstractValue {
+	public function convert(method:String, v:Dynamic):ScriptedAbstractValue {
 		return boxOf(Interp.convertBy(own(method), v));
 	}
 
@@ -826,6 +846,7 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 	 */
 	public function create(args:Array<Dynamic>, ?given:Array<CType>):ScriptedAbstractValue {
 		var ctor:Dynamic = own(CTOR);
+		Interp.writeBehind(args.length);
 		if (ctor != null)
 			return made(Interp.ask(null, ctor, [null].concat(args)), given);
 		var maker:Null<String> = makerFor(given);
@@ -900,7 +921,9 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 		var f:Dynamic = own(field);
 		if (f == null || !ReflectProxy.isFunction(f))
 			return f;
-		return Interp.handOn(null, f, [value].concat(args ?? []), isCalled);
+		args ??= [];
+		Interp.writeBehind(args.length);
+		return Interp.handOn(null, f, [value].concat(args), isCalled);
 	}
 
 	/**
@@ -966,8 +989,10 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 	 * @return The written value.
 	 */
 	public function setField(value:Dynamic, field:String, v:Dynamic):Dynamic {
-		if (impl.reflectHasField('set_$field'))
+		if (impl.reflectHasField('set_$field')) {
+			Interp.writeConverting();
 			return callField(value, 'set_$field', [v]);
+		}
 
 		if (!impl.reflectHasField(field)) {
 			if (forwards(field) || (!ops.exists('.=') && impl.interp.isInside(impl))) {

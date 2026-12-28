@@ -920,18 +920,21 @@ class Body {
 	/** Makes what several ways give fit each other, and tells what that is. */
 	function settle(ways:Array<Way>, want:Null<Kind>):Kind {
 		var kind:Kind = KNever;
-		for (way in ways)
+		for (way in ways) {
+			way.out = way.out.concat(aside(() -> way.term = convert.loosely(way.term, want)));
 			kind = Types.join(kind, way.term.kind);
+		}
 
 		var target:Kind = want == null || Types.isOpen(want) || want == KVoid ? kind : want;
 		if (kind == KNever)
 			return KNever;
 
+		var told:Kind = target == want && Types.isFree(want) ? Types.learned(want, [for (way in ways) way.term.kind]) : target;
 		for (way in ways)
 			if (way.term.kind != KNever)
 				way.out = way.out.concat(aside(() -> way.term = want == target ? convert.to(way.term, target) : convert.towards(way.term, target)));
 
-		return target;
+		return told;
 	}
 
 	/**

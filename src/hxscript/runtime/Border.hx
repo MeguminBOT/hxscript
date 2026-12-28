@@ -90,7 +90,7 @@ class Border {
 	public function read(home:Class<Dynamic>, name:String, held:Dynamic, isKept:Bool):Dynamic {
 		var v:Dynamic = of.interp.boolean(home, name, held);
 		var crossing:Null<Crossing> = v == null ? null : member(name);
-		if (crossing == null)
+		if (crossing == null || crossing.isPlain)
 			return v;
 		if (crossing.isFunction)
 			return isKept ? crossing.around(null, v) : crossing.open(v);
@@ -112,7 +112,7 @@ class Border {
 		f = asDeclared(name, f, isChanging);
 		#end
 		var crossing:Null<Crossing> = member(name);
-		if (crossing != null && crossing.isFunction)
+		if (crossing != null && crossing.isFunction && !crossing.isPlain)
 			return crossing.around(null, f);
 		return Reflect.makeVarArgs(function(args:Array<Dynamic>):Dynamic {
 			Interp.takePassing();
@@ -273,6 +273,15 @@ class Crossing {
 	/** Whether an argument is of an abstract. */
 	var isTaking:Bool = false;
 
+	/** The type of each parameter, null for one that says nothing. A variable has only one. */
+	var types:Array<Null<CType>> = [];
+
+	/** Whether all goes over as it is but a value of an abstract that has a function to become what is declared there. */
+	public var isPlain(default, null):Bool = false;
+
+	/** Whether a value of an abstract stays in its box where a type parameter is declared, which only an enum can hold. */
+	var isKeeping:Bool = false;
+
 	/** Which of them are of a class of a script, by that class. */
 	var classes:Array<Null<ScriptedClass>> = [];
 
@@ -292,12 +301,14 @@ class Crossing {
 		this.reader = reader;
 	}
 
-	/** @return How a variable of a type goes over, or null when the type is of no abstract. */
+	/** @return How a variable of a type goes over, or null when no type is written. */
 	public static function ofVariable(reader:Interp, t:Null<CType>):Null<Crossing> {
 		var made:Crossing = new Crossing(reader);
 		made.gives = made.meant(t);
 		made.holds = made.classOf(t);
-		return made.gives == null && made.holds == null ? null : made;
+		made.isPlain = made.gives == null && made.holds == null;
+		made.types.push(t);
+		return t == null ? null : made;
 	}
 
 	/** @return The class of a script a type is, or null for any other. */
@@ -337,8 +348,7 @@ class Crossing {
 	 * @param params What it takes.
 	 * @param gives What it answers, or null when it does not say.
 	 * @param isReceiving Whether the first argument is what lies underneath the value of an abstract it is a member of.
-	 * @return How what it takes and gives goes over, or null when none of it is of an abstract or of a class of a script and
-	 *         all that may be left out stands at the end.
+	 * @return How what it takes and gives goes over, or null when nothing says what it takes and gives.
 	 */
 	public static function ofFunction(reader:Interp, params:Array<Argument>, gives:Null<CType>, isReceiving:Bool = false):Null<Crossing> {
 		var made:Crossing = new Crossing(reader);
@@ -361,6 +371,7 @@ class Crossing {
 				made.unfilled = gives;
 			made.classes.push(type);
 			made.takes.push(of);
+			made.types.push(t);
 			made.isTaking = made.isTaking || of != null;
 			if (made.required < i)
 				made.isSkipping = true;
@@ -369,7 +380,20 @@ class Crossing {
 			else if (!param.opt)
 				made.required++;
 		}
-		return made.gives != null || made.isTaking || made.isSkipping || isGuarded || made.unfilled != null ? made : null;
+		made.isPlain = !(made.gives != null || made.isTaking || made.isSkipping || isGuarded || made.unfilled != null);
+		return made.isPlain && !Lambda.exists(made.types, t -> t != null) ? null : made;
+	}
+
+	/**
+	 * @param reader The interpreter of the module the enum is written in.
+	 * @param params What the constructor takes.
+	 * @return How what it takes goes over, or null when nothing says what that is.
+	 */
+	public static function ofConstructor(reader:Interp, params:Array<Argument>):Null<Crossing> {
+		var made:Null<Crossing> = ofFunction(reader, params, null);
+		if (made != null)
+			made.isKeeping = true;
+		return made;
 	}
 
 	/**
@@ -397,7 +421,32 @@ class Crossing {
 	 * @return It the way compiled code keeps it.
 	 */
 	public function put(v:Dynamic):Dynamic {
-		return checked(AbstractTools.opened(v != null && gives != null && reader.isAbstractType(gives) ? reader.tryCast(v, gives) : v), holds);
+		var made:Dynamic = if (v == null || gives != null && reader.isAbstractType(gives)) reader.tryCast(v, types[0]) else v is AbstractValue ? reader.leftFor(v, types[0]) : v;
+		return checked(AbstractTools.opened(made), holds);
+	}
+
+	/** @return Whether a value of an abstract is among arguments, or null where one could have been. */
+	public function isMeeting(args:Array<Dynamic>):Bool {
+		for (v in args)
+			if (v is AbstractValue || v == null && ScriptedAbstract.converting)
+				return true;
+		return false;
+	}
+
+	/**
+	 * @param v An argument.
+	 * @param at Which parameter takes it.
+	 * @param from What it was written as, or null.
+	 * @param by The interpreter whose code wrote it.
+	 * @return It the way the parameter takes it.
+	 */
+	function taken(v:Dynamic, at:Int, from:Null<Expr>, by:Null<Interp>):Dynamic {
+		var t:Null<CType> = types[at];
+		if (t == null || v == null && from == null)
+			return v;
+		if (v != null && takes[at] == null)
+			return v is AbstractValue ? reader.leftFor(v, t) : v;
+		return from == null || by == null ? reader.tryCast(v, t) : by.placedAs(v, t, from, reader);
 	}
 
 	/**
@@ -437,13 +486,39 @@ class Crossing {
 	 * @param isCalled Whether it is a script that calls. The library hands over what lies underneath a value of an abstract.
 	 * @return The arguments the way compiled code takes them, one for each parameter.
 	 */
-	public function into(args:Array<Dynamic>, isCalled:Bool = true):Array<Dynamic> {
-		var given:Array<Dynamic> = args.length < params.length ? reader.place(params, args, required, hasRest) : args.copy();
+	public inline function into(args:Array<Dynamic>, isCalled:Bool = true):Array<Dynamic> {
+		return arranged(args, isCalled, false);
+	}
+
+	/**
+	 * @param args What an interpreted script calls the function with.
+	 * @param isCalled Whether it is a script that calls.
+	 * @param isBoxed Whether the values of abstracts stay in their boxes, which an interpreted function needs.
+	 * @return The arguments, one for each parameter, as those take them.
+	 */
+	function arranged(args:Array<Dynamic>, isCalled:Bool, isBoxed:Bool):Array<Dynamic> {
+		var from:Null<Array<Null<Expr>>> = isCalled && Interp.written != null && Interp.written.length == args.length ? Interp.written : null;
+		var by:Null<Interp> = Interp.writtenBy;
+		var given:Array<Dynamic>;
+		Interp.written = null;
+
+		if (args.length < params.length) {
+			var was:Null<Array<Null<Expr>>> = reader.arriving;
+			reader.arriving = from;
+			given = reader.place(params, args, required, hasRest);
+			from = reader.arriving;
+			reader.arriving = was;
+		} else
+			given = args.copy();
+
 		for (i => v in given) {
 			var at:Int = i < takes.length ? i : takes.length - 1;
-			var of:Null<CType> = takes[at];
-			given[i] = checked(AbstractTools.opened(isCalled && v != null && of != null ? reader.tryCast(v, of) : v), classes[at]);
+			var made:Dynamic = if (isCalled) taken(v, at, from == null ? null : from[i], by) else if (isBoxed && v != null && takes[at] != null)
+				(reader.madeOf(v, takes[at]) : Dynamic) ?? v; else v;
+			given[i] = isBoxed || isKeeping && takes[at] == null && reader.keepsBoxes(types[at]) ? made : checked(AbstractTools.opened(made), classes[at]);
 		}
+
+		Interp.written = isBoxed && from != null && from.length == given.length ? from : null;
 		return given;
 	}
 
@@ -453,16 +528,7 @@ class Crossing {
 	 * @return The arguments with those that are of an abstract as values of it.
 	 */
 	public function boxed(args:Array<Dynamic>, isCalled:Bool = true):Array<Dynamic> {
-		if (!isTaking)
-			return args;
-
-		var given:Array<Dynamic> = args.length < params.length ? reader.place(params, args, required, hasRest) : args.copy();
-		for (i => v in given) {
-			var of:Null<CType> = takes[i < takes.length ? i : takes.length - 1];
-			if (v != null && of != null)
-				given[i] = isCalled ? reader.tryCast(v, of) : (reader.madeOf(v, of) : Dynamic) ?? v;
-		}
-		return given;
+		return isTaking ? arranged(args, isCalled, true) : args;
 	}
 
 	/**

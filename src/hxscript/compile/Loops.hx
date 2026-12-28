@@ -346,11 +346,14 @@ class Loops {
 			return mapFrom(e, wanted);
 
 		var of:Null<Kind> = null;
+		var declared:Null<Kind> = null;
 		var isFixed:Bool = false;
 		switch (wanted) {
 			case KArray(held, fixed) if (!Types.isOpen(held)):
 				of = held;
 				isFixed = fixed;
+			case KArray(held, _):
+				declared = held;
 			case KMap(_, _):
 				return mapFrom(e, wanted);
 			case _:
@@ -359,7 +362,7 @@ class Loops {
 		var into:Term = body.hold(body.make(EArrayDecl([]), KArray(of ?? KUnknown, isFixed)));
 		var joined:Kind = KNever;
 		collect(e, function(part:Expr):Void {
-			var given:Term = of == null ? body.value(part) : body.convert.to(body.value(part, of), of);
+			var given:Term = of == null ? body.convert.loosely(body.value(part), declared) : body.convert.to(body.value(part, of), of);
 			body.at = from;
 			if (given.kind == KNever)
 				return;
@@ -379,8 +382,10 @@ class Loops {
 		var from:Position = body.at;
 		var key:Null<Kind> = null;
 		var of:Null<Kind> = null;
+		var declared:Null<Kind> = null;
 		switch (wanted) {
 			case KMap(wantedKey, wantedOf):
+				declared = wantedOf;
 				key = Types.isOpen(wantedKey) ? null : wantedKey;
 				of = Types.isOpen(wantedOf) ? null : wantedOf;
 			case _:
@@ -399,7 +404,7 @@ class Loops {
 				case EBinop('=>', k, v):
 					var terms:Array<Term> = body.several([
 						() -> key == null ? body.value(k) : body.convert.to(body.value(k, key), key),
-						() -> of == null ? body.value(v) : body.convert.to(body.value(v, of), of)
+						() -> of == null ? body.convert.loosely(body.value(v), declared) : body.convert.to(body.value(v, of), of)
 					]);
 					body.at = from;
 					if (terms[0].kind == KNever || terms[1].kind == KNever)

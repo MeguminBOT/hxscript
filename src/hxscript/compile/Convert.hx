@@ -70,6 +70,15 @@ class Convert {
 	}
 
 	/**
+	 * @param term A value for one of several places whose kind is told by what is put there.
+	 * @param wanted What is declared for them, or null.
+	 * @return It, of an abstract as what that is where `Dynamic` is declared.
+	 */
+	public function loosely(term:Term, wanted:Null<Kind>):Term {
+		return wanted == KAny && Types.isAbstract(term.kind) ? to(term, KAny) : term;
+	}
+
+	/**
 	 * Makes a value fit a written type.
 	 *
 	 * @param term The value.
@@ -143,7 +152,7 @@ class Convert {
 			return to(term, of);
 		if (term.isSure && (Types.same(Types.solid(term.kind), of) || of == KFloat && Types.solid(term.kind) == KInt && term.kind != KInt))
 			return term.as(wanted, true);
-		if (term.isSure && !Types.isOpen(term.kind) && !term.kind.match(KNull(_)))
+		if (term.isSure && !Types.isOpen(term.kind) && !term.kind.match(KNull(_)) || body.abstracts.isMade(term.kind, of))
 			return to(term, of).as(wanted, true);
 
 		var held:Term = body.hold(term);

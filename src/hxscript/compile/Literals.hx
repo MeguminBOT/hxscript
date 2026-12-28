@@ -377,9 +377,11 @@ class Literals {
 			return map(list, wanted);
 
 		var of:Null<Kind> = null;
+		var declared:Null<Kind> = null;
 		var isFixed:Bool = false;
 		switch (wanted) {
 			case KArray(held, fixed):
+				declared = held;
 				of = Types.isOpen(held) && !Types.isAbstract(held) ? null : held;
 				isFixed = fixed;
 			case _:
@@ -387,7 +389,7 @@ class Literals {
 
 		var from:Position = body.at;
 		var terms:Array<Term> = body.several([
-			for (e in list) () -> of == null ? body.value(e) : body.convert.to(body.value(e, of), of)
+			for (e in list) () -> of == null ? body.convert.loosely(body.value(e), declared) : body.convert.to(body.value(e, of), of)
 		]);
 		body.at = from;
 
@@ -434,8 +436,10 @@ class Literals {
 		var from:Position = body.at;
 		var key:Null<Kind> = null;
 		var of:Null<Kind> = null;
+		var declared:Null<Kind> = null;
 		switch (wanted) {
 			case KMap(wantedKey, wantedOf):
+				declared = wantedOf;
 				key = Types.isOpen(wantedKey) ? null : wantedKey;
 				of = Types.isOpen(wantedOf) ? null : wantedOf;
 			case _:
@@ -446,7 +450,7 @@ class Literals {
 			switch (e.e) {
 				case EBinop('=>', k, v):
 					reads.push(() -> key == null ? body.value(k) : body.convert.to(body.value(k, key), key));
-					reads.push(() -> of == null ? body.value(v) : body.convert.to(body.value(v, of), of));
+					reads.push(() -> of == null ? body.convert.loosely(body.value(v), declared) : body.convert.to(body.value(v, of), of));
 				case _:
 					throw new Unsupported('a value without a key in a map', e.pos);
 			}

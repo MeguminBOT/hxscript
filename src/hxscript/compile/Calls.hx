@@ -520,7 +520,7 @@ class Calls {
 		if (path == '@Std' && name == 'string' && args.length == 1) {
 			var given:Term = body.value(args[0]);
 			var made:Null<Term> = Types.isAbstract(given.kind) ? body.abstracts.asString(given) : null;
-			return made ?? body.make(ECall(callee, [body.convert.open(given).e]), KText);
+			return made ?? body.make(ECall(callee, [body.convert.to(given, KAny).e]), KText);
 		}
 
 		var known:Null<Kind> = Known.staticOf(path.substr(1), name);
@@ -909,7 +909,7 @@ class Calls {
 			if (read != null)
 				read.push(given);
 			Types.inferMore(param.kind, given.kind, known, bound);
-			terms.push(isLoose ? body.convert.towards(given, kind) : body.convert.to(given, kind));
+			terms.push(isLoose && !Types.isAbstract(given.kind) ? body.convert.towards(given, kind) : body.convert.to(given, kind));
 			body.keep(terms, terms.length - 1, mark);
 			at++;
 			if (param.opt)
@@ -926,7 +926,7 @@ class Calls {
 			if (read != null)
 				read[one.read] = given;
 			Types.inferMore(one.param.kind, given.kind, known, bound);
-			terms[one.term] = isLoose ? body.convert.towards(given, kind) : body.convert.to(given, kind);
+			terms[one.term] = isLoose && !Types.isAbstract(given.kind) ? body.convert.towards(given, kind) : body.convert.to(given, kind);
 		}
 
 		for (i in 0...before.length)

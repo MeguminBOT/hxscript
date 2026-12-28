@@ -376,6 +376,37 @@ class Types {
 		}
 	}
 
+	/** @return Whether something in it has never been given a value, as the elements of `[]`. */
+	public static function isBlank(kind:Kind):Bool {
+		return switch (kind) {
+			case KNever: true;
+			case KNull(of) | KArray(of, _): isBlank(of);
+			case KMap(key, of): isBlank(key) || isBlank(of);
+			case KCallable(args, gives): isBlank(gives) || Lambda.exists(args, arg -> isBlank(arg.kind));
+			case KAbstract(_, params) | KClass(_, params) | KInterface(_, params) | KEnum(_, params) | KHost(_, params):
+				Lambda.exists(params, isBlank);
+			case KStructure(shape): comparison(shape, shape, false, () -> Lambda.exists(shape.fields, field -> isBlank(shape.kindOf(field.name))));
+			case _: false;
+		}
+	}
+
+	/**
+	 * @param wanted What is wanted, which names type parameters that are still to be found out.
+	 * @param given What is given there, each on a way of its own.
+	 * @return What they tell together: one that says nothing of a type parameter, as `[]` does, leaves it to the others.
+	 */
+	public static function learned(wanted:Kind, given:Array<Kind>):Kind {
+		var named:Map<String, Kind> = [];
+		infer(wanted, wanted, named);
+
+		var open:Map<String, Kind> = [for (name in named.keys()) name => KNever];
+		var joined:Kind = KNever;
+		for (kind in given)
+			joined = join(joined, substitute(kind, open));
+
+		return joined == KUnknown || isBlank(joined) ? wanted : joined;
+	}
+
 	/**
 	 * @param kind What a value is declared to be.
 	 * @return What a field, an element or a result of it is, when nothing else tells.
@@ -481,7 +512,7 @@ class Types {
 					return;
 				if (known == null || known.match(KNever | KUnknown | KNothing | KParameter(_)))
 					into.set(name, given);
-				else if (isOpen(known) || isAbstract(known) == isAbstract(given))
+				else if (isOpen(known) || (isAbstract(known) ? isSameAbstract(known, given) : !isAbstract(given)))
 					into.set(name, join(known, given));
 			case [KNull(a), KNull(b)]: infer(a, b, into);
 			case [KNull(a), _]: infer(a, given, into);
@@ -803,10 +834,27 @@ class Types {
 			case [KClass(x, p), KClass(y, q)]:
 				x.isOrExtends(y) ? b : (y.isOrExtends(x) ? a : KUnknown);
 			case [KAbstract(x, p), KAbstract(y, q)] if (x == y && p.length == q.length): KAbstract(x, [for (i => one in p) join(one, q[i])]);
-			case [KStructure(_), KStructure(_)] if (!same(a, b)): fits(a, b) == Yes ? b : (fits(b, a) == Yes ? a : KUnknown);
+			case [KStructure(x), KStructure(y)]: x == y ? a : joinShape(a, b, x, y);
+			case [KMap(k, of), KMap(l, held)]: KMap(k == KUnknown ? l : (l == KUnknown ? k : join(k, l)), join(of, held));
 			case [KArray(x, p), KArray(y, q)]: KArray(same(x, y) ? x : (isOpen(x) || isOpen(y) ? KUnknown : join(x, y)), p && q && same(x, y));
 			case _: same(a, b) ? a : KUnknown;
 		}
+	}
+
+	/** @return What is known of a structure that is either of two: the one that takes both, or the fields they share with what is known of each. */
+	static function joinShape(a:Kind, b:Kind, x:Structure, y:Structure):Kind {
+		if (!isBlank(a) && !isBlank(b)) {
+			if (fits(a, b) == Yes)
+				return b;
+			if (fits(b, a) == Yes)
+				return a;
+		}
+
+		var shared:Array<String> = [for (field in x.fields) if (y.kindOf(field.name) != null) field.name];
+		return shared.length == 0 ? KUnknown : comparison(x, y, KUnknown, () -> KStructure(Structure.of([
+			for (name in shared)
+				{name: name, kind: join(x.kindOf(name), y.kindOf(name))}
+		])));
 	}
 
 	/**

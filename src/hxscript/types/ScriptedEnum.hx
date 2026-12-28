@@ -203,8 +203,10 @@ class ScriptedEnum implements IScriptedType implements ICustomReflection impleme
 	public function taken(index:Int, args:Array<Dynamic>, isCalled:Bool):Array<Dynamic> {
 		var name:String = values[index];
 		if (!crossings.exists(name))
-			crossings.set(name, module == null ? null : @:privateAccess Crossing.ofFunction(module.interp, constructs.get(name).arguments ?? [], null));
-		return crossings.get(name)?.into(args, isCalled) ?? args;
+			crossings.set(name, module == null ? null : @:privateAccess Crossing.ofConstructor(module.interp, constructs.get(name).arguments ?? []));
+
+		var crossing:Null<Crossing> = crossings.get(name);
+		return crossing == null || crossing.isPlain && !crossing.isMeeting(args) ? args : crossing.into(args, isCalled);
 	}
 
 	/** What `argumentType` answered so far. */
