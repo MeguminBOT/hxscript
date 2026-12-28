@@ -21,6 +21,6 @@ class Till {
 }
 enum Kind { Blue; Mix(n:Int); }
 interface Bad { public var n:Int; }
-class Err implements Bad { public var n:Int; public function new(n:Int) this.n = n; }
+class Err implements Bad { public var n:Int; public function new(n:Int) this.n = n; public function toString():String return "Err" + n; }
 class Sub extends Err { public function new(n:Int) super(n + 1); }
 class MyEx extends haxe.Exception { public var code:Int; public function new(m:String, code:Int) { super(m); this.code = code; } }

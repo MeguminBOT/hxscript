@@ -199,8 +199,11 @@ class TypeTools {
 			return asClass;
 
 		var asEnum:Dynamic = TypeProxy.resolveEnum(path);
+		if (asEnum == null)
+			return asClass;
 
-		return asEnum != null ? asEnum : asClass;
+		TypeParams.meet(asEnum);
+		return asEnum;
 	}
 
 	/** How many typedef hops `resolve` follows before giving up, so a cycle cannot spin. */

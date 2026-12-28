@@ -34,6 +34,17 @@ class Known {
 		return member(path, name, [], true);
 	}
 
+	/**
+	 * @param type An enum of the host.
+	 * @param constructor One of its constructors.
+	 * @param bound What is put in for its type parameters.
+	 * @return What that takes, or null when that is not known.
+	 */
+	public static function takesOf(type:Dynamic, constructor:String, ?bound:Map<String, Kind>):Null<Array<Parameter>> {
+		var of:Null<EnumDecl> = Externs.enumOf(type);
+		return of == null ? null : Types.parameters(of.constructs.get(constructor)?.arguments ?? [], null, bound);
+	}
+
 	static function member(path:String, name:String, params:Array<Kind>, isStatic:Bool):Null<Kind> {
 		var type:Null<ClassDecl> = Externs.find(path);
 		if (type == null)

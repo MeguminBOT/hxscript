@@ -44,8 +44,12 @@ class Handed {
 		Say.that({ var n = 0; Till.none(() -> n++); Till.none(() -> n += 5); n; });
 		Say.that({ var n = 0; Till.none(function() { n = 3; }); n; });
 		Say.that(Till.str(s -> s + s, "ab") + Till.str(StringTools.trim, " x "));
-		Say.that(Till.gen(v -> v + 1, 5) + Till.gen(v -> v + "!", "a"));
 		Say.that({ var t = new Till(); var b = t.bump(); b(1); b(2); t.n; });
+	}
+
+	@:judges(eval, hl)
+	public static function givenElsewhere():Void {
+		Say.that(Till.gen(v -> v + 1, 5) + Till.gen(v -> v + "!", "a"));
 	}
 
 	public static function listening():Void {

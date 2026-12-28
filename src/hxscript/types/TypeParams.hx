@@ -8,6 +8,9 @@ import hxscript.syntax.Expr;
 typedef Told = {
 	var names:Array<String>;
 	var given:Array<Null<CType>>;
+
+	/** The functions among the arguments whose result mentions one of them, and that result. What they give tells more. */
+	var ?asked:Array<{f:Dynamic, gives:CType}>;
 }
 
 /** The type parameters of classes, enums and typedefs of scripts, and what is given for them where one is used. */
@@ -20,6 +23,12 @@ class TypeParams {
 	/** Takes note of the type parameters of a type that is declared. */
 	public static inline function note(params:Null<Array<String>>):Void {
 		if (params != null && params.length > 0)
+			any = true;
+	}
+
+	/** Takes note of a type of the library a script names, which may be an enum that has type parameters. */
+	public static function meet(type:Dynamic):Void {
+		if (!any && Externs.enumOf(type) != null)
 			any = true;
 	}
 

@@ -6,6 +6,7 @@ import hxscript.compile.Kind;
 import hxscript.compile.Names.Named;
 import hxscript.syntax.Expr;
 import hxscript.syntax.ExprTools;
+import hxscript.types.Externs;
 import hxscript.types.ScriptedAbstract;
 import hxscript.types.ScriptedClass;
 import hxscript.types.ScriptedEnum;
@@ -661,7 +662,12 @@ class Access {
 		var made:ExprDef = EField(body.mk(EIdent(World.nameOf(type))), name, false);
 		if (!(type is ScriptedEnum)) {
 			var kind:Kind = KHost(Type.getEnumName(type), params ?? []);
-			return body.make(made, isConstant(type, name) ? kind : KCallable([], kind), isConstant(type, name));
+			if (isConstant(type, name))
+				return body.make(made, kind);
+			var takes:Null<Array<Parameter>> = Known.takesOf(type, name, params == null ? null : Types.bind(Externs.enumOf(type)?.params, params));
+			if (takes == null)
+				return body.make(made, KCallable([], kind), false);
+			return body.make(made, KCallable(takes, params != null ? kind : KHost(Type.getEnumName(type), [for (param in Externs.enumOf(type).params) KParameter(param)])));
 		}
 
 		var owner:ScriptedEnum = cast type;

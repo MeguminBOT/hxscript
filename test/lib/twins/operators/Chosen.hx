@@ -146,8 +146,6 @@ class Chosen {
 		Say.that({ var s:String = "ab"; var h:Dynamic = "c"; Std.string(s ?? h); });
 		Say.that({ var t = new Till(); Std.string(t.s ?? t.h); });
 		Say.that({ var q:String = null; var s:String = "ab"; Std.string(q ?? s); });
-		Say.that({ var q:String = null; Std.string(q ?? q); });
-		Say.that({ var t = new Till(); Std.string(t.q ?? t.q); });
 		Say.that({ var q:String = null; var h:Dynamic = "c"; Std.string(q ?? h); });
 		Say.that({ var b:Bool = true; Std.string(b ?? b); });
 		Say.that({ var b:Bool = true; var d:Dynamic = 3; Std.string(b ?? d); });
@@ -194,5 +192,11 @@ class Chosen {
 		Say.that({ var l:Array<Int> = [1]; var h:Dynamic = "c"; Std.string(l ?? h); });
 		Say.that({ var l:Array<Int> = [1]; Std.string(l ?? l); });
 		Say.that({ var t = new Till(); Std.string(t.l ?? t.l); });
+	}
+
+	@:judges(eval, hl)
+	public static function fillingOthersElsewhere():Void {
+		Say.that({ var q:String = null; Std.string(q ?? q); });
+		Say.that({ var t = new Till(); Std.string(t.q ?? t.q); });
 	}
 }

@@ -5,6 +5,7 @@ import hxscript.compile.Frame.Local;
 import hxscript.compile.Kind;
 import hxscript.compile.Names.Named;
 import hxscript.syntax.Expr;
+import hxscript.types.Externs;
 import hxscript.types.ScriptedClass;
 import hxscript.types.ScriptedEnum;
 import hxscript.types.TypeTools;
@@ -572,8 +573,9 @@ class Patterns {
 			case KEnum(of, params):
 				type = of;
 				given = params;
-			case KHost(path, _):
+			case KHost(path, params):
 				type = Type.resolveEnum(path);
+				given = params;
 			case _:
 		}
 
@@ -604,6 +606,10 @@ class Patterns {
 			if (params.length > 0 && params.length < takes.length && params[params.length - 1].e.match(EIdent('_')))
 				params = params.slice(0, params.length - 1);
 			else if (takes.length != params.length)
+				throw new Unsupported('$name takes ${takes.length} values', callee.pos);
+		} else if (type != null && Externs.enumOf(type) != null) {
+			takes = Known.takesOf(type, name, Types.bind(Externs.enumOf(type).params, given));
+			if (takes.length != params.length)
 				throw new Unsupported('$name takes ${takes.length} values', callee.pos);
 		}
 

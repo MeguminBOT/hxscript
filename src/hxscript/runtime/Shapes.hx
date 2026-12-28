@@ -41,6 +41,15 @@ class Shapes {
 	/** Where the next one goes. */
 	static var next:Int = 0;
 
+	/** The functions of scripts that last gave values of abstracts, or what holds some, to the library or to compiled code. */
+	static var givers(default, never):Array<Dynamic> = [for (_ in 0...KEPT) null];
+
+	/** The type of what each of them gave. */
+	static var gifts(default, never):Array<Null<CType>> = [for (_ in 0...KEPT) null];
+
+	/** Where the next one of them goes. */
+	static var nextGiver:Int = 0;
+
 	/** What the null is of that the function called last gave, when it has no written result and that is known. */
 	public static var absent:Null<CType> = null;
 
@@ -64,6 +73,43 @@ class Shapes {
 			made[at] = v;
 		}
 		kinds[at] = t;
+	}
+
+	/**
+	 * Takes note of what a function of a script gives to whoever is no script, which takes what lies underneath.
+	 *
+	 * @param f The function.
+	 * @param t The type of what it gave.
+	 */
+	public static function gave(f:Dynamic, t:CType):Void {
+		var at:Int = giverAt(f);
+		if (at < 0) {
+			at = nextGiver;
+			nextGiver = (nextGiver + 1) % KEPT;
+			givers[at] = f;
+		}
+		gifts[at] = t;
+	}
+
+	/** @return The type of what a function gave last to whoever is no script, or null when that was of no abstract. */
+	public static function gift(f:Dynamic):Null<CType> {
+		var at:Int = giverAt(f);
+		return at < 0 ? null : gifts[at];
+	}
+
+	/** Forgets what a function gave so far. */
+	public static function forget(f:Dynamic):Void {
+		var at:Int = giverAt(f);
+		if (at >= 0)
+			gifts[at] = null;
+	}
+
+	/** @return Where a function is among those that gave something last, or -1. */
+	static function giverAt(f:Dynamic):Int {
+		for (i in 0...KEPT)
+			if (givers[i] != null && isOne(givers[i], f))
+				return i;
+		return -1;
 	}
 
 	/** @return Where a value is among the last ones, or -1. */
@@ -132,6 +178,50 @@ class Shapes {
 	public static function mark(l:Variable, t:CType):Void {
 		if (l.t == null && l.castState == -1)
 			l.castState = stateOf(t);
+	}
+
+	/** What `join` made of two of them, by where these are in `noted`. */
+	static var joins:Map<Int, Int> = [];
+
+	/**
+	 * Adds to the type noted on a variable what another one says of fields the first says nothing about.
+	 *
+	 * @param l The variable.
+	 * @param state The `Variable.castState` of the other type.
+	 */
+	public static function join(l:Variable, state:Int):Void {
+		if (l.castState > FIRST || state > FIRST || l.castState == state)
+			return;
+
+		var key:Int = (FIRST - l.castState) * 65536 + (FIRST - state);
+		var made:Null<Int> = joins.get(key);
+		if (made == null) {
+			made = stateOf(joined(noted[FIRST - l.castState], noted[FIRST - state]));
+			joins.set(key, made);
+		}
+		l.castState = made;
+	}
+
+	/** @return The first type with the fields that only the second one has. */
+	static function joined(t:CType, other:CType):CType {
+		return switch ([t, other]) {
+			case [CTAnon(fields), CTAnon(others)]:
+				var all:Array<{name:String, t:CType, ?meta:Metadata}> = [];
+				for (field in fields) {
+					var more:Null<CType> = null;
+					for (one in others)
+						if (one.name == field.name)
+							more = one.t;
+					all.push({name: field.name, t: more == null ? field.t : joined(field.t, more), meta: field.meta});
+				}
+				for (one in others)
+					if (!Lambda.exists(fields, field -> field.name == one.name))
+						all.push(one);
+				CTAnon(all);
+			case [CTPath([name], params), CTPath([same], given)] if (name == same && params != null && given != null && params.length == given.length):
+				CTPath([name], [for (i => one in params) joined(one, given[i])]);
+			case _: t;
+		}
 	}
 
 	/** @return The type noted on a variable that is declared without one, or null. */

@@ -9,6 +9,7 @@ import hxscript.runtime.Interp;
 import hxscript.syntax.Expr;
 import hxscript.syntax.ExprTools;
 import hxscript.types.ArgumentTools;
+import hxscript.types.Externs;
 import hxscript.types.ScriptedAbstract;
 import hxscript.types.ScriptedClass;
 import hxscript.types.ScriptedEnum;
@@ -1000,6 +1001,14 @@ class Calls {
 		if (!(type is ScriptedEnum)) {
 			if (Access.isConstant(type, name))
 				throw new Unsupported('$name takes nothing', body.at);
+
+			var known:Null<Array<Parameter>> = Known.takesOf(type, name);
+			if (known != null) {
+				var names:Array<String> = Externs.enumOf(type).params;
+				var given:Given = arrange(known, args, [], false, null, params == null || params.length == 0 ? null : Types.bind(names, params));
+				return body.make(ECall(callee, given.args), KHost(Type.getEnumName(type), [for (param in names) given.bound.get(param) ?? KUnknown]));
+			}
+
 			var given:Given = open(args, []);
 			var kind:Kind = KHost(Type.getEnumName(type), params ?? []);
 			if (type != Type.ValueType)

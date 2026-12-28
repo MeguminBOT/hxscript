@@ -116,7 +116,7 @@ class Border {
 			return crossing.around(null, f);
 		return Reflect.makeVarArgs(function(args:Array<Dynamic>):Dynamic {
 			Interp.takePassing();
-			return of.interp.boolean(home, name, Reflect.callMethod(null, f, args.map(AbstractTools.underlying)));
+			return of.interp.boolean(home, name, Reflect.callMethod(null, f, args.map(AbstractTools.opened)));
 		});
 	}
 

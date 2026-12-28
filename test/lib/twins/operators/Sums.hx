@@ -20,7 +20,6 @@ class Sums {
 		Say.that({ var i:Int = 7; var d:Dynamic = 3; Std.string(i + d); });
 		Say.that({ var i:Int = 7; var e:Dynamic = 1.5; Std.string(i + e); });
 		Say.that({ var t = new Till(); Std.string(t.i + t.e); });
-		Say.that({ var i:Int = 7; var h:Dynamic = "c"; Std.string(i + h); });
 		Say.that({ var j:Int = -3; var i:Int = 7; Std.string(j + i); });
 		Say.that({ var j:Int = -3; Std.string(j + j); });
 		Say.that({ var j:Int = -3; var z:Int = 0; Std.string(j + z); });
@@ -36,7 +35,6 @@ class Sums {
 		Say.that({ var j:Int = -3; var d:Dynamic = 3; Std.string(j + d); });
 		Say.that({ var t = new Till(); Std.string(t.j + t.d); });
 		Say.that({ var j:Int = -3; var e:Dynamic = 1.5; Std.string(j + e); });
-		Say.that({ var j:Int = -3; var h:Dynamic = "c"; Std.string(j + h); });
 		Say.that({ var z:Int = 0; var i:Int = 7; Std.string(z + i); });
 		Say.that({ var z:Int = 0; var j:Int = -3; Std.string(z + j); });
 		Say.that({ var t = new Till(); Std.string(t.z + t.j); });
@@ -51,8 +49,6 @@ class Sums {
 		Say.that({ var z:Int = 0; var s:String = "ab"; Std.string(z + s); });
 		Say.that({ var z:Int = 0; var d:Dynamic = 3; Std.string(z + d); });
 		Say.that({ var z:Int = 0; var e:Dynamic = 1.5; Std.string(z + e); });
-		Say.that({ var z:Int = 0; var h:Dynamic = "c"; Std.string(z + h); });
-		Say.that({ var t = new Till(); Std.string(t.z + t.h); });
 		Say.that({ var g:Int = 2147483647; var i:Int = 7; Std.string(g + i); });
 		Say.that({ var t = new Till(); Std.string(t.g + t.i); });
 		Say.that({ var g:Int = 2147483647; var j:Int = -3; Std.string(g + j); });
@@ -61,13 +57,21 @@ class Sums {
 		Say.that({ var t = new Till(); Std.string(t.g + t.g); });
 		Say.that({ var g:Int = 2147483647; var f:Float = 2.5; Std.string(g + f); });
 		Say.that({ var g:Int = 2147483647; var w:Float = 4.0; Std.string(g + w); });
-		Say.that({ var g:Int = 2147483647; var n:Null<Int> = 4; Std.string(g + n); });
-		Say.that({ var t = new Till(); Std.string(t.g + t.n); });
 		Say.that({ var g:Int = 2147483647; var m:Null<Float> = 1.5; Std.string(g + m); });
 		Say.that({ var g:Int = 2147483647; var s:String = "ab"; Std.string(g + s); });
-		Say.that({ var g:Int = 2147483647; var d:Dynamic = 3; Std.string(g + d); });
 		Say.that({ var g:Int = 2147483647; var e:Dynamic = 1.5; Std.string(g + e); });
 		Say.that({ var t = new Till(); Std.string(t.g + t.e); });
+	}
+
+	@:judges(eval, hl)
+	public static function addWholeElsewhere():Void {
+		Say.that({ var i:Int = 7; var h:Dynamic = "c"; Std.string(i + h); });
+		Say.that({ var j:Int = -3; var h:Dynamic = "c"; Std.string(j + h); });
+		Say.that({ var z:Int = 0; var h:Dynamic = "c"; Std.string(z + h); });
+		Say.that({ var t = new Till(); Std.string(t.z + t.h); });
+		Say.that({ var g:Int = 2147483647; var n:Null<Int> = 4; Std.string(g + n); });
+		Say.that({ var t = new Till(); Std.string(t.g + t.n); });
+		Say.that({ var g:Int = 2147483647; var d:Dynamic = 3; Std.string(g + d); });
 		Say.that({ var g:Int = 2147483647; var h:Dynamic = "c"; Std.string(g + h); });
 	}
 
@@ -87,7 +91,6 @@ class Sums {
 		Say.that({ var f:Float = 2.5; var d:Dynamic = 3; Std.string(f + d); });
 		Say.that({ var t = new Till(); Std.string(t.f + t.d); });
 		Say.that({ var f:Float = 2.5; var e:Dynamic = 1.5; Std.string(f + e); });
-		Say.that({ var f:Float = 2.5; var h:Dynamic = "c"; Std.string(f + h); });
 		Say.that({ var w:Float = 4.0; var i:Int = 7; Std.string(w + i); });
 		Say.that({ var w:Float = 4.0; var j:Int = -3; Std.string(w + j); });
 		Say.that({ var t = new Till(); Std.string(t.w + t.j); });
@@ -102,6 +105,11 @@ class Sums {
 		Say.that({ var w:Float = 4.0; var s:String = "ab"; Std.string(w + s); });
 		Say.that({ var w:Float = 4.0; var d:Dynamic = 3; Std.string(w + d); });
 		Say.that({ var w:Float = 4.0; var e:Dynamic = 1.5; Std.string(w + e); });
+	}
+
+	@:judges(eval, hl)
+	public static function addFractionsElsewhere():Void {
+		Say.that({ var f:Float = 2.5; var h:Dynamic = "c"; Std.string(f + h); });
 		Say.that({ var w:Float = 4.0; var h:Dynamic = "c"; Std.string(w + h); });
 		Say.that({ var t = new Till(); Std.string(t.w + t.h); });
 	}

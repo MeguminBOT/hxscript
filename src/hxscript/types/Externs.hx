@@ -250,6 +250,14 @@ extern class Date {
 	function getDay():Int;
 	function toString():String;
 }
+enum Option<T> {
+	Some(v:T);
+	None;
+}
+enum Either<L, R> {
+	Left(v:L);
+	Right(v:R);
+}
 ';
 
 	/** Those among them that are in `haxe.ds`. */
@@ -257,6 +265,9 @@ extern class Date {
 
 	/** The types that are known, by name. */
 	static var classes:Null<Map<String, ClassDecl>> = null;
+
+	/** The enums that are known and in the program, which are those with type parameters. All of them are in `haxe.ds`. */
+	static var enums(default, never):Array<{type:Enum<Dynamic>, decl:EnumDecl}> = [];
 
 	/** The types of the members asked for so far that mention a type parameter, by the type and then by name. */
 	static var members(default, never):Map<String, Map<String, Null<CType>>> = [];
@@ -266,16 +277,49 @@ extern class Date {
 	 * @return It as a script would declare it, or null when it is not known.
 	 */
 	public static function find(path:String):Null<ClassDecl> {
-		if (classes == null) {
-			classes = [];
-			for (decl in new Parser().parseModule(WRITTEN, 'known'))
-				switch (decl.d) {
-					case DClass(c): classes.set(STRUCTURES.contains(c.name) ? 'haxe.ds.${c.name}' : c.name, c);
-					case _:
-				}
-		}
-
+		if (classes == null)
+			read();
 		return classes.get(path);
+	}
+
+	/** Reads what is written down here. */
+	static function read():Void {
+		classes = [];
+		for (decl in new Parser().parseModule(WRITTEN, 'known'))
+			switch (decl.d) {
+				case DClass(c):
+					classes.set(STRUCTURES.contains(c.name) ? 'haxe.ds.${c.name}' : c.name, c);
+				case DEnum(e):
+					var type:Null<Enum<Dynamic>> = Type.resolveEnum('haxe.ds.${e.name}');
+					if (type != null)
+						enums.push({type: type, decl: e});
+				case _:
+			}
+	}
+
+	/**
+	 * @param type Any type.
+	 * @return How an enum of the library that has type parameters is declared, or null for every other type.
+	 */
+	public static function enumOf(type:Dynamic):Null<EnumDecl> {
+		if (classes == null)
+			read();
+		if (type != null)
+			for (one in enums)
+				if (one.type == type)
+					return one.decl;
+		return null;
+	}
+
+	/**
+	 * @param of How an enum is declared, see `enumOf`.
+	 * @param constructor The name of a constructor.
+	 * @param at Which of its arguments.
+	 * @return The type that is declared with, or null when there is none.
+	 */
+	public static function takenBy(of:EnumDecl, constructor:String, at:Int):Null<CType> {
+		var args:Null<Array<Argument>> = of.constructs.get(constructor)?.arguments;
+		return args == null || at >= args.length ? null : args[at].t;
 	}
 
 	/**
