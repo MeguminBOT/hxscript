@@ -26,24 +26,18 @@ Or one part of it, from the repository root:
 | `sh test/sandbox.sh` | do projects over lime, openfl and flixel give the same in every mode and every mix |
 
 All of it runs on GitHub for every push and pull request, see [`tests.yml`](../.github/workflows/tests.yml).
-Python, lua, php and java have no job there and are asked only by name: `sh test/run.sh python`,
+Eval, python, lua, php and java have no job there and are asked only by name: `sh test/run.sh python`,
 `sh test/lib/conformance.sh python-interp`.
 
 While working on something:
 
 ```sh
-# one suite, during compilation
-haxe test/eval/build.hxml
-
 # one test
 haxe -cp src -cp test/common -cp test/common/fixtures -cp test/lib -main ReturnTest --interp
 
 # one column, and only the cases whose name starts with something
 sh test/lib/conformance.sh hxcpp-cppia
 cd bin_test/conformance/hxcpp-cppia && ./ConformanceProbe.exe --nojit --only enums/
-
-# the same without a build
-HXS_CONFORMANCE="--only enums/" haxe test/lib/host.hxml -main ConformanceProbe --interp
 ```
 
 `sh test/lib/pinned.sh <command>` keeps a command and everything it starts on some of the cores (Windows).

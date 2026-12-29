@@ -100,9 +100,9 @@ class Results {
 		return ids == null ? 'unknown' : [for (id in ids.split('\n')) StringTools.trim(id).substr(0, 12)].join('-');
 	}
 
-	/** Runs git. @return What it printed, or null when it failed. */
+	/** Runs git, without a warning for each file that has other line ends. @return What it printed, or null when it failed. */
 	public static function git(args:Array<String>):Null<String> {
-		var process:Process = new Process('git', args);
+		var process:Process = new Process('git', ['-c', 'core.safecrlf=false'].concat(args));
 		var out:String = process.stdout.readAll().toString();
 		var code:Int = process.exitCode();
 		process.close();
