@@ -107,6 +107,14 @@ class Parser extends Lexer {
 		}
 	}
 
+	/** @return Whether an expression is over with its last brace, so that a bracket behind it begins another one. */
+	function isClosed(e:Expr):Bool {
+		return switch (expr(e)) {
+			case ESwitch(_, _, _) | ETry(_, _, _, _, _) | EIf(_, _, _) | EWhile(_, _) | EFor(_, _, _) | EForGen(_, _) | EObject([]): true;
+			case _: false;
+		}
+	}
+
 	/** @return Whether a type is written with a brace at its end, so that no `;` is required after it. */
 	static function endsInBrace(t:Null<CType>):Bool {
 		return switch (t) {
@@ -1050,6 +1058,9 @@ class Parser extends Lexer {
 	function parseExprNext(e1:Expr) {
 		var tk = token();
 		switch (tk) {
+			case TPOpen | TBkOpen if (isClosed(e1)):
+				push(tk);
+				return e1;
 			case TOp(op):
 				if (op == "->") {
 					var arg:Null<Argument> = argumentOf(e1);

@@ -82,8 +82,72 @@ class World {
 		}
 	}
 
+	/** What was left open at an expression, by that. */
+	var slots:ObjectMap<{}, Array<Slot>> = new ObjectMap();
+
+	/** How many rounds there were. */
+	var rounds:Int = 0;
+
+	/** How many rounds may be asked for by what was left open. */
+	static inline var LEARNING:Int = 10;
+
+	/** Whether what is told of something left open is still taken note of. */
+	public var isLearning(get, never):Bool;
+
+	inline function get_isLearning():Bool {
+		return rounds <= LEARNING;
+	}
+
+	/** Asks for another round, as something left open was told. */
+	public function relearn():Void {
+		isOutdated = true;
+	}
+
+	/**
+	 * @param e What makes something, as it is written.
+	 * @param kind What that is.
+	 * @param frame The function it stands in.
+	 * @param isAll Whether type parameters nothing is known of are left open too, not only what nothing was put in yet.
+	 * @return It with what its uses tell of what it does not say itself.
+	 */
+	public function opened(e:Expr, kind:Kind, frame:Frame, isAll:Bool):Kind {
+		var all:Null<Array<Slot>> = slots.get(e);
+		var at:Int = 0;
+
+		function next():Kind {
+			if (all == null)
+				slots.set(e, all = []);
+			if (at == all.length)
+				all.push(new Slot(this));
+			var slot:Slot = all[at++];
+			slot.frame = frame;
+			return Types.settled(KOpen(slot));
+		}
+
+		function each(kind:Kind):Kind {
+			return switch (kind) {
+				case KNever: next();
+				case KNull(of): Types.nullable(each(of));
+				case KArray(of, isFixed): Types.listOf(of, each(of), isFixed);
+				case KMap(key, of):
+					var by:Kind = each(key);
+					KMap(by, each(of));
+				case KClass(type, params): KClass(type, [for (param in params) param == KUnknown && isAll ? next() : each(param)]);
+				case KHost(path, params): KHost(path, [for (param in params) param == KUnknown && isAll ? next() : each(param)]);
+				case _: kind;
+			}
+		}
+
+		return switch (kind) {
+			case KNever: kind;
+			case KNothing: Types.nullable(next());
+			case _: each(kind);
+		}
+	}
+
 	/** Begins another round. */
 	public function start():Void {
+		rounds++;
 		isOutdated = false;
 		found = [];
 		library = [];

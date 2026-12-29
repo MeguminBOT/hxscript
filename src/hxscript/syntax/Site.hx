@@ -33,6 +33,9 @@ class Site {
 	/** The same with full paths. */
 	public var full:Null<CType> = null;
 
+	/** The type of a literal that does not say what it will hold, which its first use tells. */
+	public var open:Null<CType> = null;
+
 	/** Makes one nothing is worked out for. */
 	public function new(from:Dynamic, names:Dynamic, outer:Dynamic, stamp:Int, revision:Int) {
 		this.from = from;

@@ -148,6 +148,7 @@ class Body {
 	public function settled<T>(e:Null<Expr>, work:Void->T):T {
 		var isLoose:Bool = this.isLoose;
 		frame = new Frame(e);
+		var frame:Frame = this.frame;
 		for (_ in 0...ROUNDS) {
 			frame.start();
 			this.isLoose = isLoose;
@@ -175,6 +176,7 @@ class Body {
 
 			if (frame.isOutdated)
 				continue;
+			frame.isOver = true;
 			if (doubt != null)
 				throw doubt;
 			return made;
@@ -715,6 +717,14 @@ class Body {
 		}
 	}
 
+	/** @return Something that was made, of which its uses tell what it does not say itself. */
+	function left(e:Expr, made:Term, isAll:Bool):Term {
+		return switch (made.kind) {
+			case KArray(_, _) | KMap(_, _) | KClass(_, _) | KHost(_, _) | KNull(_): made.as(world.opened(e, made.kind, frame, isAll), made.isSure);
+			case _: made;
+		}
+	}
+
 	function read(e:Expr, want:Null<Kind>):Term {
 		return switch (e.e) {
 			case EConst(CInt(v)): whole(v);
@@ -727,9 +737,9 @@ class Body {
 			case EArray(owner, index): access.element(owner, index).read();
 			case EBinop(op, a, b): operators.binary(op, a, b, want);
 			case EUnop(op, isPrefix, a): operators.unary(op, isPrefix, a, want);
-			case ECall(callee, args): calls.call(callee, args, want);
-			case ENew(path, args): calls.construct(path, args, want);
-			case EArrayDecl(list): literals.list(list, abstracts.wishedList(want));
+			case ECall(callee, args): left(e, calls.call(callee, args, want), false);
+			case ENew(path, args): left(e, calls.construct(path, args, want), true);
+			case EArrayDecl(list): left(e, literals.list(list, abstracts.wishedList(want)), false);
 			case EObject(fields): literals.structure(fields, abstracts.wish(want, kind -> kind.match(KStructure(_))));
 			case EFunction(args, body, name, ret):
 				if (name == null)

@@ -24,6 +24,9 @@ enum Kind {
 	/** What comes of a `return`, a `throw` or the like: the place it was written in is never reached. */
 	KNever;
 
+	/** What only the first use tells of something that was made without saying it. */
+	KOpen(slot:Slot);
+
 	/** A whole number. */
 	KInt;
 

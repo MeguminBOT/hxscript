@@ -24,7 +24,7 @@ something wrong in it.
 | part | eval-interp | hxcpp-interp | hxcpp-cppia | hxcpp-cppia-jit | hl-interp | hl-bytecode | hlvm-interp | js-interp | neko-interp |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | basics | 23/23 | 23/23 | 23/23 | 23/23 | 23/23 | 23/23 | 23/23 | 23/23 | 23/23 |
-| loose scripts | **800/801** | 813/813 | - | - | 807/807 | - | **804/807** | **753/801** | **796/801** |
+| loose scripts | **800/801** | 813/813 | - | - | 807/807 | - | 807/807 | **753/801** | **796/801** |
 | closures | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 |
 | enums | 59/59 | 59/59 | 59/59 | 59/59 | 59/59 | 59/59 | 59/59 | **58/59** | **58/59** |
 | abstracts | 60/60 | 60/60 | 60/60 | 60/60 | 60/60 | 60/60 | 60/60 | 60/60 | 60/60 |
@@ -45,7 +45,7 @@ something wrong in it.
 | arrays | **38/39** | 39/39 | 39/39 | 39/39 | 39/39 | 39/39 | 39/39 | **35/39** | 39/39 |
 | maps | 26/26 | 26/26 | 26/26 | 26/26 | 26/26 | 26/26 | 26/26 | 26/26 | 26/26 |
 | flow | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 |
-| functions | 55/55 | 55/55 | 55/55 | 55/55 | 55/55 | 55/55 | **54/55** | **53/55** | **54/55** |
+| functions | 55/55 | 55/55 | 55/55 | 55/55 | 55/55 | 55/55 | 55/55 | **53/55** | **54/55** |
 | classes | 47/47 | 47/47 | 47/47 | 47/47 | 47/47 | 47/47 | 47/47 | 47/47 | 47/47 |
 | properties | 18/18 | 18/18 | 18/18 | 18/18 | 18/18 | 18/18 | 18/18 | 18/18 | 18/18 |
 | structures | **49/50** | 50/50 | 50/50 | 50/50 | 50/50 | 50/50 | 50/50 | **49/50** | **49/50** |
@@ -53,23 +53,23 @@ something wrong in it.
 | exceptions | 40/40 | 40/40 | 40/40 | 40/40 | 40/40 | 40/40 | 40/40 | **31/40** | 40/40 |
 | extensions | 11/11 | 11/11 | 11/11 | 11/11 | 11/11 | 11/11 | 11/11 | 11/11 | 11/11 |
 | generics | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 |
-| sizes | 17/17 | 17/17 | 17/17 | 17/17 | 17/17 | 17/17 | **11/17** | **12/17** | 17/17 |
+| sizes | 17/17 | 17/17 | 17/17 | 17/17 | 17/17 | 17/17 | 17/17 | **12/17** | 17/17 |
 | places | 75/75 | 75/75 | 75/75 | 75/75 | 75/75 | 75/75 | 75/75 | 75/75 | 75/75 |
 | nulls | 41/41 | 41/41 | 41/41 | 41/41 | 41/41 | 41/41 | 41/41 | 41/41 | 41/41 |
 | reach | 66/66 | 66/66 | 66/66 | 66/66 | 66/66 | 66/66 | 66/66 | **58/66** | **65/66** |
 | host arrays | 504/504 | 572/572 | 572/572 | 572/572 | 538/538 | 538/538 | 538/538 | **502/504** | 504/504 |
 | script arrays | 353/353 | 363/363 | 363/363 | 363/363 | 363/363 | 363/363 | 363/363 | 353/353 | 353/353 |
 | imports | 94/94 | 94/94 | 362/362 | 362/362 | 94/94 | 362/362 | 94/94 | **93/94** | 94/94 |
-| host classes | **52/57** | **52/57** | **104/105** | **104/105** | **52/57** | **102/105** | **52/57** | **49/57** | **52/57** |
-| overrides | **100/102** | **100/102** | 104/104 | 104/104 | **98/102** | **102/104** | **98/102** | **98/102** | **100/102** |
+| host classes | **53/57** | **53/57** | 105/105 | 105/105 | **53/57** | 105/105 | **53/57** | **50/57** | **53/57** |
+| overrides | 102/102 | 102/102 | 104/104 | 104/104 | **100/102** | 104/104 | **100/102** | **100/102** | 102/102 |
 | host statics | 94/94 | 94/94 | 94/94 | 94/94 | 94/94 | 94/94 | 94/94 | 94/94 | 94/94 |
 | statics | 82/82 | 82/82 | 184/184 | 184/184 | 82/82 | 184/184 | 82/82 | 82/82 | 82/82 |
 | borders | 88/88 | 88/88 | 264/264 | 264/264 | 88/88 | 264/264 | 88/88 | **85/88** | 88/88 |
 | refusals | 25/25 | 25/25 | 25/25 | 25/25 | 25/25 | 25/25 | 25/25 | 25/25 | 25/25 |
-| twins | **1249/1261** | **1237/1252** | **3405/3430** | **3405/3430** | **1242/1258** | **3415/3452** | **1253/1269** | - | - |
+| twins | **1305/1313** | **1298/1304** | **3489/3498** | **3489/3498** | **1306/1310** | **3510/3520** | **1317/1321** | - | - |
 | haxe tests | **188/190** | **189/190** | **170/190** | **170/190** | **189/190** | **159/190** | **189/190** | - | - |
-| haxe issues | **859/868** | **856/861** | **855/861** | **855/861** | **856/864** | **855/864** | **857/864** | - | - |
-| haxe library | **52/57** | **55/60** | **56/60** | **56/60** | **55/60** | **56/60** | **52/60** | - | - |
+| haxe issues | **860/868** | **856/861** | **855/861** | **855/861** | **857/864** | **856/864** | **858/864** | - | - |
+| haxe library | **53/57** | **57/60** | **58/60** | **58/60** | **57/60** | **58/60** | **54/60** | - | - |
 
 ## Known to be wrong
 
@@ -128,9 +128,9 @@ something wrong in it.
 | `functions/bind a method` | neko-interp | `answers threw Invalid field access : length` |
 | `loose functions/bind a method` | js-interp | `answers threw Cannot convert undefined or null to object [script loose974: Cannot convert undefined or null to object]` |
 | `loose functions/bind a method` | neko-interp | `answers threw Invalid field access : length [script loose974: Invalid field access : length]` |
-| `functions/deep recursion` | hlvm-interp | `answers threw StackFrame overflow` |
+| `functions/deep recursion` | hlvm-interp@Windows | `the stack of the program ends before that` |
 | `functions/deep recursion` | js-interp | `answers threw RangeError: Maximum call stack size exceeded` |
-| `loose functions/deep recursion` | hlvm-interp | `answers threw StackFrame overflow [script loose1026: StackFrame overflow]` |
+| `loose functions/deep recursion` | hlvm-interp@Windows | `the stack of the program ends before that` |
 | `loose functions/deep recursion` | js-interp | `answers threw Maximum call stack size exceeded [script loose1026: Maximum call stack size exceeded]` |
 | `enums/enum constructor as a function` | js-interp | `answers threw Failed to construct enum of type world.E` |
 | `enums/values with an argument left out as keys` | neko-interp | `answers 2,null,3,4,0,1,1` |
@@ -161,21 +161,21 @@ something wrong in it.
 | `stdlib/Json of an object` | js-interp | `answers threw Null access to field stringify` |
 | `stdlib/Json with the replacer left out` | js-interp | `answers threw Null access to field stringify` |
 | `loose stdlib/Json with the replacer left out` | js-interp | `answers threw Null access to field stringify [script loose1444: Null access to field stringify]` |
-| `sizes/a static calling itself 1000 deep` | hlvm-interp | `answers threw StackFrame overflow` |
+| `sizes/a static calling itself 1000 deep` | hlvm-interp@Windows | `the stack of the program ends before that` |
 | `sizes/a static calling itself 1000 deep` | js-interp | `answers threw RangeError: Maximum call stack size exceeded` |
-| `sizes/a method calling itself 1000 deep` | hlvm-interp | `answers threw StackFrame overflow` |
+| `sizes/a method calling itself 1000 deep` | hlvm-interp@Windows | `the stack of the program ends before that` |
 | `sizes/a method calling itself 1000 deep` | js-interp | `answers threw RangeError: Maximum call stack size exceeded` |
-| `sizes/two methods calling each other 1000 deep` | hlvm-interp | `answers threw StackFrame overflow` |
+| `sizes/two methods calling each other 1000 deep` | hlvm-interp@Windows | `the stack of the program ends before that` |
 | `sizes/two methods calling each other 1000 deep` | js-interp | `answers threw RangeError: Maximum call stack size exceeded` |
-| `sizes/a named local function calling itself 1000 deep` | hlvm-interp | `answers threw StackFrame overflow` |
+| `sizes/a named local function calling itself 1000 deep` | hlvm-interp@Windows | `the stack of the program ends before that` |
 | `sizes/a named local function calling itself 1000 deep` | js-interp | `answers threw RangeError: Maximum call stack size exceeded` |
-| `loose sizes/a named local function calling itself 1000 deep` | hlvm-interp | `answers threw StackFrame overflow [script loose1521: StackFrame overflow]` |
+| `loose sizes/a named local function calling itself 1000 deep` | hlvm-interp@Windows | `the stack of the program ends before that` |
 | `loose sizes/a named local function calling itself 1000 deep` | js-interp | `answers threw Maximum call stack size exceeded [script loose1521: Maximum call stack size exceeded]` |
-| `sizes/a closure calling itself 1000 deep` | hlvm-interp | `answers threw StackFrame overflow` |
+| `sizes/a closure calling itself 1000 deep` | hlvm-interp@Windows | `the stack of the program ends before that` |
 | `sizes/a closure calling itself 1000 deep` | js-interp | `answers threw RangeError: Maximum call stack size exceeded` |
-| `loose sizes/a closure calling itself 1000 deep` | hlvm-interp | `answers threw StackFrame overflow [script loose1523: StackFrame overflow]` |
+| `loose sizes/a closure calling itself 1000 deep` | hlvm-interp@Windows | `the stack of the program ends before that` |
 | `loose sizes/a closure calling itself 1000 deep` | js-interp | `answers threw Maximum call stack size exceeded [script loose1523: Maximum call stack size exceeded]` |
-| `sizes/an error thrown 500 deep` | hlvm-interp | `answers threw StackFrame overflow` |
+| `sizes/an error thrown 500 deep` | hlvm-interp@Windows | `the stack of the program ends before that` |
 | `reach/UnicodeString` | neko-interp | `answers 5:195` |
 | `loose reach/UnicodeString` | neko-interp | `answers 5:195` |
 | `reach/Std, parsing` | js-interp | `answers threw Math has no field isNaN` |
@@ -204,19 +204,11 @@ something wrong in it.
 | `host classes/no bridge, an input of the library` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp, js-interp, neko-interp | `the host has no bridge for the class` |
 | `host classes/no bridge, two classes over a class of the library` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp, js-interp, neko-interp | `the host has no bridge for the class` |
 | `host classes/no bridge, a map of the library` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp, js-interp, neko-interp | `the host has no bridge for the class` |
-| `host classes/no bridge, used by another module` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp, js-interp, neko-interp | `a class of the host with a type parameter gets no bridge` |
-| `host classes/no bridge, used by another module` | hl-bytecode | `answers 3\|host0 host1 host2 x\|3\|1\|true [type Hold of module world.Hold: Class HostHolding can't be extended for scrip...` |
-| `host classes/no bridge, used by another module (interpreted: Hold)` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `a class of the host with a type parameter gets no bridge` |
-| `host classes/no bridge, used by another module (interpreted: other.T)` | hl-bytecode | `answers 3\|host0 host1 host2 x\|3\|1\|true [type Hold of module world.Hold: Class HostHolding can't be extended for scrip...` |
 | `host classes/abstract with a class for every type, by the type of the values` | js-interp | `answers wholes3,fractions2,flags1,functions0,objects2,0,7,0.5,true,a,,3` |
 | `overrides/arguments the host leaves out, optional in the script` | js-interp | `answers null/null/null/null/true 1/null/null/null/true 1/2.5/false/null/true null/null/true/d/false\|undefined,undefin...` |
 | `overrides/arguments the host leaves out, with default values of the script` | hl-interp, hlvm-interp | `which Bool a call leaves out cannot be told on HashLink` |
 | `overrides/flags the host leaves out` | hl-interp, hlvm-interp | `which Bool a call leaves out cannot be told on HashLink` |
 | `overrides/super with arguments left out at the end` | js-interp | `answers undefined,undefined,null,undefined,true 1,undefined,null,undefined,true 1,2.5,null,undefined,true 3,1.5,true,...` |
-| `overrides/a base with a type parameter` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp, js-interp, neko-interp | `a class of the host with a type parameter gets no bridge` |
-| `overrides/a base with a type parameter` | hl-bytecode | `answers 4\|host0 host1 host2\|2\|host0 host1\|3\|host0 host1 [type Wholes of module world.T: Class HostHolding can't be ex...` |
-| `overrides/a base with a type parameter, without types` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp, js-interp, neko-interp | `a class of the host with a type parameter gets no bridge` |
-| `overrides/a base with a type parameter, without types` | hl-bytecode | `answers 4\|host0 host1 host2\|2\|host0 host1\|3\|host0 host1 [type Wholes of module world.T: Class HostHolding can't be ex...` |
 | `borders/enum value as a result` | js-interp | `answers 3 2 two Halt Go(1,)` |
 | `borders/any value thrown there` | js-interp | `answers intintintint` |
 | `borders/text of an enum value on both sides` | js-interp | `answers Walk(1)/Walk(1) Ride(2,bus) Many(Rest,Walk(3)) Inside(Walk(1))/Inside(Walk(1))` |
@@ -235,41 +227,21 @@ something wrong in it.
 | `loose host/a host static that changes` | js-interp | `answers threw Cannot call Float.getTime [script loose4574: Cannot call Float.getTime]` |
 | `host/haxe.Json round trip` | js-interp | `answers threw Null access to field stringify` |
 | `loose host/haxe.Json round trip` | js-interp | `answers threw Null access to field stringify [script loose4591: Null access to field stringify]` |
-| `twins/AbstractPlaces of the host.inVariables` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp | `the types of the members of a host type are not known, so a value of an abstract read from one is a plain value` |
-| `twins/AbstractPlaces of the host.inEnumsAndTypes` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp | `the types of the members of a host type are not known, so a value of an abstract read from one is a plain value` |
-| `twins/AbstractPlaces of the host.changing` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp | `the types of the members of a host type are not known, so a value of an abstract read from one is a plain value` |
-| `twins/Abstracts of the host.countingInPlaces` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp | `the types of the members of a host type are not known, so a value of an abstract read from one is a plain value` |
 | `twins/Numbers.productsOfFloats` | hxcpp-interp | `hxcpp keeps a whole Float from -1 to 255 without a type as an Int, which has no -0` |
 | `twins/Numbers.productsOfBoth` | hxcpp-interp | `hxcpp keeps a whole Float from -1 to 255 without a type as an Int, which has no -0` |
 | `twins/Numbers.remainders` | hxcpp-interp | `hxcpp keeps a whole Float from -1 to 255 without a type as an Int, which has no -0` |
-| `twins/handed.Methods.objectsAsStructures` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `an interpreted object has no fields for the host` |
-| `twins/handed.Methods.objectsAsStructures (interpreted: handed.Place)` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `an interpreted object has no fields for the host` |
-| `twins/handed.Methods.functions` | hl-interp, hl-bytecode, hlvm-interp | `on HashLink a host hands a reference to a function it declares with an optional number` |
-| `twins/handed.Methods.functions (interpreted: handed.Place)` | hl-bytecode | `on HashLink a host hands a reference to a function it declares with an optional number` |
-| `twins/handed.Methods.functions (interpreted: handed.Methods)` | hl-bytecode | `on HashLink a host hands a reference to a function it declares with an optional number` |
-| `twins/handed.Methods.functionsOfObjects` | hl-interp, hl-bytecode, hlvm-interp | `what a function of the host takes is not known, so a list of functions is not turned into one of the host` |
-| `twins/handed.Methods.functionsOfObjects (interpreted: handed.Place)` | hl-bytecode | `what a function of the host takes is not known, so a list of functions is not turned into one of the host` |
-| `twins/handed.Methods.functionsOfObjects (interpreted: handed.Methods)` | hl-bytecode | `what a function of the host takes is not known, so a list of functions is not turned into one of the host` |
-| `twins/handed.Methods.counted` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp | `rest arguments of a function of the host are not put into a list` |
-| `twins/handed.Methods.counted (interpreted: handed.Place)` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `rest arguments of a function of the host are not put into a list` |
-| `twins/handed.Methods.counted (interpreted: handed.Methods)` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `rest arguments of a function of the host are not put into a list` |
-| `twins/handed.Methods.convertedByFunctions` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp | `what a function of the host takes is not known, so an abstract is not converted by its functions` |
-| `twins/handed.Methods.convertedByFunctions (interpreted: handed.Place)` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `what a function of the host takes is not known, so an abstract is not converted by its functions` |
-| `twins/handed.Methods.convertedByFunctions (interpreted: handed.Methods)` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `what a function of the host takes is not known, so an abstract is not converted by its functions` |
-| `twins/handed.Statics.objectsAsStructures` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `an interpreted object has no fields for the host` |
-| `twins/handed.Statics.objectsAsStructures (interpreted: handed.Place)` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `an interpreted object has no fields for the host` |
-| `twins/handed.Statics.functions` | hl-interp, hl-bytecode, hlvm-interp | `on HashLink a host hands a reference to a function it declares with an optional number` |
-| `twins/handed.Statics.functions (interpreted: handed.Place)` | hl-bytecode | `on HashLink a host hands a reference to a function it declares with an optional number` |
-| `twins/handed.Statics.functions (interpreted: handed.Statics)` | hl-bytecode | `on HashLink a host hands a reference to a function it declares with an optional number` |
-| `twins/handed.Statics.functionsOfObjects` | hl-interp, hl-bytecode, hlvm-interp | `what a function of the host takes is not known, so a list of functions is not turned into one of the host` |
-| `twins/handed.Statics.functionsOfObjects (interpreted: handed.Place)` | hl-bytecode | `what a function of the host takes is not known, so a list of functions is not turned into one of the host` |
-| `twins/handed.Statics.functionsOfObjects (interpreted: handed.Statics)` | hl-bytecode | `what a function of the host takes is not known, so a list of functions is not turned into one of the host` |
-| `twins/handed.Statics.counted` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp | `rest arguments of a function of the host are not put into a list` |
-| `twins/handed.Statics.counted (interpreted: handed.Place)` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `rest arguments of a function of the host are not put into a list` |
-| `twins/handed.Statics.counted (interpreted: handed.Statics)` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `rest arguments of a function of the host are not put into a list` |
-| `twins/handed.Statics.convertedByFunctions` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp | `what a function of the host takes is not known, so an abstract is not converted by its functions` |
-| `twins/handed.Statics.convertedByFunctions (interpreted: handed.Place)` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `what a function of the host takes is not known, so an abstract is not converted by its functions` |
-| `twins/handed.Statics.convertedByFunctions (interpreted: handed.Statics)` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `what a function of the host takes is not known, so an abstract is not converted by its functions` |
+| `twins/handed.Behind.converted` | hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit | `Haxe refuses null in a cast to an interface on hxcpp, a script gives null like Haxe on the other targets` |
+| `twins/handed.Covered.overridden` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `is not compiled: joined, which overrides a function of the host that takes any number of arguments` |
+| `twins/handed.Eased.variables` | eval-interp | `the host cannot ask an interpreted object for its own fields by name on eval` |
+| `twins/handed.Eased.properties` | eval-interp | `the host cannot ask an interpreted object for its own fields by name on eval` |
+| `twins/handed.Eased.methods` | eval-interp | `the host cannot ask an interpreted object for its own fields by name on eval` |
+| `twins/handed.Eased.overHost` | eval-interp | `the host cannot ask an interpreted object for its own fields by name on eval` |
+| `twins/handed.Methods.objectsAsStructures` | eval-interp | `the host cannot ask an interpreted object for its own fields by name on eval` |
+| `twins/handed.Methods.objectsAsStructures` | hl-interp, hlvm-interp | `on HashLink the host cannot write a field an interpreted object adds through a structure` |
+| `twins/handed.Methods.objectsAsStructures (interpreted: handed.Place)` | hl-bytecode | `on HashLink the host cannot write a field an interpreted object adds through a structure` |
+| `twins/handed.Statics.objectsAsStructures` | eval-interp | `the host cannot ask an interpreted object for its own fields by name on eval` |
+| `twins/handed.Statics.objectsAsStructures` | hl-interp, hlvm-interp | `on HashLink the host cannot write a field an interpreted object adds through a structure` |
+| `twins/handed.Statics.objectsAsStructures (interpreted: handed.Place)` | hl-bytecode | `on HashLink the host cannot write a field an interpreted object adds through a structure` |
 | `twins/left.Leaving.asAny` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp | `a place declared Any is taken for one declared Dynamic` |
 | `twins/left.Leaving.asAny (interpreted: left.Till)` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `a place declared Any is taken for one declared Dynamic` |
 | `twins/left.Leaving.asAny (interpreted: left.Leaving)` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `a place declared Any is taken for one declared Dynamic` |
@@ -317,8 +289,6 @@ something wrong in it.
 | `haxe issues/Issue3753.test` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp | `its second half is a macro` |
 | `haxe issues/Issue4668.test` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `is not compiled: new S, whose type every use of it tells` |
 | `haxe issues/Issue5086.test` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `the host has no bridge for the class` |
-| `haxe issues/Issue5493.test` | eval-interp | `answers fails at 7-10: false for true` |
-| `haxe issues/Issue5493.test` | hl-interp, hl-bytecode, hlvm-interp | `an Int64 a function of the host answers is a plain number for a script` |
 | `haxe issues/Issue6215.test` | eval-interp | `answers fails at 6: "threw Invalid operation: null + null" for "an answer"` |
 | `haxe issues/Issue6446.test` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `the host has no bridge for the class` |
 | `haxe issues/Issue6674.test` | eval-interp | `answers fails at 6: "threw Unexpected value , expected Array" for "an answer"` |
@@ -328,10 +298,9 @@ something wrong in it.
 | `haxe issues/Issue9149.test` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `is not compiled: Unknown identifier: Root` |
 | `haxe issues/Issue9678.test` | hl-interp, hl-bytecode | `gives no answer` |
 | `haxe issues/Issue9744.testExternProperty` | eval-interp | `answers fails at 6: "threw Extern function world.unit.issues.NativeVirtualArray.new is not implemented" for "an answer"` |
-| `haxe library/Unicode` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp | `a constructor is named bare where only the function of the host says which enum is wanted` |
+| `haxe library/Unicode` | eval-interp | `a constructor is named bare where only the function of the host says which enum is wanted` |
 | `haxe library/UnicodeString` | hxcpp-interp, hl-interp, hlvm-interp | `a constructor is named bare where only the function of the host says which enum is wanted` |
 | `haxe library/haxe.Utf8` | eval-interp | `ends the process` |
-| `haxe library/haxe.crypto.Hmac` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp | `a constructor is named bare where only the function of the host says which enum is wanted` |
 | `haxe library/haxe.ds.EnumValueMap` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp | `a constructor is named bare where only the function of the host says which enum is wanted` |
 | `haxe library/haxe.ds.Vector` | hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp | `the element type of a Vector is not known from a later use` |
 | `haxe library/haxe.io.BytesBuffer` | eval-interp | `answers fails at 39: false for true` |

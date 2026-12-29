@@ -728,6 +728,11 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 		return null;
 	}
 
+	/** @return Whether a value can lie underneath one of this abstract, which goes for all where another abstract does. */
+	public function isOver(v:Dynamic):Bool {
+		return v is AbstractValue || impl.interp.isAbstractType(underlying) || impl.interp.isOf(v, underlying);
+	}
+
 	/**
 	 * @param made What a method of this abstract answered where a value of it is meant.
 	 * @return It, boxed.

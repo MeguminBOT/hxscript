@@ -6,6 +6,7 @@ import hxscript.types.AbstractTools;
 import hxscript.types.AbstractValue;
 import hxscript.types.ScriptedAbstractValue;
 import hxscript.types.ScriptedEnumValue;
+import hxscript.types.TypeParams;
 
 /**
  * What the values inside a structure, an array or a map were of.
@@ -227,6 +228,66 @@ class Shapes {
 				CTPath([name], [for (i => one in params) joined(one, given[i])]);
 			case _: t;
 		}
+	}
+
+	/** Whether the first use of something a script made is still to tell what that holds. */
+	public static var waits(default, null):Bool = false;
+
+	/** How many types were left open so far. */
+	static var unknowns:Int = 0;
+
+	/** What was told for each of them, by its name. */
+	static var told:Map<String, CType> = [];
+
+	/** @return A type nothing is known of yet, which stands where a type parameter can. What is given for it goes to `tell`. */
+	public static function unknown():CType {
+		waits = true;
+		TypeParams.wait();
+		return CTPath(['Dynamic'], [CTNamed('?' + unknowns++, CTPath(['Dynamic'], null))]);
+	}
+
+	/** @return Whether a type parameter is one of those that stand for what is not known yet. */
+	public static inline function isUnknown(name:String):Bool {
+		return StringTools.fastCodeAt(name, 0) == '?'.code;
+	}
+
+	/** @return A type with what was told since for what was not known in it. */
+	public static function resolved(t:CType):CType {
+		if (!waits || !TypeParams.mentions(t))
+			return t;
+
+		var names:Array<String> = [];
+		TypeParams.name(t, names);
+		var known:Array<Null<CType>> = [for (name in names) told.get(name)];
+		return Lambda.exists(known, one -> one != null) ? TypeParams.filled(t, names, known) : t;
+	}
+
+	/**
+	 * Takes note of what a type stands for that was not known, wherever it was noted.
+	 *
+	 * @param name Its name.
+	 * @param t What it stands for, with full paths.
+	 */
+	public static function tell(name:String, t:CType):Void {
+		t = resolved(t);
+		var inside:Array<String> = [];
+		TypeParams.name(t, inside);
+		if (told.exists(name) || inside.contains(name))
+			return;
+
+		told.set(name, t);
+		var names:Array<String> = [name];
+		var given:Array<CType> = [t];
+		for (i => one in noted)
+			if (TypeParams.mentions(one))
+				noted[i] = TypeParams.filled(one, names, given);
+		for (i in 0...KEPT)
+			if (kinds[i] != null && TypeParams.mentions(kinds[i]))
+				kinds[i] = TypeParams.filled(kinds[i], names, given);
+		for (name => one in told)
+			if (TypeParams.mentions(one))
+				told.set(name, TypeParams.filled(one, names, given));
+		lastAsked = null;
 	}
 
 	/** @return Whether a variable is declared without a type and one is noted on it. */
