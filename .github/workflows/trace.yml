@@ -1,0 +1,59 @@
+name: trace
+
+# Where the process ends on hxcpp itself: the stack of a few questions.
+on:
+  push:
+    branches: [testing]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trace-${{ contains(github.event.head_commit.message || '', '[trace]') && 'trace' || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  trace:
+    if: ${{ contains(github.event.head_commit.message || '', '[trace]') }}
+    name: ${{ matrix.version }} ${{ matrix.patched && 'patched' || 'plain' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      HXCPP_CPP17: 1
+      HXCPP_COMPILE_THREADS: 4
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [release, master]
+        patched: [true]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: krdlab/setup-haxe@18e4b483cfffca2fb8881530bf8a6cec39dac8fb # v2.1.1
+        with:
+          haxe-version: 4.3.7
+      - name: Install hxcpp
+        run: |
+          if [ "${{ matrix.version }}" = release ]; then
+            haxelib install hxcpp 4.3.2 --quiet
+          else
+            git clone -q --depth 1 https://github.com/HaxeFoundation/hxcpp "$RUNNER_TEMP/hxcpp"
+            (cd "$RUNNER_TEMP/hxcpp/tools/run" && haxe compile.hxml)
+            (cd "$RUNNER_TEMP/hxcpp/tools/hxcpp" && haxe compile.hxml)
+            haxelib dev hxcpp "$RUNNER_TEMP/hxcpp"
+          fi
+          haxelib path hxcpp
+      - name: Patch
+        if: matrix.patched
+        run: python3 patches/apply-hxcpp.py
+      - name: Haxe's own tests
+        run: sh test/lib/haxe-tests.sh
+      - name: Build
+        run: haxe test/lib/host.hxml -main ConformanceProbe -D scriptable -D HXCPP_GC_BIG_BLOCKS -D HXCPP_DEBUG_LINK -dce no -D hxscript_cppia -cpp bin_test/trace > build.log 2>&1 || { tail -40 build.log; exit 1; }
+      - name: Stacks
+        run: |
+          command -v gdb > /dev/null || sudo apt-get install -y -qq gdb > /dev/null
+          cd bin_test/trace
+          while read -r q; do
+            echo "######## $q"
+            HXS_CONFORMANCE="--rows --only $q" gdb -q -batch -ex run -ex "bt 22" --args ./ConformanceProbe --nojit 2>&1 | grep -v "^\[New\|^\[Thread\|^warning\|debuginfod" | tail -40 | cut -c1-260
+          done < ../../.github/trace.txt

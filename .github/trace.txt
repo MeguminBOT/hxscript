@@ -1,0 +1,8 @@
+operators/is operator
+structures/typedef of a number
+haxe library/Std
+twins/reflected.Reflected.kinds
+nulls/array slot read
+nulls/method of a map called
+haxe issues/Issue2607.test
+twins/given.Overloads.methods
