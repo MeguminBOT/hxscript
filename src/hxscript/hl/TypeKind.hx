@@ -9,6 +9,7 @@ package hxscript.hl;
 enum abstract TypeKind(Int) to Int {
 	var HVoid = 0;
 	var HI32 = 3;
+	var HF32 = 5;
 	var HF64 = 6;
 	var HBool = 7;
 	var HBytes = 8;
@@ -16,6 +17,10 @@ enum abstract TypeKind(Int) to Int {
 	var HFun = 10;
 	var HObj = 11;
 	var HArray = 12;
+	var HRef = 14;
+	var HVirtual = 15;
+	var HDynObj = 16;
+	var HEnum = 18;
 	var HNull = 19;
 	var HMethod = 20;
 }

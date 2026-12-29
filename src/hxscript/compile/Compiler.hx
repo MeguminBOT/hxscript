@@ -121,7 +121,6 @@ class Compiler {
 		return Backend.globals = v;
 	}
 
-	#if hxscript_cppia
 	/**
 	 * Bare names the host binds, each written `name` or `name:Type`.
 	 *
@@ -129,10 +128,6 @@ class Compiler {
 	 * read. This is for the three cases that cannot decide themselves: a name bound afterwards, one
 	 * holding null, and one whose type the host means to change. It is also how `name:Dynamic` keeps a
 	 * name untyped on purpose. A pin here beats whatever the value says.
-	 *
-	 * hxcpp only for now. HashLink reads a bound name as the value it held when the module loaded,
-	 * which is decided by the value rather than by a type, so there is nothing here for it to honour
-	 * until it resolves them the same way.
 	 */
 	public static var globalNames(get, set):Array<String>;
 
@@ -143,7 +138,6 @@ class Compiler {
 	static function set_globalNames(v:Array<String>):Array<String> {
 		return Backend.globalNames = v;
 	}
-	#end
 
 	/**
 	 * Whether to turn the target's JIT on before the first module loads.
@@ -185,14 +179,12 @@ class Compiler {
 	 *
 	 * A backend remembers what it has built, by scripted path, for as long as the process lives, and
 	 * that is right for a host that keeps one world: a module offered twice need not be compiled
-	 * twice. It is wrong the moment a host builds a NEW world from files it has re-read, which is what
-	 * every reload and every project switch is. The paths are the same, so the old classes are bound
-	 * into the new world and the modules that were not compiled last time are refused against them
-	 * with `compiled elsewhere`, each refusal taking its dependents with it. A project that compiled
-	 * whole on the first run compiles less of itself on every run after.
+	 * twice. A new world of the same modules gets the same classes, with what their statics hold by
+	 * then, and a module that was not compiled last time is refused where it names one of them.
 	 *
-	 * So a host that re-reads its scripts calls this first. Anything already running keeps the classes
-	 * it holds; this only decides what the next compile is offered.
+	 * So a host that builds a new world calls this first. A compile does it by itself as soon as it is
+	 * offered a module whose source is another one than it was compiled from. Anything already running
+	 * keeps the classes it holds; this only decides what the next compile is offered.
 	 */
 	public static function reset():Void {
 		Backend.reset();
@@ -239,14 +231,13 @@ class Compiler {
 			if (!hxscript.Config.globalImports.exists(path))
 				offer(env, path);
 
+		if (Built.isOutdated(modules))
+			reset();
+
 		var started:Float = haxe.Timer.stamp();
-		#if hxscript_cppia
 		var unbridged:Unbridged = new Unbridged(env, modules);
-		#end
 		Backend.run(env, modules, report);
-		#if hxscript_cppia
 		unbridged.finish();
-		#end
 		report.ms = (haxe.Timer.stamp() - started) * 1000;
 
 		report.substituting = Backend.substituting(env, report);

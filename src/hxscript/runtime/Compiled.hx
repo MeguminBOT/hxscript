@@ -175,8 +175,11 @@ class Compiled {
 
 	/** @return The value as a `Float`, which it has to be. */
 	public static function float(v:Dynamic):Float {
-		if (Numbers.kind(v) == Numbers.INT)
+		var kind:Int = Numbers.kind(v);
+		if (kind == Numbers.INT)
 			return (v : Int);
+		if (kind == Numbers.FLOAT)
+			return v;
 		return v == null ? 0.0 : (Std.isOfType(v, Float) ? v : wrong(v, 'Float'));
 	}
 
@@ -205,6 +208,15 @@ class Compiled {
 		return v == null || type == null || StdProxy.isOfType(v, type) ? v : wrong(v, name);
 	}
 
+	/**
+	 * @param v What is put where a number or a condition is declared and anything else is kept as well.
+	 * @param none What stands there for null.
+	 * @return What is kept.
+	 */
+	public static function filled(v:Dynamic, none:Dynamic):Dynamic {
+		return v == null ? none : v;
+	}
+
 	/** @return The value, which has to be a map. */
 	public static function mapped(v:Dynamic):Dynamic {
 		return v == null || v is IMap ? v : wrong(v, 'Map');
@@ -225,7 +237,7 @@ class Compiled {
 	 * @param names The fields it has to have.
 	 * @return The value.
 	 */
-	public static function shaped(v:Dynamic, names:Array<String>):Dynamic {
+	public static function shaped(v:Dynamic, names:Array<Dynamic>):Dynamic {
 		if (v != null)
 			for (name in names)
 				if (!TypeTools.answers(v, name))
@@ -322,7 +334,7 @@ class Compiled {
 	 * @param left Which of them are given later.
 	 * @return A function that takes these and whatever follows them.
 	 */
-	public static function bound(f:Dynamic, given:Array<Dynamic>, left:Array<Int>):Dynamic {
+	public static function bound(f:Dynamic, given:Array<Dynamic>, left:Array<Dynamic>):Dynamic {
 		if (!Reflect.isFunction(f))
 			return invoke(f, 'bind', given);
 
@@ -670,7 +682,11 @@ class Compiled {
 
 	/** @return The type at a path, as the host knows it. */
 	public static function type(path:String):Dynamic {
-		return TypeTools.resolve(path);
+		return switch (path) {
+			case 'Class': Class;
+			case 'Enum': Enum;
+			case _: TypeTools.resolve(path);
+		}
 	}
 
 	/** @return What a static marked `@:snapshot` held in the world before, by the path of its class and its name. */

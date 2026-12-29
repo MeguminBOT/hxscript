@@ -77,6 +77,8 @@ class HostArrays {
 		check('host function result, argument shared',
 			'add(HostLists.getInts()); return HostLists.ints.length + ":" + HostLists.ints[2];', '3:4',
 			'static function add(a:Array<Int>):Void a.push(4);');
+		check('host list spread into a call', 'return all(...HostLists.ints) + ":" + one(5, ...HostLists.getInts());', '3:5-1,2',
+			'static function all(...v:Int):Int { var s = 0; for (x in v) s += x; return s; } static function one(a:Int, ...v:Int):String return a + "-" + v.toArray().join(",");');
 		check('host function result read at once', 'return HostLists.getInts()[1];', '2');
 		check('host function result written at once', 'HostLists.getInts()[1] = 7; return HostLists.ints[1];', '7');
 		check('host function result compound written at once',

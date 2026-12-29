@@ -14,6 +14,9 @@ enum TypeEntry {
 	/** A function or method, by the indices of its argument types and its return type. */
 	TFun(args:Array<Int>, ret:Int);
 
+	/** Where a value lies, which is what a function takes for an argument with a default value. */
+	TRef(of:Int);
+
 	/**
 	 * A class.
 	 *
@@ -23,8 +26,9 @@ enum TypeEntry {
 	 * @param base Another entry in this table to extend, or -1. A class extending one the world
 	 *        already has leaves a bare entry here and has the loader point it at the real one.
 	 * @param global A global holding the class value, one-based, or 0 when it has none.
+	 * @param bindings For each field that holds one of its functions from the start, the field and the function, or null.
 	 */
-	TObj(name:Int, fields:Array<Field>, protos:Array<Proto>, base:Int, global:Int);
+	TObj(name:Int, fields:Array<Field>, protos:Array<Proto>, base:Int, global:Int, ?bindings:Array<Int>);
 }
 
 /** One instance field: its name in the string pool and its type in the type table. */

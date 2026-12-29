@@ -181,7 +181,8 @@ class TypeProxy {
 		#if (hxscript_cppia || hxscript_hl)
 		if (t is ScriptedClass || t is ScriptedEnum || t is ScriptedInterface) {
 			var of:Null<Environment> = world ?? environment;
-			var native:Dynamic = of == null || !of.substituting ? null : of.compiled.get((cast t : IScriptedType).path);
+			var path:String = (cast t : IScriptedType).path;
+			var native:Dynamic = of == null || !of.substituting ? null : (of.compiled.get(path) : Dynamic) #if hxscript_hl ?? of.shared.get(path) #end;
 			if (native != null)
 				return native;
 		}

@@ -913,7 +913,7 @@ class Calls {
 			if (read != null)
 				read.push(given);
 			Types.inferMore(param.kind, given.kind, known, bound);
-			terms.push(isLoose && !Types.isAbstract(given.kind) ? body.convert.towards(given, kind) : body.convert.to(given, kind));
+			terms.push(isLoose && !Types.isAbstract(given.kind) ? body.convert.kept(given, kind) : body.convert.to(given, kind));
 			body.keep(terms, terms.length - 1, mark);
 			at++;
 			if (param.opt)
@@ -930,7 +930,7 @@ class Calls {
 			if (read != null)
 				read[one.read] = given;
 			Types.inferMore(one.param.kind, given.kind, known, bound);
-			terms[one.term] = isLoose && !Types.isAbstract(given.kind) ? body.convert.towards(given, kind) : body.convert.to(given, kind);
+			terms[one.term] = isLoose && !Types.isAbstract(given.kind) ? body.convert.kept(given, kind) : body.convert.to(given, kind);
 		}
 
 		for (i in 0...before.length)

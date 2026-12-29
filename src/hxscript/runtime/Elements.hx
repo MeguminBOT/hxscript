@@ -182,6 +182,13 @@ class Elements {
 			args[at] = lookedFor(args[at]);
 	}
 
+	/** Puts something behind what a list has, and answers how much that is. */
+	public static function push(held:ArrayDyn, v:Dynamic):Int {
+		var own:Null<ArrayObj<Dynamic>> = objects(held);
+		var type:Null<Type> = own == null ? null : own.array.getType();
+		return held.push(type == null || type.kind == HDyn ? v : fit(v, type));
+	}
+
 	/** @return The function a script's one was turned into when it was put in an array, or itself when it was not. */
 	static function lookedFor(v:Dynamic):Dynamic {
 		var i:Int = 0;

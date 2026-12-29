@@ -50,6 +50,16 @@ class Environment {
 	/** Native classes the host compiled from this world's scripted ones, keyed by scripted path. */
 	public var compiled:Map<String, Class<Dynamic>> = [];
 
+	#if hxscript_hl
+	/** The enums and interfaces compiled scripts use the way interpreted ones do, by path. HashLink gets no types for them. */
+	public var shared:Map<String, Dynamic> = [];
+	#end
+
+	/** @return Whether a type a script of this world declares is one that compiled scripts use. */
+	public function isCompiled(path:String):Bool {
+		return compiled.exists(path) #if hxscript_hl || shared.exists(path) #end;
+	}
+
 	/**
 	 * Whether a compiled class may stand in for the scripted one it was built from.
 	 */

@@ -70,6 +70,18 @@ class Convert {
 	}
 
 	/**
+	 * @param term A value for the method of a list or a map that is declared to hold one kind and may hold others.
+	 * @param kind What the method is declared to take.
+	 * @return The value the way it is kept. Null, which no number and no condition is, becomes 0 or false.
+	 */
+	public function kept(term:Term, kind:Kind):Term {
+		var made:Term = towards(term, kind);
+		if (!Types.isBasic(kind) || made.kind == KNothing || made.isSure && !made.kind.match(KNull(_)) && !Types.isOpen(made.kind))
+			return made;
+		return body.helper('filled', [made, unset(kind, true)], Types.solid(made.kind), false);
+	}
+
+	/**
 	 * @param term A value for one of several places whose kind is told by what is put there.
 	 * @param wanted What is declared for them, or null.
 	 * @return It, of an abstract as what that is where `Dynamic` is declared.

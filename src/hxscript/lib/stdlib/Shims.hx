@@ -80,7 +80,7 @@ class Shims {
 		var replacer:Dynamic = Reflect.isFunction(args[1]) ? args[1] : null;
 		var space:Null<String> = args[1] is String ? args[1] : args[2];
 		return haxe.format.JsonPrinter.print(Plain.of(args[0]),
-			replacer == null ? null : (key:Dynamic, value:Dynamic) -> Plain.of(Reflect.callMethod(null, replacer, [key, value])), space);
+			replacer == null ? null : (key:Dynamic, value:Dynamic) -> Plain.of(hxscript.proxy.ReflectProxy.callMethod(null, replacer, [key, value])), space);
 	}
 
 	/**

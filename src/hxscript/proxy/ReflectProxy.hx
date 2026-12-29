@@ -165,8 +165,25 @@ class ReflectProxy {
 			return untyped (func : Dynamic).__Run(args);
 		#end
 
-		return Reflect.callMethod(o, func, args);
+		return Reflect.callMethod(o, #if hl uncast(func) #else func #end, args);
 	}
+
+	#if hl
+	/**
+	 * HashLink itself calls a function that was cast to another type only when it holds a value or takes any arguments.
+	 *
+	 * @param f A function.
+	 * @return The one it was made of where HashLink could not call it, else itself.
+	 */
+	public static function uncast(f:Dynamic):Dynamic {
+		var type:hl.Type = hl.Type.getDynamic(f);
+		if (f == null || type.kind != HFun || type.getArgsCount() < 0 || hl.Api.getClosureValue(f) != null)
+			return f;
+
+		var plain:Dynamic = hl.Api.noClosure(f);
+		return hl.Type.getDynamic(plain).getArgsCount() == type.getArgsCount() ? plain : f;
+	}
+	#end
 
 	/**
 	 * Tests whether a value is a function.

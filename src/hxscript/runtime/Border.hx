@@ -1,6 +1,7 @@
 package hxscript.runtime;
 
 import hxscript.Environment;
+import hxscript.proxy.ReflectProxy;
 import hxscript.proxy.TypeProxy;
 import hxscript.syntax.Expr;
 import hxscript.types.AbstractTools;
@@ -108,9 +109,7 @@ class Border {
 		if (f == null || !Reflect.isFunction(f))
 			return f;
 
-		#if hxscript_cppia
 		f = asDeclared(name, f, isChanging);
-		#end
 		var crossing:Null<Crossing> = member(name);
 		if (crossing != null && crossing.isFunction && !crossing.isPlain)
 			return crossing.around(null, f);
@@ -120,7 +119,6 @@ class Border {
 		});
 	}
 
-	#if hxscript_cppia
 	/**
 	 * What makes a value has no place for that value once compiled, and what may put another one in the place of the value
 	 * it is called on takes it in a list of one.
@@ -145,7 +143,6 @@ class Border {
 			return answer;
 		});
 	}
-	#end
 
 	/**
 	 * @param name A static.
@@ -564,7 +561,7 @@ class Crossing {
 	public function around(o:Dynamic, f:Dynamic):Dynamic {
 		return Interp.closure(function(args:Array<Dynamic>, isCalled:Bool):Dynamic {
 			var told:Null<CType> = answered(args);
-			return back(Reflect.callMethod(o, f, into(args, isCalled)), told);
+			return back(Reflect.callMethod(o, #if hl ReflectProxy.uncast(f) #else f #end, into(args, isCalled)), told);
 		});
 	}
 }

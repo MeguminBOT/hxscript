@@ -1319,6 +1319,31 @@ HL_PRIM int HL_NAME(proto_index)( hl_type *t, vbyte *name ) {
 	return -1;
 }
 
+/** @return The type of a method that a class or one up its chain declares, or NULL. */
+static hl_type *hxs_proto( hl_type *base, vbyte *name ) {
+	hl_runtime_obj *rt;
+	int hash;
+
+	if( base == NULL || base->kind != HOBJ )
+		return NULL;
+
+	hash = hl_hash_gen((uchar*)name,true);
+
+	for(rt = hl_get_obj_rt(base); rt; rt = rt->parent) {
+		hl_field_lookup *f = hl_lookup_find(rt->lookup,rt->nlookup,hash);
+
+		if( f && f->field_index < 0 && f->t != NULL && f->t->kind == HFUN )
+			return f->t;
+	}
+
+	return NULL;
+}
+
+/** @return The kind of a type, with the kind of what it leads to one byte further up where it is a reference or may be null. */
+static int hxs_kind( hl_type *t ) {
+	return t->kind == HREF || t->kind == HNULL ? t->kind | (t->tparam->kind << 8) : t->kind;
+}
+
 /**
 	@return What shape a class keeps a method in, as [nargs, return, each argument] by type kind, or
 	NULL when nothing up its chain declares one.
@@ -1328,35 +1353,37 @@ HL_PRIM int HL_NAME(proto_index)( hl_type *t, vbyte *name ) {
 	receiver counts as the first argument, the way it does everywhere else here.
 */
 HL_PRIM varray *HL_NAME(proto_shape)( hl_type *base, vbyte *name ) {
-	hl_runtime_obj *rt;
-	int hash, i;
+	hl_type *t = hxs_proto(base, name);
+	varray *out;
+	int *at, i;
 
-	if( base == NULL || base->kind != HOBJ )
+	if( t == NULL )
 		return NULL;
 
-	hash = hl_hash_gen((uchar*)name,true);
+	out = hl_alloc_array(&hlt_i32, t->fun->nargs + 2);
+	at = hl_aptr(out,int);
 
-	for(rt = hl_get_obj_rt(base); rt; rt = rt->parent) {
-		hl_field_lookup *f = hl_lookup_find(rt->lookup,rt->nlookup,hash);
-		varray *out;
-		int *at;
+	at[0] = t->fun->nargs;
+	at[1] = hxs_kind(t->fun->ret);
 
-		if( f == NULL || f->field_index >= 0 || f->t == NULL || f->t->kind != HFUN )
-			continue;
+	for(i=0;i<t->fun->nargs;i++)
+		at[i + 2] = hxs_kind(t->fun->args[i]);
 
-		out = hl_alloc_array(&hlt_i32, f->t->fun->nargs + 2);
-		at = hl_aptr(out,int);
+	return out;
+}
 
-		at[0] = f->t->fun->nargs;
-		at[1] = f->t->fun->ret->kind;
+/**
+	@return The type a class keeps an argument of a method as, the receiver being the first, or its result for -1.
 
-		for(i=0;i<f->t->fun->nargs;i++)
-			at[i + 2] = f->t->fun->args[i]->kind;
+	An override that gives something of the host has to give exactly this, which its kind alone does not tell.
+*/
+HL_PRIM hl_type *HL_NAME(proto_type)( hl_type *base, vbyte *name, int at ) {
+	hl_type *t = hxs_proto(base, name);
 
-		return out;
-	}
+	if( t == NULL || at >= t->fun->nargs )
+		return NULL;
 
-	return NULL;
+	return at < 0 ? t->fun->ret : t->fun->args[at];
 }
 
 /**
@@ -1554,6 +1581,10 @@ HL_PRIM varray *HL_NAME(proto_shape)( hl_type *base, vbyte *name ) {
 	return NULL;
 }
 
+HL_PRIM hl_type *HL_NAME(proto_type)( hl_type *base, vbyte *name, int at ) {
+	return NULL;
+}
+
 HL_PRIM int HL_NAME(field_kind)( hl_type *t, vbyte *name ) {
 	return -1;
 }
@@ -1646,6 +1677,11 @@ HL_PRIM vdynamic *HL_NAME(cast_to)( vdynamic *v, hl_type *t ) {
 	return v == NULL ? NULL : (vdynamic *)hl_dyn_castp(&v,&hlt_dyn,t);
 }
 
+/** @return Whether a function is the wrapper a cast made of another. */
+HL_PRIM bool HL_NAME(is_cast)( vdynamic *v ) {
+	return v != NULL && v->t->kind == HFUN && ((vclosure *)v)->hasValue == 2;
+}
+
 static hl_type *hxs_type_of_letter( uchar letter, hl_type *text ) {
 	switch( letter ) {
 	case 'v': return &hlt_void;
@@ -1722,6 +1758,7 @@ HL_PRIM int HL_NAME(built_for)( void ) {
 
 DEFINE_PRIM(_I32, stack_room, _NO_ARG);
 DEFINE_PRIM(_DYN, cast_to, _DYN _TYPE);
+DEFINE_PRIM(_BOOL, is_cast, _DYN);
 DEFINE_PRIM(_TYPE, function_type, _BYTES _TYPE);
 DEFINE_PRIM(_BOOL, agrees, _NO_ARG);
 DEFINE_PRIM(_I32, state, _NO_ARG);
@@ -1740,6 +1777,7 @@ DEFINE_PRIM(_I32, proto_index, _TYPE _BYTES);
 DEFINE_PRIM(_BOOL, has_field, _TYPE _BYTES);
 DEFINE_PRIM(_DYN, super_method, _TYPE _DYN _BYTES);
 DEFINE_PRIM(_ARR, proto_shape, _TYPE _BYTES);
+DEFINE_PRIM(_TYPE, proto_type, _TYPE _BYTES _I32);
 DEFINE_PRIM(_I32, field_kind, _TYPE _BYTES);
 DEFINE_PRIM(_I32, entry_index, _ABSTRACT(hxs_module));
 DEFINE_PRIM(_DYN, closure, _ABSTRACT(hxs_module) _I32);

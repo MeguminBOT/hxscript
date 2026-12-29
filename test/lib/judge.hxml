@@ -5,6 +5,8 @@
 #   HXS_JUDGE=eval haxe test/lib/judge.hxml     without the hxcpp half
 #
 # Exits non-zero when an answer is not Haxe's and `test/lib/differences.txt` does not say why.
+-cp src
+-cp test/common/fixtures
 -cp test/lib
 -main Judge
 --interp
