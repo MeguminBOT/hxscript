@@ -180,6 +180,147 @@ FIXES = [
          {
             switch(function->returnType)""",
     },
+    {
+        'issue': 9,
+        'name': 'a cast asks an enum for its own values',
+        'file': 'include/hx/Object.h',
+        'before': """   static hx::Class &__SGetClass();
+   static void __boot();
+};
+
+// --- hx::ObjectPtr ---""",
+        'after': """   static hx::Class &__SGetClass();
+   static void __boot();
+};
+
+template <typename T>
+inline auto IsInstanceOfType(hx::Object *inPtr, int) -> decltype(T::_hx_isEnumValueOf(inPtr))
+{
+   return T::_hx_isEnumValueOf(inPtr);
+}
+
+template <typename T>
+inline bool IsInstanceOfType(hx::Object *inPtr, long)
+{
+   return inPtr->_hx_isInstanceOf(T::_hx_ClassId);
+}
+
+// --- hx::ObjectPtr ---""",
+    },
+    {
+        'issue': 9,
+        'name': 'a pointer to an enum takes only its values',
+        'file': 'include/hx/Object.h',
+        'before': 'mPtr = inPtr->_hx_isInstanceOf(OBJ_::_hx_ClassId) ? reinterpret_cast<OBJ_*>(inPtr) : 0;',
+        'after': 'mPtr = ::hx::IsInstanceOfType<OBJ_>(inPtr, 0) ? reinterpret_cast<OBJ_*>(inPtr) : 0;',
+        'others': [('mPtr = inPtr->_hx_isInstanceOf(OBJ_::_hx_ClassId) ? reinterpret_cast<OBJ_ *>(inPtr) : 0;',
+                    'mPtr = ::hx::IsInstanceOfType<OBJ_>(inPtr, 0) ? reinterpret_cast<OBJ_ *>(inPtr) : 0;')],
+    },
+    {
+        'issue': 9,
+        'name': 'is asks an enum for its own values',
+        'file': 'include/hx/Class.h',
+        'before': '	return inPtr && inPtr->_hx_isInstanceOf(T::_hx_ClassId);',
+        'after': '	return inPtr && ::hx::IsInstanceOfType<T>(inPtr, 0);',
+        'others': [("""                     inPtr->_hx_isInstanceOf(T::_hx_ClassId)
+""", """                     ::hx::IsInstanceOfType<T>(inPtr, 0)
+""")],
+    },
+    {
+        'issue': 9,
+        'name': 'an enum knows its own values',
+        'file': 'include/hx/Macros.h',
+        'before': """   static ::hx::ObjectPtr< ::hx::Class_obj> &__SGetClass() { return __mClass; }
+
+
+#define HX_DECLARE_IMPLEMENT_DYNAMIC""",
+        'after': """   static ::hx::ObjectPtr< ::hx::Class_obj> &__SGetClass() { return __mClass; } \\
+   static inline bool _hx_isEnumValueOf(::hx::Object *inPtr) { return __mClass.mPtr ? inPtr->__GetClass().mPtr == __mClass.mPtr : inPtr->_hx_isInstanceOf(::hx::clsIdEnum); }
+
+
+#define HX_DECLARE_IMPLEMENT_DYNAMIC""",
+    },
+    {
+        'issue': 9,
+        'name': 'an enum knows its own values, with a fixed number of arguments',
+        'file': 'include/hx/MacrosFixed.h',
+        'before': """   static ::hx::ObjectPtr< ::hx::Class_obj> &__SGetClass() { return __mClass; }
+
+
+#define HX_DECLARE_IMPLEMENT_DYNAMIC""",
+        'after': """   static ::hx::ObjectPtr< ::hx::Class_obj> &__SGetClass() { return __mClass; } \\
+   static inline bool _hx_isEnumValueOf(::hx::Object *inPtr) { return __mClass.mPtr ? inPtr->__GetClass().mPtr == __mClass.mPtr : inPtr->_hx_isInstanceOf(::hx::clsIdEnum); }
+
+
+#define HX_DECLARE_IMPLEMENT_DYNAMIC""",
+    },
+    {
+        'issue': 10,
+        'name': 'Enum is a type of its own',
+        'file': 'include/Enum.h',
+        'before': """typedef hx::Class Enum;
+""",
+        'after': """struct Enum : public hx::Class
+{
+   Enum() { }
+   template<typename T>
+   Enum(const T &inValue) : hx::Class(inValue) { }
+};
+
+namespace hx
+{
+   HXCPP_EXTERN_CLASS_ATTRIBUTES hx::Class &GetEnumClass();
+
+   template<>
+   inline hx::Class &ClassOf< ::Enum >() { return GetEnumClass(); }
+}
+""",
+    },
+    {
+        'issue': 10,
+        'name': 'Enum has a class object of its own',
+        'file': 'src/hx/Class.cpp',
+        'before': """Class Class_obj__mClass;
+
+Class  Class_obj::__GetClass() const { return Class_obj__mClass; }
+Class &Class_obj::__SGetClass() { return Class_obj__mClass; }
+""",
+        'after': """Class Class_obj__mClass;
+Class Enum_obj__mClass;
+
+Class  Class_obj::__GetClass() const { return Class_obj__mClass; }
+Class &Class_obj::__SGetClass() { return Class_obj__mClass; }
+Class &GetEnumClass() { return Enum_obj__mClass; }
+""",
+    },
+    {
+        'issue': 10,
+        'name': 'the class object of Enum is made',
+        'file': 'src/hx/Class.cpp',
+        'before': """HX_CSTRING("Class"),TCanCast<Class_obj>,sNone,sNone, 0,0 , 0, 0 );
+}""",
+        'after': """HX_CSTRING("Class"),TCanCast<Class_obj>,sNone,sNone, 0,0 , 0, 0 );
+Static(Enum_obj__mClass) = hx::_hx_RegisterClass(HX_CSTRING("Enum"),TCanCast<Class_obj>,sNone,sNone, 0,0 , 0, 0 );
+}""",
+    },
+    {
+        'issue': 10,
+        'name': 'is Class and is Enum tell the two apart',
+        'file': 'src/hx/StdLibs.cpp',
+        'before': """   if (c==null())
+      return false;
+   return c->CanCast(inValue.GetPtr());
+}""",
+        'after': """   if (c==null())
+      return false;
+   if (c.mPtr==hx::Class_obj::__SGetClass().mPtr || c.mPtr==hx::GetEnumClass().mPtr)
+   {
+      hx::Class_obj *value = dynamic_cast<hx::Class_obj *>(inValue.GetPtr());
+      return value && value->__IsEnum()==(c.mPtr==hx::GetEnumClass().mPtr);
+   }
+   return c->CanCast(inValue.GetPtr());
+}""",
+    },
 ]
 
 

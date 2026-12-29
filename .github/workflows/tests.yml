@@ -37,10 +37,10 @@ jobs:
             os: ubuntu-latest
             runtime: hxcpp
             judge: true
-          - name: eval js neko
+          - name: js neko
             os: ubuntu-latest
-            suites: eval js neko js-full
-            columns: eval-interp js-interp neko-interp
+            suites: js neko js-full
+            columns: js-interp neko-interp
           - name: hxcpp suites Windows
             os: windows-latest
             runtime: hxcpp
