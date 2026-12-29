@@ -370,6 +370,10 @@ class Compiled {
 	public static function assign(o:Dynamic, f:String, v:Dynamic):Dynamic {
 		if (o == null)
 			throw new InterpException(null, 'Null access to field ' + f, null, ENullAccess(f));
+		#if cpp
+		if (Fields.isStructure(o))
+			return Fields.put(o, f, v);
+		#end
 		return Fields.assign(o, f, Border.taken(o, f, v));
 	}
 

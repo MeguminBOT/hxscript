@@ -257,7 +257,11 @@ class CompiledTest {
 			]);
 			var type:ScriptedClass = cast env.resolve('p.Quiet');
 			var hooked:Array<String> = [];
-			type.onInstanceError = (error, name, ?instance) -> hooked.push(name + ':' + error);
+			var isThrown:Bool = true;
+			type.onInstanceError = function(error:Dynamic, name:String, ?instance:Dynamic):Void {
+				hooked.push(name + ':' + error);
+				isThrown = isThrown && error is String;
+			};
 			if (isCompiled)
 				TestCase.eq('the classes are compiled', Compiler.compile(env).compiled.length, 2);
 
@@ -268,6 +272,7 @@ class CompiledTest {
 			hooked = [];
 			var half:HostBase = type.typeCreateInstance([true]);
 			TestCase.eq('its constructor throws, $how', hooked.join(',') + ' ' + half.kept, 'new:new 4');
+			TestCase.ok('it is told what was thrown, $how', isThrown);
 
 			var loud:HostBase = (cast env.resolve('p.Loud') : ScriptedClass).typeCreateInstance([]);
 			got = try 'answers ' + loud.tell() catch (e:Dynamic) 'threw $e';

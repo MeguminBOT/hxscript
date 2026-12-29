@@ -23,6 +23,7 @@
 package hxscript.runtime;
 
 import hxscript.syntax.Expr;
+import hxscript.syntax.Site;
 import hxscript.runtime.Reference;
 import hxscript.types.Defer;
 import hxscript.error.Blame;
@@ -950,6 +951,11 @@ class Interp {
 	/** @return The same for which of them comes first, where null is 0 beside a number on HashLink. */
 	static inline function inOrder(a:Dynamic, b:Dynamic):Bool {
 		return #if hl Numbers.areOrdered(a, b) #else false #end;
+	}
+
+	/** @return Whether two values are both whole numbers. */
+	static inline function areWhole(a:Dynamic, b:Dynamic):Bool {
+		return Numbers.kind(a) == Numbers.INT && Numbers.kind(b) == Numbers.INT;
 	}
 
 	/** @return Whether `a < b`. */
@@ -1958,7 +1964,7 @@ class Interp {
 
 	/** @return Whether a value may hold others. */
 	static inline function isHolding(v:Dynamic):Bool {
-		return v != null && !(v is AbstractValue || v is Float || v is String || v is Bool);
+		return v != null && Numbers.kind(v) == Numbers.NONE && !(v is AbstractValue || v is String || v is Bool);
 	}
 
 	/**
@@ -2307,7 +2313,12 @@ class Interp {
 	function calledType(owner:Expr, on:Dynamic, f:String):Null<CType> {
 		if (on is Class) {
 			writtenIn = this;
-			return lentType(HaxeType.getClassName(on), f, [], true);
+			var place:Site = siteOf(owner, on);
+			if (!place.isAsked) {
+				place.called = lentType(HaxeType.getClassName(on), f, [], true);
+				place.isAsked = true;
+			}
+			return place.called;
 		}
 		if (on is ScriptedAbstract) {
 			if (!isReady(cast on))
@@ -2317,15 +2328,49 @@ class Interp {
 		}
 
 		var known:Null<CType> = valueType(owner, on) ?? (on is AbstractValue ? Shapes.ofBox(on) : null);
+		var place:Null<Site> = known == null || writtenIn != this || on is AbstractValue ? null : siteOf(owner, known);
+		if (place != null && place.isAsked)
+			return place.called;
 		if (known != null)
 			known = (writtenIn ?? this).absolute(known);
 		writtenIn = this;
 		var t:Null<CType> = fieldType(known, f);
+		if (place != null && writtenIn == this && (t != null || !(on is Array || on is IMap || on is List)) && isOfHost(known)) {
+			place.called = t;
+			place.isAsked = true;
+		}
 		if (t != null)
 			return t;
 
 		writtenIn = this;
 		return Shapes.any && (on is Array || on is IMap || on is List) && !isListed(on, f) ? broughtType(on, known, f) : null;
+	}
+
+	/**
+	 * @param e Something as it is written.
+	 * @param from What its type is told by: the type it is declared with, or itself where it is a class.
+	 * @return What is worked out for that place, which is nothing yet when it came from another one.
+	 */
+	function siteOf(e:Expr, from:Dynamic):Site {
+		var names:Bindings = imports.fallback ?? imports;
+		var stamp:Int = imports.stamp();
+		var revision:Int = environment == null ? 0 : environment.revision;
+		var known:Null<Site> = e.site;
+		if (known != null && known.stamp == stamp && known.revision == revision && Shapes.isOne(known.from, from) && Shapes.isOne(known.names, names)
+			&& Shapes.isOne(known.outer, outer))
+			return known;
+
+		return e.site = new Site(from, names, outer, stamp, revision);
+	}
+
+	/** @return Whether a type with a full path is one of the host or of the library, whose members stay as they are. */
+	function isOfHost(t:CType):Bool {
+		return switch (t) {
+			case CTPath(['Null'], [inner]) | CTParent(inner) | CTOpt(inner): isOfHost(inner);
+			case CTPath(['Int'] | ['Float'] | ['Bool'] | ['String'] | ['Dynamic'] | ['Array'] | ['Map'], _): true;
+			case CTPath(path, _): typeNamed(path.join('.')) is Class;
+			case _: false;
+		}
 	}
 
 	/** @return Whether a list or a map has a member of its own. */
@@ -3113,9 +3158,13 @@ class Interp {
 						return modValues(expr(e1), expr(e2), e1, e2);
 					case '<'.code:
 						var a:Dynamic = expr(e1), b:Dynamic = expr(e2);
+						if (areWhole(a, b))
+							return (a : Int) < (b : Int);
 						return isServed(a, b, e1, e2) ? abstractCmp("<", a, b, e1, e2) : isLess(a, b);
 					case '>'.code:
 						var a:Dynamic = expr(e1), b:Dynamic = expr(e2);
+						if (areWhole(a, b))
+							return (a : Int) > (b : Int);
 						return isServed(a, b, e1, e2) ? abstractCmp(">", a, b, e1, e2) : isGreater(a, b);
 					case '='.code:
 						return assign(e1, e2);
@@ -3137,6 +3186,8 @@ class Interp {
 					case '='.code:
 						if (d == '='.code) {
 							var a:Dynamic = expr(e1), b:Dynamic = compared(a, e1, e2);
+							if (areWhole(a, b))
+								return (a : Int) == (b : Int);
 							return isCompared(a, b, e1, e2) ? abstractEq(a, b, e1, e2) : eqValues(a, b);
 						}
 					case '!'.code:
@@ -3147,6 +3198,8 @@ class Interp {
 					case '<'.code:
 						if (d == '='.code) {
 							var a:Dynamic = expr(e1), b:Dynamic = expr(e2);
+							if (areWhole(a, b))
+								return (a : Int) <= (b : Int);
 							return isServed(a, b, e1, e2) ? abstractCmp("<=", a, b, e1, e2) : isAtMost(a, b);
 						}
 						if (d == '<'.code) {
@@ -3156,6 +3209,8 @@ class Interp {
 					case '>'.code:
 						if (d == '='.code) {
 							var a:Dynamic = expr(e1), b:Dynamic = expr(e2);
+							if (areWhole(a, b))
+								return (a : Int) >= (b : Int);
 							return isServed(a, b, e1, e2) ? abstractCmp(">=", a, b, e1, e2) : isAtLeast(a, b);
 						}
 						if (d == '>'.code) {
@@ -3249,6 +3304,9 @@ class Interp {
 			convertingFrom = this;
 			return v1 ?? v2;
 		}
+
+		if (op == '+=' && areWhole(v1, v2))
+			return addValues(v1, v2, e1, e2);
 
 		v1 = asKnown(v1, e1);
 		v2 = asKnown(v2, e2);
@@ -3823,15 +3881,14 @@ class Interp {
 	inline function store(l:Variable, v:Dynamic):Dynamic {
 		if (l.t != null)
 			v = enforce(l, v);
-
-		if (Shapes.any && v != null && l.a == null && !(v is AbstractValue))
+		else if (Shapes.isMarked(l) && v != null && l.a == null && !(v is AbstractValue))
 			v = asNoted(l, v);
 
-		if (l.a != null || v is AbstractValue)
+		if (l.a != null || Numbers.kind(v) == Numbers.NONE && v is AbstractValue)
 			return storeBoxed(l, v);
 
 		l.r = v;
-		if (Shapes.any)
+		if (l.t == null && l.castState == -1 && Shapes.any)
 			Shapes.keep(l, v);
 		return v;
 	}
@@ -8523,7 +8580,17 @@ class Interp {
 				var l:Null<Variable> = slot(id);
 				if (l != null) {
 					writtenIn = this;
-					keptFunction(asMine(Shapes.typeOf(l), id));
+					var t:Null<CType> = asMine(Shapes.typeOf(l), id);
+					var place:Null<Site> = t == null || writtenIn != this ? null : siteOf(callee, t);
+					if (place == null)
+						keptFunction(t);
+					else {
+						if (!place.isAsked) {
+							place.full = keptFunction(t);
+							place.isAsked = true;
+						}
+						place.full;
+					}
 				} else {
 					switch (imported(id)) {
 						case RProperty(holder, f) if (holder is Class): lentType(HaxeType.getClassName(holder), f, [], true);
@@ -8536,7 +8603,13 @@ class Interp {
 				null;
 			case EField(owner, f) if (isHanded(on, f) || !(declaring(on) is ScriptedClass)):
 				var t:Null<CType> = calledType(owner, on, f);
-				t == null ? null : writtenIn.absolute(t);
+				var place:Null<Site> = owner.site;
+				if (t == null)
+					null;
+				else if (place != null && place.isAsked && writtenIn == this && Shapes.isOne(place.called, t))
+					place.full ??= absolute(t);
+				else
+					writtenIn.absolute(t);
 			case _: null;
 		}
 	}
@@ -9737,6 +9810,8 @@ class Interp {
 			l.castState = (now << 3) | planCast(l);
 
 		var plan:Int = l.castState & 7;
+		if (plan == CAST_INT && Numbers.kind(v) == Numbers.INT)
+			return v;
 
 		/**
 		 * A boxed abstract takes neither shortcut, because `tryCast` reaches for its underlying value
@@ -10328,7 +10403,10 @@ class Interp {
 	 *         holds a value of an abstract.
 	 */
 	function shapeOf(t:Null<CType>):Null<CType> {
-		return (!Shapes.any || t == null || isFloatType(t) || isAbstractType(t)) ? null : absolute(t);
+		return switch (t) {
+			case null | CTPath(['Int'] | ['Bool'] | ['String'], _): null;
+			case _: !Shapes.any || isFloatType(t) || isAbstractType(t) ? null : absolute(t);
+		}
 	}
 
 	/** @return A type with the full path of every type in it, and with what a typedef that is no structure stands for. */

@@ -64,15 +64,23 @@ class TypeParams {
 	/** @return Whether a type mentions a type parameter. */
 	public static function mentions(t:Null<CType>):Bool {
 		return switch (t) {
-			case null: false;
+			case null | CTPath(_, null): false;
 			case CTPath(['Dynamic'], [CTNamed(_, _)]): true;
-			case CTPath(_, params): params != null && Lambda.exists(params, mentions);
-			case CTFun(args, ret): mentions(ret) || Lambda.exists(args, mentions);
+			case CTPath(_, params): mentionsAny(params);
+			case CTFun(args, ret): mentions(ret) || mentionsAny(args);
 			case CTAnon(fields): Lambda.exists(fields, field -> mentions(field.t));
 			case CTParent(inner) | CTOpt(inner) | CTNamed(_, inner): mentions(inner);
-			case CTIntersect(types): Lambda.exists(types, mentions);
+			case CTIntersect(types): mentionsAny(types);
 			case _: false;
 		}
+	}
+
+	/** @return Whether one of some types mentions a type parameter. */
+	public static function mentionsAny(types:Array<CType>):Bool {
+		for (i in 0...types.length)
+			if (mentions(types[i]))
+				return true;
+		return false;
 	}
 
 	/**

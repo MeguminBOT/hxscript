@@ -59,7 +59,7 @@ class Shapes {
 	 * @param t Its type.
 	 */
 	public static function note(v:Dynamic, t:CType):Void {
-		if (v == null || v is Float || v is String || v is Bool)
+		if (v == null || Numbers.kind(v) != Numbers.NONE || v is String || v is Bool)
 			return;
 
 		any = true;
@@ -121,7 +121,7 @@ class Shapes {
 	}
 
 	/** @return Whether two values are one and the same, which two equal values of an enum are not. */
-	static inline function isOne(a:Dynamic, b:Dynamic):Bool {
+	public static inline function isOne(a:Dynamic, b:Dynamic):Bool {
 		return #if cpp untyped __cpp__('({0}.mPtr == {1}.mPtr)', a, b) #else a == b #end;
 	}
 
@@ -142,6 +142,8 @@ class Shapes {
 	 * @return The type noted for it, or null.
 	 */
 	public static function of(v:Dynamic):Null<CType> {
+		if (Numbers.kind(v) != Numbers.NONE)
+			return null;
 		if (v is AbstractValue)
 			return v is ScriptedAbstractValue && (cast v : ScriptedAbstractValue).given != null ? ofBox(v) : null;
 
@@ -164,8 +166,11 @@ class Shapes {
 	 * @param v The value.
 	 */
 	public static function keep(l:Variable, v:Dynamic):Void {
+		if (l.t != null || l.castState != -1)
+			return;
+
 		var t:Null<CType> = of(v);
-		if (t != null && l.t == null && l.castState == -1)
+		if (t != null)
 			l.castState = stateOf(t);
 	}
 
@@ -224,16 +229,29 @@ class Shapes {
 		}
 	}
 
+	/** @return Whether a variable is declared without a type and one is noted on it. */
+	public static inline function isMarked(l:Variable):Bool {
+		return l.t == null && l.castState <= FIRST;
+	}
+
 	/** @return The type noted on a variable that is declared without one, or null. */
 	public static inline function markOf(l:Variable):Null<CType> {
-		return l.t == null && l.castState <= FIRST ? noted[FIRST - l.castState] : null;
+		return isMarked(l) ? noted[FIRST - l.castState] : null;
 	}
+
+	/** The type `stateOf` was asked for last, and what it answered. */
+	static var lastAsked:Null<CType> = null;
+
+	static var lastState:Int = FIRST;
 
 	/**
 	 * @param t A type.
 	 * @return The `Variable.castState` of a variable whose value is of it.
 	 */
 	public static function stateOf(t:CType):Int {
+		if (isOne(lastAsked, t))
+			return lastState;
+
 		var printer:Printer = new Printer();
 		printer.isNaming = true;
 		var name:String = printer.typeToString(t);
@@ -243,7 +261,8 @@ class Shapes {
 			places.set(name, place);
 		}
 
-		return FIRST - place;
+		lastAsked = t;
+		return lastState = FIRST - place;
 	}
 
 	/**

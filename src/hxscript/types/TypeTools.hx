@@ -139,7 +139,8 @@ class TypeTools {
 	 * @return True if it looks like a type name.
 	 */
 	public static inline function isTypeIdentifier(id:String):Bool {
-		return (id.charAt(0) == id.charAt(0).toUpperCase());
+		var first:Int = StringTools.fastCodeAt(id, 0);
+		return !(first >= 'a'.code && first <= 'z'.code);
 	}
 
 	/**

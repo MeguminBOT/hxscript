@@ -63,7 +63,7 @@ class Fields {
 
 		/** A static property answers what it was given instead of what its setter returned. */
 		if (!(o is Class))
-			return untyped __cpp__("::Dynamic({0}->__SetField({1}, {2}, ::hx::paccAlways))", o, f, v);
+			return put(o, f, v);
 		#end
 
 		#if hl
@@ -81,6 +81,28 @@ class Fields {
 		Reflect.setProperty(o, f, v);
 		return v;
 	}
+
+	#if cpp
+	/** What `__GetType` answers for a structure, and for a class. */
+	static inline var STRUCTURE:Int = 4;
+	#end
+
+	/** @return Whether something that is not null is a structure, which keeps what it is given just as it is. */
+	public static inline function isStructure(o:Dynamic):Bool {
+		#if cpp
+		var type:Int = untyped o.__GetType();
+		return type == STRUCTURE && !(o is Class);
+		#else
+		return false;
+		#end
+	}
+
+	#if cpp
+	/** Hands a value to an object, which gives it to its setter if it has one. */
+	public static inline function put(o:Dynamic, f:String, v:Dynamic):Dynamic {
+		return untyped __cpp__("::Dynamic({0}->__SetField({1}, {2}, ::hx::paccAlways))", o, f, v);
+	}
+	#end
 
 	/** @return What a field keeps, past the function that reads it. */
 	public static function stored(o:Dynamic, f:String):Dynamic {

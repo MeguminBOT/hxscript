@@ -67,6 +67,9 @@ class Expr {
 
 	/** What its value is, where a compiler has worked that out. */
 	public var t:CType = null;
+
+	/** What the interpreter has worked out about it. */
+	public var site:Site = null;
 }
 
 /** The shape of every expression the interpreter can evaluate. */

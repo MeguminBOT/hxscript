@@ -46,7 +46,7 @@ class Construction {
 				Interp.rethrow(e);
 
 			base.threw(e, 'new');
-			base.onInstanceError(e, 'new', instance);
+			base.onInstanceError(@:privateAccess e.unwrap(), 'new', instance);
 		}
 
 		return instance;
@@ -496,7 +496,7 @@ class Construction {
 			Interp.rethrow(failure);
 
 		instance.__base.threw(failure, name);
-		instance.__base.onInstanceError(failure, name, instance);
+		instance.__base.onInstanceError(@:privateAccess failure.unwrap(), name, instance);
 		return null;
 	}
 }

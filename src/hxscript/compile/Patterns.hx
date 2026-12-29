@@ -5,6 +5,7 @@ import hxscript.compile.Frame.Local;
 import hxscript.compile.Kind;
 import hxscript.compile.Names.Named;
 import hxscript.syntax.Expr;
+import hxscript.syntax.ExprTools;
 import hxscript.types.Externs;
 import hxscript.types.ScriptedClass;
 import hxscript.types.ScriptedEnum;
@@ -779,13 +780,41 @@ class Patterns {
 		var handler:Expr = body.block(function():Void {
 			var raw:Term = body.later(KUnknown, false);
 			body.fill(raw, body.helper('thrown', [given], KUnknown, false));
+			var before:Int = body.out.length;
 			var raised:Term = body.later(KUnknown, false);
 			body.fill(raised, body.helper('exception', [given], KUnknown, false));
+			var after:Int = body.out.length;
 			clause(clauses, 0, raw, raised, given, run, from);
+			if (!isAsked(nameOf(raised), body.out, after))
+				body.out.splice(before, after - before);
 		});
 
 		body.at = from;
 		body.put(ETry(tried, id, CTPath(['Dynamic'], null), handler, null));
+	}
+
+	/** @return What a term made of a name alone names. */
+	static function nameOf(term:Term):String {
+		return switch (term.e.e) {
+			case EIdent(id): id;
+			case _: '';
+		}
+	}
+
+	/** @return Whether a name stands in one of some statements, from one of them on. */
+	static function isAsked(name:String, list:Array<Expr>, from:Int):Bool {
+		var isFound:Bool = false;
+		function look(e:Expr):Void {
+			if (isFound)
+				return;
+			switch (e.e) {
+				case EIdent(id): isFound = id == name;
+				case _: ExprTools.iter(e, look);
+			}
+		}
+		for (i in from...list.length)
+			look(list[i]);
+		return isFound;
 	}
 
 	/** Writes one `catch`, and those behind it into what happens when it does not take what was thrown. */
@@ -809,11 +838,7 @@ class Patterns {
 			body.at = from;
 		}
 
-		var raisedName:String = switch (raised.e.e) {
-			case EIdent(id): id;
-			case _: '';
-		}
-
+		var raisedName:String = nameOf(raised);
 		var tested:Null<Kind> = kind == null ? null : Types.solid(Types.plain(kind));
 		switch (tested) {
 			case null:

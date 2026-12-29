@@ -86,7 +86,7 @@ class ScriptedEnumValue implements ICustomEnumValueType {
 			if (arguments.length != o.arguments.length)
 				return false;
 			for (i => argument in arguments) {
-				if (argument != o.arguments[i] && !same(argument, o.arguments[i]))
+				if (!same(argument, o.arguments[i]))
 					return false;
 			}
 
@@ -107,7 +107,7 @@ class ScriptedEnumValue implements ICustomEnumValueType {
 
 		var held:Array<Dynamic> = TypeProxy.enumParameters(v);
 		for (i => argument in arguments ?? [])
-			if (argument != held[i] && !same(argument, held[i]))
+			if (!same(argument, held[i]))
 				return false;
 		return true;
 	}
@@ -115,10 +115,12 @@ class ScriptedEnumValue implements ICustomEnumValueType {
 	/**
 	 * @param a An argument.
 	 * @param b Another.
-	 * @return Whether both are enum values, and equal ones.
+	 * @return Whether they are equal, values of an abstract by what lies underneath and those of an enum by what they hold.
 	 */
 	static function same(a:Dynamic, b:Dynamic):Bool {
-		return isOne(a) && isOne(b) && TypeProxy.enumEq(a, b);
+		if (a is AbstractValue || b is AbstractValue)
+			return same(AbstractTools.underlying(a), AbstractTools.underlying(b));
+		return a == b || isOne(a) && isOne(b) && TypeProxy.enumEq(a, b);
 	}
 
 	static function isOne(v:Dynamic):Bool {
