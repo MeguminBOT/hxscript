@@ -1076,6 +1076,23 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	}
 
 	/**
+	 * Whether this class, or anything it extends, names an interface of the host, directly or through one that extends it.
+	 *
+	 * @param path The path of a class or an interface of the host.
+	 * @return True if it does.
+	 */
+	public function implementsHost(path:String):Bool {
+		var at:ScriptedClass = this;
+		while (at != null) {
+			for (one in at.interfaces)
+				if (ScriptedInterface.leadsToHost(one, path))
+					return true;
+			at = at.extending is ScriptedClass ? cast at.extending : null;
+		}
+		return false;
+	}
+
+	/**
 	 * Whether an expression tree contains a `super(...)` call.
 	 *
 	 * @param e The expression to scan.
@@ -1243,9 +1260,24 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		if (hostConstructed != null)
 			arguments = ArgumentTools.forConstructor(hostConstructed, arguments);
 
-		var inst:IScriptedInstance = Type.createEmptyInstance(instanceClass);
+		var inst:IScriptedInstance = blank();
 		inst.__scriptConstruct(this, arguments);
 		return inst;
+	}
+
+	#if cpp
+	/** Makes an object of the bridge that shows the host its members, see `Shown`. */
+	var maker:Null<Void->Dynamic> = null;
+	#end
+
+	/** @return An object of the bridge nothing has run for yet. */
+	inline function blank():IScriptedInstance {
+		#if cpp
+		maker ??= Reflect.field(instanceClass, 'blank') ?? () -> Type.createEmptyInstance(instanceClass);
+		return maker();
+		#else
+		return Type.createEmptyInstance(instanceClass);
+		#end
 	}
 
 	/** Looks for the host class whose constructor stands in for the one no script class of the lineage declares. */
@@ -1296,7 +1328,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 			return Type.createEmptyInstance(home);
 		#end
 
-		var inst:IScriptedInstance = Type.createEmptyInstance(instanceClass);
+		var inst:IScriptedInstance = blank();
 		inst.__scriptConstruct(this, null);
 		return inst;
 	}

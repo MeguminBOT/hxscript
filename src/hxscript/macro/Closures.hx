@@ -11,6 +11,9 @@ import haxe.macro.Type;
  * Each goes by its signature: a letter for how every argument is passed, a colon and the letter of the result.
  */
 class Closures {
+	/** What stands in place of a signature for a function that is handed an optional number by reference. */
+	public static inline var REFERRING:String = '?';
+
 	#if macro
 	/** What stands for each letter. */
 	static final KINDS:Map<String, ComplexType> = [
@@ -62,11 +65,12 @@ class Closures {
 
 	/**
 	 * @param type The type of a field.
-	 * @return The signature of the functions in it when it is an array of functions, null for anything else.
+	 * @return The signature of the functions in it when it is an array of functions, or a rest argument of them, null for
+	 *         anything else.
 	 */
 	public static function listed(type:Type):Null<String> {
 		return switch (Context.follow(type)) {
-			case TInst(_.get() => {name: 'Array', pack: []}, [element]):
+			case TInst(_.get() => {name: 'Array', pack: []}, [element]) | TAbstract(_.get() => {name: 'Rest', pack: ['haxe']}, [element]):
 				switch (Context.follow(element)) {
 					case TFun(args, result):
 						[for (arg in args) arg.opt ? 'd' : letterOf(arg.t, false)].join('') + ':' + letterOf(result, true);
@@ -76,6 +80,20 @@ class Closures {
 			case _:
 				null;
 		}
+	}
+
+	/** @return Whether a type is one of functions with an optional number, which HashLink hands over by reference. */
+	public static function isReferring(type:Type):Bool {
+		return switch (Context.follow(type)) {
+			case TFun(args, _): Lambda.exists(args, arg -> arg.opt && !isNull(arg.t) && 'ifsb'.indexOf(letterOf(arg.t, false)) >= 0);
+			case TAbstract(_.get() => {name: 'Null', pack: []}, [inner]): isReferring(inner);
+			case _: false;
+		}
+	}
+
+	/** @return Whether a type is written as `Null`, which is an object and no reference. */
+	static function isNull(type:Type):Bool {
+		return Context.follow(type).match(TAbstract(_.get() => {name: 'Null', pack: []}, _));
 	}
 
 	/**

@@ -6,6 +6,7 @@ import hxscript.compile.Kind;
 import hxscript.compile.Names.Named;
 import hxscript.syntax.Expr;
 import hxscript.syntax.ExprTools;
+import hxscript.types.ArgumentTools;
 import hxscript.types.Externs;
 import hxscript.types.ScriptedAbstract;
 import hxscript.types.ScriptedClass;
@@ -447,11 +448,22 @@ class Access {
 		if (known == null && !Types.isOpen(owner.kind) && body.calls.isBrought(owner.kind, name))
 			return fixed(body.calls.brought(owner, name));
 
-		var kind:Kind = known ?? Types.within(owner.kind);
+		var kind:Kind = known ?? told(Known.hosted(owner.kind, name, body.shape.scope)) ?? Types.within(owner.kind);
 		var made:Place = null;
-		made = new Place(body, [owner], kind, parts -> straight(made, body.make(EField(parts[0].e, name, false), kind, false)),
+		made = new Place(body, [owner], kind, parts -> isPacking(name, kind) && !made.isBare ? body.helper('valueOf', [parts[0], body.text(name)], kind, false)
+			: straight(made, body.make(EField(parts[0].e, name, false), kind, false)),
 			(parts, v) -> made.isBare ? body.make(EBinop('=', straight(made, body.make(EField(parts[0].e, name, false), v.kind)).e, v.e), v.kind, v.isSure) : store(parts[0], name, v, KUnknown));
 		return made;
+	}
+
+	/** @return Whether a member may be a function of the host that takes any number of arguments. */
+	static function isPacking(name:String, kind:Kind):Bool {
+		return ArgumentTools.gathers(name) && (Types.isOpen(kind) || Types.solid(kind).match(KCallable(_, _)));
+	}
+
+	/** @return What a member of the host holds, as far as a script can go by that: a type parameter tells nothing. */
+	static function told(kind:Null<Kind>):Null<Kind> {
+		return kind == null || Types.isFree(kind) ? null : Types.loosened(kind);
 	}
 
 	/** Writes a field of something that only the value itself knows, which must not be null. */
@@ -641,9 +653,11 @@ class Access {
 
 		var path:String = World.nameOf(type);
 		var owner:Expr = body.mk(EIdent(path));
-		var kind:Kind = Known.staticOf(path.substr(1), name) ?? KUnknown;
+		var known:Null<Kind> = Known.staticOf(path.substr(1), name);
+		var kind:Kind = known ?? told(Known.hostedBy(type, name, true, body.shape.scope)) ?? KUnknown;
 		var made:Place = null;
-		made = new Place(body, [], KUnknown, parts -> straight(made, body.make(EField(owner, name, false), kind, kind != KUnknown)),
+		made = new Place(body, [], known == null ? kind : KUnknown, parts -> isPacking(name, kind) && !made.isBare ? body.helper('valueOf', [typeTerm(type), body.text(name)], kind, false)
+			: straight(made, body.make(EField(owner, name, false), kind, known != null)),
 			(parts, v) -> body.make(EBinop('=', straight(made, body.make(EField(owner, name, false), v.kind)).e, v.e), v.kind, v.isSure));
 		return made;
 	}
@@ -674,8 +688,10 @@ class Access {
 			if (isConstant(type, name))
 				return body.make(made, kind);
 			var takes:Null<Array<Parameter>> = Known.takesOf(type, name, params == null ? null : Types.bind(Externs.enumOf(type)?.params, params));
-			if (takes == null)
-				return body.make(made, KCallable([], kind), false);
+			if (takes == null) {
+				var known:Null<Array<Parameter>> = Known.constructed(type, name, body.shape.scope);
+				return body.make(made, KCallable(known ?? [], kind), known != null);
+			}
 			return body.make(made, KCallable(takes, params != null ? kind : KHost(Type.getEnumName(type), [for (param in Externs.enumOf(type).params) KParameter(param)])));
 		}
 

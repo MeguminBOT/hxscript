@@ -47,8 +47,8 @@ typedef TypeInfo = {
 	 *
 	 * Only written when the constructor has an optional parameter with another parameter after it,
 	 * because that is the only shape a call can be short of in the middle rather than at the end, or
-	 * one for the position of the call, written `@`. Everything else pads on the right, which every
-	 * target already does.
+	 * one for the position of the call, written `@`, or takes a rest argument, written `...` with what
+	 * each value of it is. Everything else pads on the right, which every target already does.
 	 */
 	var ?ctorSkip:String;
 
@@ -90,7 +90,9 @@ typedef TypeInfo = {
 
 	/**
 	 * The fields of a class holding an array of functions, by name, in a HashLink build, each with the signature of the
-	 * functions as `macro.Closures` writes it.
+	 * functions as `macro.Closures` writes it. An argument that takes one goes by the name of the function, `(` and its
+	 * place, and one of the constructor by `new(` and that. `?` stands for a single function that is handed an optional
+	 * number, which comes by reference.
 	 *
 	 * The array keeps its functions by that type until it grows, and then nothing at runtime says what it was.
 	 */

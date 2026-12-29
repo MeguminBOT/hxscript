@@ -72,6 +72,10 @@ class ConformanceProbe {
 					Shell.line('#list\t' + i + '\t' + list[i].id);
 
 		for (i in from...list.length) {
+			#if cpp
+			if (i % 500 == 0)
+				Sys.stderr().writeString('question $i: ${Math.round(cpp.vm.Gc.memInfo64(cpp.vm.Gc.MEM_INFO_RESERVED) / 1048576)} MB reserved\n');
+			#end
 			if (Conformance.asks(list[i], TARGET, !interpretOnly, FORM) && (only == null || only.filter(start -> StringTools.startsWith(list[i].id, start)).length > 0))
 				ask(i, list[i]);
 		}

@@ -389,7 +389,7 @@ class Scripted {
 			}
 		}
 
-		/** `haxe.Rest<T>` is varargs: it cannot be forwarded as a single super argument. */
+		/** @return Whether an argument takes all that is left. It is handed on with `...`. */
 		function isRest(t:Type):Bool {
 			return switch (t) {
 				case TAbstract(r, _):
@@ -429,8 +429,10 @@ class Scripted {
 						case TInst(t, p):
 							switch (t.get().kind) {
 								default:
-								case KTypeParameter(t):
-									generics.set(classParam.name, toCT(t[0].follow()));
+								case KTypeParameter(bounds):
+									var name:String = t.get().name;
+									generics.set(classParam.name, cls.params.exists(one -> one.name == name) ? TPath({pack: [], name: name})
+										: bounds.length == 0 ? macro :Dynamic : toCT(bounds[0].follow()));
 									continue;
 							}
 					}
@@ -2022,15 +2024,9 @@ class Scripted {
 											ret = rret;
 									}
 							}
-							if (args == null || args.exists(function(a) return isRest(a.t))) {
-								if (args != null) {
-									omittedFields.push(field.name);
-									if (traceBuild)
-										Context.info('Skipping ${field.name} of ${cls.name}: signature uses haxe.Rest',
-											pos);
-								}
+							if (args == null)
 								continue;
-							}
+							var gathers:Bool = args.length > 0 && isRest(args[args.length - 1].t);
 
 							var defaults:Array<Null<Expr>> = defaultsOf(field);
 							var top:Null<Array<Type>> = defaults.exists(value -> value != null) ? takenAtTop(type, field.name) : null;
@@ -2038,6 +2034,12 @@ class Scripted {
 
 							var argsArray:Array<Expr> = [for (i => arg in args) omissions[i] == null ? macro cast $i{arg.name} : macro cast ${omissions[i].value}];
 							var superArgs:Array<Expr> = [for (i => arg in args) omissions[i] == null ? macro $i{arg.name} : omissions[i].value];
+							var handed:Expr = macro $a{argsArray};
+							if (gathers) {
+								var last:String = args[args.length - 1].name;
+								handed = macro ($a{argsArray.slice(0, -1)} : Array<Dynamic>).concat(cast $i{last}.toArray());
+								superArgs[superArgs.length - 1] = {expr: EUnop(OpSpread, false, macro $i{last}), pos: pos};
+							}
 
 							var isVoid:Bool = switch (ret) {
 								case TAbstract(t, _): (t.get().name == 'Void');
@@ -2065,13 +2067,13 @@ class Scripted {
 							 * variable r used without being initialized`. A name a base cannot plausibly
 							 * use is the whole fix.
 							 */
-							var run:Expr = macro var __result:Dynamic = hxscript.types.Construction.callOverride(this, $receiver, __name, $a{argsArray});
+							var run:Expr = macro var __result:Dynamic = hxscript.types.Construction.callOverride(this, $receiver, __name, $handed);
 							var tests:Array<Expr> = [for (i => one in omissions) if (one != null && one.test != null && i < 32) macro if (${one.test}) __out |= $v{1 << i}];
 							if (tests.length > 0)
 								run = macro @:mergeBlock {
 									var __out:Int = 0;
 									$b{tests};
-									var __result:Dynamic = hxscript.types.Construction.callOverride(this, $receiver, __name, $a{argsArray}, __out);
+									var __result:Dynamic = hxscript.types.Construction.callOverride(this, $receiver, __name, $handed, __out);
 								};
 
 							expr = macro {
@@ -2232,7 +2234,7 @@ class Scripted {
 			}
 
 			if (type.superClass != null)
-				setFields(type.superClass.t.get(), type.superClass.params);
+				setFields(type.superClass.t.get(), types == null ? type.superClass.params : [for (given in type.superClass.params) given.applyTypeParameters(type.params, types)]);
 		}
 		setFields(cls /*, [for (param in cls.params) param.t]*/);
 
@@ -2579,8 +2581,66 @@ class Scripted {
 			}
 		]);
 
-		return fields;
+		return fields.concat(showing(cls, pos));
 	}
+
+	#if macro
+	/**
+	 * What lets the host reach the members a script gives an object, see `Shown`. HashLink asks a method of the object for
+	 * a field it has not got. On hxcpp a class behind the bridge does that, which `blank` makes an object of.
+	 */
+	static function showing(cls:ClassType, pos:haxe.macro.Expr.Position):Array<haxe.macro.Expr.Field> {
+		if (Context.defined('hl'))
+			return [{
+				pos: pos,
+				meta: [{name: ':keep', pos: pos}],
+				name: '__get_field',
+				kind: FFun({
+					args: [{name: 'hash', type: macro :Int}],
+					expr: macro return hxscript.runtime.Shown.find(this, hash),
+					ret: macro :Dynamic
+				})
+			}];
+		if (!Context.defined('cpp') || Context.defined('cppia'))
+			return [];
+
+		var own:String = cls.name + '_obj';
+		var shown:String = '::hxscript::runtime::Shown_obj';
+		cls.meta.add(':cppNamespaceCode', [macro $v{'
+class ${cls.name}_shown : public $own
+{
+public:
+	::hx::Val __Field(const ::String &inName, ::hx::PropertyAccess inCallProp)
+	{
+		::hx::Val found = $own::__Field(inName, inCallProp);
+		if (::Dynamic(found).mPtr) return found;
+		return $shown::get(this, inName, inCallProp == ::hx::paccAlways);
+	}
+	::hx::Val __SetField(const ::String &inName, const ::hx::Val &inValue, ::hx::PropertyAccess inCallProp)
+	{
+		if ($shown::has(this, inName)) return $shown::set(this, inName, ::Dynamic(inValue), inCallProp == ::hx::paccAlways);
+		return $own::__SetField(inName, inValue, inCallProp);
+	}
+};
+'}], pos);
+		var made:String = 'new ${cls.name}_shown()';
+		return [{
+			pos: pos,
+			access: [AStatic, APublic],
+			meta: [{name: ':keep', pos: pos}],
+			name: 'blank',
+			kind: FFun({
+				args: [],
+				expr: macro {
+					if (hxscript.runtime.Shown == null)
+						return null;
+					return untyped __cpp__($v{'::Dynamic($made)'});
+				},
+				ret: macro :Dynamic
+			})
+		}];
+	}
+	#end
 
 	/**
 	 * Collects every generated bridge class at compile time and emits runtime code that maps each

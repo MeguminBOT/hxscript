@@ -3,7 +3,9 @@ package hxscript.compile;
 #if (hxscript_cppia || hxscript_hl)
 import hxscript.compile.Kind;
 import hxscript.syntax.Expr;
+import hxscript.runtime.Interp;
 import hxscript.types.Externs;
+import hxscript.types.Members;
 
 /** What the members of the types everybody uses take and answer, see `Externs`, in the terms of the pass. */
 class Known {
@@ -32,6 +34,81 @@ class Known {
 	 */
 	public static inline function staticOf(path:String, name:String):Null<Kind> {
 		return member(path, name, [], true);
+	}
+
+	/**
+	 * @param kind What a value is.
+	 * @param name One of its members.
+	 * @param within Whose names the types are read with.
+	 * @return What that holds where the host declares it, or null when that is not known.
+	 */
+	public static function hosted(kind:Kind, name:String, within:Interp):Null<Kind> {
+		return switch (Types.solid(kind)) {
+			case KHost(path, params):
+				var bound:Map<String, Kind> = Types.bind(Members.params(path), [for (param in params) Types.kept(param)]);
+				told(Members.member(path, name, false), within, bound);
+			case KClass(type, _): ofBase(type, name, within);
+			case KInterface(type, _): behind(type, name, within);
+			case _: null;
+		}
+	}
+
+	/** @return What a member holds that an interface of a script has from one of the host it extends, or null when that is not known. */
+	static function behind(type:hxscript.types.ScriptedInterface, name:String, within:Interp):Null<Kind> {
+		var hosted:Array<String> = [];
+		hxscript.types.ScriptedInterface.gather(type, hosted);
+		for (path in hosted) {
+			var t:Null<CType> = Members.member(path, name, false);
+			if (t != null)
+				return told(t, within, null);
+		}
+		return null;
+	}
+
+	/** @return What a member holds that a class of a script has from the class of the host it extends, or null when that is not known. */
+	static function ofBase(type:hxscript.types.ScriptedClass, name:String, within:Interp):Null<Kind> {
+		var above:Dynamic = type;
+		while (above is hxscript.types.ScriptedClass)
+			above = (cast above : hxscript.types.ScriptedClass).extending;
+		return above is Class ? hostedBy(cast above, name, false, within) : null;
+	}
+
+	/**
+	 * @param type A class of the host.
+	 * @param name One of its members, or `new`.
+	 * @param isStatic Whether that is a static.
+	 * @param within Whose names the types are read with.
+	 * @param bound What is put in for the type parameters of the class, or null.
+	 * @return What that holds, or null when that is not known.
+	 */
+	public static function hostedBy(type:Null<Class<Dynamic>>, name:String, isStatic:Bool, within:Interp, ?bound:Map<String, Kind>):Null<Kind> {
+		return told(Members.of(type, name, isStatic), within, bound);
+	}
+
+	static function told(t:Null<CType>, within:Interp, bound:Null<Map<String, Kind>>):Null<Kind> {
+		return t == null ? null : Types.kindOf(t, within, bound);
+	}
+
+	/** @return What a function takes, or null when a kind is none. */
+	public static function taken(kind:Null<Kind>):Null<Array<Parameter>> {
+		return switch (kind) {
+			case KCallable(takes, _): takes;
+			case _: null;
+		}
+	}
+
+	/** @return What a function of the host answers. That is no more than told, and nothing where it answers nothing. */
+	public static function given(kind:Null<Kind>):Kind {
+		return switch (kind) {
+			case KCallable(_, KVoid | KParameter(_, _)): KUnknown;
+			case KCallable(_, gives): Types.loosened(gives);
+			case _: KUnknown;
+		}
+	}
+
+	/** @return What a constructor of an enum of the host takes, as far as that is told, or null. */
+	public static function constructed(type:Enum<Dynamic>, constructor:String, within:Interp):Null<Array<Parameter>> {
+		return taken(told(Members.member(Type.getEnumName(type), constructor, true), within, null));
 	}
 
 	/**

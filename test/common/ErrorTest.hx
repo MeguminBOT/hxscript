@@ -204,6 +204,18 @@ class ErrorTest {
 
 		TestCase.ok('a call without end is an error', d != null);
 		TestCase.eq('and leaves the host running', Reflect.callMethod(null, fn(world('')), []), 'went on');
+
+		for (how => body in [
+			'inside loops and catches' => 'for (i in 0...1) { try { switch (i) { case 0: return [for (q in 0...1) Fails.go()][0]; default: } } catch (e:Int) {} }',
+			'through a function of the host' => 'return [1].map(function(q:Int):Dynamic { return Fails.go(); })[0];'
+		]) {
+			var deep:Environment = world(body);
+			var raised:Int = 0;
+			for (i in 0...5)
+				if (diagnosed(function():Void Reflect.callMethod(null, fn(deep), [])) != null)
+					raised++;
+			TestCase.eq('a call without end $how is an error each time', raised, 5);
+		}
 	}
 
 	static function main():Void {

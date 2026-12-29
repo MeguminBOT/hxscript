@@ -279,6 +279,12 @@ class Compiled {
 		return given;
 	}
 
+	/** Reads a function of the host that takes a rest argument, see `ArgumentTools.asValue`. */
+	public static function valueOf(o:Dynamic, f:String):Dynamic {
+		var read:Dynamic = ReflectProxy.getProperty(o, f);
+		return ReflectProxy.isFunction(read) ? ArgumentTools.asValue(o, f, read) : read;
+	}
+
 	/**
 	 * Calls a method that may have been given fewer arguments than it takes, which are then put where they belong.
 	 *
@@ -290,7 +296,7 @@ class Compiled {
 	 */
 	public static function invoke(o:Dynamic, f:String, args:Array<Dynamic>, ?place:Dynamic):Dynamic {
 		var fun:Dynamic = method(o, f);
-		return ReflectProxy.callMethod(o, fun, ArgumentTools.isShort(fun, args) ? ArgumentTools.forMethod(o, f, args, null, place) : args);
+		return ReflectProxy.callMethod(o, fun, ArgumentTools.isLoose(fun, f, args) ? ArgumentTools.forMethod(o, f, args, null, place) : args);
 	}
 
 	/**
@@ -409,7 +415,7 @@ class Compiled {
 			if (isTaken(o, f, holder, takes[i])) {
 				var fun:Dynamic = ReflectProxy.field(holder, f);
 				var given:Array<Dynamic> = [o].concat(args);
-				return ReflectProxy.callMethod(holder, fun, ArgumentTools.isShort(fun, given) ? ArgumentTools.forMethod(holder, f, given, null, place) : given);
+				return ReflectProxy.callMethod(holder, fun, ArgumentTools.isLoose(fun, f, given) ? ArgumentTools.forMethod(holder, f, given, null, place) : given);
 			}
 
 		return invoke(o, f, args, place);

@@ -111,6 +111,14 @@ class Lower {
 		return CTPath([World.nameOf(type)], null);
 	}
 
+	/** @return The interfaces a class names, and all of the host that come with them, as the platforms do not look for those. */
+	static function facing(interfaces:Array<Dynamic>):Array<CType> {
+		var hosted:Array<String> = [];
+		for (one in interfaces)
+			ScriptedInterface.gather(one, hosted);
+		return [for (one in interfaces) if (one is ScriptedInterface) named(one)].concat([for (path in hosted) if (Type.resolveClass(path) != null) named(Type.resolveClass(path))]);
+	}
+
 	/** Makes an abstract ready, which becomes the class of its functions. Its values are what lies underneath them. */
 	function abstractOf(type:ScriptedAbstract, name:String, isPrivate:Bool, pos:Position):Void {
 		var shape:Shape = world.rulesOf(type).shape;
@@ -182,7 +190,7 @@ class Lower {
 				meta: c.meta,
 				isPrivate: c.isPrivate,
 				extend: above,
-				implement: [for (parent in type.interfaces) named(parent)],
+				implement: facing(type.interfaces),
 				fields: fields,
 				isExtern: false,
 				isAbstract: c.isAbstract
@@ -229,7 +237,9 @@ class Lower {
 			case KFunction(over): takesRest(Types.parameters(over.args, above.scope));
 			case _: hasRest;
 		}
-		if (above != null && isGathered != hasRest || hasRest && !isStatic && above == null && shape.host != null && Calls.hasHosted(shape.host, field.name))
+		if (hasRest && !isStatic && above == null && shape.host != null && Calls.hasHosted(shape.host, field.name))
+			throw new Unsupported('${field.name}, which overrides a function of the host that takes any number of arguments', pos);
+		if (above != null && isGathered != hasRest)
 			throw new Unsupported('${field.name}, which takes any number of arguments and overrides a function that does not, or the other way round', pos);
 		fields.push({
 			name: hasRest ? field.name + REST : field.name,

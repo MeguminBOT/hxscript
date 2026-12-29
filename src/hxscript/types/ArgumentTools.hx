@@ -32,8 +32,17 @@ class ArgumentTools {
 	/** Parsed shapes, by class name, including the classes that turned out to have none. */
 	static var shapes:Map<String, Null<Shape>> = new Map();
 
-	/** The names of the host's methods that have a shape in some class, or null until one is asked for. */
+	/**
+	 * The names of the host's methods that have a shape in some class, and whether one of them takes a rest argument, or
+	 * null until one is asked for.
+	 */
 	static var named:Null<Map<String, Bool>> = null;
+
+	/** Whether any method of the host takes a rest argument. */
+	static var isGathering:Bool = false;
+
+	/** The names of the host's functions that take functions in a way HashLink has to be told of, `new` being any constructor. */
+	static var listing:Map<String, Bool> = new Map();
 
 	/** The shapes of methods asked for so far, by the class they were asked of and their name. */
 	static var methods:Map<String, Null<Shape>> = new Map();
@@ -74,10 +83,13 @@ class ArgumentTools {
 			return args;
 
 		var shape:Null<Shape> = shapeOf(name);
-		if (shape == null || args.length >= shape.opt.length)
-			return args;
-
-		return fit(shape, args, caller, place);
+		if (shape != null && (args.length < shape.opt.length || shape.gathers))
+			args = fit(shape, args, caller, place);
+		#if hl
+		if (isListing('new'))
+			hxscript.runtime.Elements.fitLists(cl, 'new', args);
+		#end
+		return args;
 	}
 
 	/**
@@ -95,6 +107,10 @@ class ArgumentTools {
 		var made:Array<Dynamic> = (shape == null ? args : fit(shape, args, null, place)).copy();
 		while (made.length < count)
 			made.push(null);
+		#if hl
+		if (isListing(f ?? 'new'))
+			hxscript.runtime.Elements.fitLists(cl, f ?? 'new', made);
+		#end
 		return made;
 	}
 
@@ -114,6 +130,16 @@ class ArgumentTools {
 	}
 
 	/**
+	 * @param fun A method of the host.
+	 * @param f Its name.
+	 * @param args What it is to be called with.
+	 * @return Whether `forMethod` has to put them in their places.
+	 */
+	public static inline function isLoose(fun:Dynamic, f:String, args:Array<Dynamic>):Bool {
+		return isShort(fun, args) || gathers(f) || lists(f);
+	}
+
+	/**
 	 * Prepares the arguments of a call of a host's method that has more parameters than it was given.
 	 *
 	 * @param o The object, or the class for a static function.
@@ -124,27 +150,109 @@ class ArgumentTools {
 	 * @return The arguments to call with, as for a constructor.
 	 */
 	public static function forMethod(o:Dynamic, f:String, args:Array<Dynamic>, caller:Null<Interp>, ?place:Dynamic):Array<Dynamic> {
-		if (named == null) {
-			named = new Map();
-			for (info in TypeCollection.main.types.all)
-				if (info.methodSkip != null)
-					for (name in info.methodSkip.keys())
-						named.set(name, true);
-		}
+		var shape:Null<Shape> = shapeFor(o, f);
+		if (shape != null && (args.length < shape.opt.length || shape.gathers))
+			args = fit(shape, args, caller, place);
+		#if hl
+		if (isListing(f))
+			hxscript.runtime.Elements.fitLists(o, f, args);
+		#end
+		return args;
+	}
 
+	/** @return The shape of a method of an object, or of a static function of a class, or null. */
+	static function shapeFor(o:Dynamic, f:String):Null<Shape> {
+		if (named == null)
+			collect();
 		if (!named.exists(f))
-			return args;
+			return null;
 
 		var c:Class<Dynamic> = TypeTools.isClass(o) ? o : Type.getClass(o);
 		if (c == null)
-			return args;
+			return null;
 
 		var key:String = Type.getClassName(c) + '.' + f;
 		if (!methods.exists(key))
 			methods.set(key, shapeOfMethod(c, f));
+		return methods.get(key);
+	}
 
-		var shape:Null<Shape> = methods.get(key);
-		return (shape == null || args.length >= shape.opt.length) ? args : fit(shape, args, caller, place);
+	/**
+	 * @param o An object or a class of the host.
+	 * @param f One of its functions.
+	 * @param fun That, read as a value.
+	 * @return It as a script calls it, which for one with a rest argument puts the arguments in a list.
+	 */
+	public static function asValue(o:Dynamic, f:String, fun:Dynamic):Dynamic {
+		var shape:Null<Shape> = shapeFor(o, f);
+		if (shape == null || !shape.gathers)
+			return fun;
+		return Reflect.makeVarArgs((args:Array<Dynamic>) -> hxscript.proxy.ReflectProxy.callMethod(o, fun, fit(shape, args, null, null)));
+	}
+
+	/** Reads the names of the methods that have a shape. */
+	static function collect():Void {
+		named = new Map();
+		for (info in TypeCollection.main.types.all)
+			if (info.methodSkip != null)
+				for (name => shape in info.methodSkip) {
+					var gathers:Bool = shape.indexOf('...') >= 0;
+					named.set(name, gathers || named.get(name) == true);
+					isGathering = isGathering || gathers;
+				}
+
+		for (info in TypeCollection.main.types.all)
+			if (info.functionLists != null)
+				for (key in info.functionLists.keys())
+					if (key.indexOf('(') > 0)
+						listing.set(key.substr(0, key.indexOf('(')), true);
+	}
+
+	/**
+	 * @param f The name of a method, or `new`.
+	 * @return Whether some class of the host has one that takes functions in a way HashLink has to be told of.
+	 */
+	public static inline function lists(f:String):Bool {
+		#if hl
+		return isListing(f);
+		#else
+		return false;
+		#end
+	}
+
+	/** See `lists`. */
+	static function isListing(f:String):Bool {
+		if (named == null)
+			collect();
+		return listing.exists(f);
+	}
+
+	/**
+	 * @param cl A class of the host.
+	 * @return Whether its constructor takes functions in a way HashLink has to be told of.
+	 */
+	public static function listsNew(cl:Dynamic):Bool {
+		#if hl
+		if (!isListing('new'))
+			return false;
+		var infos:Null<Array<TypeInfo>> = TypeCollection.main.fromCompilePath(Type.getClassName(cl));
+		var held:Null<Map<String, String>> = infos == null || infos.length == 0 ? null : infos[0].functionLists;
+		if (held != null)
+			for (key in held.keys())
+				if (key.substr(0, 4) == 'new(')
+					return true;
+		#end
+		return false;
+	}
+
+	/**
+	 * @param f The name of a method.
+	 * @return Whether some class of the host has one of that name that takes a rest argument.
+	 */
+	public static function gathers(f:String):Bool {
+		if (named == null)
+			collect();
+		return isGathering && named.get(f) == true;
 	}
 
 	/** @return The shape of a method where the class nearest to an object's own recorded one, or null. */
@@ -197,6 +305,11 @@ class ArgumentTools {
 		var skipped:Bool = false;
 
 		for (i in 0...shape.opt.length) {
+			if (shape.gathers && i == shape.opt.length - 1) {
+				out.push(args.slice(at));
+				return out;
+			}
+
 			if (at >= args.length) {
 				/** A required parameter with nothing left to give it: not a call this can place. */
 				if (!shape.opt[i])
@@ -211,7 +324,7 @@ class ArgumentTools {
 				continue;
 			}
 
-			if (accepts(shape.key[i], args[at])) {
+			if (accepts(shape.key[i], AbstractTools.underlying(args[at]))) {
 				out.push(args[at]);
 				at++;
 			} else if (shape.opt[i]) {
@@ -321,6 +434,13 @@ class ArgumentTools {
 		var shape:Shape = new Shape();
 
 		for (part in parts) {
+			if (part.substr(0, 3) == '...') {
+				shape.gathers = true;
+				shape.opt.push(false);
+				shape.key.push(part.substr(3));
+				continue;
+			}
+
 			var optional:Bool = part.charAt(0) == '?';
 			shape.opt.push(optional);
 			shape.key.push(optional ? part.substr(1) : part);
@@ -337,6 +457,9 @@ private class Shape {
 
 	/** What each parameter takes, empty for one that takes anything. */
 	public var key:Array<String> = [];
+
+	/** Whether the last parameter takes all that is left, in a list. */
+	public var gathers:Bool = false;
 
 	public function new() {}
 }

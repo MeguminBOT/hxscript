@@ -32,7 +32,9 @@ LIMIT=${LIMIT:-1800}
 # `-dce no` on hxcpp is for the compiled columns: cppia resolves host classes by name while it loads. The
 # interpreted column is built the same way, so that what the two can reach is the same. `DCE=full` builds it as
 # a host that drops what no compiled code calls, and wants the same answers.
-CPP="-D scriptable -dce ${DCE:-no}"
+# One process answers every question and what it compiled stays loaded, which is more than the 2 GB that hxcpp's
+# collector takes without `HXCPP_GC_BIG_BLOCKS`.
+CPP="-D scriptable -D HXCPP_GC_BIG_BLOCKS -dce ${DCE:-no}"
 
 cd "$ROOT"
 mkdir -p "$OUT"

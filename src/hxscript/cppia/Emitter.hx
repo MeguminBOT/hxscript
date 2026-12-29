@@ -1052,8 +1052,12 @@ class Emitter {
 			return new Node('FSTATIC', line, GObject, [PType(native), PText(name)]);
 		}
 
-		if (Type.resolveEnum(native) != null)
-			return new Node('FENUM', line, GObject, [PType(native), PText(name)]);
+		var of:Null<Enum<Dynamic>> = Type.resolveEnum(native);
+		if (of != null) {
+			if (hxscript.compile.Access.isConstant(of, name))
+				return new Node('FENUM', line, GObject, [PType(native), PText(name)]);
+			return foreign(FIELDS, 'maker', [new Node('CLASSOF', line, GObject, [PType(native)]), text(name, line)], line);
+		}
 		if (hasStatic(native, 'get_' + name))
 			return hasStatic(native, name) ? foreign(FIELDS, 'get', [new Node('CLASSOF', line, GObject, [PType(native)]), text(name, line)], line) : hosted(type, 'get_' + name, [], line);
 		return new Node('FSTATIC', line, GObject, [PType(native), PText(name)]);

@@ -539,6 +539,16 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 		return null;
 	}
 
+	/** @return Whether it has functions that make a value of something else. */
+	public inline function isMade():Bool {
+		return conversions.length > 0;
+	}
+
+	/** @return Whether a value is of the type underneath. */
+	public function isBeneath(v:Dynamic):Bool {
+		return underlying == null || isExactly(v, underlying);
+	}
+
 	/** @return Whether a value can get into it in more than one way. */
 	public inline function isChoosing():Bool {
 		return from.length + conversions.length > 1;

@@ -128,7 +128,8 @@ class Presets {
 			'flixel.FlxSprite',
 			'flixel.FlxState',
 			'flixel.FlxSubState',
-			'flixel.group.FlxSpriteGroup',
+			'flixel.group.FlxGroup.FlxTypedGroup',
+			'flixel.group.FlxSpriteGroup.FlxTypedSpriteGroup',
 			'flixel.text.FlxText'
 		],
 		abstractPackages: ['flixel'],
