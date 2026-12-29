@@ -1,0 +1,7 @@
+{
+	"branch": "main",
+	"tagFormat": "v{version}",
+	"beforeCommand": "haxe test/release.hxml",
+	"updateChangelog": false,
+	"dryRunFirst": true
+}
