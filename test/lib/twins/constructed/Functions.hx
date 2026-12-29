@@ -46,11 +46,13 @@ class Functions {
 		Say.that({ var l:Array<Foo> = [new Sub()]; each(l); });
 	}
 
-	/** Haxe's program for HashLink takes the object for one of the type parameter there. */
+	/** Haxe's own programs for HashLink and eval look for a class with the name of the type parameter there. */
 	@:judges(cpp)
 	public static function handedOn():Void {
+		#if cpp
 		Say.that(handOn(new Foo()));
 		Say.that(handOn(new Sub()));
+		#end
 	}
 
 	public static function later():Void {
