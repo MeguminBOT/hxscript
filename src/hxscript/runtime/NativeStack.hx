@@ -53,4 +53,49 @@ class NativeStack {
 			SPARE);
 	}
 }
+#elseif hl
+/**
+ * Whether the running thread has stack left for another call of a script on HashLink, which raises an error for a full
+ * stack only once and ends the process after that.
+ *
+ * The native module knows where the stack ends. Without it, what the scripts have used is measured from where the
+ * outermost of them was called.
+ */
+class NativeStack {
+	/** How much scripts may use: most of the 1 MB a Windows program has, half of the 8 MB of any other. */
+	static var most:Int = Sys.systemName() == 'Windows' ? 983040 : 4194304;
+
+	/** Two places further apart than this are not on the same stack. */
+	static inline var FAR:Int = 67108864;
+
+	/** Holds a place on the stack, which HashLink has no cast for. */
+	static var held:hl.NativeArray<hl.Ref<Int>> = new hl.NativeArray<hl.Ref<Int>>(1);
+
+	/** The same array, which gives that place as an address. */
+	static var read:hl.NativeArray<hl.Bytes> = cast held;
+
+	/** Where the outermost script was called. */
+	static var start:Null<hl.Bytes> = null;
+
+	/** @return Whether there is room for another call. */
+	@:noinline public static function hasRoom():Bool {
+		#if hxscript_hl
+		if (hxscript.hl.Machine.measures)
+			return hxscript.hl.Machine.hasRoom();
+		#end
+
+		var here:Int = 0;
+		var place:hl.Ref<Int> = here;
+		held[0] = place;
+		var at:hl.Bytes = read[0];
+		var used:Int = start == null ? -1 : start.subtract(at);
+
+		if (hxscript.error.Blame.depth == 0 || used < 0 || used > FAR) {
+			start = at;
+			return true;
+		}
+
+		return used < most;
+	}
+}
 #end

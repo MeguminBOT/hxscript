@@ -157,11 +157,9 @@ class Interp {
 	/**
 	 * How many script functions may be running at once, over all interpreters, before a call is refused.
 	 *
-	 * The platform's own stack usually ends before that. hxcpp is asked for the room left, and so is HashLink where the
-	 * native module is there to tell. Without it HashLink says so only once and then ends the process, so there this is
-	 * what `hl.exe` has room for.
+	 * The platform's own stack usually ends before that, so hxcpp and HashLink are asked for the room left too.
 	 */
-	public var callStackDepth:Int = #if (hl && hxscript_hl) hxscript.hl.Machine.measures ? 10000 : 240 #elseif hl 240 #else 10000 #end;
+	public var callStackDepth:Int = 10000;
 
 	/** The interpreter's own call stack (frames with their locals). */
 	var stack:ScriptStack;
@@ -5912,7 +5910,7 @@ class Interp {
 
 		var f:Dynamic = null;
 		f = Reflect.makeVarArgs(function(args:Array<Dynamic>):Dynamic {
-			if (Blame.depth >= callStackDepth #if cpp || !NativeStack.hasRoom() #elseif (hl && hxscript_hl) || !hxscript.hl.Machine.hasRoom() #end)
+			if (Blame.depth >= callStackDepth #if (cpp || hl) || !NativeStack.hasRoom() #end)
 				error(ECustom('StackFrame overflow'));
 
 			var caller:ScriptedClass = viewed;
@@ -7354,12 +7352,8 @@ class Interp {
 				}
 			case EIdent(id):
 				var l:Variable = slot(id);
-				if (l == null) {
-					var found:Dynamic = standing(t == null ? resolve(id) : constructorIn(t, id) ?? resolve(id));
-					if (Shapes.any && Reflect.isFunction(found))
-						noteFunction(found, openValue(e));
-					return found;
-				}
+				if (l == null)
+					return evalGlobal(e, id, t);
 				if (ownerClass != null && ownerClass.receivers != null && isOwnMember(id))
 					return ownFunction(id);
 				return readLocal(l, id);
@@ -7368,18 +7362,7 @@ class Interp {
 			case EParent(inner):
 				return expr(inner, t);
 			case EBlock(exprs):
-				var old:Int = declaredNames.length;
-				var last:Int = exprs.length - 1;
-				var v:Dynamic = null;
-				for (i in 0...exprs.length) {
-					v = i == last ? branchAs(expr(exprs[i], t), t, exprs[i]) : expr(exprs[i]);
-					if (unwinding)
-						break;
-				}
-				if (Shapes.any && v != null && !unwinding)
-					leaving(v, exprs[last]);
-				restore(old);
-				return v;
+				return evalBlock(exprs, t);
 			case EField(owner, f, m):
 				return standing(resolveField(owner, f, m));
 			case EBinop(op, e1, e2):
@@ -7405,13 +7388,7 @@ class Interp {
 			case EContinue:
 				continuing = true;
 			case EReturn(value):
-				var answer:Dynamic = value == null ? null : converted(value, returns);
-				if (!unwinding) {
-					if (Shapes.any && value != null)
-						answer == null ? leavingEmpty(value, returns) : leaving(answer, value, returns);
-					returnValue = answer;
-					returning = true;
-				}
+				evalReturn(value);
 			case EFunction(params, fexpr, name, ret, id):
 				return t == null ? buildFunction(name, params, fexpr, ret, id) : functionFor(e, meantFor(e, t));
 			case EArrayDecl(arr):
@@ -7419,25 +7396,7 @@ class Interp {
 			case EArray(owner, index):
 				return evalIndex(owner, index);
 			case ENew(cl, params):
-				told = null;
-				var args:Array<Dynamic> = evalArguments(params, e, null, t);
-				if (unwinding)
-					return null;
-				var learned:Null<Told> = told;
-				if (t != null && args.length == 1 && StringTools.endsWith(cl, 'Vector'))
-					args = args.concat(blankOf(t));
-				var made:Dynamic = cnew(cl, args, t);
-				if (learned != null && learned.asked != null)
-					hear(learned);
-				if (learned != null && made is ScriptedAbstractValue)
-					(cast made : ScriptedAbstractValue).give([
-						for (name in (cast made : ScriptedAbstractValue).owner.params()) learned.given[learned.names.indexOf(name)] ?? CTPath(['Dynamic'], null)
-					]);
-				#if (hxscript_cppia || hxscript_hl)
-				else if (learned != null && !(made is IScriptedInstance))
-					noteMade(made, learned);
-				#end
-				return made;
+				return evalNew(e, cl, params, t);
 			case EThrow(value):
 				throw expr(value);
 			case ETry(body, n, caught, ecatch, extra):
@@ -7454,20 +7413,104 @@ class Interp {
 			case ECast(value, to):
 				return to == null ? expr(value, t) : tryCast(expr(value, to), to);
 			case ECheckType(value, to):
-				if (!ExprTools.isNewOf(value, to))
-					return converted(value, to);
-				var made:Dynamic = expr(value, to);
-				if (made is ScriptedAbstractValue)
-					switch (absolute(to)) {
-						case CTPath(_, params): (cast made : ScriptedAbstractValue).give(params, true);
-						case _:
-					}
-				else if (ScriptedAbstract.converting && !(made is IScriptedInstance) || holdsAbstracts(to))
-					Shapes.note(made, absolute(to));
-				return made;
+				return evalCheck(value, to);
 		}
 
 		return null;
+	}
+
+	/**
+	 * @param e A bare name that is no local variable.
+	 * @param id The name.
+	 * @param t The type expected of it, or null.
+	 * @return What it stands for.
+	 */
+	@:noinline function evalGlobal(e:Expr, id:String, t:Null<CType>):Dynamic {
+		var found:Dynamic = standing(t == null ? resolve(id) : constructorIn(t, id) ?? resolve(id));
+		if (Shapes.any && Reflect.isFunction(found))
+			noteFunction(found, openValue(e));
+		return found;
+	}
+
+	/**
+	 * @param exprs The expressions of a block.
+	 * @param t The type expected of the last one, or null.
+	 * @return What that one gave.
+	 */
+	@:noinline function evalBlock(exprs:Array<Expr>, t:Null<CType>):Dynamic {
+		var old:Int = declaredNames.length;
+		var last:Int = exprs.length - 1;
+		var v:Dynamic = null;
+		for (i in 0...exprs.length) {
+			v = i == last ? branchAs(expr(exprs[i], t), t, exprs[i]) : expr(exprs[i]);
+			if (unwinding)
+				break;
+		}
+		if (Shapes.any && v != null && !unwinding)
+			leaving(v, exprs[last]);
+		restore(old);
+		return v;
+	}
+
+	/** Leaves the running function with a value, or with none when nothing is written behind `return`. */
+	@:noinline function evalReturn(value:Null<Expr>):Void {
+		var answer:Dynamic = value == null ? null : converted(value, returns);
+		if (!unwinding) {
+			if (Shapes.any && value != null)
+				answer == null ? leavingEmpty(value, returns) : leaving(answer, value, returns);
+			returnValue = answer;
+			returning = true;
+		}
+	}
+
+	/**
+	 * Makes an object. Apart from `expr`, which runs once more for every level of a script and so has to stay small.
+	 *
+	 * @param e The expression.
+	 * @param cl The name of the class.
+	 * @param params The arguments as written.
+	 * @param t The type expected of it, or null.
+	 * @return The object.
+	 */
+	@:noinline function evalNew(e:Expr, cl:String, params:Array<Expr>, t:Null<CType>):Dynamic {
+		told = null;
+		var args:Array<Dynamic> = evalArguments(params, e, null, t);
+		if (unwinding)
+			return null;
+		var learned:Null<Told> = told;
+		if (t != null && args.length == 1 && StringTools.endsWith(cl, 'Vector'))
+			args = args.concat(blankOf(t));
+		var made:Dynamic = cnew(cl, args, t);
+		if (learned != null && learned.asked != null)
+			hear(learned);
+		if (learned != null && made is ScriptedAbstractValue)
+			(cast made : ScriptedAbstractValue).give([
+				for (name in (cast made : ScriptedAbstractValue).owner.params()) learned.given[learned.names.indexOf(name)] ?? CTPath(['Dynamic'], null)
+			]);
+		#if (hxscript_cppia || hxscript_hl)
+		else if (learned != null && !(made is IScriptedInstance))
+			noteMade(made, learned);
+		#end
+		return made;
+	}
+
+	/**
+	 * @param value An expression.
+	 * @param to The type written behind it.
+	 * @return Its value as that type.
+	 */
+	@:noinline function evalCheck(value:Expr, to:CType):Dynamic {
+		if (!ExprTools.isNewOf(value, to))
+			return converted(value, to);
+		var made:Dynamic = expr(value, to);
+		if (made is ScriptedAbstractValue)
+			switch (absolute(to)) {
+				case CTPath(_, params): (cast made : ScriptedAbstractValue).give(params, true);
+				case _:
+			}
+		else if (ScriptedAbstract.converting && !(made is IScriptedInstance) || holdsAbstracts(to))
+			Shapes.note(made, absolute(to));
+		return made;
 	}
 
 	#if (hxscript_cppia || hxscript_hl)
@@ -7619,7 +7662,7 @@ class Interp {
 	 * @param e A condition.
 	 * @return Whether it holds. A value of an abstract is read as the `Bool` it converts to.
 	 */
-	inline function holds(e:Expr):Bool {
+	#if hl @:noinline #else inline #end function holds(e:Expr):Bool {
 		var v:Dynamic = expr(e);
 		if (v == null && ScriptedAbstract.converting)
 			v = reboxed(null, e);
@@ -7761,178 +7804,217 @@ class Interp {
 	 * @return What it answered.
 	 */
 	@:noinline function evalCall(callee:Expr, params:Array<Expr>, ?t:CType):Dynamic {
-		var at:Position = callee.pos;
-
 		switch (ExprTools.expr(callee)) {
 			case EField(owner, f, m):
-				var obj:Dynamic = owning(expr(owner));
-				if (m)
-					cut = obj == null;
-				else if (obj == null && cut && isSafe(owner))
-					return null;
-				else if (obj == null)
-					obj = reboxed(null, owner);
-
-				if (obj == null) {
-					if (m)
-						return null;
-
-					var holders:Null<Array<Dynamic>> = extensionsOf(null, f);
-					if (holders != null)
-						return callExtension(holders, null, f, evalArguments(params, callee));
-
-					position = at;
-					error(ENullAccess(f));
-				}
-
-				if (CaughtVariable.answers(f))
-					obj = raisedAround(owner, obj, f);
-
-				if (f == 'match' && params.length == 1) {
-					var inside:Dynamic = (obj is ScriptedAbstractValue && !(cast obj : ScriptedAbstractValue).owner.hasField(f)) ? obj.__a : obj;
-					if (constructorOf(inside) != null) {
-						var mark:Int = declaredNames.length;
-						var matched:Bool = matches(params[0], inside, Shapes.any ? inFull(owner, inside) : null);
-						restore(mark);
-						return matched;
-					}
-				}
-
-				if (f == 'bind' && Reflect.isFunction(obj))
-					return bindArguments(obj, params, owner);
-
-				if (canDefer && obj is IScriptedType && !(cast obj : IScriptedType).initialized)
-					ready(obj, f);
-
-				if (ScriptedTypedef.isBringing) {
-					var brought:Null<Array<Dynamic>> = broughtAlong(owner, obj, f);
-					if (brought != null)
-						return callExtension(brought, obj, f, evalArguments(params, callee, obj, t));
-				}
-
-				var from:Null<{index:Expr, owner:Dynamic, key:Dynamic}> = elementOf;
-				told = null;
-				var args:Array<Dynamic> = evalArguments(params, callee, obj, t);
-				if (unwinding)
-					return null;
-				position = at;
-				var learned:Null<Told> = told;
-
-				if (f == 'string' && args.length == 1 && obj == Std)
-					args[0] = args[0] is AbstractValue ? asKnown(args[0], params[0]) : args[0] ?? asAnything(params[0]);
-
-				if (obj is Array || obj is IMap || obj is List)
-					return asGiven(ofElements(owner, obj, f, args), callee, obj, learned);
-
-				#if (hxscript_cppia || hxscript_hl)
-				if (Shapes.any && environment != null && environment.substituting && AbstractTools.isStructure(obj)) {
-					var kind:Null<CType> = fieldType(valueType(owner, obj), f);
-					if (kind != null) {
-						var held:Dynamic = asRead(get(obj, f), kind);
-						if (Reflect.isFunction(held))
-							return call(obj, held, args);
-					}
-				}
-				#end
-
-				if (obj is ScriptedAbstractValue) {
-					reassigned = null;
-					var result:Dynamic = fcall(obj, f, args);
-					if (reassigned != null) {
-						elementOf = from;
-						keepReassigned(owner, obj);
-					}
-					return isLent(obj, f) ? asGiven(result, callee, obj, learned) : result;
-				}
-
-				var answered:Dynamic = fcall(obj, f, args);
-				return TypeParams.any || Shapes.any ? asGiven(answered, callee, obj, learned) : answered;
-
-			case EIdent(id) if (isOwnMember(id)):
-				var args:Array<Dynamic> = evalArguments(params);
-				writeBehind(args.length);
-				position = at;
-				return callOwn(id, [itself()].concat(args));
-
+				return callMember(owner, f, m, callee, params, t);
 			case EIdent(id):
-				var fun:Dynamic = (t == null || slot(id) != null) ? null : constructorIn(t, id);
-				fun ??= slot(id) == null ? standing(resolve(id)) : expr(callee);
-				told = null;
-				var args:Array<Dynamic> = evalArguments(params, callee, null, t);
-				if (unwinding)
-					return null;
-				position = at;
-				var learned:Null<Told> = told;
-
-				if (fun == null) {
-					var receiver:Dynamic = memberReceiver(id);
-					var shim = resolveCallShim(receiver, id);
-					if (shim != null)
-						return shim(receiver, unboxed(args));
-				} else if (Reflect.isFunction(fun) && ArgumentTools.isShort(fun, args)) {
-					args = completed(id, args);
-				}
-
-				#if (js || neko)
-				/**
-				 * A method read off an object by reflection is not bound to it on these targets, so
-				 * calling one with no receiver ran it with `this` null: a bare `greet()` in a script
-				 * bound to an object, or `addEventListener(...)` inside a scripted subclass, ended in
-				 * a null access. The member's own object is passed instead, as `obj.f()` passes it.
-				 *
-				 * A scripted subclass also holds its base's methods as locals, read off the instance
-				 * as it was built, so a name that is no member mirror is called on `this`. A script's
-				 * own functions are closures and ignore the receiver either way.
-				 */
-				if (Reflect.isFunction(fun))
-					return call(memberReceiver(id) ?? variables.get('this'), fun, args);
-				#end
-
-				if (Shapes.any && slot(id) != null)
-					switch (Shapes.typeOf(slot(id))) {
-						case CTFun(takes, ret):
-							var held:Dynamic = null;
-							if (TypeParams.any && Lambda.exists(takes, TypeParams.mentions))
-								held = askAsIs(fun, unboxed(args));
-							else if (TypeParams.mentions(ret))
-								held = askAll(null, fun, unboxed(args));
-							else
-								held = call(null, fun, args);
-							writtenIn = this;
-							return asTold(held, ret, learned);
-						case _:
-					}
-
-				var answered:Dynamic = call(null, fun, args);
-				if (!TypeParams.any && !Shapes.any)
-					return answered;
-				return asGiven(answered, callee, switch (slot(id) == null ? imported(id) : null) {
-					case RProperty(holder, _): holder;
-					case _: viewed ?? ownerClass;
-				}, learned);
-
+				return isOwnMember(id) ? callOnValue(id, params, callee.pos) : callNamed(id, callee, params, t);
 			default:
-				var fun:Dynamic = expr(callee);
-				var kind:Null<CType> = Shapes.any ? inFull(callee, fun) : null;
-				if (kind == null || !kind.match(CTFun(_, _)) || !holdsAbstracts(kind)) {
-					var args:Array<Dynamic> = evalArguments(params, callee);
-					position = at;
-					return call(null, fun, args);
-				}
-
-				told = null;
-				var args:Array<Dynamic> = openArguments(params, callee, at -> takenAt(kind, at));
-				if (unwinding)
-					return null;
-				position = at;
-				var learned:Null<Told> = told;
-				var answered:Dynamic = call(null, fun, args);
-				writtenIn = this;
-				return asTold(answered, switch (kind) {
-					case CTFun(_, ret): ret;
-					case _: null;
-				}, learned);
+				return callValue(callee, params);
 		}
+	}
+
+	/**
+	 * @param id A method of the abstract whose code runs.
+	 * @param params The arguments as written.
+	 * @param at Where the call stands.
+	 * @return What it answered for the value that code runs on.
+	 */
+	@:noinline function callOnValue(id:String, params:Array<Expr>, at:Position):Dynamic {
+		var args:Array<Dynamic> = evalArguments(params);
+		writeBehind(args.length);
+		position = at;
+		return callOwn(id, [itself()].concat(args));
+	}
+
+	/**
+	 * @param owner What stands in front of the dot.
+	 * @param f The name behind it.
+	 * @param m Whether the dot is `?.`.
+	 * @param callee The two together.
+	 * @param params The arguments as written.
+	 * @param t The type expected of the answer, or null.
+	 * @return What the function answered.
+	 */
+	@:noinline function callMember(owner:Expr, f:String, m:Null<Bool>, callee:Expr, params:Array<Expr>, t:Null<CType>):Dynamic {
+		var at:Position = callee.pos;
+		var obj:Dynamic = owning(expr(owner));
+		if (m)
+			cut = obj == null;
+		else if (obj == null && cut && isSafe(owner))
+			return null;
+		else if (obj == null)
+			obj = reboxed(null, owner);
+
+		if (obj == null) {
+			if (m)
+				return null;
+
+			var holders:Null<Array<Dynamic>> = extensionsOf(null, f);
+			if (holders != null)
+				return callExtension(holders, null, f, evalArguments(params, callee));
+
+			position = at;
+			error(ENullAccess(f));
+		}
+
+		if (CaughtVariable.answers(f))
+			obj = raisedAround(owner, obj, f);
+
+		if (f == 'match' && params.length == 1) {
+			var inside:Dynamic = (obj is ScriptedAbstractValue && !(cast obj : ScriptedAbstractValue).owner.hasField(f)) ? obj.__a : obj;
+			if (constructorOf(inside) != null) {
+				var mark:Int = declaredNames.length;
+				var matched:Bool = matches(params[0], inside, Shapes.any ? inFull(owner, inside) : null);
+				restore(mark);
+				return matched;
+			}
+		}
+
+		if (f == 'bind' && Reflect.isFunction(obj))
+			return bindArguments(obj, params, owner);
+
+		if (canDefer && obj is IScriptedType && !(cast obj : IScriptedType).initialized)
+			ready(obj, f);
+
+		if (ScriptedTypedef.isBringing) {
+			var brought:Null<Array<Dynamic>> = broughtAlong(owner, obj, f);
+			if (brought != null)
+				return callExtension(brought, obj, f, evalArguments(params, callee, obj, t));
+		}
+
+		var from:Null<{index:Expr, owner:Dynamic, key:Dynamic}> = elementOf;
+		told = null;
+		var args:Array<Dynamic> = evalArguments(params, callee, obj, t);
+		if (unwinding)
+			return null;
+		position = at;
+		var learned:Null<Told> = told;
+
+		if (f == 'string' && args.length == 1 && obj == Std)
+			args[0] = args[0] is AbstractValue ? asKnown(args[0], params[0]) : args[0] ?? asAnything(params[0]);
+
+		if (obj is Array || obj is IMap || obj is List)
+			return asGiven(ofElements(owner, obj, f, args), callee, obj, learned);
+
+		#if (hxscript_cppia || hxscript_hl)
+		if (Shapes.any && environment != null && environment.substituting && AbstractTools.isStructure(obj)) {
+			var kind:Null<CType> = fieldType(valueType(owner, obj), f);
+			if (kind != null) {
+				var held:Dynamic = asRead(get(obj, f), kind);
+				if (Reflect.isFunction(held))
+					return call(obj, held, args);
+			}
+		}
+		#end
+
+		if (obj is ScriptedAbstractValue) {
+			reassigned = null;
+			var result:Dynamic = fcall(obj, f, args);
+			if (reassigned != null) {
+				elementOf = from;
+				keepReassigned(owner, obj);
+			}
+			return isLent(obj, f) ? asGiven(result, callee, obj, learned) : result;
+		}
+
+		var answered:Dynamic = fcall(obj, f, args);
+		return TypeParams.any || Shapes.any ? asGiven(answered, callee, obj, learned) : answered;
+	}
+
+	/**
+	 * @param id A bare name.
+	 * @param callee It as an expression.
+	 * @param params The arguments as written.
+	 * @param t The type expected of the answer, or null.
+	 * @return What the function of that name answered.
+	 */
+	@:noinline function callNamed(id:String, callee:Expr, params:Array<Expr>, t:Null<CType>):Dynamic {
+		var at:Position = callee.pos;
+		var fun:Dynamic = (t == null || slot(id) != null) ? null : constructorIn(t, id);
+		fun ??= slot(id) == null ? standing(resolve(id)) : expr(callee);
+		told = null;
+		var args:Array<Dynamic> = evalArguments(params, callee, null, t);
+		if (unwinding)
+			return null;
+		position = at;
+		var learned:Null<Told> = told;
+
+		if (fun == null) {
+			var receiver:Dynamic = memberReceiver(id);
+			var shim = resolveCallShim(receiver, id);
+			if (shim != null)
+				return shim(receiver, unboxed(args));
+		} else if (Reflect.isFunction(fun) && ArgumentTools.isShort(fun, args)) {
+			args = completed(id, args);
+		}
+
+		#if (js || neko)
+		/**
+		 * A method read off an object by reflection is not bound to it on these targets, so
+		 * calling one with no receiver ran it with `this` null: a bare `greet()` in a script
+		 * bound to an object, or `addEventListener(...)` inside a scripted subclass, ended in
+		 * a null access. The member's own object is passed instead, as `obj.f()` passes it.
+		 *
+		 * A scripted subclass also holds its base's methods as locals, read off the instance
+		 * as it was built, so a name that is no member mirror is called on `this`. A script's
+		 * own functions are closures and ignore the receiver either way.
+		 */
+		if (Reflect.isFunction(fun))
+			return call(memberReceiver(id) ?? variables.get('this'), fun, args);
+		#end
+
+		if (Shapes.any && slot(id) != null)
+			switch (Shapes.typeOf(slot(id))) {
+				case CTFun(takes, ret):
+					var held:Dynamic = null;
+					if (TypeParams.any && Lambda.exists(takes, TypeParams.mentions))
+						held = askAsIs(fun, unboxed(args));
+					else if (TypeParams.mentions(ret))
+						held = askAll(null, fun, unboxed(args));
+					else
+						held = call(null, fun, args);
+					writtenIn = this;
+					return asTold(held, ret, learned);
+				case _:
+			}
+
+		var answered:Dynamic = call(null, fun, args);
+		if (!TypeParams.any && !Shapes.any)
+			return answered;
+		return asGiven(answered, callee, switch (slot(id) == null ? imported(id) : null) {
+			case RProperty(holder, _): holder;
+			case _: viewed ?? ownerClass;
+		}, learned);
+	}
+
+	/**
+	 * @param callee An expression that gives a function.
+	 * @param params The arguments as written.
+	 * @return What the function answered.
+	 */
+	@:noinline function callValue(callee:Expr, params:Array<Expr>):Dynamic {
+		var at:Position = callee.pos;
+		var fun:Dynamic = expr(callee);
+		var kind:Null<CType> = Shapes.any ? inFull(callee, fun) : null;
+		if (kind == null || !kind.match(CTFun(_, _)) || !holdsAbstracts(kind)) {
+			var args:Array<Dynamic> = evalArguments(params, callee);
+			position = at;
+			return call(null, fun, args);
+		}
+
+		told = null;
+		var args:Array<Dynamic> = openArguments(params, callee, at -> takenAt(kind, at));
+		if (unwinding)
+			return null;
+		position = at;
+		var learned:Null<Told> = told;
+		var answered:Dynamic = call(null, fun, args);
+		writtenIn = this;
+		return asTold(answered, switch (kind) {
+			case CTFun(_, ret): ret;
+			case _: null;
+		}, learned);
 	}
 
 	/**
