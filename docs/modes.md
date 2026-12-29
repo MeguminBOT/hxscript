@@ -336,16 +336,15 @@ built. It has nothing to do with this library beyond avoiding it.
 
 It is issue 3 in [`HXCPP-ISSUES.md`](../HXCPP-ISSUES.md), which has the three lines that fix it.
 [libhxcpp](https://github.com/openfl/libhxcpp), the C++ runtime hxScript asks for, carries that fix
-and the other three that have one:
+and the others that have one:
 
 ```sh
 haxelib install libhxcpp
 haxelib run libhxcpp setup
 ```
 
-On hxcpp, they are applied on
-[`MeguminBOT/hxcpp`, branch `patched-hxscript`](https://github.com/MeguminBOT/hxcpp/tree/patched-hxscript),
-and `python patches/apply-hxcpp.py` applies them to a checkout you already have.
+On hxcpp, `python patches/apply-hxcpp.py` applies them to a checkout you already have. Those for issues 1, 2,
+3 and 7 are also on [`MeguminBOT/hxcpp`, branch `patched-hxscript`](https://github.com/MeguminBOT/hxcpp/tree/patched-hxscript).
 
 ## What is not known
 

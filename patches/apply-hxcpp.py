@@ -17,8 +17,8 @@ every fix here already, and this script says so and changes nothing when pointed
     haxelib install libhxcpp
     haxelib run libhxcpp setup
 
-On hxcpp, every fix it carries is already applied on MeguminBOT/hxcpp, branch patched-hxscript, and
-nothing else about that branch diverges from upstream:
+On hxcpp, the fixes for issues 1, 2, 3 and 7 are already applied on MeguminBOT/hxcpp, branch
+patched-hxscript, and nothing else about that branch diverges from upstream:
 
     haxelib git hxcpp https://github.com/MeguminBOT/hxcpp patched-hxscript
 
@@ -40,13 +40,14 @@ import os
 import subprocess
 import sys
 
-# The prepatched branch, which is the other way to get all of this and is less work.
+# The prepatched branch, which is the other way to get the fixes for issues 1, 2, 3 and 7.
 FORK = 'https://github.com/MeguminBOT/hxcpp'
 FORK_BRANCH = 'patched-hxscript'
-FORK_HINT = ('           or take them prepatched:\n'
+FORK_HINT = ('           or take those for issues 1, 2, 3 and 7 prepatched:\n'
              '             haxelib git hxcpp %s %s' % (FORK, FORK_BRANCH))
 
-# One entry per fix: the issue it closes, the file, and the text before and after.
+# One entry per fix: the issue it closes, the file, and the text before and after. `others` holds the
+# same pair as other versions of hxcpp write it, and `upstream` the text of a version that needs no fix.
 FIXES = [
     {
         'issue': 1,
@@ -75,6 +76,8 @@ FIXES = [
          case fsUnknown:
             break;
       }""",
+        'upstream': """      storeType = typeId==0 ? fsObject : fieldStorageFromType(type);
+      ioOffset += sTypeSize[exprType];""",
     },
     {
         'issue': 2,
@@ -88,6 +91,14 @@ FIXES = [
    bool isBoolInt() HXCPP_OVERRIDE { return ExprTypeIsBool<T>::value; }
 
    ExprType getType() HXCPP_OVERRIDE { return (ExprType)ExprTypeOf<T>::value; }""",
+        'others': [("""   const char *getName() { return "DataVal"; }
+
+   ExprType getType() { return (ExprType)ExprTypeOf<T>::value; }""",
+                    """   const char *getName() { return "DataVal"; }
+
+   bool isBoolInt() { return ExprTypeIsBool<T>::value; }
+
+   ExprType getType() { return (ExprType)ExprTypeOf<T>::value; }""")],
     },
     {
         'issue': 3,
@@ -168,6 +179,147 @@ FIXES = [
 
          {
             switch(function->returnType)""",
+    },
+    {
+        'issue': 9,
+        'name': 'a cast asks an enum for its own values',
+        'file': 'include/hx/Object.h',
+        'before': """   static hx::Class &__SGetClass();
+   static void __boot();
+};
+
+// --- hx::ObjectPtr ---""",
+        'after': """   static hx::Class &__SGetClass();
+   static void __boot();
+};
+
+template <typename T>
+inline auto IsInstanceOfType(hx::Object *inPtr, int) -> decltype(T::_hx_isEnumValueOf(inPtr))
+{
+   return T::_hx_isEnumValueOf(inPtr);
+}
+
+template <typename T>
+inline bool IsInstanceOfType(hx::Object *inPtr, long)
+{
+   return inPtr->_hx_isInstanceOf(T::_hx_ClassId);
+}
+
+// --- hx::ObjectPtr ---""",
+    },
+    {
+        'issue': 9,
+        'name': 'a pointer to an enum takes only its values',
+        'file': 'include/hx/Object.h',
+        'before': 'mPtr = inPtr->_hx_isInstanceOf(OBJ_::_hx_ClassId) ? reinterpret_cast<OBJ_*>(inPtr) : 0;',
+        'after': 'mPtr = ::hx::IsInstanceOfType<OBJ_>(inPtr, 0) ? reinterpret_cast<OBJ_*>(inPtr) : 0;',
+        'others': [('mPtr = inPtr->_hx_isInstanceOf(OBJ_::_hx_ClassId) ? reinterpret_cast<OBJ_ *>(inPtr) : 0;',
+                    'mPtr = ::hx::IsInstanceOfType<OBJ_>(inPtr, 0) ? reinterpret_cast<OBJ_ *>(inPtr) : 0;')],
+    },
+    {
+        'issue': 9,
+        'name': 'is asks an enum for its own values',
+        'file': 'include/hx/Class.h',
+        'before': '	return inPtr && inPtr->_hx_isInstanceOf(T::_hx_ClassId);',
+        'after': '	return inPtr && ::hx::IsInstanceOfType<T>(inPtr, 0);',
+        'others': [("""                     inPtr->_hx_isInstanceOf(T::_hx_ClassId)
+""", """                     ::hx::IsInstanceOfType<T>(inPtr, 0)
+""")],
+    },
+    {
+        'issue': 9,
+        'name': 'an enum knows its own values',
+        'file': 'include/hx/Macros.h',
+        'before': """   static ::hx::ObjectPtr< ::hx::Class_obj> &__SGetClass() { return __mClass; }
+
+
+#define HX_DECLARE_IMPLEMENT_DYNAMIC""",
+        'after': """   static ::hx::ObjectPtr< ::hx::Class_obj> &__SGetClass() { return __mClass; } \\
+   static inline bool _hx_isEnumValueOf(::hx::Object *inPtr) { return __mClass.mPtr ? inPtr->__GetClass().mPtr == __mClass.mPtr : inPtr->_hx_isInstanceOf(::hx::clsIdEnum); }
+
+
+#define HX_DECLARE_IMPLEMENT_DYNAMIC""",
+    },
+    {
+        'issue': 9,
+        'name': 'an enum knows its own values, with a fixed number of arguments',
+        'file': 'include/hx/MacrosFixed.h',
+        'before': """   static ::hx::ObjectPtr< ::hx::Class_obj> &__SGetClass() { return __mClass; }
+
+
+#define HX_DECLARE_IMPLEMENT_DYNAMIC""",
+        'after': """   static ::hx::ObjectPtr< ::hx::Class_obj> &__SGetClass() { return __mClass; } \\
+   static inline bool _hx_isEnumValueOf(::hx::Object *inPtr) { return __mClass.mPtr ? inPtr->__GetClass().mPtr == __mClass.mPtr : inPtr->_hx_isInstanceOf(::hx::clsIdEnum); }
+
+
+#define HX_DECLARE_IMPLEMENT_DYNAMIC""",
+    },
+    {
+        'issue': 10,
+        'name': 'Enum is a type of its own',
+        'file': 'include/Enum.h',
+        'before': """typedef hx::Class Enum;
+""",
+        'after': """struct Enum : public hx::Class
+{
+   Enum() { }
+   template<typename T>
+   Enum(const T &inValue) : hx::Class(inValue) { }
+};
+
+namespace hx
+{
+   HXCPP_EXTERN_CLASS_ATTRIBUTES hx::Class &GetEnumClass();
+
+   template<>
+   inline hx::Class &ClassOf< ::Enum >() { return GetEnumClass(); }
+}
+""",
+    },
+    {
+        'issue': 10,
+        'name': 'Enum has a class object of its own',
+        'file': 'src/hx/Class.cpp',
+        'before': """Class Class_obj__mClass;
+
+Class  Class_obj::__GetClass() const { return Class_obj__mClass; }
+Class &Class_obj::__SGetClass() { return Class_obj__mClass; }
+""",
+        'after': """Class Class_obj__mClass;
+Class Enum_obj__mClass;
+
+Class  Class_obj::__GetClass() const { return Class_obj__mClass; }
+Class &Class_obj::__SGetClass() { return Class_obj__mClass; }
+Class &GetEnumClass() { return Enum_obj__mClass; }
+""",
+    },
+    {
+        'issue': 10,
+        'name': 'the class object of Enum is made',
+        'file': 'src/hx/Class.cpp',
+        'before': """HX_CSTRING("Class"),TCanCast<Class_obj>,sNone,sNone, 0,0 , 0, 0 );
+}""",
+        'after': """HX_CSTRING("Class"),TCanCast<Class_obj>,sNone,sNone, 0,0 , 0, 0 );
+Static(Enum_obj__mClass) = hx::_hx_RegisterClass(HX_CSTRING("Enum"),TCanCast<Class_obj>,sNone,sNone, 0,0 , 0, 0 );
+}""",
+    },
+    {
+        'issue': 10,
+        'name': 'is Class and is Enum tell the two apart',
+        'file': 'src/hx/StdLibs.cpp',
+        'before': """   if (c==null())
+      return false;
+   return c->CanCast(inValue.GetPtr());
+}""",
+        'after': """   if (c==null())
+      return false;
+   if (c.mPtr==hx::Class_obj::__SGetClass().mPtr || c.mPtr==hx::GetEnumClass().mPtr)
+   {
+      hx::Class_obj *value = dynamic_cast<hx::Class_obj *>(inValue.GetPtr());
+      return value && value->__IsEnum()==(c.mPtr==hx::GetEnumClass().mPtr);
+   }
+   return c->CanCast(inValue.GetPtr());
+}""",
     },
 ]
 
@@ -285,8 +437,16 @@ def main():
             working[path] = read(path)
 
         text, newline = working[path]
-        want, have = (fix['before'], fix['after']) if revert else (fix['after'], fix['before'])
         wanted = fix.get('count', 1)
+
+        if 'upstream' in fix and fix['upstream'] in text:
+            print('  upstream %s' % label)
+            already += 1
+            continue
+
+        before, after = next((pair for pair in [(fix['before'], fix['after'])] + fix.get('others', [])
+                              if pair[0] in text or pair[1] in text), (fix['before'], fix['after']))
+        want, have = (before, after) if revert else (after, before)
 
         if text.count(want) == wanted:
             print('  already  %s' % label)
@@ -307,9 +467,6 @@ def main():
 
     if not changed:
         print('nothing to do: all %d already %s' % (already, 'reverted' if revert else 'applied'))
-
-        if not revert:
-            print('(a checkout of %s %s reads this way too)' % (FORK, FORK_BRANCH))
 
         return 0
 

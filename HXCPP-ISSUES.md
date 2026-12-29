@@ -10,8 +10,8 @@ whatever `haxelib path hxcpp` reports, which is not always the one being read.
 ## Applying the fixes
 
 **libhxcpp, which hxScript asks for.** [libhxcpp](https://github.com/openfl/libhxcpp) is the
-continuation of hxcpp, and its 6.0.0 carries the fixes for issues 1, 2, 3 and 7, in code of its own
-rather than the texts below. Its setup points the name `hxcpp` at it, so the compiler, `-lib hxcpp`
+continuation of hxcpp, and carries the fixes for issues 1, 2, 3, 7, 9 and 10 in code of its own rather
+than the texts below. Its setup points the name `hxcpp` at it, so the compiler, `-lib hxcpp`
 and every library that depends on hxcpp use it with no other change:
 
 ```sh
@@ -23,9 +23,9 @@ A build against hxcpp is warned once and goes on; `-D hxscript_allow_hxcpp` sile
 `-D hxscript_require_libhxcpp` makes it an error. `python patches/apply-hxcpp.py` recognises a
 libhxcpp checkout and leaves it alone.
 
-**On hxcpp, two ways, and the first is less work.**
+**On hxcpp, two ways, and the second has more fixes.**
 
-**A prepatched hxcpp.** Every fix below that has one is already applied on
+**A prepatched hxcpp.** The fixes for issues 1, 2, 3 and 7 are already applied on
 [`MeguminBOT/hxcpp`, branch `patched-hxscript`](https://github.com/MeguminBOT/hxcpp/tree/patched-hxscript):
 
 ```sh
@@ -34,7 +34,8 @@ haxelib git hxcpp https://github.com/MeguminBOT/hxcpp patched-hxscript
 
 Nothing else about it diverges from upstream, so this is the ordinary hxcpp with the fixes in it.
 The trade is the usual one for tracking a fork: `haxelib upgrade` will not move it, so it wants
-pulling by hand when upstream moves.
+pulling by hand when upstream moves. It does not have the fixes for issues 9 and 10, which the script
+below adds to it as well.
 
 **Or patch the hxcpp you already have.**
 
@@ -54,8 +55,8 @@ what "covered" means.
 **hxcpp compiles its runtime into each project** either way, so anything built before applying keeps
 the old behaviour until it is rebuilt. Delete the binary rather than trusting a rebuild to notice.
 
-Issues 1, 2, 3 and 7 are covered, by libhxcpp and by both routes on hxcpp. The rest have no patch
-yet.
+Issues 1, 2, 3, 7, 9 and 10 are covered by libhxcpp and by the script, which knows hxcpp 4.3.2 and git
+master. The rest have no patch yet.
 
 **Issue 1's fix is required, not optional.** This library declares a `Bool` field with its real type
 by default, which is what makes a boolean read back as `true` in every mode including jitted. Against
@@ -75,6 +76,8 @@ stock hxcpp and agreement only while interpreting.
 | 6 | An hxcpp binary writing to `NUL` on Windows ends there | open, avoided rather than fixed |
 | 7 | A jitted `throw` never leaves the context, so the caller reads null | fixed in libhxcpp 6.0.0, patched on the fork |
 | 8 | A `Bool` put in a `Map` from a script comes back an `Int` | open, and it is Haxe's std rather than hxcpp |
+| 9 | A value of one enum passes for a value of every enum | fixed in libhxcpp, patched by the script |
+| 10 | A class passes for an `Enum` and an enum for a `Class` | fixed in libhxcpp, patched by the script |
 
 Everything listed here has been reproduced. Something suspected and not yet pinned down does not go
 in this file, because a wrong entry costs more than a missing one.
@@ -161,7 +164,7 @@ and interpreted alike, including one with no annotation whose type is inferred f
 
 `-D hxscript_cppia_bool_compat` emits a `Bool` field with **no declared type** and writes `CASTBOOL`
 on the value. See `hxscript.Config.nativeBoolSlots`, `hxscript.cppia.Backend.isBool` and
-`hxscript.cppia.Emitter.boolean`.
+`hxscript.cppia.Layout.fieldOfType`.
 
 That is correct interpreted and still reads back as `1` under the JIT, so it is a fallback rather
 than a substitute. Why it fails there has not been established, and it is deliberately not written up
@@ -369,3 +372,38 @@ above:
 Measured against the same code compiled natively, which answers `TBool` everywhere.
 
 ---
+
+## 9. A value of one enum passes for a value of every enum
+
+`v is SomeEnum`, a cast to an enum and `Std.downcast` compare class ids. A generated class has an id of
+its own, a generated enum has none and inherits `hx::clsIdEnum` from `EnumBase_obj`, so every enum value
+is a value of every enum:
+
+```haxe
+enum A { One; }
+enum B { Two(o:Dynamic); }
+
+var v:Dynamic = One;
+trace(v is B);             // true
+```
+
+What was taken for a `B` is then read as one, and `Two`'s parameter is whatever lies behind an `A`. Here
+that ended the process whenever a script named `Float`: the library keeps `Int`, `Float` and `Bool` as
+values of an enum of its own, and asks whether what a name stands for is a `Reference`, which is another.
+
+### The patch
+
+`HX_DO_ENUM_RTTI` gives an enum `_hx_isEnumValueOf`, which compares the class of the value with the enum's,
+and `TCanCast` and `ObjectPtr::CastPtr` ask it where there is one. This is how libhxcpp does it.
+
+---
+
+## 10. A class passes for an `Enum` and an enum for a `Class`
+
+`Enum` is a typedef of `hx::Class`, so `v is Class` and `v is Enum` are one question, and both answer true
+for a class and for an enum.
+
+### The patch
+
+`Enum` becomes a type with a class object of its own, and `__instanceof` asks `__IsEnum()` where one of the
+two is meant. This is how libhxcpp does it.
