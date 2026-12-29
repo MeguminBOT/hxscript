@@ -27,6 +27,9 @@ class Members {
 	var places:Map<String, String> = [];
 	var lines:Array<String> = [];
 	var structures:Map<String, Bool> = [];
+
+	/** The typedefs being written, so one that names itself ends. */
+	var opened:Array<String> = [];
 	var boxed:Map<String, Bool> = [];
 	var making:Map<String, Bool> = [];
 
@@ -190,8 +193,13 @@ class Members {
 					lines.push('=$path;${paramsOf(type)};${fieldsOf(shape)}');
 				}
 				named('t', path, params);
+			case _ if (opened.contains(path)):
+				'd';
 			case _:
-				written(TypeTools.follow(t, true));
+				opened.push(path);
+				var out:String = written(TypeTools.follow(t, true));
+				opened.pop();
+				out;
 		}
 	}
 

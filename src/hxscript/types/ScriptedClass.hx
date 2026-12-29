@@ -1260,9 +1260,24 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		if (hostConstructed != null)
 			arguments = ArgumentTools.forConstructor(hostConstructed, arguments);
 
-		var inst:IScriptedInstance = Type.createEmptyInstance(instanceClass);
+		var inst:IScriptedInstance = blank();
 		inst.__scriptConstruct(this, arguments);
 		return inst;
+	}
+
+	#if cpp
+	/** Makes an object of the bridge that shows the host its members, see `Shown`. */
+	var maker:Null<Void->Dynamic> = null;
+	#end
+
+	/** @return An object of the bridge nothing has run for yet. */
+	inline function blank():IScriptedInstance {
+		#if cpp
+		maker ??= Reflect.field(instanceClass, 'blank') ?? () -> Type.createEmptyInstance(instanceClass);
+		return maker();
+		#else
+		return Type.createEmptyInstance(instanceClass);
+		#end
 	}
 
 	/** Looks for the host class whose constructor stands in for the one no script class of the lineage declares. */
@@ -1313,7 +1328,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 			return Type.createEmptyInstance(home);
 		#end
 
-		var inst:IScriptedInstance = Type.createEmptyInstance(instanceClass);
+		var inst:IScriptedInstance = blank();
 		inst.__scriptConstruct(this, null);
 		return inst;
 	}

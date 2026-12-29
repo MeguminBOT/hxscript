@@ -2581,8 +2581,66 @@ class Scripted {
 			}
 		]);
 
-		return fields;
+		return fields.concat(showing(cls, pos));
 	}
+
+	#if macro
+	/**
+	 * What lets the host reach the members a script gives an object, see `Shown`. HashLink asks a method of the object for
+	 * a field it has not got. On hxcpp a class behind the bridge does that, which `blank` makes an object of.
+	 */
+	static function showing(cls:ClassType, pos:haxe.macro.Expr.Position):Array<haxe.macro.Expr.Field> {
+		if (Context.defined('hl'))
+			return [{
+				pos: pos,
+				meta: [{name: ':keep', pos: pos}],
+				name: '__get_field',
+				kind: FFun({
+					args: [{name: 'hash', type: macro :Int}],
+					expr: macro return hxscript.runtime.Shown.find(this, hash),
+					ret: macro :Dynamic
+				})
+			}];
+		if (!Context.defined('cpp') || Context.defined('cppia'))
+			return [];
+
+		var own:String = cls.name + '_obj';
+		var shown:String = '::hxscript::runtime::Shown_obj';
+		cls.meta.add(':cppNamespaceCode', [macro $v{'
+class ${cls.name}_shown : public $own
+{
+public:
+	::hx::Val __Field(const ::String &inName, ::hx::PropertyAccess inCallProp)
+	{
+		::hx::Val found = $own::__Field(inName, inCallProp);
+		if (::Dynamic(found).mPtr) return found;
+		return $shown::get(this, inName, inCallProp == ::hx::paccAlways);
+	}
+	::hx::Val __SetField(const ::String &inName, const ::hx::Val &inValue, ::hx::PropertyAccess inCallProp)
+	{
+		if ($shown::has(this, inName)) return $shown::set(this, inName, ::Dynamic(inValue), inCallProp == ::hx::paccAlways);
+		return $own::__SetField(inName, inValue, inCallProp);
+	}
+};
+'}], pos);
+		var made:String = 'new ${cls.name}_shown()';
+		return [{
+			pos: pos,
+			access: [AStatic, APublic],
+			meta: [{name: ':keep', pos: pos}],
+			name: 'blank',
+			kind: FFun({
+				args: [],
+				expr: macro {
+					if (hxscript.runtime.Shown == null)
+						return null;
+					return untyped __cpp__($v{'::Dynamic($made)'});
+				},
+				ret: macro :Dynamic
+			})
+		}];
+	}
+	#end
 
 	/**
 	 * Collects every generated bridge class at compile time and emits runtime code that maps each
