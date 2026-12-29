@@ -46,7 +46,8 @@ FORK_BRANCH = 'patched-hxscript'
 FORK_HINT = ('           or take them prepatched:\n'
              '             haxelib git hxcpp %s %s' % (FORK, FORK_BRANCH))
 
-# One entry per fix: the issue it closes, the file, and the text before and after.
+# One entry per fix: the issue it closes, the file, and the text before and after. `others` holds the
+# same pair as other versions of hxcpp write it, and `upstream` the text of a version that needs no fix.
 FIXES = [
     {
         'issue': 1,
@@ -75,6 +76,8 @@ FIXES = [
          case fsUnknown:
             break;
       }""",
+        'upstream': """      storeType = typeId==0 ? fsObject : fieldStorageFromType(type);
+      ioOffset += sTypeSize[exprType];""",
     },
     {
         'issue': 2,
@@ -88,6 +91,14 @@ FIXES = [
    bool isBoolInt() HXCPP_OVERRIDE { return ExprTypeIsBool<T>::value; }
 
    ExprType getType() HXCPP_OVERRIDE { return (ExprType)ExprTypeOf<T>::value; }""",
+        'others': [("""   const char *getName() { return "DataVal"; }
+
+   ExprType getType() { return (ExprType)ExprTypeOf<T>::value; }""",
+                    """   const char *getName() { return "DataVal"; }
+
+   bool isBoolInt() { return ExprTypeIsBool<T>::value; }
+
+   ExprType getType() { return (ExprType)ExprTypeOf<T>::value; }""")],
     },
     {
         'issue': 3,
@@ -285,8 +296,16 @@ def main():
             working[path] = read(path)
 
         text, newline = working[path]
-        want, have = (fix['before'], fix['after']) if revert else (fix['after'], fix['before'])
         wanted = fix.get('count', 1)
+
+        if 'upstream' in fix and fix['upstream'] in text:
+            print('  upstream %s' % label)
+            already += 1
+            continue
+
+        before, after = next((pair for pair in [(fix['before'], fix['after'])] + fix.get('others', [])
+                              if pair[0] in text or pair[1] in text), (fix['before'], fix['after']))
+        want, have = (before, after) if revert else (after, before)
 
         if text.count(want) == wanted:
             print('  already  %s' % label)

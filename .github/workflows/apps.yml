@@ -10,12 +10,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: applications-${{ (contains(github.event.head_commit.message || '', '[try]') || contains(github.event.head_commit.message || '', '[hl]') || contains(github.event.head_commit.message || '', '[bench]')) && 'part' || 'all' }}
+  group: applications-${{ (contains(github.event.head_commit.message || '', '[try]') || contains(github.event.head_commit.message || '', '[hl]') || contains(github.event.head_commit.message || '', '[bench]') || contains(github.event.head_commit.message || '', '[stock]')) && 'part' || 'all' }}
   cancel-in-progress: true
 
 jobs:
   steps:
-    if: ${{ !contains(github.event.head_commit.message || '', '[try]') && !contains(github.event.head_commit.message || '', '[hl]') && !contains(github.event.head_commit.message || '', '[bench]') }}
+    if: ${{ !contains(github.event.head_commit.message || '', '[try]') && !contains(github.event.head_commit.message || '', '[hl]') && !contains(github.event.head_commit.message || '', '[bench]') && !contains(github.event.head_commit.message || '', '[stock]') }}
     name: Build steps
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -56,7 +56,7 @@ jobs:
             bin_test/results
 
   lime:
-    if: ${{ !contains(github.event.head_commit.message || '', '[try]') && !contains(github.event.head_commit.message || '', '[hl]') && !contains(github.event.head_commit.message || '', '[bench]') }}
+    if: ${{ !contains(github.event.head_commit.message || '', '[try]') && !contains(github.event.head_commit.message || '', '[hl]') && !contains(github.event.head_commit.message || '', '[bench]') && !contains(github.event.head_commit.message || '', '[stock]') }}
     name: lime sandbox ${{ matrix.tree }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -120,7 +120,7 @@ jobs:
           path: bin_test/sandbox/*.txt
 
   heaps:
-    if: ${{ !contains(github.event.head_commit.message || '', '[try]') && !contains(github.event.head_commit.message || '', '[hl]') && !contains(github.event.head_commit.message || '', '[bench]') }}
+    if: ${{ !contains(github.event.head_commit.message || '', '[try]') && !contains(github.event.head_commit.message || '', '[hl]') && !contains(github.event.head_commit.message || '', '[bench]') && !contains(github.event.head_commit.message || '', '[stock]') }}
     name: heaps sandbox ${{ matrix.tree }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
