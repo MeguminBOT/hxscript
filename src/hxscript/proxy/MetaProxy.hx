@@ -74,9 +74,9 @@ class MetaProxy {
 			return declared((cast t : ScriptedTypedef).alias);
 
 		#if (hxscript_cppia || hxscript_hl)
-		if (!(t is IScriptedType) && TypeProxy.environment != null && TypeTools.isClass(t)) {
-			var written:Dynamic = TypeProxy.environment.resolve(Type.getClassName(t));
-			if (written is ScriptedClass)
+		if (!(t is IScriptedType) && TypeProxy.environment != null && (TypeTools.isClass(t) || t is Enum)) {
+			var written:Null<IScriptedType> = TypeProxy.environment.resolve(TypeTools.pathOf(t));
+			if (written != null)
 				return written;
 		}
 		#end

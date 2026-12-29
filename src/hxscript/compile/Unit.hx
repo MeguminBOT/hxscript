@@ -30,6 +30,9 @@ class Unit {
 	 */
 	public var key:String = null;
 
+	/** The module itself, once it has started. Null for a host that hands over declarations of its own. */
+	public var module:Null<hxscript.Module> = null;
+
 	/**
 	 * Why the module is left interpreted before it is written, or null. Its users then follow it
 	 * the way they follow a module the emitter declined.

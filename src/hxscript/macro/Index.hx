@@ -81,6 +81,53 @@ class Index {
 	}
 
 	/**
+	 * Records what static functions take first that more than one class has under the same name.
+	 *
+	 * @param types Every type of the build.
+	 * @param find Gives the entry of a type by its module and name.
+	 */
+	static function recordTaken(types:Array<haxe.macro.Type.ModuleType>, find:(module:String, name:String) -> TypeInfo):Void {
+		var first:Map<String, {info:TypeInfo, key:String}> = [];
+		for (type in types)
+			switch (type) {
+				case TClassDecl(_.get() => cls) if (cls.pack[0] != 'hxscript' && !cls.kind.match(KAbstractImpl(_))):
+					for (field in cls.statics.get()) {
+						if (!field.isPublic || !field.kind.match(FMethod(MethNormal | MethInline | MethDynamic)))
+							continue;
+
+						switch (Context.follow(field.type)) {
+							case TFun(args, _) if (args.length > 0):
+								var own:{info:TypeInfo, key:String} = {info: find(cls.module, cls.name), key: takenBy(args[0].t)};
+								var other:Null<{info:TypeInfo, key:String}> = first.get(field.name);
+								if (other == null) {
+									first.set(field.name, own);
+									continue;
+								}
+
+								for (one in [other, own])
+									(one.info.taken ??= new Map()).set(field.name, one.key);
+							case _:
+						}
+					}
+				case _:
+			}
+	}
+
+	/** @return What a value can be tested against to tell whether a function takes it first, see `TypeInfo.taken`. */
+	static function takenBy(t:haxe.macro.Type):String {
+		return switch (t) {
+			case TLazy(f): takenBy(f());
+			case TMono(r): r.get() == null ? '' : takenBy(r.get());
+			case TType(_, _): takenBy(TypeTools.follow(t, true));
+			case TAbstract(_.get() => {name: 'Null', pack: []}, [inner]): takenBy(inner);
+			case TFun(_, _): '()';
+			case TAnonymous(_.get() => shape): '{' + [for (field in shape.fields) if (!field.meta.has(':optional')) field.name].join(',') + '}';
+			case TInst(_.get() => {kind: KTypeParameter([constraint])}, _): takenBy(constraint);
+			case _: testable(t);
+		}
+	}
+
+	/**
 	 * Records the `static inline` constants of a class, for hxcpp, where a read of one by name is null.
 	 *
 	 * The class behind an abstract is left out: a script reaches its constants through the wrapper.
@@ -107,6 +154,33 @@ class Index {
 	}
 
 	/**
+	 * Records the static variables and properties of a class that hold a function or may hold one.
+	 *
+	 * @param info The entry being filled.
+	 * @param d The class being described.
+	 */
+	static function recordCallables(info:TypeInfo, d:Dynamic):Void {
+		var cls:haxe.macro.Type.ClassType = d;
+		if (cls.isExtern || cls.pack[0] == 'hxscript')
+			return;
+
+		for (field in cls.statics.get())
+			if (field.kind.match(FVar(_, _)) && !field.kind.match(FVar(AccInline, _)) && isCallable(field.type)) {
+				info.callables ??= [];
+				info.callables.push(field.name);
+			}
+	}
+
+	/** @return Whether something of a type may be called. */
+	static function isCallable(t:haxe.macro.Type):Bool {
+		return switch (Context.follow(t)) {
+			case TFun(_, _) | TDynamic(_): true;
+			case TAbstract(_.get() => {name: 'Null', pack: []}, [inner]): isCallable(inner);
+			case _: false;
+		}
+	}
+
+	/**
 	 * Records the fields of a class holding an array of functions, for HashLink.
 	 *
 	 * @param info The entry being filled.
@@ -125,6 +199,83 @@ class Index {
 
 			info.functionLists ??= new Map();
 			info.functionLists.set(field.name, signature);
+		}
+	}
+
+	/** The packages of this library whose static functions compiled scripts call. */
+	static var CALLED:Array<String> = ['hxscript.runtime', 'hxscript.proxy', 'hxscript.cppia'];
+
+	/**
+	 * Records how hxcpp calls the functions compiled scripts call or override: those of this library, the methods of every
+	 * class, each where it is declared first, and those of interfaces.
+	 *
+	 * @param types Every type of the build.
+	 * @param find Gives the entry of a type by its module and name.
+	 */
+	static function recordSignatures(types:Array<haxe.macro.Type.ModuleType>, find:(module:String, name:String) -> TypeInfo):Void {
+		for (type in types)
+			switch (type) {
+				case TClassDecl(_.get() => cls):
+					if (CALLED.contains(cls.pack.join('.')))
+						noteSignatures(find(cls.module, cls.name), cls.statics.get(), []);
+					else if (cls.isInterface)
+						recordInterface(find(cls.module, cls.name), cls);
+					else if (!cls.isExtern && !cls.kind.match(KAbstractImpl(_)))
+						noteSignatures(find(cls.module, cls.name), cls.fields.get(), [for (field in cls.overrides) field.get().name]);
+				case _:
+			}
+	}
+
+	/** Records the methods of an interface and of those it extends that take anything but objects. */
+	static function recordInterface(info:TypeInfo, cls:ClassType):Void {
+		noteSignatures(info, [
+			for (field in cls.fields.get())
+				switch (Context.follow(field.type)) {
+					case TFun(args, _) if (Lambda.exists(args, arg -> letterOf(arg.t, arg.opt) != 'o')): field;
+					case _: continue;
+				}
+		], []);
+		for (parent in cls.interfaces)
+			recordInterface(info, parent.t.get());
+	}
+
+	/** Records how hxcpp calls functions, except those whose names are given. */
+	static function noteSignatures(info:TypeInfo, fields:Array<ClassField>, except:Array<String>):Void {
+		if (info == null)
+			return;
+		for (field in fields)
+			if (field.kind.match(FMethod(MethNormal | MethInline)) && !except.contains(field.name))
+				switch (Context.follow(field.type)) {
+					case TFun(args, ret):
+						info.signatures ??= new Map();
+						info.signatures.set(field.name, letterOf(ret, false) + [for (arg in args) arg.opt ? letterOf(arg.t, true).toUpperCase() : letterOf(arg.t, false)].join(''));
+					case _:
+				}
+	}
+
+	/** @return The letter hxcpp's calls between scripts and the host have for a type. */
+	static function letterOf(t:haxe.macro.Type, isOptional:Bool):String {
+		return switch (t) {
+			case TLazy(f):
+				letterOf(f(), isOptional);
+			case TMono(r):
+				r.get() == null ? 'o' : letterOf(r.get(), isOptional);
+			case TType(_, _):
+				letterOf(TypeTools.follow(t, true), isOptional);
+			case TInst(_.get() => {name: 'String', pack: []}, _):
+				's';
+			case TAbstract(_.get() => type, params):
+				switch (type.pack.concat([type.name]).join('.')) {
+					case 'Void': 'v';
+					case 'Null': letterOf(params[0], true);
+					case 'Int' | 'Float' | 'Bool': isOptional ? 'o' : type.name.charAt(0).toLowerCase();
+					case 'cpp.Float64': isOptional ? 'o' : 'f';
+					case 'Single': 'o';
+					case _ if (type.pack[0] == 'cpp' || type.meta.has(':coreType')): 'o';
+					case _: letterOf(TypeTools.applyTypeParameters(type.type, type.params, params), isOptional);
+				}
+			case _:
+				'o';
 		}
 	}
 
@@ -289,6 +440,8 @@ class Index {
 							recordConstants(info, d);
 						if (Context.defined('hl'))
 							recordFunctionLists(info, d);
+						if (Context.defined('hxscript_cppia') || Context.defined('hxscript_hl'))
+							recordCallables(info, d);
 					}
 					_c['${d.module}.${d.name}'] = info;
 					return info;
@@ -304,6 +457,9 @@ class Index {
 
 			for (type in types)
 				map.push(getTypeInfo(type));
+			recordTaken(types, findTypeInfo);
+			if (Context.defined('hxscript_cppia'))
+				recordSignatures(types, findTypeInfo);
 
 			self.meta.add('typed', [macro $v{haxe.Serializer.run(map)}], self.pos);
 		});

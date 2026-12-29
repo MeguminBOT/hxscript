@@ -17,6 +17,12 @@ class Flow {
 		check('do while runs once', 'var n = 0; do n++ while (n > 5); return n;', '1');
 		check('continue in a do while',
 			'var n = 0; var s = 0; do { n++; if (n == 2) continue; s += n; } while (n < 4); return s;', '8');
+		check('continue in a do while whose condition does something',
+			'var n = 0; var rounds = 0; do { rounds++; if (rounds > 50) return "never ends"; if (rounds > 1) continue; n += 10; } while ((n = n + 1) < 14); return n + ":" + rounds;',
+			'14:4');
+		check('continue in a do while inside another one',
+			'var s = ""; var i = 0; do { i++; var j = 0; do { j++; if (j == 2) continue; if (j > 50) return "never ends"; s += i + "" + j + " "; } while (j < 3); if (i == 2) continue; s += "| "; } while (i < 3); return s + "end";',
+			'11 13 | 21 23 31 33 | end');
 		check('nested loops with break',
 			'var n = 0; for (i in 0...3) for (j in 0...3) { if (j == 2) break; n += i * 3 + j; } return n;', '21');
 		check('return out of nested loops',

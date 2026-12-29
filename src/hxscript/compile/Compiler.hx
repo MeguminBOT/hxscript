@@ -196,6 +196,20 @@ class Compiler {
 	 */
 	public static function reset():Void {
 		Backend.reset();
+		hxscript.runtime.Border.reset();
+	}
+
+	/** Lets the scripts of a world name a type without importing it, which the host has told the compiler and not the interpreters. */
+	static function offer(env:Environment, path:String):Void {
+		for (module in env.modules) {
+			if (module.interp == null)
+				continue;
+
+			module.interp.offer(path);
+			for (type in module.types)
+				if (type is hxscript.types.ScriptedClass)
+					@:privateAccess (cast type : hxscript.types.ScriptedClass).interp.offer(path);
+		}
 	}
 
 	/**
@@ -212,17 +226,32 @@ class Compiler {
 		if (env == null || !Backend.available)
 			return report;
 
+		if (!Lambda.exists(env.modules, module -> module.started || module.starting))
+			env.start();
+
 		if (modules == null) {
 			modules = [];
 			for (module in env.modules)
 				modules.push(module);
 		}
 
+		for (path in ambient)
+			if (!hxscript.Config.globalImports.exists(path))
+				offer(env, path);
+
 		var started:Float = haxe.Timer.stamp();
+		#if hxscript_cppia
+		var unbridged:Unbridged = new Unbridged(env, modules);
+		#end
 		Backend.run(env, modules, report);
+		#if hxscript_cppia
+		unbridged.finish();
+		#end
 		report.ms = (haxe.Timer.stamp() - started) * 1000;
 
 		report.substituting = Backend.substituting(env, report);
+		if (report.compiled.length > 0)
+			hxscript.types.Renewal.run(env);
 		return report;
 	}
 	#else

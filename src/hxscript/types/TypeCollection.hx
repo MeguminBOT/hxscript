@@ -56,12 +56,37 @@ typedef TypeInfo = {
 	var ?methodSkip:Map<String, String>;
 
 	/**
+	 * What static functions take first, by name, for those another class of the build has one of the same name as: only
+	 * that tells which of them a `using` means.
+	 *
+	 * A type to test a value against, as in `ctorSkip`, or `{a,b}` for a structure, which has to have those fields, or
+	 * `()` for a function.
+	 */
+	var ?taken:Map<String, String>;
+
+	/**
 	 * The `static inline` constants of a class, by name, in an hxcpp build.
 	 *
 	 * hxcpp keeps each as a static and lists it among the class's fields, but a read by name answers
 	 * null for it, where every other target answers the value.
 	 */
 	var ?constants:Map<String, Dynamic>;
+
+	/**
+	 * How hxcpp calls the methods of a class a script can extend and of an interface, by name, in a build that compiles
+	 * scripts to cppia, and the static functions of this library that compiled scripts call.
+	 *
+	 * One letter for the result and one for each argument: `i` for an `Int`, `f` for a `Float`, `b` for a `Bool`, `s` for
+	 * a `String`, `v` for nothing and `o` for an object, a capital for an argument that may be left out. A method that
+	 * overrides another is not among them.
+	 */
+	var ?signatures:Map<String, String>;
+
+	/**
+	 * The static variables and properties of a class that hold a function or may hold one, in a build that compiles scripts:
+	 * calling one reads it first, as another function may be there each time.
+	 */
+	var ?callables:Array<String>;
 
 	/**
 	 * The fields of a class holding an array of functions, by name, in a HashLink build, each with the signature of the
@@ -189,6 +214,33 @@ class TypeCollection {
 		var constants:Map<String, Dynamic> = (infos == null ? null : infos[0].constants);
 		if (constants != null && constants.exists(name))
 			constants.set(name, value);
+	}
+
+	/**
+	 * @param path The compile path of a class or an interface.
+	 * @param name A method, or a static function of this library.
+	 * @return How hxcpp calls it, as `TypeInfo.signatures` writes it, or null when that is not known.
+	 */
+	public static function signature(path:String, name:String):Null<String> {
+		var at:Null<String> = path;
+		while (at != null) {
+			var infos:Null<Array<TypeInfo>> = main.fromCompilePath(at);
+			var signatures:Null<Map<String, String>> = infos == null || infos.length == 0 ? null : infos[0].signatures;
+			var letters:Null<String> = signatures == null ? null : signatures.get(name);
+			if (letters != null)
+				return letters;
+
+			var type:Null<Class<Dynamic>> = Type.resolveClass(at);
+			var above:Null<Class<Dynamic>> = type == null ? null : Type.getSuperClass(type);
+			at = above == null ? null : Type.getClassName(above);
+		}
+		return null;
+	}
+
+	/** @return Whether a static of a class of the host is a variable or a property that may hold a function. */
+	public static function isCallable(path:String, name:String):Bool {
+		var infos:Null<Array<TypeInfo>> = main.fromCompilePath(path);
+		return infos != null && infos.length > 0 && infos[0].callables != null && infos[0].callables.contains(name);
 	}
 
 	/**

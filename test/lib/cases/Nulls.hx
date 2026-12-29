@@ -39,6 +39,7 @@ class Nulls {
 		read(check, 'field of a field', 'var o:C = new C(); return (o.next.next : Dynamic) == null;');
 		read(check, 'property of an object', 'var o:C = null; return (o.p : Dynamic) == null;');
 		read(check, 'field of a structure', 'var o:{x:String} = null; return o.x == null;');
+		read(check, 'length of an array', 'var a:Array<Int> = null; return (a.length : Dynamic) == null;');
 
 		caught(check, 'field of a Dynamic written', 'var o:Dynamic = null; o.x = 1;');
 		caught(check, 'field of an object written', 'var o:C = null; o.n = 1;');
@@ -54,6 +55,19 @@ class Nulls {
 		caught(check, 'method of a map called', 'var m:Map<String, Int> = null; m.set("a", 1);');
 		caught(check, 'function called', 'var f:Void->Int = null; f();');
 		caught(check, 'array slot written', 'var a:Array<Int> = null; a[0] = 1;');
+		caught(check, 'array slot read', 'var a:Array<Int> = null; var v = a[0];');
+		caught(check, 'slot of an array of texts read', 'var a:Array<String> = null; var v = a[0];');
+		caught(check, 'slot of an array in an array read', 'var a:Array<Array<Int>> = [null]; var v = a[0][1];');
+		caught(check, 'slot of a Dynamic read', 'var o:Dynamic = null; var v = o[0];');
+		caught(check, 'slot of a Dynamic written', 'var o:Dynamic = null; o[0] = 1;');
+		caught(check, 'slot of a map read', 'var m:Map<String, Int> = null; var v = m["a"];');
+		caught(check, 'slot of a map written', 'var m:Map<String, Int> = null; m["a"] = 1;');
+		caught(check, 'slot of a field that is not there', 'var o:Dynamic = {}; var v = o.list[0];');
+		caught(check, 'array slot counted up', 'var a:Array<Int> = null; a[0]++;');
+		caught(check, 'array slot added to', 'var a:Array<Int> = null; a[0] += 2;');
+		caught(check, 'method a structure lacks', 'var o:Dynamic = {a: 1}; o.missing();');
+		caught(check, 'method an object lacks', 'var o:Dynamic = new C(); o.missing();');
+		caught(check, 'value that is no function called', 'var o:Dynamic = {a: 1}; o.a();');
 		caught(check, 'array walked', 'var a:Array<Int> = null; for (x in a) {}');
 		caught(check, 'thrown on by the method that met it', 'g();',
 			'static function g():Void { var o:C = null; o.f(); }');

@@ -455,5 +455,66 @@ class Statics {
 					public static function answer():Dynamic return [start, next, after, made.n, last].join(",");
 				}'
 		], '7,8,9,11,12');
+		world('first values of two classes that need each other in turn', [
+			'package world.a;
+				import world.b.B;
+				class A { public static var x:Int = 1; public static var y:Int = B.z + 1; public static function answer():Dynamic return [x, y, B.z, B.w].join(","); }',
+			'package world.b;
+				import world.a.A;
+				class B { public static var z:Int = A.x + 1; public static var w:Int = A.y + 1; }'
+		], '1,3,2,4');
+		world('a function that runs when its class starts', [
+			'package world;
+				class T {
+					static var list:Array<String> = ["first"];
+					static var plain:Int;
+					static function __init__() { plain = 4; Other.seen.push("ran"); }
+					public static function answer():Dynamic return plain + list.join(",") + Other.seen.join(",");
+				}
+				class Other { public static var seen(get, null):Array<String>; static function get_seen() return seen == null ? seen = [] : seen; }'
+		], '4firstran');
+		world('a variable of a module that needs a class of it runs once', [
+			'package world.a;
+				class Till {
+					public static var a:Int = Log.say("a");
+					public static function same<T>(v:T):T return v;
+				}
+				class Log {
+					public static var all:Array<String> = ["start"];
+					public static function say(s:String):Int { all.push(s); return all.length; }
+				}
+				var same:Int = Till.same(4);',
+			'package world.b;
+				import world.a.Till;
+				class User { public static function answer():Dynamic return Log.all.join(",") + ":" + same + Till.a; }'
+		], 'start,a:42');
+		world('a first value that calls a class which has not started', [
+			'package world;
+				class Main { public static function answer():Dynamic return Log.all.join(",") + ":" + made; }
+				class Log {
+					public static var all:Array<String> = [];
+					public static function say(s:String):String { all.push(s); return s; }
+				}
+				class Late {
+					public static var first:String = Log.say("late");
+					public static function make(v:String):String return v + first;
+				}
+				var made:String = Late.make(Log.say("argument"));'
+		], 'late,argument:argumentlate');
+		world('first values of an abstract that is declared further down', [
+			'package world.a;
+				class Main {
+					static var list:Few = [1, 2];
+					static var other:Other = [3];
+					static final both:Array<Few> = [[4], [5, 6]];
+					static var named:Alias = [7];
+					var own:Few = [8, 9];
+					function new() {}
+					public static function answer():Dynamic return [list.size(), other.size(), both[1].size(), named.size(), new Main().own.size()].join(",");
+				}
+				typedef Alias = Few;
+				@:forward abstract Few(Array<Int>) from Array<Int> { public function size():Int return this.length * 10; }
+				abstract Other(Array<Int>) { @:from static function of(l:Array<Int>):Other return new Other(l); inline function new(l:Array<Int>) this = l; public function size():Int return this.length + 100; }'
+		], '20,101,20,10,20');
 	}
 }

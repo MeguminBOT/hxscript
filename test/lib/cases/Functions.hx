@@ -124,5 +124,9 @@ class Functions {
 			'class L { var x:Int = 1; public function new() {} public function a():Int { var x = 5; return b() + x; } function b():Int return x; }');
 		check('return inside the block of an arrow function',
 			'var f = (x:Int) -> { if (x > 2) return "big"; var y = x + 1; return "small" + y; }; return f(5) + f(1);', 'bigsmall2');
+		check('rest arguments of a method that is overridden', 'var a:A = new B(); return [a.f(1), a.f(1, 2, 3), new A().f(4, 5), a.f(6, ...[7, 8])].join(" ");', 'BA10 BA122/3 A41 BA627/8', '', '
+			class A { public function new() {} public function f(a:Int, ...r:Int):String return "A" + a + r.length; }
+			class B extends A { override public function f(a:Int, ...r:Int):String return "B" + super.f(a, ...r) + r.toArray().join("/"); }
+		');
 	}
 }

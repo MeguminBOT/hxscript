@@ -144,6 +144,7 @@ class Unsigned {
 		Say.that('' + counter);
 		counter += 3;
 		Say.that('' + counter);
+		counter = 0xFFFFFFFE;
 
 		var held:Unsigned = new Unsigned(0xFFFFFFF0);
 		held.count += 1;

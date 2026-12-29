@@ -4,7 +4,7 @@ import Reflect as HaxeReflect;
 import Type as HaxeType;
 import hxscript.error.ErrorKind;
 import hxscript.error.InterpException;
-import hxscript.proxy.ReflectProxy.ICustomReflection;
+import hxscript.proxy.ReflectProxy;
 
 /**
  * A host object's field, read or written by name from a compiled body.
@@ -21,10 +21,13 @@ class Fields {
 	 * @return Its value, through its getter if it has one.
 	 */
 	public static function get(o:Dynamic, f:String):Dynamic {
-		if (o == null && Config.strictNullAccess)
-			nullAccess(f);
+		if (o == null) {
+			if (Config.strictNullAccess)
+				nullAccess(f);
+			return null;
+		}
 
-		return Reflect.getProperty(o, f);
+		return ReflectProxy.getProperty(o, f);
 	}
 
 	/**
@@ -37,7 +40,7 @@ class Fields {
 		if (o == null && Config.strictNullAccess)
 			nullAccess(f);
 
-		Reflect.setProperty(o, f, v);
+		ReflectProxy.setProperty(o, f, v);
 		return v;
 	}
 
@@ -60,7 +63,7 @@ class Fields {
 
 		/** A static property answers what it was given instead of what its setter returned. */
 		if (!(o is Class))
-			return untyped __cpp__("::Dynamic({0}->__SetField({1}, {2}, ::hx::paccAlways))", o, f, v);
+			return put(o, f, v);
 		#end
 
 		#if hl
@@ -68,13 +71,47 @@ class Fields {
 			Elements.fitArray(v, o, f);
 		#end
 
-		if (o is Class || HaxeType.getClass(o) != null) {
+		var isAccessed:Bool = #if cpp o is Class && HaxeType.getClassFields(o).contains('set_' + f) #else o is Class || HaxeType.getClass(o) != null #end;
+		if (isAccessed) {
 			var setter:Dynamic = HaxeReflect.field(o, 'set_' + f);
 			if (HaxeReflect.isFunction(setter))
 				return HaxeReflect.callMethod(o, setter, [v]);
 		}
 
 		Reflect.setProperty(o, f, v);
+		return v;
+	}
+
+	#if cpp
+	/** What `__GetType` answers for a structure, and for a class. */
+	static inline var STRUCTURE:Int = 4;
+	#end
+
+	/** @return Whether something that is not null is a structure, which keeps what it is given just as it is. */
+	public static inline function isStructure(o:Dynamic):Bool {
+		#if cpp
+		var type:Int = untyped o.__GetType();
+		return type == STRUCTURE && !(o is Class);
+		#else
+		return false;
+		#end
+	}
+
+	#if cpp
+	/** Hands a value to an object, which gives it to its setter if it has one. */
+	public static inline function put(o:Dynamic, f:String, v:Dynamic):Dynamic {
+		return untyped __cpp__("::Dynamic({0}->__SetField({1}, {2}, ::hx::paccAlways))", o, f, v);
+	}
+	#end
+
+	/** @return What a field keeps, past the function that reads it. */
+	public static function stored(o:Dynamic, f:String):Dynamic {
+		return ReflectProxy.field(o, f);
+	}
+
+	/** Writes what a field keeps, past the function that writes it, and answers the value. */
+	public static function store(o:Dynamic, f:String, v:Dynamic):Dynamic {
+		ReflectProxy.setField(o, f, v);
 		return v;
 	}
 

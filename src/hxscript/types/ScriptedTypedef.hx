@@ -50,6 +50,9 @@ class ScriptedTypedef implements IScriptedType {
 	/** The interpreter that resolved this typedef, used to check field types against its imports. */
 	public var checker(default, null):Interp = null;
 
+	/** Whether any typedef brings functions along for its values with `@:using`. */
+	public static var isBringing(default, null):Bool = false;
+
 	/** The parsed typedef declaration. */
 	var decl:TypeDecl;
 
@@ -78,6 +81,35 @@ class ScriptedTypedef implements IScriptedType {
 		this.decl = decl;
 
 		path = TypeTools.pathToString(name, pack);
+		if (Lambda.exists(decl.meta, entry -> entry.name == ':using'))
+			isBringing = true;
+	}
+
+	/** What `extensions` answered. */
+	var bound:Null<Array<Dynamic>> = null;
+
+	/** Whether `extensions` was asked before. */
+	var isBound:Bool = false;
+
+	/**
+	 * @param env The world the typedef belongs to.
+	 * @return The types `@:using` names on it, then those on the typedef it stands for, or null for none.
+	 */
+	public function extensions(?env:Environment):Null<Array<Dynamic>> {
+		if (isBound)
+			return bound;
+
+		isBound = true;
+		bound = ScriptedTools.boundTypes(decl.meta, module, env);
+		switch (stands) {
+			case CTPath(named, _):
+				var further:Null<ScriptedTypedef> = checker.typedefNamed(named.join('.'));
+				var brought:Null<Array<Dynamic>> = further == null || further == this ? null : further.extensions(env);
+				if (brought != null)
+					bound = bound == null ? brought : bound.concat(brought);
+			case _:
+		}
+		return bound;
 	}
 
 	/**
@@ -92,6 +124,8 @@ class ScriptedTypedef implements IScriptedType {
 	public function init(?env:Environment, ?baseInterp:Interp, restore:Bool = true):Void {
 		alias = null;
 		structural = false;
+		full = null;
+		isHolding = null;
 
 		switch (decl.t) {
 			case hxscript.syntax.Expr.CType.CTPath(path, params):
@@ -115,7 +149,7 @@ class ScriptedTypedef implements IScriptedType {
 								alias = haxe.ds.IntMap;
 							} else {
 								var type:TypeInfo = null;
-								var r = (TypeTools.resolve(fullPath, env) ?? baseInterp.imports.get(fullPath));
+								var r = (TypeTools.resolve(fullPath, env) ?? baseInterp.imports.kept(fullPath));
 								if (r is Class) {
 									type = TypeCollection.main.fromCompilePath(TypeProxy.getClassName(r))[0];
 								} else if (r == null) {
@@ -176,11 +210,58 @@ class ScriptedTypedef implements IScriptedType {
 				all;
 			case CTPath(path, _):
 				var named:String = path.join('.');
-				var found:Dynamic = baseInterp?.imports.get(named) ?? TypeTools.resolve(named, env);
+				var found:Dynamic = baseInterp?.imports.kept(named) ?? TypeTools.resolve(named, env);
 				var other:ScriptedTypedef = (found is ScriptedTypedef) ? cast found : null;
+				if (other != null && !other.initialized && other.module != null)
+					other.module.startType(env, other);
 				(other == null || other.structFieldTypes == null) ? [] : other.structFieldTypes;
 			case _: [];
 		}
+	}
+
+	/** What `holds` answered, once that is sure. */
+	var isHolding:Null<Bool> = null;
+
+	/** How many structures `holds` is looking through, one inside the other. */
+	static var looking:Int = 0;
+
+	/** @return Whether it is a structure with a field that is of an abstract, or holds values of one. */
+	public function holds():Bool {
+		if (isHolding != null)
+			return isHolding;
+		if (checker == null || structFieldTypes == null)
+			return false;
+
+		var reader:Interp = checker;
+		isHolding = false;
+		looking++;
+		var found:Bool = Lambda.exists(structFieldTypes, field -> reader.isAbstractType(field.t) || reader.holdsAbstracts(field.t));
+		looking--;
+		isHolding = found || looking == 0 ? found : null;
+		return found;
+	}
+
+	/** What it stands for with the full path of every type in it, once that was asked for. */
+	var full:Null<CType> = null;
+
+	/** Whether that is being worked out. */
+	var isAsked:Bool = false;
+
+	/**
+	 * @param params What is given for its type parameters, or null.
+	 * @return The type it stands for with the full path of every type in it, or null when nothing here tells.
+	 */
+	public function meaning(params:Null<Array<CType>>):Null<CType> {
+		var reader:Null<Interp> = checker ?? module?.interp;
+		if (reader == null || isAsked || alias == this)
+			return null;
+
+		if (full == null) {
+			isAsked = true;
+			full = structFieldTypes != null ? reader.absolute(CTAnon(structFieldTypes)) : reader.behind(decl.t) ?? reader.absolute(decl.t);
+			isAsked = false;
+		}
+		return params == null || decl.params == null ? full : TypeParams.filled(full, decl.params, params);
 	}
 
 	/**
@@ -189,9 +270,10 @@ class ScriptedTypedef implements IScriptedType {
 	 * an anonymous-structure typedef (`structFields` non-null).
 	 *
 	 * @param value The value to test.
+	 * @param looked The structures it is in, or null.
 	 * @return True if `value` satisfies the structure.
 	 */
-	public function matchesStructure(value:Dynamic):Bool {
+	public function matchesStructure(value:Dynamic, ?looked:Looked):Bool {
 		if (value == null || structFields == null)
 			return false;
 
@@ -209,15 +291,21 @@ class ScriptedTypedef implements IScriptedType {
 			return true;
 		}
 
+		if (looked != null && !looked.enter(value, this))
+			return true;
 		for (f in structFieldTypes) {
 			if (!TypeTools.answers(value, f.name)) {
 				if (ExprTools.isOptionalField(f))
 					continue;
 				return false;
 			}
-			if (!checker.matchesType(ReflectProxy.field(value, f.name), f.t))
+			var held:Dynamic = ReflectProxy.field(value, f.name);
+			if (looked == null && Interp.isHolding(held))
+				looked = new Looked(value, this);
+			if (!checker.matchesType(held, f.t, looked))
 				return false;
 		}
+		looked?.leave();
 		return true;
 	}
 

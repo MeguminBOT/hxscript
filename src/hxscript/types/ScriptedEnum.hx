@@ -2,7 +2,9 @@ package hxscript.types;
 
 import hxscript.proxy.ReflectProxy;
 import hxscript.proxy.TypeProxy;
+import hxscript.runtime.Border.Crossing;
 import hxscript.runtime.Interp;
+import hxscript.runtime.Shapes;
 import hxscript.syntax.Expr;
 import hxscript.Environment;
 import hxscript.Module;
@@ -39,7 +41,7 @@ class ScriptedEnum implements IScriptedType implements ICustomReflection impleme
 	var constants:Map<String, ScriptedEnumValue> = new Map();
 
 	/** Builder functions for parameterized constructors, keyed by name. */
-	var constructFunctions:Map<String, Array<Dynamic>->ScriptedEnumValue>;
+	var constructFunctions:Map<String, Array<Dynamic>->Dynamic>;
 
 	/** What `@:using` on the declaration names, once asked for. */
 	var bound:Null<Array<Dynamic>> = null;
@@ -75,6 +77,7 @@ class ScriptedEnum implements IScriptedType implements ICustomReflection impleme
 		this.decl = decl;
 
 		path = TypeTools.pathToString(name, pack);
+		TypeParams.note(decl.params);
 		describe();
 	}
 
@@ -89,6 +92,7 @@ class ScriptedEnum implements IScriptedType implements ICustomReflection impleme
 	public function init(?env:Environment, ?baseInterp:Interp, restore:Bool = true):Void {
 		boundResolved = false;
 		argumentTypes = [];
+		crossings = [];
 		describe();
 	}
 
@@ -120,7 +124,7 @@ class ScriptedEnum implements IScriptedType implements ICustomReflection impleme
 						throw 'Too many arguments';
 					}
 
-					return new ScriptedEnumValue(this, values.indexOf(name), args);
+					return make(name, args.length < params.length ? args.concat([for (_ in args.length...params.length) null]) : args);
 				}));
 			}
 		}
@@ -186,6 +190,25 @@ class ScriptedEnum implements IScriptedType implements ICustomReflection impleme
 		return argumentTypes.get(key);
 	}
 
+	/** How each constructor takes what it is given, by its name, as far as that was asked for. */
+	var crossings:Map<String, Null<Crossing>> = [];
+
+	/**
+	 * @param index Which constructor.
+	 * @param args What it is given.
+	 * @param isCalled Whether a script gives it that, whose values are converted. The library hands over what lies
+	 *        underneath a value of an abstract.
+	 * @return That, with what is declared as an abstract converted to it.
+	 */
+	public function taken(index:Int, args:Array<Dynamic>, isCalled:Bool):Array<Dynamic> {
+		var name:String = values[index];
+		if (!crossings.exists(name))
+			crossings.set(name, module == null ? null : @:privateAccess Crossing.ofConstructor(module.interp, constructs.get(name).arguments ?? []));
+
+		var crossing:Null<Crossing> = crossings.get(name);
+		return crossing == null || crossing.isPlain && !crossing.isMeeting(args) ? args : crossing.into(args, isCalled);
+	}
+
 	/** What `argumentType` answered so far. */
 	var argumentTypes:Map<String, Null<CType>> = [];
 
@@ -218,8 +241,26 @@ class ScriptedEnum implements IScriptedType implements ICustomReflection impleme
 		return null;
 	}
 
+	/**
+	 * @param constr The name of a constructor.
+	 * @param args What it is given, one for each parameter.
+	 * @return A value made with it, which is one of the enum compiled from this one where the world has that.
+	 */
+	function make(constr:String, args:Array<Dynamic>):Dynamic {
+		var type:Dynamic = TypeProxy.inForce(this, module?.interp?.environment);
+		var given:Null<Array<CType>> = decl.params == null || decl.params.length == 0 ? null : TypeParams.toldBy(decl.params, [for (i in 0...args.length) argumentType(constr, i)], args);
+		var made:Dynamic = type == this ? new ScriptedEnumValue(this, values.indexOf(constr), args) : Type.createEnum(type, constr, args.map(AbstractTools.opened));
+		if (given != null)
+			Shapes.note(made, CTPath(path.split('.'), [for (one in given) one ?? CTPath(['Dynamic'], null)]));
+		return made;
+	}
+
 	/** @return The value of a constructor without parameters. */
-	function constant(constr:String):ScriptedEnumValue {
+	function constant(constr:String):Dynamic {
+		var type:Dynamic = TypeProxy.inForce(this, module?.interp?.environment);
+		if (type != this)
+			return Type.createEnum(type, constr);
+
 		var made:Null<ScriptedEnumValue> = constants.get(constr);
 		if (made == null) {
 			made = new ScriptedEnumValue(this, values.indexOf(constr));
@@ -246,7 +287,7 @@ class ScriptedEnum implements IScriptedType implements ICustomReflection impleme
 
 	/** @return A value for every parameterless constructor. */
 	public function typeAllEnums():Array<Dynamic> {
-		var enums:Array<ScriptedEnumValue> = [];
+		var enums:Array<Dynamic> = [];
 
 		for (constr in values) {
 			if (constructs.get(constr).arguments == null)

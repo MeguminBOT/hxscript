@@ -50,6 +50,39 @@ class AbstractOperator {
 					commutative = true;
 	}
 
+	/** @return Whether a parameter says that it may be null. */
+	public static function isNullable(t:Null<CType>):Bool {
+		return switch (t) {
+			case CTPath(['Null'], _) | CTOpt(_): true;
+			case CTParent(inner): isNullable(inner);
+			case _: false;
+		}
+	}
+
+	/**
+	 * @param meta What stands before the function.
+	 * @return The operators it serves, see `symbol`.
+	 */
+	public function symbols(meta:Metadata):Array<String> {
+		var operands:Int = takes.length;
+		var found:Array<String> = [];
+
+		for (entry in meta) {
+			var symbol:Null<String> = null;
+			if (entry.name == ':arrayAccess')
+				symbol = operands > 1 ? '[]=' : '[]';
+			else if (entry.name == ':resolve')
+				symbol = operands > (isStatic ? 2 : 1) ? '.=' : '.';
+			else if (entry.name == ':op' && entry.params != null && entry.params.length > 0)
+				symbol = AbstractOperator.symbol(entry.params[0], operands);
+
+			if (symbol != null)
+				found.push(symbol);
+		}
+
+		return found;
+	}
+
 	/**
 	 * Names the operator an `@:op(...)` declares.
 	 *

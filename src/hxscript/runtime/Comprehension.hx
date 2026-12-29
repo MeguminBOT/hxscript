@@ -12,8 +12,23 @@ class Comprehension {
 	/** What it holds, when that is of an abstract or holds such values. */
 	public var held(default, null):Null<CType> = null;
 
-	/** Creates one that has yielded nothing. */
-	public function new() {}
+	/** What its keys are, when they are of an abstract and nothing else says so. */
+	public var keys(default, null):Null<CType> = null;
+
+	/** The type expected of what it holds, or null. */
+	public var of(default, null):Null<CType>;
+
+	/** The type expected of its keys, or null. */
+	public var by(default, null):Null<CType>;
+
+	/**
+	 * @param of The type expected of what it holds, or null.
+	 * @param by The type expected of its keys, or null.
+	 */
+	public function new(of:Null<CType>, by:Null<CType>) {
+		this.of = of;
+		this.by = by;
+	}
 
 	/** @param v An element of an array. */
 	public function add(v:Dynamic):Void {
@@ -27,6 +42,8 @@ class Comprehension {
 	 * @param v Its value.
 	 */
 	public function put(key:Dynamic, v:Dynamic):Void {
+		if (by == null && key is AbstractValue)
+			keys ??= Shapes.ofBox(key);
 		key = AbstractTools.underlying(key);
 		built ??= AnyMap.forKey(key);
 		(built : haxe.Constraints.IMap<Dynamic, Dynamic>).set(key, v);

@@ -17,6 +17,30 @@ class TypeProxy {
 	public static var environment:Environment = null;
 
 	/**
+	 * @param t What a script gives where a class or an enum is wanted.
+	 * @return It. hxcpp would end the process over anything else, where the other targets raise an error.
+	 */
+	static inline function aClass(t:Dynamic):Dynamic {
+		#if cpp
+		if (!TypeTools.isClass(t) && !(t is Enum))
+			throw 'Not a type: ' + Std.string(t);
+		#end
+		return t;
+	}
+
+	/**
+	 * @param v What a script gives where a value of an enum is wanted.
+	 * @return It, for the same reason.
+	 */
+	static inline function anEnumValue(v:Dynamic):Dynamic {
+		#if cpp
+		if (!Reflect.isEnumValue(v))
+			throw 'Not a value of an enum: ' + Std.string(v);
+		#end
+		return v;
+	}
+
+	/**
 	 * Returns the class of a value.
 	 *
 	 * @param o The value to inspect.
@@ -25,7 +49,7 @@ class TypeProxy {
 	public static inline function getClass(o:Dynamic):Dynamic {
 		if (o is ICustomClassType) {
 			var o:ICustomClassType = cast o;
-			return o.typeGetClass();
+			return inForce(o.typeGetClass());
 		} else {
 			var t:Class<Dynamic> = Type.getClass(o);
 			if (t == AnyMap)
@@ -55,7 +79,7 @@ class TypeProxy {
 	public static inline function getEnum(o:Dynamic):Dynamic {
 		if (o is ICustomEnumValueType) {
 			var o:ICustomEnumValueType = cast o;
-			return o.typeGetEnum();
+			return inForce(o.typeGetEnum());
 		} else {
 			var t:Enum<Dynamic> = Type.getEnum(o);
 			if (t == null)
@@ -75,13 +99,18 @@ class TypeProxy {
 		if (c is ScriptedClass) {
 			var above:Dynamic = cast(c, ScriptedClass).extending;
 			if (above == null || above is ScriptedClass)
-				return above;
+				return inForce(above);
 			c = above;
 		}
 
-		var c:Class<Dynamic> = Type.getSuperClass(c);
+		var c:Class<Dynamic> = Type.getSuperClass(aClass(c));
 		if (c == null)
 			return null;
+		#if cpp
+		/** What cppia puts above a class that extends nothing. */
+		if (Type.getClassName(c) == 'Dynamic')
+			return null;
+		#end
 
 		return (ConfigUtil.assertBlacklisted(Config.typeProxy.get(Type.getClassName(c)) ?? c));
 	}
@@ -125,7 +154,7 @@ class TypeProxy {
 		if (e is ScriptedEnum)
 			return cast(e, ScriptedEnum).path;
 
-		return Type.getEnumName(e);
+		return Type.getEnumName(aClass(e));
 	}
 
 	/**
@@ -136,25 +165,23 @@ class TypeProxy {
 	 */
 	public static inline function resolveClass(name:String):Dynamic {
 		var t:Dynamic = environment?.resolve(name);
-		if (t != null && t is ScriptedClass)
-			return standing(t);
-		if (t != null && t is ScriptedInterface)
-			return t;
+		if (t != null && (t is ScriptedClass || t is ScriptedInterface))
+			return inForce(t);
 
 		t = Config.typeProxy.get(name) ?? Type.resolveClass(name);
 		return t == null ? null : ConfigUtil.assertBlacklisted(t);
 	}
 
 	/**
-	 * The class that runs for a scripted one: its compiled form, when the world has one in its place.
-	 *
-	 * @param t A scripted class.
-	 * @return The compiled class standing in for it, or `t` when it is interpreted.
+	 * @param t A type.
+	 * @param world The world it is of, the one that runs when it is null.
+	 * @return It as it runs, which is what was compiled from it where the world has that in its place.
 	 */
-	static function standing(t:ScriptedClass):Dynamic {
+	public static function inForce(t:Dynamic, ?world:Environment):Dynamic {
 		#if (hxscript_cppia || hxscript_hl)
-		if (environment != null && environment.substituting) {
-			var native:Null<Class<Dynamic>> = environment.compiled.get(t.path);
+		if (t is ScriptedClass || t is ScriptedEnum || t is ScriptedInterface) {
+			var of:Null<Environment> = world ?? environment;
+			var native:Dynamic = of == null || !of.substituting ? null : of.compiled.get((cast t : IScriptedType).path);
 			if (native != null)
 				return native;
 		}
@@ -171,7 +198,7 @@ class TypeProxy {
 	public static inline function resolveEnum(name:String):Dynamic {
 		var t:Dynamic = environment?.resolve(name);
 		if (t != null && t is ScriptedEnum)
-			return t;
+			return inForce(t);
 
 		t = Type.resolveEnum(name);
 		if (t == null)
@@ -192,9 +219,47 @@ class TypeProxy {
 			var cl:ICustomClassType = cast cl;
 			return cl.typeCreateInstance(args);
 		} else {
+			#if (hxscript_cppia || hxscript_hl)
+			return Type.createInstance(cl, environment != null && environment.substituting && cl is Class ? gathered(cl, args) : args);
+			#else
 			return Type.createInstance(cl, args);
+			#end
 		}
 	}
+
+	#if (hxscript_cppia || hxscript_hl)
+	/**
+	 * Hands the arguments of a constructor that takes any number of them to a compiled class the way it takes them,
+	 * which is in a list.
+	 *
+	 * @param cl A class of the host or a compiled one.
+	 * @param args The arguments as they are given.
+	 * @return The arguments to hand on.
+	 */
+	@:access(hxscript.runtime.Interp.isRestType)
+	public static function gathered(cl:Class<Dynamic>, args:Array<Dynamic>):Array<Dynamic> {
+		var path:String = Type.getClassName(cl);
+		if (environment.compiled.get(path) != cl)
+			return args;
+
+		var type:Dynamic = environment.resolve(path);
+		var made:Null<hxscript.syntax.Expr.FunctionDecl> = null;
+		while (made == null && type is hxscript.types.ScriptedClass) {
+			made = (cast type : hxscript.types.ScriptedClass).constructorDeclared();
+			type = (cast type : hxscript.types.ScriptedClass).extending;
+		}
+
+		var count:Int = made == null ? 0 : made.args.length - 1;
+		if (made == null || count < 0 || !(made.args[count].rest == true || hxscript.runtime.Interp.isRestType(made.args[count].t)))
+			return args;
+
+		var first:Array<Dynamic> = args.slice(0, count);
+		while (first.length < count)
+			first.push(null);
+		first.push(args.slice(count));
+		return first;
+	}
+	#end
 
 	/**
 	 * Constructs an instance without running its constructor.
@@ -207,7 +272,7 @@ class TypeProxy {
 			var cl:ICustomClassType = cast cl;
 			return cl.typeCreateEmptyInstance();
 		} else {
-			return Type.createEmptyInstance(cl);
+			return Type.createEmptyInstance(aClass(cl));
 		}
 	}
 
@@ -226,7 +291,7 @@ class TypeProxy {
 		} else if (namesScript(e, params)) {
 			return new HostEnumValue(ValueType, constr, params);
 		} else {
-			return Type.createEnum(e, constr, params);
+			return Type.createEnum(aClass(e), constr, params);
 		}
 	}
 
@@ -250,7 +315,7 @@ class TypeProxy {
 		} else if (namesScript(e, params)) {
 			return new HostEnumValue(ValueType, Type.getEnumConstructs(e)[index], params);
 		} else {
-			return Type.createEnumIndex(e, index, params);
+			return Type.createEnumIndex(aClass(e), index, params);
 		}
 	}
 
@@ -265,8 +330,17 @@ class TypeProxy {
 			var c:ICustomClassType = cast c;
 			return c.typeGetInstanceFields();
 		} else {
-			return Type.getInstanceFields(c);
+			return shown(Type.getInstanceFields(aClass(c)));
 		}
+	}
+
+	/** @return The names of members without those a compiled class has for itself. */
+	static function shown(names:Array<String>):Array<String> {
+		#if (hxscript_cppia || hxscript_hl)
+		return names.filter(name -> name.indexOf('@') < 0);
+		#else
+		return names;
+		#end
 	}
 
 	/**
@@ -280,7 +354,7 @@ class TypeProxy {
 			var c:ICustomClassType = cast c;
 			return c.typeGetClassFields();
 		} else {
-			return Type.getClassFields(c);
+			return shown(Type.getClassFields(aClass(c)));
 		}
 	}
 
@@ -295,7 +369,7 @@ class TypeProxy {
 			var e:ICustomEnumType = cast e;
 			return e.typeGetEnumConstructs();
 		} else {
-			return Type.getEnumConstructs(e);
+			return Type.getEnumConstructs(aClass(e));
 		}
 	}
 
@@ -311,11 +385,16 @@ class TypeProxy {
 		if (v is IScriptedType)
 			return ValueType.TObject;
 		if (v is ICustomEnumValueType)
-			return new HostEnumValue(ValueType, 'TEnum', [(cast v : ICustomEnumValueType).typeGetEnum()]);
+			return ofKind('TEnum', (cast v : ICustomEnumValueType).typeGetEnum());
 		if (v is IScriptedInstance)
-			return new HostEnumValue(ValueType, 'TClass', [(cast v : IScriptedInstance).typeGetClass()]);
+			return ofKind('TClass', (cast v : IScriptedInstance).typeGetClass());
 
 		return Type.typeof(v);
+	}
+
+	static function ofKind(kind:String, t:Dynamic):Dynamic {
+		t = inForce(t);
+		return t is IScriptedType ? new HostEnumValue(ValueType, kind, [t]) : Type.createEnum(ValueType, kind, [t]);
 	}
 
 	/**
@@ -323,13 +402,63 @@ class TypeProxy {
 	 *
 	 * @param a The first value.
 	 * @param b The second value.
-	 * @return True if both are equal; a scripted value only equals another scripted value.
+	 * @return True if both are equal; a scripted value only equals another one of a script's enum.
 	 */
-	public static inline function enumEq(a:Dynamic, b:Dynamic):Bool {
-		if (a is ICustomEnumValueType || b is ICustomEnumValueType)
-			return a is ICustomEnumValueType && b is ICustomEnumValueType && cast(a, ICustomEnumValueType).eq(b);
+	public static function enumEq(a:Dynamic, b:Dynamic):Bool {
+		if (a is ICustomEnumValueType && b is ICustomEnumValueType)
+			return cast(a, ICustomEnumValueType).eq(b);
+		if (a is ICustomEnumValueType)
+			return a is ScriptedEnumValue && (cast a : ScriptedEnumValue).isLike(b);
+		if (b is ICustomEnumValueType)
+			return b is ScriptedEnumValue && (cast b : ScriptedEnumValue).isLike(a);
 
+		#if cpp
+		return isAlike(a, b);
+		#else
 		return Type.enumEq(a, b);
+		#end
+	}
+
+	#if cpp
+	/**
+	 * Compares two values of enums argument by argument. The library itself asks a text or an enum value how it compares
+	 * with null, which ends the process.
+	 *
+	 * @param a One value.
+	 * @param b The other.
+	 * @return Whether they were made alike.
+	 */
+	static function isAlike(a:Dynamic, b:Dynamic):Bool {
+		if (a == null || b == null || !Reflect.isEnumValue(a) || !Reflect.isEnumValue(b))
+			return a == null ? b == null : b != null && a == b;
+		if (Type.enumIndex(a) != Type.enumIndex(b))
+			return false;
+
+		var mine:Enum<Dynamic> = Type.getEnum(a);
+		var other:Enum<Dynamic> = Type.getEnum(b);
+		if (mine != other && Type.getEnumName(mine) != Type.getEnumName(other))
+			return false;
+
+		var held:Array<Dynamic> = Type.enumParameters(a);
+		var against:Array<Dynamic> = Type.enumParameters(b);
+		if (held.length != against.length)
+			return false;
+		for (i in 0...held.length)
+			if (!isSame(held[i], against[i]))
+				return false;
+		return true;
+	}
+	#end
+
+	/** @return Whether two values are the same, or values of an enum that were made alike. */
+	public static #if !cpp inline #end function isSame(a:Dynamic, b:Dynamic):Bool {
+		#if cpp
+		if (a == null || b == null)
+			return a == null && b == null;
+		return Reflect.isEnumValue(a) && Reflect.isEnumValue(b) ? isAlike(a, b) : a == b;
+		#else
+		return a == b;
+		#end
 	}
 
 	/**
@@ -342,7 +471,7 @@ class TypeProxy {
 		if (e is ICustomEnumValueType)
 			return cast(e, ICustomEnumValueType).constructor;
 
-		return Type.enumConstructor(e);
+		return Type.enumConstructor(anEnumValue(e));
 	}
 
 	/**
@@ -355,7 +484,7 @@ class TypeProxy {
 		if (e is ICustomEnumValueType)
 			return (cast(e, ICustomEnumValueType).arguments ?? []);
 
-		return Type.enumParameters(e);
+		return Type.enumParameters(anEnumValue(e));
 	}
 
 	/**
@@ -368,7 +497,7 @@ class TypeProxy {
 		if (e is ICustomEnumValueType)
 			return cast(e, ICustomEnumValueType).index;
 
-		return Type.enumIndex(e);
+		return Type.enumIndex(anEnumValue(e));
 	}
 
 	/**
@@ -382,7 +511,7 @@ class TypeProxy {
 			var e:ICustomEnumType = cast e;
 			return e.typeAllEnums();
 		} else {
-			return Type.allEnums(e);
+			return Type.allEnums(aClass(e));
 		}
 	}
 }

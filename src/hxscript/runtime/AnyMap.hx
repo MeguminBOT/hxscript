@@ -1,7 +1,6 @@
 package hxscript.runtime;
 
 import haxe.Constraints.IMap;
-import haxe.ds.EnumValueMap;
 import haxe.ds.IntMap;
 import haxe.ds.ObjectMap;
 import haxe.ds.StringMap;
@@ -33,10 +32,8 @@ class AnyMap implements IMap<Dynamic, Dynamic> {
 			return cast new StringMap<Dynamic>();
 		if (key is Int)
 			return cast new IntMap<Dynamic>();
-		if (key is ICustomEnumValueType)
+		if (key is ICustomEnumValueType || HaxeReflect.isEnumValue(key))
 			return new ScriptedEnumMap();
-		if (HaxeReflect.isEnumValue(key))
-			return cast new EnumValueMap<Dynamic, Dynamic>();
 
 		return cast new ObjectMap<Dynamic, Dynamic>();
 	}
@@ -54,6 +51,16 @@ class AnyMap implements IMap<Dynamic, Dynamic> {
 	/** @return The map its keys made of it, or null as long as none was written. */
 	public function made():Null<IMap<Dynamic, Dynamic>> {
 		return inner;
+	}
+
+	/**
+	 * Settles which map backs this one by the type of a place it is put into, where no key was written yet.
+	 *
+	 * @param empty A map with nothing in it for the keys that type names, or null when it names none.
+	 */
+	public function settle(empty:Dynamic):Void {
+		if (inner == null && empty != null && !(empty is AnyMap))
+			inner = empty;
 	}
 
 	/**

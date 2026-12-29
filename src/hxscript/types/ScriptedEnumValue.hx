@@ -86,7 +86,7 @@ class ScriptedEnumValue implements ICustomEnumValueType {
 			if (arguments.length != o.arguments.length)
 				return false;
 			for (i => argument in arguments) {
-				if (argument != o.arguments[i] && !same(argument, o.arguments[i]))
+				if (!same(argument, o.arguments[i]))
 					return false;
 			}
 
@@ -97,14 +97,33 @@ class ScriptedEnumValue implements ICustomEnumValueType {
 	}
 
 	/**
+	 * @param v A value of the enum compiled from the one of this value, or anything else.
+	 * @return Whether it was made with the same constructor and equal arguments.
+	 */
+	public function isLike(v:Dynamic):Bool {
+		if (base == null || !Reflect.isEnumValue(v) || TypeProxy.enumConstructor(v) != constructor
+			|| TypeProxy.getEnumName(Type.getEnum(v)) != base.path)
+			return false;
+
+		var held:Array<Dynamic> = TypeProxy.enumParameters(v);
+		for (i => argument in arguments ?? [])
+			if (!same(argument, held[i]))
+				return false;
+		return true;
+	}
+
+	/**
 	 * @param a An argument.
 	 * @param b Another.
-	 * @return Whether both are enum values, and equal ones.
+	 * @return Whether they are equal, values of an abstract by what lies underneath and those of an enum by what they hold.
 	 */
 	static function same(a:Dynamic, b:Dynamic):Bool {
-		if (a is ScriptedEnumValue)
-			return (b is ScriptedEnumValue) && (cast a : ScriptedEnumValue).eq(b);
+		if (a is AbstractValue || b is AbstractValue)
+			return same(AbstractTools.underlying(a), AbstractTools.underlying(b));
+		return a == b || isOne(a) && isOne(b) && TypeProxy.enumEq(a, b);
+	}
 
-		return Reflect.isEnumValue(a) && Reflect.isEnumValue(b) && TypeProxy.enumEq(a, b);
+	static function isOne(v:Dynamic):Bool {
+		return v is ICustomEnumValueType || Reflect.isEnumValue(v);
 	}
 }

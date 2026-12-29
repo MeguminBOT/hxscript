@@ -83,6 +83,7 @@ class ScriptedInterface implements IScriptedType implements ICustomReflection {
 				interp.usings.push(u);
 			for (k => i in baseInterp.imports)
 				interp.imports.set(k, i);
+			interp.typedefs = baseInterp.typedefs?.copy();
 			for (k => v in baseInterp.variables)
 				if (!interp.variables.exists(k))
 					interp.variables.set(k, v);
@@ -93,7 +94,9 @@ class ScriptedInterface implements IScriptedType implements ICustomReflection {
 			return;
 
 		for (t in decl.implement) {
-			var parent:Dynamic = ScriptedTools.resolveType(t, module, interp);
+			var parent:Dynamic = ScriptedTools.resolveInterface(t, module, interp);
+			if (parent == null)
+				continue;
 
 			if (parent is ScriptedInterface) {
 				var scripted:ScriptedInterface = cast parent;

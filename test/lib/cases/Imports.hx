@@ -579,6 +579,158 @@ class Imports {
 			'package world.deep;
 				class T { public static function answer():Dynamic return new List().length; }'
 		], '100');
+		world('variables of an imported module are written and read by their name', [
+			'package world.store;
+				class Store { public static function reset():Void { count = 1; } }
+				var count = 1;
+				var tag:String = "a";
+				var twice(get, never):Int;
+				var level(get, set):Int;
+				function get_twice():Int return count * 2;
+				function get_level():Int return count + 100;
+				function set_level(v:Int):Int return count = v - 100;
+				function next():Int return ++count;',
+			'package world;
+				import world.store.Store;
+				class User { public static function answer():Dynamic { var out = [count]; count = 3; out.push(count); count += 4; out.push(count); count++; out.push(count); out.push(next()); Store.reset(); out.push(count); tag = "b"; return out.join(",") + tag; } }'
+		], '1,3,7,8,9,1b');
+		world('variables of an imported module that comes later', [
+			'package world;
+				import world.store.Store;
+				class User { public static function answer():Dynamic { count = 3; count += 4; tag += "c"; return count + tag; } }',
+			'package world.store;
+				class Store { public static function reset():Void { count = 1; } }
+				var count = 1;
+				var tag:String = "a";
+				var twice(get, never):Int;
+				var level(get, set):Int;
+				function get_twice():Int return count * 2;
+				function get_level():Int return count + 100;
+				function set_level(v:Int):Int return count = v - 100;
+				function next():Int return ++count;'
+		], '7ac');
+		world('properties of an imported module', [
+			'package world.store;
+				class Store { public static function reset():Void { count = 1; } }
+				var count = 1;
+				var tag:String = "a";
+				var twice(get, never):Int;
+				var level(get, set):Int;
+				function get_twice():Int return count * 2;
+				function get_level():Int return count + 100;
+				function set_level(v:Int):Int return count = v - 100;
+				function next():Int return ++count;',
+			'package world;
+				import world.store.Store;
+				class User { public static function answer():Dynamic { var out = [twice, level]; level = 107; out.push(count); out.push(twice); level += 1; out.push(count); return out.join(","); } }'
+		], '2,101,7,14,8');
+		world('one variable of a module by its name', [
+			'package world.store;
+				class Store { public static function reset():Void { count = 1; } }
+				var count = 1;
+				var tag:String = "a";
+				var twice(get, never):Int;
+				var level(get, set):Int;
+				function get_twice():Int return count * 2;
+				function get_level():Int return count + 100;
+				function set_level(v:Int):Int return count = v - 100;
+				function next():Int return ++count;',
+			'package world;
+				import world.store.Store.count;
+				import world.store.Store.level;
+				class User { public static function answer():Dynamic { count = 5; count += 1; level = level + 1; return count + "," + world.store.Store.count; } }'
+		], '7,7');
+		world('one variable of a module under another name', [
+			'package world.store;
+				class Store { public static function reset():Void { count = 1; } }
+				var count = 1;
+				var tag:String = "a";
+				var twice(get, never):Int;
+				var level(get, set):Int;
+				function get_twice():Int return count * 2;
+				function get_level():Int return count + 100;
+				function set_level(v:Int):Int return count = v - 100;
+				function next():Int return ++count;',
+			'package world;
+				import world.store.Store.count as held;
+				class User { public static function answer():Dynamic { held = 5; held += 1; return held + "," + world.store.Store.count; } }'
+		], '6,6');
+		world('an own static wins over a variable of an imported module', [
+			'package world.store;
+				class Store { public static function reset():Void { count = 1; } }
+				var count = 1;
+				var tag:String = "a";
+				var twice(get, never):Int;
+				var level(get, set):Int;
+				function get_twice():Int return count * 2;
+				function get_level():Int return count + 100;
+				function set_level(v:Int):Int return count = v - 100;
+				function next():Int return ++count;',
+			'package world;
+				import world.store.Store;
+				class User { static var count = 40; public static function answer():Dynamic { count = 45; count += 1; return count + "," + world.store.Store.count + tag; } }'
+		], '46,1a');
+		world('an own variable of the module wins over one of an imported module', [
+			'package world.store;
+				class Store { public static function reset():Void { count = 1; } }
+				var count = 1;
+				var tag:String = "a";
+				var twice(get, never):Int;
+				var level(get, set):Int;
+				function get_twice():Int return count * 2;
+				function get_level():Int return count + 100;
+				function set_level(v:Int):Int return count = v - 100;
+				function next():Int return ++count;',
+			'package world;
+				import world.store.Store;
+				class User { public static function answer():Dynamic { count = 55; count += 1; return count + "," + world.store.Store.count + tag; } }
+				var count = 50;'
+		], '56,1a');
+		world('a field wins over a variable of an imported module', [
+			'package world.store;
+				class Store { public static function reset():Void { count = 1; } }
+				var count = 1;
+				var tag:String = "a";
+				var twice(get, never):Int;
+				var level(get, set):Int;
+				function get_twice():Int return count * 2;
+				function get_level():Int return count + 100;
+				function set_level(v:Int):Int return count = v - 100;
+				function next():Int return ++count;',
+			'package world;
+				import world.store.Store;
+				class User { var count = 60; function new() {} function run():Int { count = 65; count++; return count; } public static function answer():Dynamic { return new User().run() + "," + world.store.Store.count; } }'
+		], '66,1');
+		world('a local wins over a variable of an imported module', [
+			'package world.store;
+				class Store { public static function reset():Void { count = 1; } }
+				var count = 1;
+				var tag:String = "a";
+				var twice(get, never):Int;
+				var level(get, set):Int;
+				function get_twice():Int return count * 2;
+				function get_level():Int return count + 100;
+				function set_level(v:Int):Int return count = v - 100;
+				function next():Int return ++count;',
+			'package world;
+				import world.store.Store;
+				class User { public static function answer():Dynamic { var count = 70; count += 1; return count + "," + world.store.Store.count + next(); } }'
+		], '71,12');
+		world('a variable of a module behind its full path', [
+			'package world.store;
+				class Store { public static function reset():Void { count = 1; } }
+				var count = 1;
+				var tag:String = "a";
+				var twice(get, never):Int;
+				var level(get, set):Int;
+				function get_twice():Int return count * 2;
+				function get_level():Int return count + 100;
+				function set_level(v:Int):Int return count = v - 100;
+				function next():Int return ++count;',
+			'package world;
+				import world.store.Store;
+				class User { public static function answer():Dynamic { world.store.Store.count = 5; world.store.Store.count += 2; world.store.Store.level++; return count + "," + world.store.Store.twice + "," + world.store.Store.next(); } }'
+		], '8,16,9');
 		world('import beside an own type of that name', [
 			'package world;
 				class List { public var length:Int = 100; public function new() {} }',

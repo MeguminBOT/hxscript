@@ -54,6 +54,64 @@ class Environment {
 	 * Whether a compiled class may stand in for the scripted one it was built from.
 	 */
 	public var substituting:Bool = false;
+
+	/**
+	 * @param t A class or an enum.
+	 * @return What a script of this world declares it as, or itself when it is not compiled from one.
+	 */
+	public function declared(t:Dynamic):Dynamic {
+		var path:Null<String> = TypeTools.isClass(t) ? Type.getClassName(t) : t is Enum ? Type.getEnumName(t) : null;
+		if (path == null || compiled.get(path) != t)
+			return t;
+		return (resolve(path) : Dynamic) ?? t;
+	}
+
+	/** The classes of scripts found by `sourceOf` so far, by path. */
+	var sources:Map<String, {type:Class<Dynamic>, of:ScriptedClass}> = [];
+
+	/**
+	 * @param o A compiled class or an object of one, or anything else.
+	 * @return The class of this world it is compiled from, or null when it is not.
+	 */
+	public function sourceOf(o:Dynamic):Null<ScriptedClass> {
+		var type:Null<Class<Dynamic>> = TypeTools.isClass(o) ? o : o is IScriptedInstance ? null : Type.getClass(o);
+		var path:Null<String> = type == null ? null : Type.getClassName(type);
+		if (path == null)
+			return null;
+		if (compiled.get(path) != type)
+			return StringTools.endsWith(path, '_Fields_') ? fieldsOf(type) : null;
+
+		var known:Null<{type:Class<Dynamic>, of:ScriptedClass}> = sources.get(path);
+		if (known == null || known.type != type) {
+			var of:IScriptedType = resolve(path);
+			if (!(of is ScriptedClass))
+				return null;
+			known = {type: type, of: cast of};
+			sources.set(path, known);
+		}
+		return known.of;
+	}
+
+	/** @return The class that holds the functions and variables of a module of this world that a class is compiled from, or null. */
+	function fieldsOf(type:Class<Dynamic>):Null<ScriptedClass> {
+		for (module in modules)
+			if (module.moduleFields != null && compiled.get(module.moduleFields.path) == type)
+				return module.moduleFields;
+		return null;
+	}
+
+	/**
+	 * @param v A value of an enum.
+	 * @return The enum of this world the one it is of is compiled from, or null when it is not.
+	 */
+	public function enumOf(v:Dynamic):Null<ScriptedEnum> {
+		var type:Null<Enum<Dynamic>> = Type.getEnum(v);
+		var path:Null<String> = type == null ? null : Type.getEnumName(type);
+		if (path == null || !compiled.exists(path))
+			return null;
+		var of:IScriptedType = resolve(path);
+		return of is ScriptedEnum ? cast of : null;
+	}
 	#end
 
 	#if hxscript_cppia
@@ -163,7 +221,7 @@ class Environment {
 			if (!module.started && !module.starting && module.interp.environment == this)
 				module.start(this);
 
-			var found:Dynamic = module.interp.imports.get(name);
+			var found:Dynamic = module.interp.imports.kept(name);
 			if (found != null)
 				return found;
 		}

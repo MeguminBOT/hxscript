@@ -29,6 +29,10 @@ class Autowire {
 		 */
 		Native.run();
 
+		/** Cppia looks whether an object a script uses is null only when it is built to, and ends the process otherwise. */
+		if (Context.defined('cpp') && Context.defined('hxscript_cppia') && !Context.defined('HXCPP_CPPIA_CHECK_POINTER'))
+			haxe.macro.Compiler.define('HXCPP_CPPIA_CHECK_POINTER');
+
 		/**
 		 * Also outside the switch, and before anything below loads a type: the console's modules have
 		 * to be swapped before flixel's own copies are parsed.

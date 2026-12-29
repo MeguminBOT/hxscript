@@ -579,7 +579,9 @@ class ParserTest {
 			case EObjectDecl(fields): '(object ${list(fields, f -> f.field + ' ' + theirs(f.expr))})';
 			case EArrayDecl(values): '(array ${list(values, theirs)})';
 			case ECall(a, params): '(call ${theirs(a)} ${list(params, theirs)})';
-			case ENew(t, params): '(new ${t.pack.concat([t.name]).join('.')} ${list(params, theirs)})';
+			case ENew(t, params):
+				var made:String = '(new ${t.pack.concat([t.name]).join('.')} ${list(params, theirs)})';
+				t.params == null || t.params.length == 0 ? made : '(type $made ${theirType(TPath(t))})';
 			case EUnop(op, postFix, a): '(${postFix ? 'post' : 'pre'} ${unary(op)} ${theirs(a)})';
 			case EVars(vars): list(vars,
 					v ->
@@ -813,7 +815,7 @@ class ParserTest {
 			return '_';
 
 		return switch (t) {
-			case CTPath(['Dynamic'], [CTNamed(_, erased)]): ourType(erased);
+			case CTPath(['Dynamic'], [CTNamed(_, erased)]): erased.match(CTPath(['Dynamic'], _)) ? ourType(erased) : 'Dynamic';
 			case CTPath(path, params): path.join('.')
 				+ (params == null || params.length == 0 ? '' : '<' + list(params, ourType) + '>');
 			case CTFun(args, ret): '(['

@@ -96,6 +96,9 @@ private class Collector {
 	/** The names of files that hold tests, all others help them. */
 	static final ASKED:EReg = ~/^(Test.+|Issue.*)$/;
 
+	/** The file that runs all tests, which none of them needs. */
+	static inline final RUNNER:String = 'unit.TestMain';
+
 	/** What only a compiler can answer. */
 	static final COMPILER:EReg = ~/\bHelperMacros\b|\btypeError\w*\b|\btypeString\b|\btypedAs\b|\bgetMeta\b|\bgetErrorMessage\b|\bhaxe\.macro\b|\bmacro\b|@:(build|autoBuild|genericBuild)\b/;
 
@@ -134,7 +137,7 @@ private class Collector {
 			folderOf(path);
 
 		var asked:EReg = ~/\bnew (Test\w+)\(\)/;
-		var rest:String = sources.get('unit.TestMain').live;
+		var rest:String = sources.get(RUNNER).live;
 		while (asked.match(rest)) {
 			run.push(asked.matched(1));
 			rest = asked.matchedRight();
@@ -183,7 +186,7 @@ private class Collector {
 		var source:Source = {path: path, name: name, code: code, live: live, conditions: directives.toString(), declares: declares, gone: []};
 		sources.set(path, source);
 
-		if (!isAsked(source))
+		if (!isAsked(source) && path != RUNNER)
 			for (name in declares)
 				known.set(name, (known.get(name) ?? []).concat([source]));
 

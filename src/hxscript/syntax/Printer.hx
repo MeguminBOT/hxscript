@@ -39,6 +39,9 @@ class Printer {
 	/** Creates a printer. Output state is reset per call, so one instance can be reused. */
 	public function new() {}
 
+	/** Whether type parameters are printed by their names, which only tell types of a script apart, instead of as `Dynamic`. */
+	public var isNaming:Bool = false;
+
 	/**
 	 * Prints an expression tree as source.
 	 *
@@ -81,8 +84,10 @@ class Printer {
 			case CTOpt(t):
 				add('?');
 				type(t);
+			case CTPath(['Dynamic'], [CTNamed(name, _)]) if (isNaming):
+				add('$' + name);
 			case CTPath(['Dynamic'], [CTNamed(_, erased)]):
-				type(erased);
+				type(erased.match(CTPath(['Dynamic'], _)) ? erased : CTPath(['Dynamic'], null));
 			case CTPath(path, params):
 				add(path.join("."));
 				if (params != null) {
@@ -226,7 +231,7 @@ class Printer {
 				type(t.t);
 				add(';');
 			case DAbstract(a):
-				typeHead(a.meta, a.isPrivate, 'abstract', a.name, a.params);
+				typeHead(a.meta, a.isPrivate, a.isEnum == true ? 'enum abstract' : 'abstract', a.name, a.params);
 				if (a.underlying != null) {
 					add('(');
 					type(a.underlying);

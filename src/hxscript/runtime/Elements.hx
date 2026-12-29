@@ -8,6 +8,7 @@ import hl.types.ArrayBase;
 import hl.types.ArrayDyn;
 import hl.types.ArrayObj;
 import hxscript.macro.Closures;
+import hxscript.types.AbstractTools;
 import hxscript.types.TypeCollection;
 
 /**
@@ -132,11 +133,11 @@ class Elements {
 
 		var own:Null<ArrayObj<Dynamic>> = objects(held);
 		if (own == null || own.array.getType().kind == HDyn) {
-			held[pos] = v;
+			held[pos] = own == null ? AbstractTools.underlying(v) : v;
 			return;
 		}
 
-		var fitting:Dynamic = fit(v, own.array.getType());
+		var fitting:Dynamic = fit(AbstractTools.underlying(v), own.array.getType());
 		if (pos >= own.length)
 			own.__expand(pos);
 		own.array[pos] = fitting;

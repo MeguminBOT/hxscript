@@ -10,6 +10,24 @@ using StringTools;
 using haxe.macro.TypeTools;
 using haxe.macro.ExprTools;
 using haxe.macro.ComplexTypeTools;
+
+/** What the bridge's version of a method does about an argument of the host's that has a default value. */
+private typedef Omission = {
+	/** What the bridge calls it. */
+	name:String,
+
+	/** The default value the bridge declares, or null where it only declares it optional. */
+	standIn:Null<Expr>,
+
+	/** The type it declares, or null to leave it to the method that is overridden. */
+	type:Null<ComplexType>,
+
+	/** Whether the host left it out, or null where that cannot be told. */
+	test:Null<Expr>,
+
+	/** The argument, or the default value of the host. */
+	value:Expr
+}
 #end
 
 /**
@@ -156,6 +174,127 @@ class Scripted {
 				default:
 					false;
 			}
+		}
+
+		/**
+		 * @param field A method of the host.
+		 * @return The default value of each of its parameters, or null for one without. Same rule as for a rebuilt
+		 *         constructor: only a real `String` keeps its type.
+		 */
+		function defaultsOf(field:ClassField):Array<Null<Expr>> {
+			return switch (field.expr()?.expr) {
+				case TFunction(fun): [
+						for (arg in fun.args)
+							switch (arg.value?.expr) {
+								case null: null;
+								case TConst(TString(s)) if (isStdString(arg.v.t)): macro $v{s};
+								case _:
+									var value:Expr = Context.getTypedExpr(arg.value);
+									macro cast $value;
+							}
+					];
+				case _: [];
+			}
+		}
+
+		/** @return Whether an expression is a text written down. */
+		function isText(e:Expr):Bool {
+			return e.expr.match(EConst(CString(_)));
+		}
+
+		/**
+		 * @param owner A class.
+		 * @param name A method it has.
+		 * @return The type of each parameter where the topmost class declares the method, or null where none does.
+		 */
+		function takenAtTop(owner:ClassType, name:String):Null<Array<Type>> {
+			var above:Null<Array<Type>> = owner.superClass == null ? null : takenAtTop(owner.superClass.t.get(), name);
+			if (above != null)
+				return above;
+
+			return switch (owner.fields.get().find(function(f:ClassField):Bool return f.name == name)?.type.follow()) {
+				case TFun(taken, _): [for (one in taken) one.t];
+				case _: null;
+			}
+		}
+
+		/** @return Whether a type is written as `Null` of something. */
+		function isNull(t:Type):Bool {
+			return switch (t) {
+				case TLazy(f): isNull(f());
+				case TType(_, _): isNull(t.follow(true));
+				case TAbstract(_.get() => {pack: [], name: 'Null'}, _): true;
+				case _: false;
+			}
+		}
+
+		/** @return The basic type a static platform holds a value of a type as, an empty text for an object, or null for others. */
+		function heldAs(t:Type):Null<String> {
+			return switch (t) {
+				case TLazy(f):
+					heldAs(f());
+				case TType(_, _):
+					heldAs(t.follow(true));
+				case TAbstract(_.get() => a, params) if (!isNull(t)):
+					a.meta.has(':coreType') ? (a.pack.length == 0 ? a.name : null) : heldAs(a.type.applyTypeParameters(a.params, params));
+				case _:
+					'';
+			}
+		}
+
+		/**
+		 * How the bridge's version of a method learns that the host left an argument out which has a default value there: the
+		 * script's version may have another one.
+		 *
+		 * hxcpp has the argument as it was given beside the one with the default value filled in. Haxe gives an override
+		 * the types of the topmost version, and one the bridge has with another type `_tmp_` in front of its name. HashLink
+		 * has the filled in one alone, so there a number no host gives stands in for the default value, and what is left
+		 * out of a `Bool` cannot be told.
+		 *
+		 * @param arg The parameter.
+		 * @param at Its place.
+		 * @param value Its default value.
+		 * @param top Its type in the topmost version of the method.
+		 */
+		function omission(arg:{t:Type, opt:Bool, name:String}, at:Int, value:Expr, top:Type):Omission {
+			var isAny:Bool = arg.t.follow().match(TDynamic(_));
+			var type:Null<ComplexType> = isAny ? macro :Dynamic : isText(value) ? macro :String : null;
+			var name:String = arg.name;
+
+			if (value.expr.match(ECast({expr: EConst(CIdent('null'))}, null)))
+				return {name: name, standIn: value, type: null, test: null, value: macro $i{name}};
+
+			if (isAny && !Context.defined('cpp') && heldAs(top) == '' || ['js', 'neko', 'eval', 'python', 'lua', 'php'].exists(target -> Context.defined(target)))
+				return {name: name, standIn: null, type: isNull(arg.t) ? null : macro :Dynamic, test: macro $i{name} == null, value: macro($i{name} == null ? $value : $i{name})};
+
+			if (Context.defined('cpp') && !Context.defined('cppia')) {
+				name = 'givenAt$at';
+				var given:String = top.follow().toString() == arg.t.follow().toString() ? '__o_$name' : '__o__tmp_$name';
+				var test:Null<String> = switch (heldAs(top)) {
+					case 'Int' | 'Float' | 'Bool' | 'Single': '$given.isNull';
+					case '': '::hx::IsNull($given)';
+					case _: null;
+				}
+				return {name: name, standIn: value, type: type, test: test == null ? null : macro (untyped __cpp__($v{test}) : Bool), value: macro $i{name}};
+			}
+
+			var held:Null<String> = switch (TypeTools.followWithAbstracts(isAny ? top : arg.t)) {
+				case TAbstract(_.get() => {pack: [], name: name}, _): name;
+				case TInst(_.get() => {pack: [], name: 'String'}, _): 'String';
+				case _: null;
+			}
+			var plain:ComplexType = TPath({pack: [], name: held ?? 'Dynamic'});
+			var standIn:Null<Expr> = !Context.defined('hl') ? null : switch (held) {
+				case 'Int': macro -1391756043;
+				case 'Float': macro -1.3917560430123457e-297;
+				case 'String': macro '\x01left out\x01';
+				case _: null;
+			}
+			if (standIn == null)
+				return {name: name, standIn: value, type: type, test: null, value: macro $i{name}};
+
+			var test:Expr = macro (cast $i{name} : $plain) == $standIn;
+			return {name: name, standIn: isText(value) ? standIn : macro cast $standIn, type: type, test: test, value: macro($test ? $value : $i{name})};
 		}
 
 		/**
@@ -1893,11 +2032,12 @@ class Scripted {
 								continue;
 							}
 
-							var argsArray:Array<Expr> = new Array<Expr>();
-							for (arg in args)
-								argsArray.push(macro cast $i{arg.name});
+							var defaults:Array<Null<Expr>> = defaultsOf(field);
+							var top:Null<Array<Type>> = defaults.exists(value -> value != null) ? takenAtTop(type, field.name) : null;
+							var omissions:Array<Omission> = [for (i => arg in args) defaults[i] == null ? null : omission(arg, i, defaults[i], top[i])];
 
-							var superArgs:Array<Expr> = [for (arg in args) macro $i{arg.name}];
+							var argsArray:Array<Expr> = [for (i => arg in args) omissions[i] == null ? macro cast $i{arg.name} : macro cast ${omissions[i].value}];
+							var superArgs:Array<Expr> = [for (i => arg in args) omissions[i] == null ? macro $i{arg.name} : omissions[i].value];
 
 							var isVoid:Bool = switch (ret) {
 								case TAbstract(t, _): (t.get().name == 'Void');
@@ -1925,10 +2065,19 @@ class Scripted {
 							 * variable r used without being initialized`. A name a base cannot plausibly
 							 * use is the whole fix.
 							 */
+							var run:Expr = macro var __result:Dynamic = hxscript.types.Construction.callOverride(this, $receiver, __name, $a{argsArray});
+							var tests:Array<Expr> = [for (i => one in omissions) if (one != null && one.test != null && i < 32) macro if (${one.test}) __out |= $v{1 << i}];
+							if (tests.length > 0)
+								run = macro @:mergeBlock {
+									var __out:Int = 0;
+									$b{tests};
+									var __result:Dynamic = hxscript.types.Construction.callOverride(this, $receiver, __name, $a{argsArray}, __out);
+								};
+
 							expr = macro {
 								var __name:String = $v{f};
 								if (__vars != null && __func != __name && __vars.exists(__name)) {
-									var __result:Dynamic = hxscript.types.Construction.callOverride(this, $receiver, __name, $a{argsArray});
+									$run;
 									${isVoid?macro return:macro return cast __result}
 								}
 
@@ -2030,43 +2179,15 @@ class Scripted {
 									continue;
 								}
 
-								var defaults:Array<Expr> = [];
-								switch (field.expr().expr) {
-									default:
-									case TFunction(fun):
-										for (arg in fun.args) {
-											if (arg.value == null) {
-												defaults.push(null);
-												continue;
-											}
-
-											/** Same rule as a rebuilt constructor: only a real `String` keeps its type. */
-											switch (arg.value.expr) {
-												case TConst(TString(s)) if (isStdString(arg.v.t)):
-													defaults.push(macro $v{s});
-												default:
-													var expr = Context.getTypedExpr(arg.value);
-													defaults.push(macro cast $expr);
-											}
-										}
-								}
-								var args = [
+								var args:Array<FunctionArg> = [
 									for (i => arg in args) {
-										var defaultValue:Expr = defaults[i];
-										var typed:Null<ComplexType> = defaultValue == null ? mapGeneric(toCT(arg.t)) : null;
-
-										if (defaultValue != null)
-											switch (defaultValue.expr) {
-												case EConst(CString(_)):
-													typed = macro :String;
-												default:
-											}
-
+										var omission:Null<Omission> = omissions[i];
+										var standIn:Null<Expr> = omission?.standIn;
 										{
-											name: arg.name,
-											value: defaultValue,
-											type: typed,
-											opt: (defaultValue == null ? arg.opt : null)
+											name: omission?.name ?? arg.name,
+											value: standIn,
+											type: omission == null ? mapGeneric(toCT(arg.t)) : omission.type,
+											opt: omission == null ? arg.opt : standIn == null
 										}
 									}
 								];
@@ -2304,13 +2425,14 @@ class Scripted {
 				kind: FFun({
 					args: [{name: 'field', type: macro :String}],
 					expr: macro {
+						var __kept:Bool = hxscript.types.AbstractTools.takesBox();
 						if (hxscript.macro.Scripted.ignoreFields.contains(field))
 							return null;
 						if (${hostHas(macro field)}) {
 							return std.Reflect.field(this, field);
 						} else if (__vars.exists(field)) {
 							var __slot:hxscript.runtime.Variable = __vars.get(field);
-							return __slot.a ?? __slot.r;
+							return __kept ? __slot.a ?? __slot.r : hxscript.types.AbstractTools.opened(__slot.r);
 						}
 						return null;
 					},
@@ -2344,12 +2466,14 @@ class Scripted {
 				kind: FFun({
 					args: [{name: 'property', type: macro :String}],
 					expr: macro {
+						var __kept:Bool = hxscript.types.AbstractTools.takesBox();
 						if (hxscript.macro.Scripted.ignoreFields.contains(property))
 							return null;
 						if (${hostHas(macro property)}) {
 							return std.Reflect.getProperty(this, property);
 						} else if (__vars.exists(property)) {
-							return __interp.getLocal(property, __vars);
+							var __value:Dynamic = __interp.getLocal(property, __vars);
+							return __kept ? __value : hxscript.types.AbstractTools.opened(__value);
 						}
 						return null;
 					},

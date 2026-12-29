@@ -71,7 +71,8 @@ class Config {
 	];
 
 	/**
-	 * Bare names that stand for a host static, as `owner.path::field`, read afresh for each interpreter.
+	 * Bare names that stand for a host static, as `owner.path::field`, which is read and written wherever a script does so
+	 * with the name.
 	 */
 	public static var globalStatics:Map<String, String> = [];
 

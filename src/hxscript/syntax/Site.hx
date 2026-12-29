@@ -1,0 +1,44 @@
+package hxscript.syntax;
+
+import hxscript.syntax.Expr.CType;
+
+/**
+ * What was worked out about the types at one place of a script.
+ *
+ * It is taken again as long as it would come from the very same: the declared type or the class it was worked out from,
+ * and the tables the names of types are looked up in.
+ */
+class Site {
+	/** The type or the class it was worked out from. */
+	public var from:Dynamic;
+
+	/** The names of the module the place is in. */
+	public var names:Dynamic;
+
+	/** The interpreter whose names stand behind these, or null. */
+	public var outer:Dynamic;
+
+	/** How often the names had changed. */
+	public var stamp:Int;
+
+	/** How often the types of the world had changed. */
+	public var revision:Int;
+
+	/** Whether `called` is known. */
+	public var isAsked:Bool = false;
+
+	/** The type of what is called there, or null when nothing tells it. */
+	public var called:Null<CType> = null;
+
+	/** The same with full paths. */
+	public var full:Null<CType> = null;
+
+	/** Makes one nothing is worked out for. */
+	public function new(from:Dynamic, names:Dynamic, outer:Dynamic, stamp:Int, revision:Int) {
+		this.from = from;
+		this.names = names;
+		this.outer = outer;
+		this.stamp = stamp;
+		this.revision = revision;
+	}
+}

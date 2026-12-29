@@ -43,7 +43,7 @@ class Plain {
 					changed ??= list.slice(0, i);
 				changed?.push(held);
 			}
-			return changed ?? v;
+			return (changed : Dynamic) ?? v;
 		}
 
 		if (v is StringMap) {

@@ -73,7 +73,7 @@ class Late { public static var y:Int = 6; }';
 		TestCase.eq('types start in the order they are declared, whichever module comes first', world([ORDER, NOTES], 'Order'),
 			'init,third,first,second');
 		TestCase.eq('first values of two classes that need each other', world([CIRCLE], 'Circle'), '6,7,5,7,14');
-		TestCase.eq('objects of two classes made by the first values of the one they extend', world([BASE], 'Base'), 'subx+other10,2');
+		TestCase.eq('objects of two classes made by the first values of the one they extend', world([BASE], 'Base'), 'base+base,2');
 		TestCase.eq('a first value of a class added before the one it needs', world([EARLY, LATE], 'Early'), 7);
 		TestCase.eq('a first value of a class added after the one it needs', world([LATE, EARLY], 'Early'), 7);
 

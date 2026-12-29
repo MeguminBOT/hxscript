@@ -41,8 +41,8 @@ class ContextInterp extends Interp {
 }
 
 /**
- * Checks that a name the host bound rather than the script declared reaches compiled code, means the
- * same thing there as interpreted, and is read through the narrowest spelling its value allows.
+ * Checks that a name the host bound rather than the script declared reaches compiled code and means the
+ * same thing there as interpreted.
  *
  * **The comparison has to run the compiled class, not the world's.** A world hands back the scripted
  * class, whose statics are the interpreter's, so calling through it compares interpreted to
@@ -83,24 +83,26 @@ class GlobalsTest {
 		same('a name from Config.globalVariables', 'return "" + configured;', 'from-config');
 	}
 
-	/**
-	 * What each bound value was read as.
-	 *
-	 * **A `Bool` is the one worth asserting hardest.** cppia has no boolean of its own, so a boolean
-	 * that arrives boxed comes back as `1` and prints as `1`, which reads correctly in a condition and
-	 * wrongly everywhere else. A typed accessor is what keeps it a boolean, so the spelling and the
-	 * printed value are two halves of the same check.
-	 */
+	/** What a name is read as: whatever it holds at that moment, or the type the host has told for it. */
 	static function spellings():Void {
-		TestCase.section('a bound value decides how narrowly it is read');
+		TestCase.section('a name is read as what it holds, or as what the host has told');
 
+		for (name in ['damage', 'ratio', 'flag', 'label', 'battle', 'names', 'roll'])
+			TestCase.eq('$name, of which nothing is told', spellingOf('return "" + $name;', name), 'Dynamic');
+
+		Compiler.globalNames = ['damage:Int', 'ratio:Float', 'flag:Bool', 'label:String', 'battle:GlobalHolder'];
 		TestCase.eq('Int reads as Int', spellingOf('return "" + damage;', 'damage'), 'Int');
 		TestCase.eq('Float reads as Float', spellingOf('return "" + ratio;', 'ratio'), 'Float');
 		TestCase.eq('Bool reads as Bool', spellingOf('return "" + flag;', 'flag'), 'Bool');
 		TestCase.eq('String reads as String', spellingOf('return label;', 'label'), 'String');
-		TestCase.eq('a host object reads as its class', spellingOf('return battle.shout();', 'battle'), 'GlobalHolder');
-		TestCase.eq('an array reads as Array', spellingOf('return "" + names[0];', 'names'), 'Array');
-		TestCase.eq('a closure falls back to Dynamic', spellingOf('return "" + roll(1);', 'roll'), 'Dynamic');
+		TestCase.eq('anything else reads as Dynamic', spellingOf('return battle.shout();', 'battle'), 'Dynamic');
+
+		same('a told Int', 'damage += 4; return damage / 2 + ":" + damage;', '12.5:25');
+		same('a told Float', 'return "" + (ratio * 2);', '3');
+		same('a told Bool', 'return flag ? "" + flag : "no";', 'true');
+		same('a told String', 'return label.toUpperCase();', 'HI');
+		same('a told class of the host', 'return battle.shout();', 'HELD');
+		Compiler.globalNames = [];
 	}
 
 	/**
@@ -166,26 +168,24 @@ class GlobalsTest {
 		Compiler.globalNames = [];
 	}
 
-	/**
-	 * A host changing what a compiled name holds.
-	 *
-	 * Reported rather than coerced. Coercing would make a compiled read answer something the same
-	 * interpreted read would not, and a divergence nothing mentions is worse than a throw that names
-	 * both types.
-	 *
-	 * **Reported at the write.** A compiled read of a typed global is a static field read with no room
-	 * for a check in it, so the write is both the only place that can notice and the better one: it
-	 * names the line that broke the contract rather than a read that merely suffered from it.
-	 */
+	/** A host changing what a name holds after the compile, which only a told type speaks against. */
 	static function mismatch():Void {
-		TestCase.section('a rebound global is reported, not coerced');
+		TestCase.section('a name given another kind of value');
 
 		Compiler.reset();
-
 		var env:Environment = world('class C { public static function go():String return "" + damage; }');
 		Compiler.compile(env);
 
-		TestCase.eq('reads what it was compiled against', compiled(), '21');
+		TestCase.eq('reads what it holds', compiled(), '21');
+		table(env).set('damage', 'oops');
+		TestCase.eq('and what it is given then', compiled(), 'oops');
+		TestCase.eq('as an interpreter does', interpreted(env), 'oops');
+
+		Compiler.globalNames = ['damage:Int'];
+		Compiler.reset();
+		env = world('class C { public static function go():String return "" + damage; }');
+		Compiler.compile(env);
+		TestCase.eq('told, it reads what it holds', compiled(), '21');
 
 		var complaint:String = try {
 			table(env).set('damage', 'oops');
@@ -194,11 +194,10 @@ class GlobalsTest {
 			Std.string(e);
 		}
 
-		TestCase.ok('a changed type is reported', complaint.indexOf('was compiled as Int') >= 0);
-		TestCase.ok('and the report names what it holds now', complaint.indexOf('String') >= 0);
-
-		/** The refused write left the name as it was, rather than half-applied. */
+		TestCase.ok('a value of another type is reported', complaint.indexOf('was compiled as Int') >= 0);
+		TestCase.ok('and the report names what that is', complaint.indexOf('String') >= 0);
 		TestCase.eq('and the name still holds what it did', compiled(), '21');
+		Compiler.globalNames = [];
 	}
 
 	/**
@@ -276,7 +275,7 @@ class GlobalsTest {
 		var report:Report = Compiler.compile(env);
 
 		TestCase.ok('a typo does not compile', report.compiled.length == 0);
-		TestCase.ok('and is reported as an unresolved identifier', report.skipped.length > 0 && report.skipped[0].reason.indexOf('unresolved identifier nosuchname') >= 0);
+		TestCase.eq('and is reported as one', report.skipped.length > 0 ? report.skipped[0].reason : '', 'Unknown identifier: nosuchname');
 	}
 
 	/** The older behaviour, for a host that would rather be told than served quietly. */
@@ -290,7 +289,11 @@ class GlobalsTest {
 		var report:Report = Compiler.compile(env);
 
 		TestCase.ok('a global refuses its module again', report.compiled.length == 0);
-		TestCase.ok('and says which name it was', report.skipped.length > 0 && report.skipped[0].reason.indexOf('unresolved identifier damage') >= 0);
+		TestCase.eq('and says which name it was', report.skipped.length > 0 ? report.skipped[0].reason : '', 'Unknown identifier: damage');
+
+		env = world('class C { public static function go():String { trace("said"); return "" + new Bucket().tag + null + true + (3 is Int); } }');
+		report = Compiler.compile(env);
+		TestCase.eq('what is no value of the host is still there', report.compiled.length == 0 ? report.skipped[0].reason : compiled(), 'heldnulltruetrue');
 
 		Compiler.globals = true;
 	}

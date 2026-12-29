@@ -53,6 +53,19 @@ class Numbers {
 		return v;
 	}
 
+	/**
+	 * @param a A value.
+	 * @param b Another one.
+	 * @return Whether they are ordered as numbers, which null is beside a number on HashLink.
+	 */
+	public static inline function areOrdered(a:Dynamic, b:Dynamic):Bool {
+		#if hl
+		return kind(a) != NONE ? b == null || kind(b) != NONE : a == null && b != null && kind(b) != NONE;
+		#else
+		return kind(a) != NONE && kind(b) != NONE;
+		#end
+	}
+
 	/** Whether there are numbers stored as an `Int` that may have been a `Float`, see `isUnsure`. */
 	public static inline var VAGUE:Bool = #if (cpp || js) true #else false #end;
 

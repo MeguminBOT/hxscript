@@ -12,6 +12,16 @@ class Shims {
 	 */
 	static function set(key:String, shim:(o:Dynamic, args:Array<Dynamic>) -> Dynamic):Void {
 		hxscript.setup.Shims.set(key, shim);
+		if (!StringTools.startsWith(key, 'haxe.'))
+			alike.set(key, shim);
+	}
+
+	/** The shims that do just what the host's own function does, where the host has it. */
+	static var alike:Map<String, (o:Dynamic, args:Array<Dynamic>) -> Dynamic> = new Map();
+
+	/** @return Whether a function of the host with a shim may as well be called itself. */
+	public static function isAlike(key:String):Bool {
+		return alike.exists(key) && Config.callShims.get(key) == alike.get(key);
 	}
 
 	/** Registers every standard-library member whose runtime form the target does not carry. */

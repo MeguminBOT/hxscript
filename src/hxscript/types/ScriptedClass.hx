@@ -2,6 +2,7 @@ package hxscript.types;
 
 import hxscript.proxy.ReflectProxy;
 import hxscript.proxy.TypeProxy;
+import hxscript.runtime.Border;
 import hxscript.runtime.Interp;
 import hxscript.runtime.Variable;
 import hxscript.syntax.Expr;
@@ -101,9 +102,6 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	/** What `@:access` names on the class, under an empty name, and on each of its methods. */
 	var reached:Null<Map<String, Array<String>>> = null;
 
-	/** The type an enum abstract's constants are of, or null. */
-	public var underlying(default, null):Null<CType>;
-
 	/** The parsed class declaration. */
 	var decl:ClassDecl;
 
@@ -127,6 +125,15 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 
 	/** Whether `_extending` has been resolved yet. */
 	var _extendingResolved:Bool = false;
+
+	/** The class of the host it extends without a bridge, which only compiled code can, or null. */
+	var unbridged:Null<Class<Dynamic>> = null;
+
+	/** Whether it is started for a compiler alone, which needs no bridge. */
+	var isForCompiler:Bool = false;
+
+	/** The first values of its variables, looked for when the first instance is made. */
+	public var firstValues(get, null):Null<FirstValues> = null;
 
 	/** The host class whose constructor an instance is made with, when no script class of its lineage declares one. */
 	var hostConstructed:Dynamic = null;
@@ -170,13 +177,10 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		this.pack = (module?.pack ?? []);
 		this.module = module;
 		this.decl = decl;
-		this.underlying = decl.underlying;
-
-		for (entry in decl.meta)
-			if (entry.name == ':enumAbstract')
-				enumerated = true;
 
 		path = TypeTools.pathToString(name, pack);
+		StructInit.note(decl);
+		TypeParams.note(decl.params);
 
 		interp = Type.createInstance(Config.interpClass, []);
 		interp.canDefer = true;
@@ -196,6 +200,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		_extendingResolved = false;
 		hostConstructed = null;
 		hostConstructedKnown = false;
+		firstValues = null;
 		boundResolved = false;
 		staticFailure = null;
 		usable = false;
@@ -241,6 +246,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 				interp.usings.push(u);
 			for (k => i in baseInterp.imports)
 				interp.imports.set(k, i);
+			interp.typedefs = baseInterp.typedefs?.copy();
 			for (k => v in baseInterp.variables)
 				if (!interp.variables.exists(k))
 					interp.variables.set(k, v);
@@ -265,6 +271,8 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 			safe = (safe || meta.name == ':safe');
 			snapshotAll = (snapshotAll || meta.name == ':snapshot');
 		}
+
+		StructInit.complete(this);
 
 		var overridingFields:Array<String> = [];
 		var knownFields:Array<String> = [];
@@ -334,6 +342,20 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		var foundOverridingFields:Array<String> = [];
 		var inheritedFields:Array<String> = [];
 		/**
+		 * Holds this class's members against those of a class of the host there is no bridge for.
+		 *
+		 * @param host The class.
+		 */
+		function unbridgedCheck(host:Class<Dynamic>):Void {
+			for (field in Type.getInstanceFields(host)) {
+				if (!inheritedFields.contains(field))
+					inheritedFields.push(field);
+				if (overridingFields.contains(field) && !foundOverridingFields.contains(field))
+					foundOverridingFields.push(field);
+			}
+		}
+
+		/**
 		 * Holds this class's members against those of an ancestor and of every one above it.
 		 *
 		 * @param extending The class being extended.
@@ -367,6 +389,10 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 
 				if (extend.extending != null)
 					overrideFieldCheck(extend.extending);
+				else if (extend.unbridged != null)
+					unbridgedCheck(extend.unbridged);
+			} else if (unbridged != null) {
+				unbridgedCheck(unbridged);
 			} else {
 				var cls = instanceClass;
 				if (cls == null)
@@ -461,12 +487,24 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	 * @param restore Whether `@:snapshot` statics keep what they had in a previous run.
 	 */
 	function startStatics(env:Null<Environment>, restore:Bool):Void {
+		isRestoring = restore;
+		restored = new Map();
 		unfilled = new Map();
 		for (field in decl.fields)
 			if (field.access.contains(AStatic) && field.kind.match(KVar(_)))
 				unfilled.set(field.name, true);
 
 		usable = true;
+
+		if (isForCompiler) {
+			if (declares('__init__'))
+				ranks.set('__init__', ranked++);
+			for (field in decl.fields)
+				if (unfilled.exists(field.name))
+					ranks.set(field.name, ranked++);
+			unfilled = new Map();
+			return;
+		}
 
 		for (field in decl.fields)
 			switch (field.kind) {
@@ -476,35 +514,62 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 			}
 
 		for (field in decl.fields) {
-			var f:String = field.name;
-
-			if (f == 'new' || !field.access.contains(AStatic))
+			if (field.name == 'new' || !field.access.contains(AStatic))
 				continue;
 
 			switch (field.kind) {
 				case KFunction(_):
-
 				case KVar(v):
-					if (restore) {
-						var snapshot:Bool = snapshotAll;
-						if (!snapshot)
-							for (meta in field.meta)
-								snapshot = (snapshot || meta.name == ':snapshot');
-
-						if (snapshot && Module.snapshots.exists(path)) {
-							var fields:Map<String, Dynamic> = Module.snapshots.get(path);
-							if (fields.exists(f)) {
-								__vars.get(f).r = fields.get(f);
-								unfilled.remove(f);
-								continue;
-							}
-						}
-					}
-
-					attempt(env, f, v.expr, () -> interp.fill(__vars.get(f), v, __vars, isStored(field, v)));
+					startStatic(env, field, v);
 			}
 		}
 	}
+
+	/**
+	 * Gives a static its first value, or what it held in the world before when it goes on with that.
+	 *
+	 * @param env The world the class starts in, if any.
+	 * @param field The static.
+	 * @param v How it is declared.
+	 */
+	function startStatic(env:Null<Environment>, field:FieldDecl, v:VarDecl):Void {
+		var name:String = field.name;
+		var stored:Bool = isStored(field, v);
+		attempt(env, name, v.expr, function():Void {
+			var slot:Variable = __vars.get(name);
+			var before:Null<Snapshot> = isRestoring && stored && isSnapshot(field) && Snapshot.has(path, name) ? new Snapshot(env) : null;
+			var held:Dynamic = before?.of(path, name);
+			if (before != null && interp.goOn(slot, v, held, before.isForeign))
+				restored.set(name, true);
+			else
+				interp.fill(slot, v, __vars, stored);
+			#if (hxscript_cppia || hxscript_hl)
+			firsts.set(name, slot.r);
+			#end
+		});
+	}
+
+	/** Whether statics marked `@:snapshot` go on with what they held in the world before. */
+	var isRestoring:Bool = false;
+
+	/** The statics that went on with what they held in the world before. */
+	public var restored(default, null):Map<String, Bool> = new Map();
+
+	/** @return Whether a static survives a reload. */
+	function isSnapshot(field:FieldDecl):Bool {
+		return snapshotAll || Lambda.exists(field.meta ?? [], entry -> entry.name == ':snapshot');
+	}
+
+	#if (hxscript_cppia || hxscript_hl)
+	/** What each static was given first. */
+	var firsts:Map<String, Dynamic> = new Map();
+	#end
+
+	/** How many statics of all classes have got their first value. */
+	static var ranked:Int = 0;
+
+	/** The place of each static among all of them, in the order they got their first values. */
+	public var ranks(default, null):Map<String, Int> = new Map();
 
 	/**
 	 * Runs a part of what makes the class ready, and again later when it needs a type that waits for this one.
@@ -526,6 +591,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 			}
 
 			unfilled.remove(name);
+			ranks.set(name, ranked++);
 			if (failure == null)
 				return;
 
@@ -598,7 +664,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		for (field in decl.fields)
 			if (field.name == method)
 				return switch (field.kind) {
-					case KFunction(f): f.ret;
+					case KFunction(f): f.ret ?? Border.answerOf(this, method);
 					case KVar(_): null;
 				}
 
@@ -615,6 +681,19 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 				return true;
 
 		return false;
+	}
+
+	/**
+	 * @param name A name.
+	 * @return Whether an instance has a member called that, one of the host class's included.
+	 */
+	public function hasMember(name:String):Bool {
+		for (field in decl.fields)
+			if (field.name == name)
+				return name != 'new' && !field.access.contains(AStatic);
+
+		var above:Dynamic = extending;
+		return above is ScriptedClass ? (cast above : ScriptedClass).hasMember(name) : @:privateAccess Construction.membersOf(above)?.exists(name) == true;
 	}
 
 	/**
@@ -693,6 +772,15 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		return (ext is ScriptedClass) ? cast(ext, ScriptedClass).declaresMethod(field) : false;
 	}
 
+	/** @return Whether this class or a script's class above it declares a member of a name for its objects. */
+	public function isDeclared(field:String):Bool {
+		for (f in decl.fields)
+			if (f.name == field && !f.access.contains(AStatic))
+				return true;
+
+		return extending is ScriptedClass && (cast extending : ScriptedClass).isDeclared(field);
+	}
+
 	/**
 	 * @param field A name.
 	 * @return Whether an object of this class stores something under it: a variable, or a property that has storage.
@@ -724,6 +812,19 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		return above == null || declares(field) ? null : above;
 	}
 
+	/** @return The class that declares a variable only it may write, or that nobody may write once it is set, or null. */
+	public function keeperOf(field:String):Null<ScriptedClass> {
+		for (f in decl.fields)
+			if (f.name == field)
+				return switch (f.kind) {
+					case KVar(v) if (v.isFinal == true || v.set == 'null' || v.set == 'never'): this;
+					case _: null;
+				}
+
+		var ext:Dynamic = extending;
+		return ext is ScriptedClass ? (cast ext : ScriptedClass).keeperOf(field) : null;
+	}
+
 	/**
 	 * Whether `@:access` on this class, or on the method running, names what a private field is of.
 	 *
@@ -747,6 +848,25 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		return false;
 	}
 
+	/** Which of its values are of an abstract, worked out when it is asked for. */
+	public var border(get, null):Null<Border> = null;
+
+	function get_border():Border {
+		return border ??= new Border(this);
+	}
+
+	/** Whether it has type parameters, or extends a class of a script that has, once that was asked for. */
+	public var isGeneric(get, never):Bool;
+
+	/** What `isGeneric` answered, or null as long as it was not asked. */
+	var generic:Null<Bool> = null;
+
+	function get_isGeneric():Bool {
+		if (generic == null)
+			generic = TypeParams.isIn(this);
+		return generic;
+	}
+
 	/**
 	 * @param method The name of a function, `new` for the constructor.
 	 * @param at Which of its arguments.
@@ -759,13 +879,88 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 					case KFunction(fun):
 						if (receivers != null && receivers.exists(method))
 							at++;
-						var t:Null<CType> = at < fun.args.length ? fun.args[at].t : null;
+						var t:Null<CType> = Interp.parameterAt(fun.args, at);
 						return t == null ? null : interp.absolute(t);
-					case KVar(_):
-						return null;
+					case KVar(v):
+						var t:Null<CType> = Interp.takenAt(v.type, at);
+						return t == null ? null : interp.absolute(t);
 				}
 
 		return (extending is ScriptedClass) ? (cast extending : ScriptedClass).argumentType(method, at) : null;
+	}
+
+	/** @return The type of a function of this class or of one it extends, with the full path of every type in it, or null. */
+	public function methodType(name:String):Null<CType> {
+		for (field in decl.fields)
+			if (field.name == name)
+				return switch (field.kind) {
+					case KFunction(fn): interp.absolute(Externs.ofFunction(fn.args, fn.ret ?? Border.answerOf(this, name)));
+					case KVar(_): null;
+				}
+
+		return extending is ScriptedClass ? (cast extending : ScriptedClass).methodType(name) : null;
+	}
+
+	/** Whether each function it declares has type parameters of its own, by name, once that was asked for. */
+	var openFunctions:Null<Map<String, Bool>> = null;
+
+	/** @return Whether a function of this class, or of one it extends, has type parameters of its own. */
+	public function isOpenFunction(name:String):Bool {
+		if (openFunctions == null) {
+			openFunctions = [];
+			for (field in decl.fields)
+				switch (field.kind) {
+					case KFunction(fun): openFunctions.set(field.name, fun.params != null && fun.params.length > 0);
+					case KVar(_):
+				}
+		}
+		return openFunctions.get(name) ?? (extending is ScriptedClass && (cast extending : ScriptedClass).isOpenFunction(name));
+	}
+
+	/** @return Whether it has type parameters itself. */
+	public inline function hasParams():Bool {
+		return decl.params != null && decl.params.length > 0;
+	}
+
+	/** @return The type parameters that a function of this class, or of one it extends, has of its own. */
+	public function ownParams(name:String):Array<String> {
+		for (field in decl.fields)
+			if (field.name == name)
+				return switch (field.kind) {
+					case KFunction(fun): fun.params ?? [];
+					case KVar(_): [];
+				}
+
+		return extending is ScriptedClass ? (cast extending : ScriptedClass).ownParams(name) : [];
+	}
+
+	/** @return How many arguments a method, or a function that a variable is declared to hold, is written with. */
+	public function takes(method:String):Int {
+		for (field in decl.fields)
+			if (field.name == method)
+				return switch (field.kind) {
+					case KFunction(fun): fun.args.length - (receivers != null && receivers.exists(method) ? 1 : 0);
+					case KVar({type: CTFun(args, _)}): args.length;
+					case KVar(_): 0;
+				}
+
+		return (extending is ScriptedClass) ? (cast extending : ScriptedClass).takes(method) : 0;
+	}
+
+	/**
+	 * @param method The name of a method.
+	 * @param at Which of its arguments.
+	 * @return Whether the version of it an object of this class runs lets that argument be left out.
+	 */
+	public function isOptional(method:String, at:Int):Bool {
+		for (field in decl.fields)
+			if (field.name == method)
+				return switch (field.kind) {
+					case KFunction(fun): at < fun.args.length && (fun.args[at].opt == true || fun.args[at].value != null);
+					case KVar(_): false;
+				}
+
+		return (extending is ScriptedClass) && (cast extending : ScriptedClass).isOptional(method, at);
 	}
 
 	/**
@@ -928,7 +1123,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 
 			if (decl.implement != null)
 				for (t in decl.implement) {
-					var kept:Dynamic = ScriptedTools.resolveType(t, module, interp);
+					var kept:Dynamic = ScriptedTools.resolveInterface(t, module, interp);
 					var brought:Null<Array<Dynamic>> = (kept is ScriptedInterface) ? cast(kept, ScriptedInterface).extensions(env) : null;
 					if (brought != null)
 						bound = bound == null ? brought : bound.concat(brought);
@@ -940,26 +1135,22 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 
 	/** Saves this class's `@:snapshot` (or all, if `@:snapshot` on the class) statics into `Module.snapshots`. */
 	public function snapshot():Void {
-		for (field in decl.fields) {
-			if (field.name == 'new' || !field.access.contains(AStatic))
-				continue;
-
-			var snapshot:Bool = snapshotAll;
-			if (!snapshot)
-				for (meta in field.meta)
-					snapshot = (snapshot || meta.name == ':snapshot');
-			if (!snapshot)
-				continue;
-
+		for (field in decl.fields)
 			switch (field.kind) {
-				case KFunction(_):
-				case KVar(_):
-					var fields:Map<String, Dynamic> = (Module.snapshots.get(path) ?? []);
-					fields.set(field.name, interp.getLocal(field.name, __vars));
-					Module.snapshots.set(path, fields);
+				case KVar(v) if (field.access.contains(AStatic) && isSnapshot(field) && isStored(field, v) && __vars.exists(field.name) && !lacks(field.name)):
+					AbstractTools.keepsBox = true;
+					Snapshot.keep(path, field.name, reflectGetField(field.name));
+				case _:
 			}
-		}
 	}
+
+	#if (hxscript_cppia || hxscript_hl)
+	/** @return The class compiled from this one, which has its statics and makes its objects then, or null while it is interpreted. */
+	function standIn():Null<Class<Dynamic>> {
+		var world:Null<Environment> = interp.environment;
+		return world == null || !world.substituting ? null : world.compiled.get(path);
+	}
+	#end
 
 	/** @return The resolved base (scripted class or native class), resolving and caching it on first access. */
 	function get_extending():Dynamic {
@@ -967,9 +1158,23 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 			return _extending;
 
 		var type:Dynamic = ScriptedTools.resolveType(decl.extend, module, interp);
-		_extending = (type == null ? null : ScriptedTools.resolve(type));
+		unbridged = type == null || type is ScriptedClass || ScriptedTools.isBridged(type) ? null : type;
+		_extending = type == null || (unbridged != null && isForCompiler) ? null : ScriptedTools.resolve(type);
 		_extendingResolved = true;
 		return _extending;
+	}
+
+	/** @return Whether this class or one above it extends a class of the host there is no bridge for. */
+	function isUnbridged():Bool {
+		return unbridged != null || (_extending is ScriptedClass && (cast _extending : ScriptedClass).isUnbridged());
+	}
+
+	/** @return The class of the host at the top of this one's ancestors, or null when there is none. */
+	public function hostClass():Null<Class<Dynamic>> {
+		var at:ScriptedClass = this;
+		while (at.extending is ScriptedClass)
+			at = cast at.extending;
+		return at.extending == null ? at.unbridged : Type.getSuperClass(at.extending);
 	}
 
 	/** @return The bridge of the host class at the top of this one's ancestors, or null when there is none. */
@@ -1008,6 +1213,14 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 			hxscript.debug.Metrics.instances++;
 
 		arguments ??= [];
+
+		#if (hxscript_cppia || hxscript_hl)
+		var home:Null<Class<Dynamic>> = standIn();
+		if (home != null) {
+			TypeProxy.environment = interp.environment;
+			return TypeProxy.createInstance(home, border.member('new')?.handed(arguments) ?? arguments.map(AbstractTools.underlying));
+		}
+		#end
 
 		/**
 		 * A base Haxe has to construct is constructed in two phases.
@@ -1050,6 +1263,10 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 			hostConstructed = Type.getSuperClass(above);
 	}
 
+	function get_firstValues():FirstValues {
+		return firstValues ??= new FirstValues(this);
+	}
+
 	/** @return The constructor this class declares, or null when it declares none. */
 	public function constructorDeclared():Null<FunctionDecl> {
 		for (field in decl.fields)
@@ -1072,6 +1289,12 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	public function typeCreateEmptyInstance():Dynamic {
 		if (!initialized && !usable)
 			throw failure ?? 'Type $path is not initialized';
+
+		#if (hxscript_cppia || hxscript_hl)
+		var home:Null<Class<Dynamic>> = standIn();
+		if (home != null)
+			return Type.createEmptyInstance(home);
+		#end
 
 		var inst:IScriptedInstance = Type.createEmptyInstance(instanceClass);
 		inst.__scriptConstruct(this, null);
@@ -1154,33 +1377,6 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		return known;
 	}
 
-	/**
-	 * @param v A value given where this enum abstract is declared.
-	 * @return What a `@:from` function of it that takes such a value makes of it, or the value when none does.
-	 */
-	public function constantFrom(v:Dynamic):Dynamic {
-		if (v == null || interp.isOf(v, underlying))
-			return v;
-
-		for (field in decl.fields)
-			switch (field.kind) {
-				case KFunction(fun) if (fun.args.length > 0 && Lambda.exists(field.meta, entry -> entry.name == ':from')
-					&& interp.isOf(v, fun.args[0].t)):
-					return Reflect.callMethod(null, reflectGetField(field.name), [v]);
-				case _:
-			}
-
-		return v;
-	}
-
-	/** @return Whether it is a class, rather than the constants of an enum abstract. */
-	public inline function isPlain():Bool {
-		return !enumerated;
-	}
-
-	/** Whether it stands for an enum abstract. */
-	var enumerated:Bool = false;
-
 	/** What `memberNames` answers, once asked. */
 	var known:Null<Map<String, Bool>> = null;
 
@@ -1252,8 +1448,17 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	 * @return Its value, or null.
 	 */
 	public function reflectGetField(field:String):Dynamic {
+		var isKept:Bool = AbstractTools.takesBox();
 		var slot:Null<Variable> = __vars.get(field);
-		return slot == null ? null : (slot.a ?? slot.r);
+		if (slot == null)
+			return null;
+
+		#if (hxscript_cppia || hxscript_hl)
+		var home:Null<Class<Dynamic>> = standIn();
+		if (home != null)
+			return border.read(home, field, Reflect.field(home, field), isKept);
+		#end
+		return isKept ? slot.a ?? slot.r : AbstractTools.opened(slot.r);
 	}
 
 	/**
@@ -1268,6 +1473,13 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		if (slot == null)
 			return null;
 
+		#if (hxscript_cppia || hxscript_hl)
+		var home:Null<Class<Dynamic>> = standIn();
+		if (home != null) {
+			Reflect.setField(home, field, border.given(field, value));
+			return value;
+		}
+		#end
 		return slot.a != null ? interp.storeBoxed(slot, value) : slot.r = value;
 	}
 
@@ -1278,7 +1490,17 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	 * @return Its value, or null.
 	 */
 	public function reflectGetProperty(property:String):Dynamic {
-		return (__vars.exists(property) ? interp.getLocal(property, __vars) : null);
+		var isKept:Bool = AbstractTools.takesBox();
+		if (!__vars.exists(property))
+			return null;
+
+		#if (hxscript_cppia || hxscript_hl)
+		var home:Null<Class<Dynamic>> = standIn();
+		if (home != null)
+			return border.read(home, property, Reflect.getProperty(home, property), isKept);
+		#end
+		var value:Dynamic = interp.getLocal(property, __vars);
+		return isKept ? value : AbstractTools.opened(value);
 	}
 
 	/**
@@ -1289,6 +1511,13 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	 * @return The stored value, or null if the property doesn't exist.
 	 */
 	public function reflectSetProperty(property:String, value:Dynamic):Dynamic {
+		#if (hxscript_cppia || hxscript_hl)
+		var home:Null<Class<Dynamic>> = __vars.exists(property) ? standIn() : null;
+		if (home != null) {
+			Reflect.setProperty(home, property, border.given(property, value));
+			return value;
+		}
+		#end
 		return (__vars.exists(property) ? interp.setLocal(property, value, __vars) : null);
 	}
 

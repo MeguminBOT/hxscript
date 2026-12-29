@@ -62,6 +62,9 @@ class Module {
 	/** True once the module-level program has finished running. */
 	public var started:Bool = false;
 
+	/** What stopped the module-level program, or null. */
+	public var failure(default, null):Null<String> = null;
+
 	/** Whether the module-level fields have been initialized since the program last ran. */
 	var fieldsStarted:Bool = false;
 
@@ -126,30 +129,39 @@ class Module {
 	 * @return The parsed declarations (also stored in `decls`).
 	 */
 	public function parse(string:String):Array<ModuleDecl> {
-		decls.resize(0);
-		types.clear();
-		declared.resize(0);
-
+		load([]);
 		hxscript.error.Sources.remember(origin, string);
 
 		try {
-			var declList:Array<ModuleDecl> = parser.parseModule(string, origin, pack);
-			for (decl in declList) {
-				decls.push(decl);
-
-				var type:IScriptedType = loadType(decl);
-
-				if (type != null) {
-					types.set(TypeTools.pathToString(type.name, pack), type);
-					declared.push(type);
-				}
-			}
+			load(parser.parseModule(string, origin, pack));
 		} catch (e:haxe.Exception) {
 			hxscript.error.Sink.caught(e, PParse);
 			onParsingError(e);
 		}
 
 		return decls;
+	}
+
+	/**
+	 * Builds the types of declarations that are parsed already, in place of whatever the module held before.
+	 *
+	 * @param list The declarations.
+	 */
+	public function load(list:Array<ModuleDecl>):Void {
+		decls.resize(0);
+		types.clear();
+		declared.resize(0);
+
+		for (decl in list) {
+			decls.push(decl);
+
+			var type:IScriptedType = loadType(decl);
+
+			if (type != null) {
+				types.set(TypeTools.pathToString(type.name, pack), type);
+				declared.push(type);
+			}
+		}
 	}
 
 	/**
@@ -232,25 +244,14 @@ class Module {
 		for (type in types)
 			interp.imports.set(type.name, type);
 
-		for (type in types) {
+		for (type in declared) {
 			if (type is ScriptedEnum) {
 				var e:ScriptedEnum = cast type;
 
 				for (i => v in e.constructNames())
-					interp.bindConstructor(v, e, i);
-			} else if (type is ScriptedClass) {
-				var c:ScriptedClass = cast type;
-				var enumAbstract:Bool = false;
-				for (m in @:privateAccess c.decl.meta)
-					if (m.name == ':enumAbstract')
-						enumAbstract = true;
-
-				if (enumAbstract) {
-					for (field in @:privateAccess c.decl.fields)
-						if (field.access.contains(AStatic))
-							interp.imports.set(field.name, Reference.RProperty(c, field.name));
-				}
-			}
+					interp.bindConstructor(v, REnumValue(e, i));
+			} else if (type is ScriptedAbstract)
+				interp.bindConstants(cast type);
 		}
 	}
 
@@ -268,15 +269,19 @@ class Module {
 			}
 
 			starting = true;
+			failure = null;
 
 			for (module in subModules) {
 				if (module is ImportModule) {
 					module.start(environment);
 
-					for (u in module.interp.usings)
-						interp.usings.push(u);
+					var before:Array<Dynamic> = interp.usings.splice(0, interp.usings.length);
+					for (u in module.interp.usings.concat(before))
+						if (!interp.usings.contains(u))
+							interp.usings.push(u);
 					for (n => i in module.interp.imports)
 						interp.imports.set(n, i);
+					interp.typedefs = module.interp.typedefs?.copy();
 				} else {
 					var mainType:IScriptedType = module.types.get(module.path);
 
@@ -291,6 +296,7 @@ class Module {
 			starting = false;
 			started = true;
 		} catch (e:haxe.Exception) {
+			failure = e.message;
 			hxscript.error.Sink.caught(e, PRun, 'module $path');
 			onProgramError(e);
 		}
@@ -315,6 +321,8 @@ class Module {
 			start(environment);
 
 		startFields(environment);
+		if (type.initializing || type.initialized || type.failed)
+			return type;
 
 		var waiting:Postponed = environment == null ? postponed : environment.postponed;
 		waiting.begin();
@@ -352,10 +360,9 @@ class Module {
 			return;
 
 		fieldsStarted = true;
+		for (field in @:privateAccess moduleFields.decl.fields)
+			interp.imports.set(field.name, RProperty(moduleFields, field.name));
 		startType(environment, moduleFields);
-
-		for (field in hxscript.proxy.ReflectProxy.fields(moduleFields))
-			interp.imports.set(field, RProperty(moduleFields, field));
 	}
 
 	/**
@@ -392,6 +399,7 @@ class Module {
 	public function snapshot():Void {
 		for (type in types)
 			type.snapshot();
+		moduleFields?.snapshot();
 	}
 
 	/** Resets the interpreter to its default variables/imports and re-binds `module` to this instance. */

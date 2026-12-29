@@ -115,6 +115,11 @@ class Lexer {
 	 */
 	var tokens:Array<TokenEntry>;
 
+	#if hl
+	/** The texts written in the source so far. */
+	var texts(default, never):Map<String, String> = [];
+	#end
+
 	/** @return The absolute current read position. */
 	inline function get_currentPos()
 		return readPos + offset;
@@ -557,6 +562,21 @@ class Lexer {
 	}
 
 	/**
+	 * @param text What was written between two quotes.
+	 * @return It, on HashLink the same object each time it is written, as in a program made by Haxe: `AtomicObject` asks for that.
+	 */
+	inline function shared(text:String):String {
+		#if hl
+		var held:Null<String> = texts.get(text);
+		if (held == null)
+			texts.set(text, held = text);
+		return held;
+		#else
+		return text;
+		#end
+	}
+
+	/**
 	 * Reads a string literal up to its closing quote, decoding escapes.
 	 *
 	 * @param until The closing quote character code.
@@ -586,7 +606,7 @@ class Lexer {
 				var startsIdent:Bool = (idents[next] == true && !(next >= '0'.code && next <= '9'.code));
 				if (startsIdent || next == '{'.code) {
 					readPos--;
-					return TConst(CString(b.toString(), true));
+					return TConst(CString(shared(b.toString()), true));
 				} else if (next == '$'.code) {
 					b.addChar(c);
 				} else {
@@ -596,7 +616,7 @@ class Lexer {
 			} else
 				copyChar(b, c);
 		}
-		return TConst(CString(b.toString()));
+		return TConst(CString(shared(b.toString())));
 	}
 
 	/**

@@ -64,6 +64,12 @@ class Expr {
 
 	/** Where it appears in source. */
 	public var pos:Position;
+
+	/** What its value is, where a compiler has worked that out. */
+	public var t:CType = null;
+
+	/** What the interpreter has worked out about it. */
+	public var site:Site = null;
 }
 
 /** The shape of every expression the interpreter can evaluate. */
@@ -168,8 +174,11 @@ enum ExprDef {
 	EUsing(path:Array<String>);
 }
 
-/** A function argument: name, optional type, optionality, default value, and rest (`...`) flag. */
-typedef Argument = {name:String, ?t:CType, ?opt:Bool, ?value:Expr, ?rest:Bool};
+/**
+ * A function argument: name, optional type, optionality, default value, and rest (`...`) flag. `bare` is the type parameter
+ * that is all the function itself knows of a type which the place it is written in tells.
+ */
+typedef Argument = {name:String, ?t:CType, ?opt:Bool, ?value:Expr, ?rest:Bool, ?bare:CType};
 
 /** A list of metadata entries. */
 typedef Metadata = Array<MetadataEntry>;
@@ -270,6 +279,9 @@ typedef AbstractDecl = {
 
 	/** Types converted to implicitly (`to`). */
 	var to:Array<CType>;
+
+	/** Whether it is an `enum abstract`, whose variables are its constants. */
+	var ?isEnum:Bool;
 }
 
 /** A `class` or `interface` declaration. */
@@ -293,15 +305,6 @@ typedef ClassDecl = {
 
 	/** Whether the class is `abstract`, and so may not be instantiated directly. */
 	var ?isAbstract:Bool;
-
-	/** The type an enum abstract's constants are of, for one that names it. */
-	var ?underlying:CType;
-
-	/** Types an enum abstract accepts implicitly (`from`). */
-	var ?from:Array<CType>;
-
-	/** Types an enum abstract converts to implicitly (`to`). */
-	var ?to:Array<CType>;
 }
 
 /** A `typedef` declaration and its target type. */
@@ -436,6 +439,12 @@ typedef VarDecl = {
 
 	/** Whether it is `final`. */
 	var isFinal:Null<Bool>;
+
+	/**
+	 * For a static that is made ready for a compiler: its place among all statics in the order they got their first values,
+	 * or null when it does not need any other.
+	 */
+	var ?rank:Int;
 }
 
 /** How an `import` brings names into scope. */

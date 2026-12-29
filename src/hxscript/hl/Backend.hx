@@ -28,12 +28,15 @@ import hxscript.compile.Report;
 import hxscript.compile.Skip;
 import hxscript.Module;
 #if hxscript_hl
+import hxscript.compile.Constants;
 import hxscript.hl.Binding;
 import hxscript.hl.Binding.BindingKind;
 import hxscript.hl.Loader;
 import hxscript.runtime.Reference;
 import hxscript.syntax.Expr;
+import hxscript.types.IScriptedInstance;
 import hxscript.types.IScriptedType;
+import hxscript.types.ScriptedAbstract;
 import hxscript.types.ScriptedClass;
 import hxscript.types.TypeTools;
 #end
@@ -214,11 +217,21 @@ class Backend {
 		};
 		emitter.ambientStatics(staticImports(module, env));
 
+		var decls:Array<ModuleDecl> = Constants.asClasses(module.decls);
+		var early:Null<String> = madeBefore(decls, module, env);
+		if (early != null) {
+			report.skipped.push({name: module.name, reason: 'its static $early holds an object made before its class was compiled'});
+			return;
+		}
+
 		try {
-			emitter.declare(module.decls, module.name);
-			emitter.emit(module.decls, module.name);
+			emitter.declare(decls, module.name);
+			emitter.emit(decls, module.name);
 		} catch (e:Unsupported) {
 			report.skipped.push(Skip.from(module.name, e));
+			return;
+		} catch (e:haxe.Exception) {
+			report.skipped.push({name: module.name, reason: 'the compiler failed on it: ' + e.message});
 			return;
 		}
 
@@ -229,7 +242,7 @@ class Backend {
 		 */
 		var exposed:Array<{path:String, field:String, findex:Int}> = [];
 
-		for (decl in module.decls) {
+		for (decl in decls) {
 			switch (decl.d) {
 				case DClass(c):
 					for (f in c.fields) {
@@ -372,12 +385,10 @@ class Backend {
 		 * twice; from here on the class value is where they live, because everything that reads one
 		 * is sent there.
 		 */
-		if (owner is ScriptedClass) {
-			var from:ScriptedClass = cast owner;
-
+		var from:Null<ScriptedClass> = owner is ScriptedAbstract ? (cast owner : ScriptedAbstract).impl : (owner is ScriptedClass ? cast owner : null);
+		if (from != null)
 			for (name in made.stored)
 				Reflect.setField(cls, name, from.reflectGetField(name));
-		}
 
 		Runtime.replaces(made.path, {
 			path: made.path,
@@ -490,6 +501,41 @@ class Backend {
 		return out;
 	}
 
+	/** @return A static declared as a class of its own module that holds an object already, which the compiled class would not take. */
+	static function madeBefore(decls:Array<ModuleDecl>, module:Module, env:Environment):Null<String> {
+		var own:Map<String, Bool> = [];
+		for (decl in decls)
+			switch (decl.d) {
+				case DClass(c): own.set(c.name, true);
+				case _:
+			}
+
+		for (decl in decls)
+			switch (decl.d) {
+				case DClass(c):
+					var owner:Dynamic = env.resolve(pathOf(module, c.name));
+					if (!(owner is ScriptedClass))
+						continue;
+					for (f in c.fields)
+						switch (f.kind) {
+							case KVar({type: CTPath(path, _)}) if (f.access.contains(AStatic) && own.exists(path[path.length - 1])
+								&& (cast owner : ScriptedClass).reflectGetField(f.name) is IScriptedInstance):
+								return c.name + '.' + f.name;
+							case _:
+						}
+				case _:
+			}
+		return null;
+	}
+
+	/** @return Whether a name stands for a constant of an enum abstract a script declares, which the emitter has no form for. */
+	static function isOwnConstant(held:Dynamic):Bool {
+		return held is Reference && switch (cast(held, Reference)) {
+			case RProperty(owner, _): owner is ScriptedAbstract && !hxscript.lib.stdlib.Abstracts.owns(cast owner);
+			case _: false;
+		}
+	}
+
 	/**
 	 * @param held A value that may be a class.
 	 * @return The path it is known by, or null when it is not a class the host compiled.
@@ -548,15 +594,15 @@ class Backend {
 			/**
 			 * Through the interpreter, because the table holds a mirror wherever a name stands for
 			 * something that is not a plain value, and read straight the mirror is what compiled code
-			 * answered with: `RProperty($HostDial,step)` where the script wrote `step`, and
-			 * `RAbstractEnumValue($AbstractValue_HostFlag,1)` where it wrote an enum abstract's
-			 * constant. Both stringified to the reference and neither said anything was wrong.
+			 * answered with: `RProperty($HostDial,step)` where the script wrote `step`. It stringified
+			 * to the reference and nothing said anything was wrong.
 			 *
 			 * A mirror of a property answers null here and falls through on purpose. It is a field of
 			 * something rather than a type, so it is compiled as a read of its owner instead, which
 			 * `staticImports` arranges.
 			 */
-			var imported:Dynamic = module.interp.constantMirror(module.interp.imports.get(owner));
+			var held:Dynamic = module.interp.imports.kept(owner);
+			var imported:Dynamic = isOwnConstant(held) ? null : module.interp.constantMirror(held);
 			if (imported != null)
 				return standing(imported, env);
 		}
@@ -610,39 +656,6 @@ class Backend {
 
 		if (field == '')
 			return holder;
-
-		/**
-		 * A constant of an abstract first, and folded rather than read.
-		 *
-		 * **An abstract's constant IS its underlying value once compiled**, so `OpBlend.ADD` is a
-		 * `String` at every call site and a field of nothing anywhere. The wrapper exists to give the
-		 * interpreter something to read them from, and what it hands back is the BOXED value, which is
-		 * not what a compiled module's call sites expect.
-		 *
-		 * Read once, into the global the name is bound to, which is the same thing the cppia backend
-		 * achieves by folding the value into its bytecode: a constant does not change, so resolving it
-		 * when the module loads costs nothing afterwards.
-		 */
-		var folded:Null<Dynamic> = hxscript.types.AbstractTools.constantOf(holder, field);
-		if (folded != null)
-			return folded;
-
-		/**
-		 * Not a constant, so it is an ordinary static or a method of the abstract, and both live on the
-		 * implementation class. That is where the host's own code reaches them, so what comes back takes
-		 * and answers with underlying values rather than with wrappers around them. The wrapper offers
-		 * the same names and would answer with a copy of the initialiser and a boxed result, which is
-		 * right for an interpreter and not for a call site that has to hand its answer to a host API:
-		 * `var z:Int = OpVec.ZERO` read a wrapper and could not be cast.
-		 */
-		var onImpl:Null<String> = hxscript.types.AbstractTools.implMember(holder, field);
-		if (onImpl != null) {
-			var cls:Null<Class<Dynamic>> = Type.resolveClass(onImpl);
-			var direct:Dynamic = cls == null ? null : Reflect.field(cls, field);
-
-			if (direct != null)
-				return direct;
-		}
 
 		/**
 		 * The property first, then the plain field. `Math.PI` is the case that needs it: it has no

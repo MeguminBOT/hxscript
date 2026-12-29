@@ -20,6 +20,23 @@ class TypeTools {
 		'indexOf', 'lastIndexOf', 'copy', 'iterator', 'keyValueIterator', 'map', 'filter', 'resize'
 	];
 
+	/** @return Whether nothing says that a value has a member of a name. */
+	public static function lacks(v:Dynamic, name:String):Bool {
+		if (v is IScriptedInstance) {
+			var kind:Dynamic = TypeProxy.getClass(v);
+			return kind is ScriptedClass && !(cast kind : ScriptedClass).hasMember(name);
+		}
+		if (v is String || v is Array || v is Float || v is Bool || ReflectProxy.hasField(v, name))
+			return !answers(v, name);
+
+		var kind:Null<Class<Dynamic>> = Type.getClass(v);
+		if (kind == null)
+			return true;
+
+		var members:Array<String> = Type.getInstanceFields(kind);
+		return members.indexOf(name) < 0 && members.indexOf('get_$name') < 0;
+	}
+
 	/** @return Whether what a value has shows in its fields: a structure, or an object of a script's class. */
 	public static function isPlain(v:Dynamic):Bool {
 		return !(v is String || v is Array) && (v is IScriptedInstance || Type.getClass(v) == null);
@@ -41,8 +58,7 @@ class TypeTools {
 		if (ReflectProxy.hasField(v, name))
 			return true;
 
-		var kind:Dynamic = Type.getClass(v);
-		return kind != null && (!(kind is ScriptedClass) || Type.getInstanceFields(kind).contains(name));
+		return v is IScriptedInstance || Type.getClass(v) != null;
 	}
 
 	/**
@@ -92,7 +108,7 @@ class TypeTools {
 	}
 
 	/**
-	 * @param t A type of a script or of the host, the wrapper class for an abstract of the host.
+	 * @param t A type of a script or of the host.
 	 * @return Its full path, or null.
 	 */
 	public static function pathOf(t:Dynamic):Null<String> {
@@ -100,10 +116,8 @@ class TypeTools {
 			return (cast t : IScriptedType).path;
 		if (isEnumType(t))
 			return Type.getEnumName(t);
-		if (!isClass(t))
-			return null;
 
-		return Type.getSuperClass(t) == AbstractValue ? Reflect.field(t, 'impl') : Type.getClassName(t);
+		return isClass(t) ? Type.getClassName(t) : null;
 	}
 
 	/**
@@ -125,7 +139,8 @@ class TypeTools {
 	 * @return True if it looks like a type name.
 	 */
 	public static inline function isTypeIdentifier(id:String):Bool {
-		return (id.charAt(0) == id.charAt(0).toUpperCase());
+		var first:Int = StringTools.fastCodeAt(id, 0);
+		return !(first >= 'a'.code && first <= 'z'.code);
 	}
 
 	/**
@@ -159,7 +174,7 @@ class TypeTools {
 		}
 
 		var type:Dynamic = env?.resolve(path);
-		type ??= abstractAt(path);
+		type ??= Abstracts.resolve(path);
 
 		if (type != null)
 			return type;
@@ -185,17 +200,11 @@ class TypeTools {
 			return asClass;
 
 		var asEnum:Dynamic = TypeProxy.resolveEnum(path);
+		if (asEnum == null)
+			return asClass;
 
-		return asEnum != null ? asEnum : asClass;
-	}
-
-	/**
-	 * @param path The path of an abstract of the host.
-	 * @return What stands for it at runtime: its generated wrapper, or for one of the standard library its declaration.
-	 */
-	public static function abstractAt(path:String):Dynamic {
-		var wrapper:Dynamic = AbstractTools.resolve(path);
-		return wrapper != null ? wrapper : Abstracts.resolve(path);
+		TypeParams.meet(asEnum);
+		return asEnum;
 	}
 
 	/** How many typedef hops `resolve` follows before giving up, so a cycle cannot spin. */

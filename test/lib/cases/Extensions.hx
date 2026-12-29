@@ -50,6 +50,22 @@ class Extensions {
 			'try { return "x".refuse(); } catch (e:String) return e;', 'refused x', '', '
 			using hostnames.Util;
 		');
+		check('an extension of an abstract makes others and leaves its own as it was',
+			'var c:Cents = 5; c.doubled(); var l = [c]; l[0].doubled(); C.sc.doubled(); var d:Cents = 1; d.grow(3); d.more(); return c.show() + l[0].show() + C.sc.show() + d.show();',
+			'c500c500c500c103', '', '
+			using world.T.X;
+			class C { public static var sc:Cents = 5; }
+			class X { public static function doubled(c:Cents):Cents return c + c; }
+			abstract Cents(Int) {
+				public inline function new(v:Int) this = v;
+				@:from static function ofFloat(v:Float):Cents return new Cents(Math.round(v * 100));
+				@:op(A + B) static function add(a:Cents, b:Cents):Cents return new Cents(a.raw() + b.raw());
+				public inline function grow(by:Int):Cents { this += by; return new Cents(this); }
+				public function more():Cents return new Cents(this * 2);
+				public function show():String return "c" + this;
+				public function raw():Int return this;
+			}
+		');
 		check('extension by metadata', 'return A.text() + B(2).text();', 'A:0B:1', '', '
 			@:using(world.T.Tools) enum E { A; B(n:Int); }
 			class Tools { public static function text(e:E):String return e.getName() + ":" + e.getIndex(); }

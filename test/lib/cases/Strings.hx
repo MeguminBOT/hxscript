@@ -86,5 +86,7 @@ class Strings {
 			'var r = ~/[0-9]/; var s = "a1b2c3"; var o = ""; while (r.match(s)) { o += r.matched(0); s = r.matchedRight(); } return o;',
 			'123');
 		check('unicode text', 'var s:UnicodeString = "añb"; return s.length + s.charAt(1);', '3ñ');
+		check('text of an object whose toString has no result type', 'var v = new V(2); return "" + v + Std.string(v) + [v].join(",") + [v, v] + v.toString();', '<2><2><2>[<2>,<2>]<2>', '',
+			'class V { var n:Int; public function new(n) this.n = n; public function toString() return "<" + n + ">"; }');
 	}
 }

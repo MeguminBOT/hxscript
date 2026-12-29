@@ -97,7 +97,8 @@ class Globals {
 	static var slotted:StringMap<Array<Int>> = new StringMap();
 
 	/**
-	 * Claims a fast copy for a name, at emit time.
+	 * Claims a fast copy for a name, at emit time. A name compiled again as another type gets another copy, and what
+	 * was compiled before keeps the value it read last.
 	 *
 	 * @param at The site index.
 	 * @param kind Which pool its type wants.
@@ -107,14 +108,17 @@ class Globals {
 	public static function claim(at:Int, kind:Int):Null<String> {
 		var site:Site = sites[at];
 
-		if (site.kind >= 0)
+		if (site.kind == kind)
 			return hxscript.macro.Slots.nameOf(site.kind, site.slot);
 
 		if (taken[kind] >= GlobalSlots.PER_TYPE)
 			return null;
 
+		var isCopied:Bool = site.kind >= 0;
 		site.kind = kind;
 		site.slot = taken[kind]++;
+		if (isCopied)
+			return hxscript.macro.Slots.nameOf(site.kind, site.slot);
 
 		var mine:Null<Array<Int>> = slotted.get(site.key);
 		if (mine == null) {
@@ -151,6 +155,8 @@ class Globals {
 				if (value != null && !(value is String))
 					return false;
 				GlobalSlots.fillString(site.slot, value);
+			case 4:
+				GlobalSlots.fillDynamic(site.slot, value);
 			case _:
 				return false;
 		}
@@ -257,6 +263,13 @@ class Globals {
 		@:privateAccess interp.variables.watcher = interp;
 
 		refill(key);
+	}
+
+	/** Tells what looks types up by their names that the world of a compiled class is the one that asks. */
+	public static function enter(at:Int):Void {
+		var world:Null<hxscript.Environment> = sites[at].scope?.environment;
+		if (world != null)
+			hxscript.proxy.TypeProxy.environment = world;
 	}
 
 	/** Unbinds every site, for a host starting its scripts over. */

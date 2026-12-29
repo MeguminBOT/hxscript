@@ -199,7 +199,7 @@ class Table {
 		}
 
 		for (question in questions) {
-			if (!Conformance.asks(question, column.haxe, column.compiled))
+			if (!Conformance.asks(question, column.haxe, column.compiled, column.form))
 				continue;
 
 			var fault:Null<String> = fault(question, own.get(question.id));
@@ -277,7 +277,7 @@ class Table {
 		var made:String = madeFrom(column.name);
 		var total:Int = 0;
 		for (question in questions)
-			if (Conformance.asks(question, column.haxe, column.compiled))
+			if (Conformance.asks(question, column.haxe, column.compiled, column.form))
 				total++;
 
 		if (made == source)
@@ -355,7 +355,7 @@ class Table {
 					var own:Map<String, String> = wrong.get(column.name);
 
 					for (question in questions) {
-						if (question.part != part || !Conformance.asks(question, column.haxe, column.compiled))
+						if (question.part != part || !Conformance.asks(question, column.haxe, column.compiled, column.form))
 							continue;
 
 						asked++;
