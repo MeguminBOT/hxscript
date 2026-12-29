@@ -11232,6 +11232,11 @@ class Interp {
 		#if (hxscript_cppia || hxscript_hl)
 		t = owning(t);
 		#end
+		if (f.isTypeIdentifier() && t is Enum && TypeTools.isEnumType(t)) {
+			var at:Int = HaxeType.getEnumConstructs(t).indexOf(f);
+			if (at >= 0)
+				return resolveEnumValue(t, at);
+		}
 		var read:Dynamic = get(t, f, maybe);
 
 		if (read != null || t == null || (t is IScriptedType))
@@ -11541,7 +11546,7 @@ class Interp {
 				return fcall(under, f, args);
 		}
 
-		if (f.isTypeIdentifier() && TypeTools.isEnumType(o)) {
+		if (f.isTypeIdentifier() && o is Enum && TypeTools.isEnumType(o)) {
 			var at:Int = Type.getEnumConstructs(o).indexOf(f);
 			if (at >= 0)
 				return createLent(o, at, args);

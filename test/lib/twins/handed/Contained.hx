@@ -69,6 +69,8 @@ class Contained {
 		var some = Option.Some;
 		Say.that(some(5));
 		var pair = Stroke.Pair;
+		var plain = Stroke.Plain;
+		Say.that(shown(plain));
 		Say.that(shown(pair([Tint.RED], Flat)));
 		Say.that(shown(pair([Tint.RED, 5], null)));
 		var colored = [for (one in [1, 9]) Colored.bind(_, one)];
