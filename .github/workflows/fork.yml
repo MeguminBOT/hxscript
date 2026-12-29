@@ -30,7 +30,7 @@ jobs:
       matrix:
         include:
           - { os: ubuntu-latest, haxe: 4.3.7, before: true }
-          - { os: ubuntu-latest, haxe: latest }
+          - { os: ubuntu-latest, haxe: 2026-07-10_development_5f83789 }
           - { os: windows-latest, haxe: 4.3.7 }
           - { os: macos-latest, haxe: 4.3.7 }
     steps:
