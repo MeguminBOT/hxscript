@@ -165,7 +165,8 @@ class Index {
 			return;
 
 		for (field in cls.statics.get())
-			if (field.kind.match(FVar(_, _)) && !field.kind.match(FVar(AccInline, _)) && isCallable(field.type)) {
+			if ((field.kind.match(FVar(_, _)) && !field.kind.match(FVar(AccInline, _)) || field.kind.match(FMethod(MethDynamic)) && Context.defined('hl'))
+				&& isCallable(field.type)) {
 				info.callables ??= [];
 				info.callables.push(field.name);
 			}
@@ -203,21 +204,24 @@ class Index {
 	}
 
 	/** The packages of this library whose static functions compiled scripts call. */
-	static var CALLED:Array<String> = ['hxscript.runtime', 'hxscript.proxy', 'hxscript.cppia'];
+	static var CALLED:Array<String> = ['hxscript.runtime', 'hxscript.proxy', 'hxscript.cppia', 'hxscript.hl'];
 
 	/**
-	 * Records how hxcpp calls the functions compiled scripts call or override: those of this library, the methods of every
-	 * class, each where it is declared first, and those of interfaces.
+	 * Records what the functions take and give that compiled scripts call or override: those of this library and, for hxcpp,
+	 * the methods of every class, each where it is declared first, and those of interfaces. HashLink knows of its classes.
 	 *
 	 * @param types Every type of the build.
 	 * @param find Gives the entry of a type by its module and name.
 	 */
 	static function recordSignatures(types:Array<haxe.macro.Type.ModuleType>, find:(module:String, name:String) -> TypeInfo):Void {
+		var isAll:Bool = Context.defined('hxscript_cppia');
 		for (type in types)
 			switch (type) {
 				case TClassDecl(_.get() => cls):
 					if (CALLED.contains(cls.pack.join('.')))
 						noteSignatures(find(cls.module, cls.name), cls.statics.get(), []);
+					else if (!isAll)
+						continue;
 					else if (cls.isInterface)
 						recordInterface(find(cls.module, cls.name), cls);
 					else if (!cls.isExtern && !cls.kind.match(KAbstractImpl(_)))
@@ -458,7 +462,7 @@ class Index {
 			for (type in types)
 				map.push(getTypeInfo(type));
 			recordTaken(types, findTypeInfo);
-			if (Context.defined('hxscript_cppia'))
+			if (Context.defined('hxscript_cppia') || Context.defined('hxscript_hl'))
 				recordSignatures(types, findTypeInfo);
 
 			self.meta.add('typed', [macro $v{haxe.Serializer.run(map)}], self.pos);

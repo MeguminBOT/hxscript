@@ -24,7 +24,9 @@ package hxscript.hl;
 
 #if hxscript_hl
 import haxe.ds.StringMap;
+import haxe.Int64;
 import haxe.io.Bytes;
+import haxe.io.FPHelper;
 import hxscript.hl.TypeKind;
 import hxscript.hl.TypeEntry.Field;
 import hxscript.hl.TypeEntry.Proto;
@@ -130,9 +132,10 @@ class Bytecode {
 		return id;
 	}
 
-	/** @return The index of a float constant, pooling it if it is new. */
+	/** @return The index of a float constant, pooling it if none has exactly its bits. */
 	public function floatId(v:Float):Int {
-		var key:String = Std.string(v);
+		var bits:Int64 = FPHelper.doubleToI64(v);
+		var key:String = bits.high + ' ' + bits.low;
 		var known:Null<Int> = floatIds.get(key);
 		if (known != null)
 			return known;
@@ -201,7 +204,8 @@ class Bytecode {
 		return switch (t) {
 			case TPrim(kind): 'p' + (kind : Int);
 			case TFun(args, ret): 'f' + args.join(',') + '>' + ret;
-			case TObj(name, _, _, _, _): 'o' + name;
+			case TRef(of): 'r' + of;
+			case TObj(name, _, _, _, _, _): 'o' + name;
 		}
 	}
 
@@ -316,14 +320,18 @@ class Bytecode {
 					w.index(a);
 				w.index(ret);
 
-			case TObj(name, fields, protos, base, global):
+			case TRef(of):
+				w.byte(HRef);
+				w.index(of);
+
+			case TObj(name, fields, protos, base, global, bindings):
 				w.byte(HObj);
 				w.index(name);
 				w.index(base);
 				w.uindex(global);
 				w.uindex(fields.length);
 				w.uindex(protos.length);
-				w.uindex(0);
+				w.uindex(bindings == null ? 0 : bindings.length >> 1);
 
 				for (f in fields) {
 					w.index(f.name);
@@ -335,6 +343,10 @@ class Bytecode {
 					w.uindex(p.findex);
 					w.index(p.pindex);
 				}
+
+				if (bindings != null)
+					for (part in bindings)
+						w.uindex(part);
 		}
 	}
 

@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: try-${{ contains(github.event.head_commit.message || '', '[try]') && 'host' || github.sha }}
+  group: try-${{ contains(github.event.head_commit.message || '', '[try]') && 'host' || contains(github.event.head_commit.message || '', '[hl]') && 'hl' || github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -60,7 +60,7 @@ jobs:
           path: bin_test/try/TryHost.exe
 
   hdll:
-    if: contains(github.event.head_commit.message, '[try]')
+    if: contains(github.event.head_commit.message, '[try]') || contains(github.event.head_commit.message, '[hl]')
     name: HashLink extension Windows
     runs-on: windows-latest
     timeout-minutes: 15

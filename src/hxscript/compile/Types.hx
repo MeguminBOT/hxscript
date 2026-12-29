@@ -102,7 +102,9 @@ class Types {
 			case CTPath(['Bool'], _): KBool;
 			case CTPath(['String'], _): KText;
 			case CTPath(['PosInfos'] | ['haxe', 'PosInfos'], _): KStructure(Structure.position());
-			case CTPath(['Array'], [of]): KArray(kindOf(of, within, bound), !of.match(CTPath(['Single'], _)));
+			case CTPath(['Array'], [of]):
+				var held:Kind = kindOf(of, within, bound);
+				KArray(held, !of.match(CTPath(['Single'], _)) && isFixed(held));
 			case CTPath(['Map'] | ['haxe', 'ds', 'Map'], [key, of]) if (within == null || within.ownMap('Map') == null):
 				KMap(kindOf(key, within, bound), kindOf(of, within, bound));
 			case CTPath(path, params):
@@ -249,7 +251,7 @@ class Types {
 		return switch (Type.getClassName(type)) {
 			case null: KUnknown;
 			case 'String': KText;
-			case 'Array': KArray(params.length > 0 ? params[0] : KUnknown, params.length > 0);
+			case 'Array': KArray(params.length > 0 ? params[0] : KUnknown, params.length > 0 && isFixed(params[0]));
 			case 'Int': KInt;
 			case 'Float': KFloat;
 			case 'haxe.IMap' if (params.length == 2): KMap(params[0], params[1]);
@@ -413,6 +415,11 @@ class Types {
 	 */
 	public static function within(kind:Kind):Kind {
 		return solid(kind) == KAny ? KAny : KUnknown;
+	}
+
+	/** @return Whether a list with such elements written in its type holds nothing else. Where it does not keep them as what they are, a number, a condition or a text can be anything. */
+	static function isFixed(of:Kind):Bool {
+		return Access.isStoredAs(of) || !plain(of).match(KInt | KFloat | KBool | KText);
 	}
 
 	/** @return Whether it is a list with a written type that keeps numbers, conditions or texts as what they are. */

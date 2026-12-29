@@ -23,17 +23,16 @@
 package hxscript.cppia;
 
 import hxscript.compile.Report;
-import hxscript.compile.Unsupported;
 import hxscript.Environment;
 import hxscript.Module;
 import hxscript.error.Sink;
-import haxe.ds.StringMap;
 import hxscript.compile.Unit;
 import hxscript.compile.Result;
 import hxscript.compile.Skip;
 import hxscript.syntax.Expr;
 #if hxscript_cppia
-import hxscript.compile.Batch;
+import hxscript.compile.Assembly;
+import hxscript.compile.Built;
 import hxscript.compile.World;
 #end
 
@@ -92,30 +91,11 @@ class Backend {
 	public static var echoed:Null<String> = null;
 
 	/**
-	 * Dotted paths of every type a module declares.
-	 *
-	 * @param decls The module's declarations.
-	 * @return The class, interface and enum paths it defines.
+	 * @param decls The declarations of a module.
+	 * @return The paths of the types it declares.
 	 */
-	public static function declaredPaths(decls:Array<ModuleDecl>):Array<String> {
-		var pack:String = '';
-		var paths:Array<String> = [];
-
-		for (decl in decls) {
-			switch (decl.d) {
-				case DPackage(path):
-					pack = path.join('.');
-				case DClass(c) | DInterface(c):
-					paths.push(pack.length > 0 ? pack + '.' + c.name : c.name);
-				case DAbstract(a):
-					paths.push(pack.length > 0 ? pack + '.' + a.name : a.name);
-				case DEnum(en):
-					paths.push(pack.length > 0 ? pack + '.' + en.name : en.name);
-				case _:
-			}
-		}
-
-		return paths;
+	public static inline function declaredPaths(decls:Array<ModuleDecl>):Array<String> {
+		return Assembly.declaredPaths(decls);
 	}
 
 	/**
@@ -174,17 +154,6 @@ class Backend {
 			case CTParent(inner) | CTOpt(inner) | CTNamed(_, inner): isBool(inner);
 			case _: false;
 		}
-	}
-
-	/**
-	 * What tells a module apart inside a batch: its path when the host gave one, since two packages
-	 * may each have a `Main`, and its name otherwise. The name is still what a report shows.
-	 *
-	 * @param input The module.
-	 * @return Its identity in the batch.
-	 */
-	static inline function moduleId(input:Unit):String {
-		return input.key != null ? input.key : input.name;
 	}
 
 	#end
@@ -257,20 +226,12 @@ class Backend {
 			hxscript.Config.globalImports.remove(path);
 
 		for (unit in housed)
-			unit.skip ??= startFailure(unit.module);
+			unit.skip ??= Assembly.startFailure(unit.module);
 		return housed;
-	}
-
-	/** @return Whether a unit is an abstract of the standard library that others use. */
-	static inline function isLibrary(input:Unit):Bool {
-		return input.module == null;
 	}
 
 	/**
 	 * Compiles modules that have started, by what `compile.Lower` makes of them.
-	 *
-	 * What one module is written like depends on the others, and one that cannot be written takes along those that name
-	 * its types, so this starts over without them until everything that is left can be written.
 	 *
 	 * @param inputs The modules.
 	 * @param external The script types they may name that are not among them.
@@ -280,77 +241,38 @@ class Backend {
 	 * @return The bytecode, and which modules are in it.
 	 */
 	static function assemble(inputs:Array<Unit>, external:Array<String>, statics:Array<String>, home:Null<Environment>):Result {
-		var skipped:Array<Skip> = [];
-		var ready:Array<Unit> = [];
-		var missing:Map<String, String> = [for (path in external) path => null];
-		var world:Null<Environment> = inputs.length == 0 ? null : inputs[0].module.interp.environment;
-
-		function leave(name:String, decls:Array<ModuleDecl>, why:Skip, isShown:Bool):Void {
-			for (path in declaredPaths(decls))
-				missing.set(path, why.reason);
-			if (isShown)
-				skipped.push(why);
-		}
-
-		var batch:Batch = new Batch([for (input in inputs) input.skip == null ? input.module : null],
-			{statics: statics, names: globalNames, isAsked: globals});
-		for (i => input in inputs) {
-			var made:Ready = batch.ready[i];
-			if (made.decls != null)
-				ready.push({name: input.name, decls: made.decls, scope: input.scope, key: input.key, module: input.module});
-			else
-				leave(input.name, input.decls, made.reason == null ? {name: input.name, reason: input.skip} : Skip.from(input.name, made.reason), true);
-		}
-
-		for (path => made in batch.library) {
-			var name:String = World.LIBRARY.join('.') + '.' + path;
-			if (made.decls != null)
-				ready.push({name: name, decls: made.decls, key: name});
-			else
-				missing.set(name, made.reason.reason);
-		}
-
-		while (Lambda.exists(ready, input -> !isLibrary(input))) {
-			var apart:Array<Module> = interpreted(world, ready);
-			var extended:Map<String, String> = extendedBy(apart);
-			var layout:Layout = new Layout([for (input in ready) input.decls], [for (module in apart) module.decls]);
-			var emitter:Emitter = new Emitter(layout, missing, globalNames);
+		var layout:Layout = null;
+		var emitter:Emitter = null;
+		var missing:Map<String, Null<String>> = [];
+		var settled:Settled = Assembly.settle(inputs, external, {statics: statics, names: globalNames, isAsked: globals}, (ready, apart, left) -> {
+			missing = left;
+			layout = new Layout([for (input in ready) input.decls], [for (module in apart) module.decls]);
+			emitter = new Emitter(layout, missing, globalNames);
 			emitter.echoTarget = echoTarget;
+			return input -> emitter.emit(input.decls, Assembly.idOf(input), input.scope);
+		});
 
-			var kept:Array<Unit> = [];
-			for (input in ready) {
-				var failure:Null<Skip> = null;
-				for (path in declaredPaths(input.decls))
-					if (extended.exists(path))
-						failure = {name: input.name, reason: '${extended.get(path)}, which is interpreted, extends $path'};
+		var ready:Array<Unit> = settled.ready;
+		if (ready.length == 0)
+			return {bytes: null, compiled: [], skipped: settled.skipped};
 
-				if (failure == null)
-					failure = written(emitter, input);
-				if (failure == null)
-					kept.push(input);
-				else
-					leave(input.name, input.decls, failure, !isLibrary(input));
-			}
+		if (emitter.echoed != null)
+			echoed = emitter.echoed;
+		if (home != null)
+			emitter.awaited = expect([for (input in ready) if (!Assembly.isLibrary(input) && input.module.interp.environment == home) input.module], home);
+		return {
+			bytes: emitter.finish(),
+			compiled: [for (input in ready) Assembly.idOf(input)],
+			skipped: settled.skipped,
+			globals: emitter.globalUses,
+			mentioning: () -> [for (input in ready) Assembly.idOf(input) => mentioned(new Emitter(layout, missing, globalNames), input)]
+		};
+	}
 
-			if (kept.length < ready.length) {
-				ready = kept;
-				continue;
-			}
-
-			if (emitter.echoed != null)
-				echoed = emitter.echoed;
-			if (home != null)
-				emitter.awaited = expect([for (input in ready) if (!isLibrary(input) && input.module.interp.environment == home) input.module], home);
-			return {
-				bytes: emitter.finish(),
-				compiled: [for (input in ready) moduleId(input)],
-				skipped: skipped,
-				globals: emitter.globalUses,
-				mentioning: () -> [for (input in ready) moduleId(input) => mentioned(new Emitter(layout, missing, globalNames), input)]
-			};
-		}
-
-		return {bytes: null, compiled: [], skipped: skipped};
+	/** @return The strings and types a module writes. */
+	static function mentioned(emitter:Emitter, input:Unit):Array<String> {
+		Assembly.attempt(input, one -> emitter.emit(one.decls, Assembly.idOf(one), one.scope));
+		return emitter.mentions();
 	}
 
 	/**
@@ -363,60 +285,13 @@ class Backend {
 	static function expect(modules:Array<Module>, env:Environment):Int {
 		var paths:Map<String, String> = [];
 		for (module in modules) {
-			for (path in declaredPaths(module.decls))
+			for (path in Assembly.declaredPaths(module.decls))
 				paths.set(path, path);
 			if (module.moduleFields != null)
 				paths.set(module.moduleFields.path, World.pathOf(module.moduleFields));
-			bindGlobals(module, env);
+			Assembly.bindGlobals(module, env);
 		}
 		return hxscript.runtime.Compiled.await(env, paths);
-	}
-
-	/** @return Why a module cannot be written, or null once it is. */
-	static function written(emitter:Emitter, input:Unit):Null<Skip> {
-		try {
-			emitter.emit(input.decls, moduleId(input), input.scope);
-			return null;
-		} catch (e:Unsupported) {
-			return Skip.from(input.name, e);
-		} catch (e:Dynamic) {
-			return {name: input.name, reason: 'the compiler failed on it: ' + Std.string(e)};
-		}
-	}
-
-	/** @return The strings and types a module writes. */
-	static function mentioned(emitter:Emitter, input:Unit):Array<String> {
-		written(emitter, input);
-		return emitter.mentions();
-	}
-
-	/**
-	 * @param world A world.
-	 * @param ready What is about to be compiled.
-	 * @return The modules of the world that are neither among that nor compiled already.
-	 */
-	static function interpreted(world:Null<Environment>, ready:Array<Unit>):Array<Module> {
-		if (world == null)
-			return [];
-		return [
-			for (module in world.modules)
-				if (module.decls != null && !Lambda.exists(ready, input -> input.module == module)
-					&& !Lambda.exists(declaredPaths(module.decls), path -> world.compiled.exists(path)))
-					module
-		];
-	}
-
-	/** @return The script classes that classes of these modules extend, each with the path of one that does. */
-	static function extendedBy(modules:Array<Module>):Map<String, String> {
-		var found:Map<String, String> = [];
-		for (module in modules)
-			for (type in module.types)
-				if (type is hxscript.types.ScriptedClass && !type.failed) {
-					var above:Dynamic = (cast type : hxscript.types.ScriptedClass).extending;
-					if (above is hxscript.types.ScriptedClass)
-						found.set((cast above : hxscript.types.ScriptedClass).path, type.path);
-				}
-		return found;
 	}
 
 	#end
@@ -465,12 +340,6 @@ class Backend {
 	 */
 	public static var statics:Array<String> = [];
 
-	/** Every class compiled so far, by scripted path, across every world. */
-	static var built:StringMap<Class<Dynamic>> = new StringMap();
-
-	/** Why each module was left interpreted, by module name. */
-	static var refused:StringMap<String> = new StringMap();
-
 	/** Whether the JIT has been switched on. It is process-wide, so this happens at most once. */
 	static var jitStarted:Bool = false;
 
@@ -492,22 +361,7 @@ class Backend {
 	 * @param report Filled with what happened.
 	 */
 	public static function run(env:Environment, modules:Array<Module>, report:Report):Void {
-		var fresh:Array<Module> = [];
-
-		for (module in modules) {
-			if (module == null || module.decls == null)
-				continue;
-
-			if (bind(module, env)) {
-				for (path in declaredPaths(module.decls))
-					report.compiled.push(path);
-
-				continue;
-			}
-
-			fresh.push(module);
-		}
-
+		var fresh:Array<Module> = Built.fresh(modules, env, report);
 		if (fresh.length == 0)
 			return;
 
@@ -526,8 +380,7 @@ class Backend {
 	 * @return Whether the world now reaches its scripted classes through their compiled form.
 	 */
 	public static function substituting(env:Environment, report:Report):Bool {
-		env.substituting = anyBound(env);
-		return env.substituting;
+		return env.substituting = Built.isIn(env);
 	}
 
 	/**
@@ -543,22 +396,10 @@ class Backend {
 		if (group.length == 0)
 			return;
 
-		var inputs:Array<Unit> = [
-			for (module in group)
-				{
-					name: module.name,
-					decls: module.decls,
-					scope: module.interp,
-					key: module.path,
-					module: module,
-					skip: startFailure(module)
-				}
-		];
-
-		var result:Result = compile(inputs, ambient, outside(group, env), statics);
+		var result:Result = compile(Assembly.units(group), ambient, Built.outside(group, env), statics);
 
 		if (result.bytes == null) {
-			collect(result, report);
+			Built.collect(result, report);
 			return;
 		}
 
@@ -566,7 +407,7 @@ class Backend {
 
 		if (fault == null) {
 			report.bytes += result.bytes.length;
-			collect(result, report);
+			Built.collect(result, report);
 			return;
 		}
 
@@ -578,10 +419,7 @@ class Backend {
 
 		if (group.length == 1 || !narrowOnFailure) {
 			for (module in group)
-				rejected(module.name, fault, group.length > 1);
-
-			for (module in group)
-				report.failed.push({name: module.name, reason: fault});
+				rejected(module.name, fault, group.length > 1, report);
 
 			return;
 		}
@@ -589,28 +427,6 @@ class Backend {
 		var mid:Int = group.length >> 1;
 		batch(group.slice(0, mid), env, report, false);
 		batch(group.slice(mid), env, report, false);
-	}
-
-	/**
-	 * Why a module is not worth writing: one of its statics threw when it started. Compiled, it would
-	 * run that initialiser again as it boots, and the throw would be the loader refusing its whole
-	 * batch, which is then split until the module is alone, leaving the halves unable to name each
-	 * other's classes.
-	 *
-	 * @param module The module.
-	 * @return The reason, or null.
-	 */
-	static function startFailure(module:Module):Null<String> {
-		for (type in module.types) {
-			if (!(type is hxscript.types.ScriptedClass))
-				continue;
-
-			var failure:Null<String> = (cast type : hxscript.types.ScriptedClass).staticFailure;
-			if (failure != null)
-				return 'a static initialiser threw when the module started (' + failure + ')';
-		}
-
-		return null;
 	}
 
 	/** How many modules of a refused batch `leaveOut` tries at most before the batch is split. */
@@ -640,26 +456,13 @@ class Backend {
 	static function leaveOut(group:Array<Module>, result:Result, fault:String, env:Environment, report:Report):Bool {
 		for (culprit in suspects(group, result, fault)) {
 			var rest:Array<Module> = [for (module in group) if (module != culprit) module];
-			var inputs:Array<Unit> = [
-				for (module in rest)
-					{
-						name: module.name,
-						decls: module.decls,
-						scope: module.interp,
-						key: module.path,
-						module: module,
-						skip: startFailure(module)
-					}
-			];
-
-			var attempt:Result = compile(inputs, ambient, outside(rest, env), statics);
+			var attempt:Result = compile(Assembly.units(rest), ambient, Built.outside(rest, env), statics);
 			if (attempt.bytes == null || load(attempt, rest, env, report) != null)
 				continue;
 
 			report.bytes += attempt.bytes.length;
-			collect(attempt, report);
-			rejected(culprit.name, fault, false);
-			report.failed.push({name: culprit.name, reason: fault});
+			Built.collect(attempt, report);
+			rejected(culprit.name, fault, false, report);
 			return true;
 		}
 
@@ -765,7 +568,7 @@ class Backend {
 		}
 
 		jit = false;
-		collect(result, report);
+		Built.collect(result, report);
 
 		Sink.report({
 			phase: PJit,
@@ -799,64 +602,8 @@ class Backend {
 			return Std.string(e);
 		}
 
-		/**
-		 * Before the boot, not after. Booting is what runs a static's initialiser, and one reading a
-		 * host-bound name asks for it right then: bound afterwards, that read went to whichever world
-		 * held the module last, which for a reloaded module is the previous one.
-		 */
-		for (module in offered) {
-			if (result.compiled.indexOf(module.path) >= 0)
-				bindGlobals(module, env);
-		}
-
-		/** The first values of its statics are worked out in a world that has these classes already. */
-		var were:Map<String, Class<Dynamic>> = env.compiled.copy();
-		var stood:Bool = env.substituting;
-		var made:Map<String, Class<Dynamic>> = [];
-		var named:Array<String> = [];
-		for (module in offered) {
-			if (result.compiled.indexOf(module.path) < 0)
-				continue;
-
-			for (path in declaredPaths(module.decls)) {
-				var cls:Class<Dynamic> = loaded.resolveClass(path);
-				if (cls == null)
-					continue;
-
-				made.set(path, cls);
-				named.push(path);
-			}
-
-			var fields:Null<hxscript.types.ScriptedClass> = module.moduleFields;
-			var cls:Null<Class<Dynamic>> = fields == null ? null : loaded.resolveClass(World.pathOf(fields));
-			if (cls != null)
-				made.set(fields.path, cls);
-		}
-
-		for (path => cls in made)
-			env.compiled.set(path, cls);
-		env.substituting = true;
-
-		var fault:Null<String> = null;
-		try {
-			loaded.boot();
-		} catch (e:haxe.Exception) {
-			fault = e.message;
-		} catch (e:Dynamic) {
-			fault = Std.string(e);
-		}
-
-		if (fault != null) {
-			env.compiled = were;
-			env.substituting = stood;
-			return fault;
-		}
-
-		for (path => cls in made)
-			built.set(path, cls);
-		for (path in named)
-			report.compiled.push(path);
-		return null;
+		return Built.install([for (module in offered) if (result.compiled.contains(module.path)) module], env, path -> loaded.resolveClass(path),
+			() -> loaded.boot(), report);
 	}
 
 	/**
@@ -866,177 +613,15 @@ class Backend {
 	 * @param fault The loader's complaint.
 	 * @param shared Whether the fault was still shared by several modules when it was given up on,
 	 *        in which case it names a group rather than a culprit.
+	 * @param report The report being filled.
 	 */
-	static function rejected(name:String, fault:String, shared:Bool):Void {
-		refused.set(name, fault);
-
-		Sink.report({phase: PLoad,
-			message: 'the bytecode loader refused $name: $fault',
-			hint: shared ? 'Reported against every module in the batch, because narrowing was off. Set\n' +
+	static function rejected(name:String, fault:String, shared:Bool, report:Report):Void {
+		Built.reject(name, fault, shared ? 'Reported against every module in the batch, because narrowing was off. Set\n' +
 			'Compiler.narrowOnFailure to true to find which one it is.' : 'The module is left interpreted and everything else still runs. The loader names the fault\n'
 			+ 'and nothing inside the module, so the construct has to be found by elimination: an\n'
 			+ 'assignment or increment through a chain of fields is the usual cause of a Set or\n'
 			+ 'increment complaint, and a link complaint means a class this module names is neither in\n'
-			+ 'the batch nor a host class.',
-			fatal: false
-		});
-	}
-
-	/**
-	 * Moves an attempt's emitter refusals into the report and reports them once.
-	 *
-	 * Only called for an attempt that got as far as loading, or that produced nothing at all. A batch
-	 * that was split has its refusals recounted by its halves, and keeping the parent's would report
-	 * each of them twice.
-	 *
-	 * @param result The attempt.
-	 * @param report The report being filled.
-	 */
-	static function collect(result:Result, report:Report):Void {
-		for (entry in result.skipped) {
-			refused.set(entry.name, entry.reason);
-			report.skipped.push(entry);
-
-			Sink.report({
-				phase: PEmit,
-				message: 'left interpreted: ' + entry.reason,
-				origin: entry.origin,
-				line: entry.line,
-				excerpt: entry.origin == null
-				|| entry.line <= 0 ? null : hxscript.error.Sources.line(entry.origin, entry.line),
-				hint: 'A construct with no bytecode spelling is a normal outcome, not a failure: the module\n' +
-				'keeps running interpreted and everything else still compiles.',
-				fatal: false
-			});
-		}
-
-		for (use in result.globals) {
-			report.globals.push(use);
-
-			#if hxscript_verbose
-			if (use.spelling != 'Dynamic')
-				continue;
-
-			Sink.report({phase: PEmit,
-				message: use.module + ' reads ' + use.name + ' as Dynamic, because nothing said what it holds',
-				hint: 'The name compiles and answers what an interpreted read answers; this is only about\n'
-				+ 'speed. A value with a real home is read from it instead: mark the static @:scriptStatic\n'
-				+ 'and call Expose.apply(), or add it to Compiler.statics. Where it has no home, naming its\n'
-				+ 'type in Compiler.globalNames as `'
-				+ use.name
-				+ ':Type` reads it into a register of that type.',
-				fatal: false
-			});
-			#end
-		}
-	}
-
-	/**
-	 * The scripted classes a batch must not link directly to.
-	 *
-	 * @param group The modules being offered.
-	 * @param env The world they belong to.
-	 * @return The paths to treat as external.
-	 */
-	static function outside(group:Array<Module>, env:Environment):Array<String> {
-		var out:Array<String> = [];
-		for (path in built.keys())
-			out.push(path);
-
-		var mine:Map<String, Bool> = new Map();
-		for (module in group)
-			for (path in declaredPaths(module.decls))
-				mine.set(path, true);
-
-		for (module in env.modules) {
-			if (module == null || module.decls == null)
-				continue;
-
-			for (path in declaredPaths(module.decls)) {
-				if (!mine.exists(path) && out.indexOf(path) < 0)
-					out.push(path);
-			}
-		}
-
-		return out;
-	}
-
-	/**
-	 * Hands a world the classes of a module that was compiled for an earlier one.
-	 *
-	 * @param module The module to check.
-	 * @param env The world to bind into.
-	 * @return Whether every class it declares was already compiled, and so needs no second pass.
-	 */
-	static function bind(module:Module, env:Environment):Bool {
-		var paths:Array<String> = declaredPaths(module.decls);
-		if (paths.length == 0)
-			return false;
-
-		for (path in paths) {
-			if (!built.exists(path))
-				return false;
-		}
-
-		for (path in paths)
-			env.compiled.set(path, built.get(path));
-		if (module.moduleFields != null && built.exists(module.moduleFields.path))
-			env.compiled.set(module.moduleFields.path, built.get(module.moduleFields.path));
-
-		/**
-		 * Pointed at THIS world's interpreters, not the ones it was compiled for. A compiled class
-		 * lives as long as the process and is handed to every world that asks for it, so the globals
-		 * it reads have to follow the world now holding it rather than the one that built it.
-		 */
-		bindGlobals(module, env);
-
-		return true;
-	}
-
-	/**
-	 * Points a module's compiled classes at the interpreters their host-bound names live in.
-	 *
-	 * One per class rather than one per module, because a scripted class runs on an interpreter of its
-	 * own: it is seeded with a copy of the module's names rather than sharing them, so resolving a
-	 * compiled class's globals against the module would answer with a value that a write through the
-	 * class never reached.
-	 *
-	 * @param module The module.
-	 * @param env The world holding its types.
-	 */
-	static function bindGlobals(module:Module, env:Environment):Void {
-		for (path in declaredPaths(module.decls)) {
-			var declared:hxscript.types.IScriptedType = env.resolve(path);
-
-			if (declared is hxscript.types.ScriptedAbstract)
-				declared = (cast declared : hxscript.types.ScriptedAbstract).impl;
-			if (declared is hxscript.types.ScriptedClass)
-				hxscript.runtime.Globals.bind(path, @:privateAccess cast(declared, hxscript.types.ScriptedClass)
-					.interp);
-		}
-
-		if (module.moduleFields != null)
-			hxscript.runtime.Globals.bind(World.pathOf(module.moduleFields), @:privateAccess module.moduleFields.interp);
-	}
-
-	/**
-	 * Whether anything in a world has a compiled form, which is when substitution has to be on.
-	 *
-	 * @param env The world to weigh.
-	 * @return Whether any of its classes has a compiled form.
-	 */
-	static function anyBound(env:Environment):Bool {
-		for (module in env.modules) {
-			if (module.decls == null)
-				continue;
-
-			for (path in declaredPaths(module.decls)) {
-				if (env.compiled.exists(path))
-					return true;
-			}
-		}
-
-		return false;
+			+ 'the batch nor a host class.', report);
 	}
 
 	/**
@@ -1044,20 +629,20 @@ class Backend {
 	 * @return Whether it has a compiled form.
 	 */
 	public static function isCompiled(path:String):Bool {
-		return built.exists(path);
+		return Built.of(path) != null;
+	}
+
+	/** @return The class standing in for a scripted one, which on cppia is the compiled class. */
+	public static inline function substitute(path:String):Dynamic {
+		return Built.of(path);
 	}
 
 	/**
 	 * @param path A scripted class path.
 	 * @return Its compiled class, or null when it is interpreted.
 	 */
-	/** @return The class standing in for a scripted one, which on cppia is the compiled class. */
-	public static function substitute(path:String):Dynamic {
-		return isCompiled(path) ? resolve(path) : null;
-	}
-
-	public static function resolve(path:String):Class<Dynamic> {
-		return built.get(path);
+	public static inline function resolve(path:String):Null<Class<Dynamic>> {
+		return Built.of(path);
 	}
 
 	/**
@@ -1065,7 +650,7 @@ class Backend {
 	 * @return Why it was left interpreted, or null when it compiled or was never offered.
 	 */
 	public static function reasonFor(name:String):Null<String> {
-		return refused.get(name);
+		return Built.reasonFor(name);
 	}
 
 	/**
@@ -1075,7 +660,6 @@ class Backend {
 	 * them; this only decides what the next compile is offered.
 	 */
 	public static function reset():Void {
-		built = new StringMap();
-		refused = new StringMap();
+		Built.reset();
 	}
 }
