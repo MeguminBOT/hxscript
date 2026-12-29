@@ -99,6 +99,10 @@ class Reflection {
 			class C { public static var count:Int = 1; public var n:Int; public var k(default, null):Int = 2; public var p(get, never):Int; function get_p():Int return 1; public function new(n:Int) this.n = n; public function twice():Int return n * 2; }
 			class D extends C { public var m:String = "m"; }
 		');
+		check('typeof compared with a bare constant', '
+			var v:Dynamic = 5; var n:Dynamic = null; var o:Dynamic = {a: 1};
+			return [Type.typeof(v) == TInt, Type.typeof(n) == TNull, Type.typeof("") == TObject, Type.typeof(v) != TBool, Type.typeof(o) == TObject].join(",");
+		', 'true,true,false,true,true');
 		check('typeof compared with a type of a script', '
 			var c = Type.typeof(new C()); var e = Type.typeof(E.A);
 			return [Type.enumEq(c, TClass(C)), Type.enumEq(c, TClass(D)), Type.enumEq(e, TEnum(E)), Type.enumEq(TClass(C), TClass(C)), Type.enumEq(TClass(D), TClass(C)), Type.enumEq(TClass(String), Type.typeof("a")), c.match(TClass(_)), Type.enumEq(c, e)].join(",");

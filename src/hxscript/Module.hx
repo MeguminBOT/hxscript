@@ -38,6 +38,9 @@ class Module {
 	/** The parsed declarations, in source order. */
 	public var decls:Array<ModuleDecl> = [];
 
+	/** The source it was parsed from, or null when it was handed its declarations. */
+	public var text(default, null):Null<String> = null;
+
 	/** Types declared by this module, keyed by their fully-qualified path. */
 	public var types:Map<String, IScriptedType> = [];
 
@@ -139,6 +142,7 @@ class Module {
 			onParsingError(e);
 		}
 
+		text = string;
 		return decls;
 	}
 
@@ -148,6 +152,7 @@ class Module {
 	 * @param list The declarations.
 	 */
 	public function load(list:Array<ModuleDecl>):Void {
+		text = null;
 		decls.resize(0);
 		types.clear();
 		declared.resize(0);

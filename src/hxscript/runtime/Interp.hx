@@ -6670,12 +6670,23 @@ class Interp {
 					var t:Null<CType> = declaredType(e1);
 					made = t == null ? null : writtenIn.constructorIn(t, id);
 				}
+				if (made == null && !isResolvable(id)) {
+					var t:Null<CType> = enumBeside(a);
+					made = t == null ? null : constructorIn(t, id);
+				}
 				if (made != null)
 					return made;
+			case ECall({e: EIdent(id)}, _) if (id.isTypeIdentifier() && slot(id) == null && !isResolvable(id)):
+				return expr(e2, enumBeside(a));
 			case _:
 		}
 
 		return expr(e2);
+	}
+
+	/** @return The enum a value is of, or null for one of another kind. */
+	function enumBeside(v:Dynamic):Null<CType> {
+		return Reflect.isEnumValue(v) ? CTPath(Type.getEnumName(Type.getEnum(v)).split('.'), null) : null;
 	}
 
 	/** @return What a bare name stands for where a value of the abstract another one is of is meant, or null. */

@@ -92,7 +92,9 @@ class StdProxy {
 			return false;
 
 		var native:Null<Class<Dynamic>> = environment.compiled.get((cast t : IScriptedType).path);
-		return native != null && Std.isOfType(v, native);
+		if (native != null)
+			return Std.isOfType(v, native);
+		return t is ScriptedInterface && !TypeTools.isClass(v) && environment.sourceOf(v)?.implementsInterface(cast t) == true;
 		#else
 		return false;
 		#end
@@ -206,7 +208,7 @@ class StdProxy {
 			#end
 
 			if (custom != null && Reflect.isFunction(custom))
-				return Std.string(Reflect.callMethod(s, custom, []));
+				return Std.string(ReflectProxy.callMethod(s, custom, []));
 
 			return Std.string(AbstractTools.underlying(s));
 		}
@@ -216,7 +218,7 @@ class StdProxy {
 		if (s != null && Reflect.isObject(s) && Type.typeof(s) == TObject && Reflect.hasField(s, 'toString')) {
 			var custom:Dynamic = Reflect.field(s, 'toString');
 			if (Reflect.isFunction(custom))
-				return Std.string(Reflect.callMethod(s, custom, []));
+				return Std.string(ReflectProxy.callMethod(s, custom, []));
 		}
 		#end
 

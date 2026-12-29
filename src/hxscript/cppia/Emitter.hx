@@ -4,8 +4,10 @@ package hxscript.cppia;
 import haxe.io.Bytes;
 import hxscript.compile.GlobalUse;
 import hxscript.compile.Unsupported;
-import hxscript.cppia.Layout.Machine;
-import hxscript.cppia.Layout.Plan;
+import hxscript.compile.Layout.Machine;
+import hxscript.compile.Layout.Plan;
+import hxscript.compile.Layout.pathOf;
+import hxscript.compile.Layout.typeNamed;
 import hxscript.cppia.Node.Gives;
 import hxscript.cppia.Node.Part;
 import hxscript.runtime.Globals;
@@ -808,7 +810,7 @@ class Emitter {
 
 	/** @return What a name stands for: a local variable, a type or something of the host. */
 	function named(e:Expr, name:String, line:Int):Node {
-		var type:Null<String> = Layout.typeNamed(e);
+		var type:Null<String> = typeNamed(e);
 		if (type != null)
 			return new Node('CLASSOF', line, GObject, [PType(used(type))]);
 
@@ -924,7 +926,7 @@ class Emitter {
 				if (into != null)
 					return set(into, storedAs(owner, name), value(given), line);
 
-				var type:Null<String> = Layout.typeNamed(owner);
+				var type:Null<String> = typeNamed(owner);
 				if (type != null && layout.of(type) == null && !isDirect) {
 					var native:String = used(type);
 					if (!hasStatic(native, name) && hasStatic(native, 'set_' + name))
@@ -993,18 +995,18 @@ class Emitter {
 
 	/** @return The type of the batch that a value is known to be of, or null. */
 	function planOf(owner:Expr):Null<Plan> {
-		return owner.e.match(EIdent('this')) ? plan : layout.of(Layout.pathOf(owner.t));
+		return owner.e.match(EIdent('this')) ? plan : layout.of(pathOf(owner.t));
 	}
 
 	/** @return The place of a variable that `stored` reaches. */
 	function storedAs(owner:Expr, name:String):String {
-		var type:Null<String> = Layout.typeNamed(owner);
+		var type:Null<String> = typeNamed(owner);
 		return type != null ? layout.of(type).values.get(name) : layout.fieldOf(planOf(owner), name);
 	}
 
 	/** @return A variable of a script's class where it is kept, or null when it is not one. */
 	function stored(owner:Expr, name:String, line:Int):Null<Node> {
-		var type:Null<String> = Layout.typeNamed(owner);
+		var type:Null<String> = typeNamed(owner);
 		if (type != null) {
 			var held:Null<Plan> = layout.of(type);
 			var place:Null<String> = held == null ? null : held.values.get(name);
@@ -1026,7 +1028,7 @@ class Emitter {
 		if (direct != null)
 			return direct;
 
-		var type:Null<String> = Layout.typeNamed(owner);
+		var type:Null<String> = typeNamed(owner);
 		if (type != null)
 			return ofType(type, name, line);
 		var held:Node = value(owner);
@@ -1112,7 +1114,7 @@ class Emitter {
 			case EField({e: EIdent('super')}, name, _):
 				return inherited(name, args, line);
 			case EField(owner, name, _):
-				var type:Null<String> = Layout.typeNamed(owner);
+				var type:Null<String> = typeNamed(owner);
 				return type == null ? invoke(owner, name, args, line) : shared(type, name, args, line);
 			case _:
 				return apply(value(callee), args, line);

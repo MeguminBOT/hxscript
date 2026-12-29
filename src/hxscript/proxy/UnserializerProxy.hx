@@ -68,7 +68,7 @@ class UnserializerProxy extends Unserializer {
 	function ask(method:String, name:String):Dynamic {
 		var from:Dynamic = resolver;
 		var resolve:Dynamic = Reflect.field(from, method);
-		return resolve == null ? null : Reflect.callMethod(from, resolve, [name]);
+		return resolve == null ? null : ReflectProxy.callMethod(from, resolve, [name]);
 	}
 
 	function object(type:Dynamic, custom:Bool):Dynamic {

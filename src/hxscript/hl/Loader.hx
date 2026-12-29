@@ -166,25 +166,6 @@ class Loader {
 	 * @return It, or null when it could not be read; `error` then says why.
 	 */
 	public static function load(bytes:Bytes, ?at:Array<Int>, ?bases:Array<hl.Type>):Null<Loaded> {
-		if (!wired) {
-			wired = true;
-			try {
-				var through:hl.NativeArray<Dynamic> = new hl.NativeArray<Dynamic>(11);
-				through[0] = Runtime.fetch;
-				through[1] = Runtime.store;
-				through[2] = Runtime.fetchInt;
-				through[3] = Runtime.fetchFloat;
-				through[4] = Runtime.dispatch0;
-				through[5] = Runtime.dispatch1;
-				through[6] = Runtime.dispatch2;
-				through[7] = Runtime.dispatch3;
-				through[8] = Runtime.storeInt;
-				through[9] = Runtime.storeFloat;
-				through[10] = Runtime.memberOf;
-				setFallback(through);
-			} catch (e:Dynamic) {}
-		}
-
 		var count:Int = (at == null || bases == null) ? 0 : (at.length < bases.length ? at.length : bases.length);
 		var indexes:hl.NativeArray<Int> = new hl.NativeArray<Int>(count);
 		var supers:hl.NativeArray<hl.Type> = new hl.NativeArray<hl.Type>(count);
@@ -252,12 +233,6 @@ class Loader {
 
 	/**
 	 * @param base A class the world already has.
-	 * @param name A method name.
-	 * @return The shape it keeps that method in, as [nargs, return, each argument] by type kind and
-	 *         counting the receiver, or null when nothing up its chain declares it.
-	 */
-	/**
-	 * @param base A class the world already has.
 	 * @param name A field name.
 	 * @return The type kind it keeps that field as, or -1 when nothing up its chain declares it.
 	 */
@@ -265,13 +240,27 @@ class Loader {
 		return kindOf(base, @:privateAccess name.bytes);
 	}
 
+	/**
+	 * @param base A class the world already has.
+	 * @param name A method name.
+	 * @return The shape it keeps that method in, as [nargs, return, each argument] by type kind and
+	 *         counting the receiver, or null when nothing up its chain declares it. A reference and what
+	 *         may be null have the kind of what they lead to one byte further up.
+	 */
 	public static function protoShape(base:hl.Type, name:String):Null<Array<Int>> {
 		var found:hl.NativeArray<Int> = shapeOf(base, @:privateAccess name.bytes);
 		return found == null ? null : [for (i in 0...found.length) found[i]];
 	}
 
-	/** Whether the runtime has been given the world's reader and writer for what it cannot resolve. */
-	static var wired:Bool = false;
+	/**
+	 * @param base A class the world already has.
+	 * @param name A method name.
+	 * @param at Which of its arguments, the receiver being the first, or -1 for what it gives.
+	 * @return The type it keeps that as, or null when nothing up its chain declares the method.
+	 */
+	public static function protoType(base:hl.Type, name:String, at:Int):Null<hl.Type> {
+		return hl.Api.isPrimLoaded(partOf) ? partOf(base, @:privateAccess name.bytes, at) : null;
+	}
 
 	/**
 	 * Wraps one of a loaded module's functions as an ordinary function value.
@@ -381,6 +370,10 @@ class Loader {
 	}
 
 	@:hlNative("?hxscript", "proto_shape") static function shapeOf(base:hl.Type, name:hl.Bytes):hl.NativeArray<Int> {
+		return null;
+	}
+
+	@:hlNative("?hxscript", "proto_type") static function partOf(base:hl.Type, name:hl.Bytes, at:Int):hl.Type {
 		return null;
 	}
 

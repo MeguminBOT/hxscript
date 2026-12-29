@@ -111,6 +111,11 @@ class CompiledTest {
 
 	/** The same names with other source: what was made before keeps its code, what is made now has the new. */
 	static function reloaded():Void {
+		for (isCleared in [true, false])
+			reload(isCleared, isCleared ? 'after a reset' : 'without one');
+	}
+
+	static function reload(isCleared:Bool, how:String):Void {
 		function source(text:String):Array<String> {
 			return [
 				'class Held {\n\tpublic static var made:Int = 0;\n\tpublic var n:Int;\n\tpublic function new() { n = ++made; }\n\tpublic function tell():String return "$text:" + n + ":" + made;\n}\n',
@@ -124,17 +129,18 @@ class CompiledTest {
 		var first:Dynamic = call(before, 'p.Maker');
 		var firstTells:Dynamic = Reflect.field(first, 'tell');
 
-		TestCase.eq('an object of the first world', Reflect.callMethod(first, firstTells, []), 'one:1:1');
+		TestCase.eq('an object of the first world, $how', Reflect.callMethod(first, firstTells, []), 'one:1:1');
 
-		Compiler.reset();
+		if (isCleared)
+			Compiler.reset();
 		var after:Environment = world(source('two'));
 		Compiler.compile(after);
 		call(after, 'p.Maker');
 		var second:Dynamic = call(after, 'p.Maker');
 
-		TestCase.eq('an object of the second', Reflect.callMethod(second, Reflect.field(second, 'tell'), []),
+		TestCase.eq('an object of the second, $how', Reflect.callMethod(second, Reflect.field(second, 'tell'), []),
 			'two:2:2');
-		TestCase.eq('the first keeps its code and its statics',
+		TestCase.eq('the first keeps its code and its statics, $how',
 			Reflect.callMethod(first, Reflect.field(first, 'tell'), []), 'one:1:1');
 	}
 

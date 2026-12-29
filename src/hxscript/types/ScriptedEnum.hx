@@ -248,18 +248,39 @@ class ScriptedEnum implements IScriptedType implements ICustomReflection impleme
 	 */
 	function make(constr:String, args:Array<Dynamic>):Dynamic {
 		var type:Dynamic = TypeProxy.inForce(this, module?.interp?.environment);
+		if (type != this && type is ScriptedEnum)
+			return (cast type : ScriptedEnum).make(constr, args);
+
 		var given:Null<Array<CType>> = decl.params == null || decl.params.length == 0 ? null : TypeParams.toldBy(decl.params, [for (i in 0...args.length) argumentType(constr, i)], args);
-		var made:Dynamic = type == this ? new ScriptedEnumValue(this, values.indexOf(constr), args) : Type.createEnum(type, constr, args.map(AbstractTools.opened));
+		var made:Dynamic = type == this ? new ScriptedEnumValue(this, values.indexOf(constr), isCompiled() ? opened(args) : args) : Type.createEnum(type, constr, args.map(AbstractTools.opened));
 		if (given != null)
 			Shapes.note(made, CTPath(path.split('.'), [for (one in given) one ?? CTPath(['Dynamic'], null)]));
 		return made;
+	}
+
+	/** @return Whether compiled scripts use this enum as it is, whose values hold what lies underneath those of abstracts. */
+	function isCompiled():Bool {
+		#if hxscript_hl
+		var world:Null<Environment> = module?.interp?.environment ?? TypeProxy.environment;
+		return world != null && world.substituting && world.shared.get(path) == this;
+		#else
+		return false;
+		#end
+	}
+
+	/** @return What lies underneath the arguments. */
+	static function opened(args:Array<Dynamic>):Array<Dynamic> {
+		for (arg in args)
+			if (arg is AbstractValue)
+				return args.map(AbstractTools.opened);
+		return args;
 	}
 
 	/** @return The value of a constructor without parameters. */
 	function constant(constr:String):Dynamic {
 		var type:Dynamic = TypeProxy.inForce(this, module?.interp?.environment);
 		if (type != this)
-			return Type.createEnum(type, constr);
+			return type is ScriptedEnum ? (cast type : ScriptedEnum).constant(constr) : Type.createEnum(type, constr);
 
 		var made:Null<ScriptedEnumValue> = constants.get(constr);
 		if (made == null) {
