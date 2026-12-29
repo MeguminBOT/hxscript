@@ -7,6 +7,7 @@ import hxscript.syntax.Expr;
 import hxscript.syntax.ExprTools;
 import hxscript.types.ScriptedAbstract;
 import hxscript.types.ScriptedClass;
+import hxscript.types.TypeTools;
 
 /** Works out operators: with one instruction where both sides are known in any case, else by asking the values. */
 class Operators {
@@ -327,7 +328,11 @@ class Operators {
 	/** Reads `value is Type`. */
 	function isA(a:Expr, b:Expr):Term {
 		var from:Position = body.at;
-		var terms:Array<Term> = body.several([() -> body.value(a), () -> body.value(b)]);
+		var tested:Dynamic = switch (b.e) {
+			case EIdent(name) if (TypeTools.isTypeIdentifier(name)): body.names.typeOf([name]);
+			case _: null;
+		}
+		var terms:Array<Term> = body.several([() -> body.value(a), () -> tested == null ? body.value(b) : body.access.typeTerm(tested)]);
 		body.at = from;
 
 		switch (terms[1].kind) {

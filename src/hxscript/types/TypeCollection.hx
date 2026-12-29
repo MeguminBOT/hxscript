@@ -31,6 +31,9 @@ typedef TypeInfo = {
 	/** Whether the type is a structural (anonymous-shape) typedef that erases to `Dynamic`. */
 	var ?structural:Bool;
 
+	/** Whether a script declares it `private`. */
+	var ?isPrivate:Bool;
+
 	/**
 	 * How many arguments the constructor declares, and how many of those are required.
 	 */

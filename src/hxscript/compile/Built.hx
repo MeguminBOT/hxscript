@@ -126,7 +126,7 @@ class Built {
 		for (module in modules)
 			if (module != null && module.decls != null) {
 				if (bind(module, env))
-					Lambda.iter(Assembly.declaredPaths(module.decls), path -> report.compiled.push(path));
+					Lambda.iter(Assembly.pathsOf(module), path -> report.compiled.push(path));
 				else {
 					Lambda.iter(owners(module), type -> type.recall());
 					left.push(module);
@@ -137,7 +137,7 @@ class Built {
 
 	/** @return Whether every type a module declares was compiled already, in which case the world has the classes now. */
 	static function bind(module:Module, env:Environment):Bool {
-		var paths:Array<String> = Assembly.declaredPaths(module.decls);
+		var paths:Array<String> = Assembly.pathsOf(module);
 		if (paths.length == 0 || Lambda.exists(paths, path -> !isMade(path)))
 			return false;
 
@@ -171,7 +171,7 @@ class Built {
 	public static function outside(modules:Array<Module>, env:Environment):Array<String> {
 		var own:Map<String, Bool> = [];
 		for (module in modules)
-			for (path in Assembly.declaredPaths(module.decls))
+			for (path in Assembly.pathsOf(module))
 				own.set(path, true);
 
 		var out:Array<String> = [for (path in classes.keys()) path];
@@ -181,7 +181,7 @@ class Built {
 		#end
 		for (module in env.modules)
 			if (module != null && module.decls != null)
-				for (path in Assembly.declaredPaths(module.decls))
+				for (path in Assembly.pathsOf(module))
 					if (!own.exists(path) && !isMade(path))
 						out.push(path);
 		return out;
@@ -206,7 +206,7 @@ class Built {
 		#end
 		for (module in modules) {
 			Assembly.bindGlobals(module, env);
-			for (path in Assembly.declaredPaths(module.decls)) {
+			for (path in Assembly.pathsOf(module)) {
 				var type:Null<Class<Dynamic>> = find(path);
 				if (type != null) {
 					made.set(path, type);
@@ -278,7 +278,7 @@ class Built {
 	/** @return Whether any type of a world has a class it was compiled to. */
 	public static function isIn(env:Environment):Bool {
 		for (module in env.modules)
-			if (module.decls != null && Lambda.exists(Assembly.declaredPaths(module.decls), env.isCompiled))
+			if (module.decls != null && Lambda.exists(Assembly.pathsOf(module), env.isCompiled))
 				return true;
 		return false;
 	}

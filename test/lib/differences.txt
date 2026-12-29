@@ -129,3 +129,5 @@ host classes/a safe class, *|@:safe is of this library, Haxe throws what a metho
 host classes/a safe class over one that is not, and one that is not over a safe one|@:safe is of this library, Haxe throws what a method throws|xxx
 properties/??= on a property that holds something|??= reads its place once and writes only where null is, Haxe 4.3 calls the setter every time|5:get,get,set:5
 loosened/*|a type the first use of a place told refuses nothing in a script|does not compile
+names/a constructor in front of what only the type has|a name in front of a dot is the type where the value has no such member|does not compile
+names/public types of two modules called alike|modules with a public type of the same path stay interpreted, each with its own|does not compile

@@ -263,18 +263,19 @@ class Access {
 
 	/**
 	 * @param e An expression.
+	 * @param behind The name behind the dot that follows, if one does.
 	 * @return The type it names, or null when it is anything else.
 	 */
-	public function typeNamedBy(e:Expr):Dynamic {
+	public function typeNamedBy(e:Expr, ?behind:String):Dynamic {
 		switch (e.e) {
 			case EParent(inner):
-				return typeNamedBy(inner);
+				return typeNamedBy(inner, behind);
 
 			case EIdent(name):
 				if (pathOf(e) == null)
 					return null;
 				return switch (body.names.find(name)) {
-					case NType(type): type;
+					case NType(type): behind != null && isValueBefore(name, behind) ? null : type;
 					case _: null;
 				}
 
@@ -283,13 +284,35 @@ class Access {
 				if (path == null || !TypeTools.isTypeIdentifier(name))
 					return null;
 
-				var above:Dynamic = typeNamedBy(owner);
+				var above:Dynamic = typeNamedBy(owner, name);
 				if (above != null)
 					return body.names.staticOf(above, name) != null ? null : body.names.typeOf(path);
 				return body.names.typeOf(path);
 
 			case _:
 				return null;
+		}
+	}
+
+	/**
+	 * Tells which one is meant in front of a dot where a type and a value have the same name, as `Interp.typeBefore` does.
+	 *
+	 * @param name The name.
+	 * @param behind The one behind the dot.
+	 * @return Whether it is the value.
+	 */
+	function isValueBefore(name:String, behind:String):Bool {
+		switch (body.names.value(name)) {
+			case null | NType(_):
+				return false;
+			case NConstructor(type, of) if (behind != 'match'):
+				return body.calls.isBrought(constructor(type, of, null).kind, behind);
+			case NStatic(holder, field) if (holder.of != null && holder.of.constants.contains(field.name)):
+				var rules:Rules = body.world.rulesOf(holder.of);
+				return rules.member(behind) != null || rules.forwards(behind) || rules.operators.exists('.')
+					|| body.calls.isBrought(body.world.held(holder, field), behind);
+			case _:
+				return true;
 		}
 	}
 
@@ -318,7 +341,7 @@ class Access {
 		if (owner.e.match(EIdent('super')))
 			return ofBase(name);
 
-		var type:Dynamic = typeNamedBy(owner);
+		var type:Dynamic = typeNamedBy(owner, name);
 		if (type != null)
 			return ofType(type, name);
 

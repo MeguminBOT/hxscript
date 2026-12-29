@@ -72,7 +72,7 @@ class ScriptedEnum implements IScriptedType implements ICustomReflection impleme
 	 */
 	public function new(decl:EnumDecl, ?module:Module) {
 		this.name = decl.name;
-		this.pack = (module?.pack ?? []);
+		this.pack = TypeTools.packOf(module, decl.isPrivate);
 		this.module = module;
 		this.decl = decl;
 

@@ -97,6 +97,11 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	 */
 	public var receivers(default, null):Null<Map<String, Bool>> = null;
 
+	/** @return Whether a function or a property of an abstract is asked of one of its values. */
+	public function isReceiver(name:String):Bool {
+		return receivers != null && (receivers.exists(name) || receivers.exists('get_$name') || receivers.exists('set_$name'));
+	}
+
 	/**
 	 * What `@:allow` names, by the member it sits on, `''` for one on the class itself. Null when the
 	 * class has none.
@@ -203,7 +208,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	 */
 	public function new(decl:ClassDecl, ?module:Module) {
 		this.name = decl.name;
-		this.pack = (module?.pack ?? []);
+		this.pack = TypeTools.packOf(module, decl.isPrivate);
 		this.module = module;
 		this.decl = decl;
 
@@ -258,6 +263,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		firstValues = null;
 		boundResolved = false;
 		staticFailure = null;
+		untouched = null;
 		usable = false;
 		unfilled = null;
 
@@ -361,7 +367,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 					l.access = field.access;
 				case KVar(v):
 					if (isStored(field, v))
-						l.ref = Interp.unset(v.type);
+						l.ref = interp.unsetHere(v.type);
 					if (v.get != null) {
 						l.get = v.get;
 						Interp.noteAccessor(v.get);
@@ -1649,6 +1655,20 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 			if (f.name == name && f.access.indexOf(AStatic) >= 0)
 				return isConstantField(f);
 		return false;
+	}
+
+	/** What `beforeSet` answered. */
+	var untouched:Null<Array<Dynamic>> = null;
+
+	/** @return What each field of an object reads before anything was written to it, in the order they are declared. */
+	public function beforeSet():Array<Dynamic> {
+		return untouched ??= [
+			for (field in decl.fields)
+				switch (field.kind) {
+					case KVar(v) if (!field.access.contains(AStatic) && isStored(field, v)): interp.unsetHere(v.type);
+					case _: null;
+				}
+		];
 	}
 
 	/**

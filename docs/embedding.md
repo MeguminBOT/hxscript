@@ -737,7 +737,7 @@ for (input in inputs) {
     if (result.compiled.indexOf(input.name) < 0)
         continue;   // skipped; it stays interpreted
 
-    for (path in Backend.declaredPaths(input.decls)) {
+    for (path in Backend.declaredPaths(input.decls, input.name)) {
         var cls = module.resolveClass(path);
         if (cls != null)
             env.compiled.set(path, cls);
@@ -759,7 +759,8 @@ What prevents that is not compiling everything, it is every reference going the 
 why the flag goes on as soon as one class is compiled.
 
 `result.compiled` holds the *module* names you passed in rather than class paths, and one module can
-declare several classes, which is what `declaredPaths` is for.
+declare several classes, which is what `declaredPaths` is for. It takes the name of the module as well,
+as that is part of the path of a `private` class: `Hidden` in `p/Tools.hx` is `p._Tools.Hidden`.
 
 ### The names you bound
 

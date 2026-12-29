@@ -19,7 +19,7 @@ typedef Twin = {
 	/** Its first class alone, for a script that takes every other type of the file from the program, or null. */
 	var hosted:Null<String>;
 
-	/** The files of `twins` it imports, which are modules of their own for the script as well. */
+	/** The files of `twins` it names, which are modules of their own for the script as well. */
 	var beside:Array<{name:String, code:String}>;
 
 	/** The static functions to call, in the order they are written. */
@@ -50,8 +50,8 @@ typedef TwinTest = {
  * With `@:hosted` in front of that class every question is asked a second time, of a script that has only the class
  * and takes the other types of the file from the program.
  *
- * A folder of `twins` is a package of its own. A file in it that imports another one is asked as a world of several
- * modules, and where scripts are compiled once for every mix of compiled and interpreted modules.
+ * A folder of `twins` is a package of its own. A file in it that names another one, in an import or by its path, is
+ * asked as a world of several modules, and where scripts are compiled once for every mix of compiled and interpreted modules.
  */
 class Twins {
 	/** The targets asked where a test names none: those the library supports. */
@@ -84,7 +84,7 @@ class Twins {
 			}
 
 			var beside:Array<Expr> = [
-				for (other in imported(code))
+				for (other in mentioned(code, folder, name))
 					macro {name: $v{other}, code: haxe.Resource.getString($v{'twin $other'})}
 			];
 
@@ -120,13 +120,15 @@ class Twins {
 		return files;
 	}
 
-	/** @return The files of `twins` a file imports. */
-	static function imported(code:String):Array<String> {
-		var written:EReg = ~/\nimport twins\.([\w.]+);/;
+	/** @return The other files of `twins` a file names. */
+	static function mentioned(code:String, folder:String, name:String):Array<String> {
+		var written:EReg = ~/\btwins\.((?:[a-z]\w*\.)*[A-Z]\w*)/;
 		var files:Array<String> = [];
 
 		while (written.match(code)) {
-			files.push(written.matched(1));
+			var other:String = written.matched(1);
+			if (other != name && !files.contains(other) && FileSystem.exists('$folder/${other.replace('.', '/')}.hx'))
+				files.push(other);
 			code = written.matchedRight();
 		}
 

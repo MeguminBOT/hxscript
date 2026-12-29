@@ -76,7 +76,7 @@ class ScriptedTypedef implements IScriptedType {
 	 */
 	public function new(decl:TypeDecl, ?module:Module) {
 		this.name = decl.name;
-		this.pack = (module?.pack ?? []);
+		this.pack = TypeTools.packOf(module, decl.isPrivate);
 		this.module = module;
 		this.decl = decl;
 
@@ -127,7 +127,7 @@ class ScriptedTypedef implements IScriptedType {
 		full = null;
 		isHolding = null;
 
-		switch (decl.t) {
+		switch (bare(decl.t)) {
 			case hxscript.syntax.Expr.CType.CTPath(path, params):
 				var fullPath:String = path.join('.');
 
@@ -189,6 +189,14 @@ class ScriptedTypedef implements IScriptedType {
 
 			default:
 				structural = true;
+		}
+	}
+
+	/** @return A type without the `Null` and the parentheses around it. */
+	static function bare(t:CType):CType {
+		return switch (t) {
+			case CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner): bare(inner);
+			case _: t;
 		}
 	}
 
@@ -261,6 +269,8 @@ class ScriptedTypedef implements IScriptedType {
 		if (full == null) {
 			isAsked = true;
 			full = structFieldTypes != null ? reader.absolute(CTAnon(structFieldTypes)) : reader.behind(decl.t) ?? reader.absolute(decl.t);
+			if (full != null && !full.match(CTPath(['Null'], _)) && decl.t.match(CTPath(['Null'], _)))
+				full = CTPath(['Null'], [full]);
 			isAsked = false;
 		}
 		return params == null || decl.params == null ? full : TypeParams.filled(full, decl.params, params);

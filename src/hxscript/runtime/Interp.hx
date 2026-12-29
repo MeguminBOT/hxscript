@@ -337,6 +337,8 @@ class Interp {
 	 * @param includeConfig Whether to seed the `Config` globals and imports.
 	 */
 	public function setDefaults(wipe:Bool = true, includeConfig:Bool = true) {
+		heldBy = null;
+		firmness = HLast;
 		if (wipe) {
 			imports.clear();
 			usings.resize(0);
@@ -402,6 +404,7 @@ class Interp {
 		viewed = t;
 		outer = (t == ownerClass) ? null : ownerClass.interp;
 		usings = names.usings;
+		typedefs = names.typedefs;
 		imports.fallback = names.imports;
 		variables.fallback = names.variables;
 	}
@@ -2189,7 +2192,7 @@ class Interp {
 					break;
 			}
 
-		on ??= namedBy(owner);
+		on ??= namedBy(owner, f);
 		return TypeParams.seen(full, home, from, on is IScriptedInstance ? @:privateAccess (cast on : IScriptedInstance).__interp?.typeArgs : null);
 	}
 
@@ -2484,7 +2487,7 @@ class Interp {
 				return asMine(resultOf(viewed ?? ownerClass, f), f) ?? inheritedResult(f);
 
 			case EField(owner, f):
-				var named:Dynamic = on ?? namedBy(owner);
+				var named:Dynamic = on ?? namedBy(owner, f);
 				var holder:Dynamic = isHanded(named, f) ? named : declaring(named);
 				if (holder is ScriptedClass)
 					return through(owner, resultOf(cast holder, f), f, cast holder, on) ?? inheritedResult(f, cast holder);
@@ -2652,7 +2655,7 @@ class Interp {
 				return l == null ? null : {t: asWritten(Shapes.typeOf(l), f), own: []};
 
 			case EField(owner, f):
-				var named:Dynamic = namedBy(owner);
+				var named:Dynamic = namedBy(owner, f);
 				if (named is ScriptedClass)
 					return {t: (cast named : ScriptedClass).methodType(f), own: (cast named : ScriptedClass).ownParams(f)};
 
@@ -2766,6 +2769,8 @@ class Interp {
 	/** @return The static function of another type a bare name is imported as, unless the class this runs for has a member of that name. */
 	function imported(id:String):Null<Reference> {
 		var named:Dynamic = imports.kept(id);
+		if (besideType && isTypeValue(named))
+			named = imports.kept(id + BESIDE_TYPE);
 		if (!(named is Reference))
 			return null;
 
@@ -3134,7 +3139,7 @@ class Interp {
 
 		/** A name its members lack is a field of the host class this one extends, as unknown as any. */
 		var isOwn:Bool = ExprTools.expr(owner).match(EIdent('this'));
-		var from:Dynamic = isOwn || (!unknown && f == 'length') ? null : namedBy(owner);
+		var from:Dynamic = isOwn || (!unknown && f == 'length') ? null : namedBy(owner, f);
 		var held:Null<Variable> = isOwn ? (members == null ? null : members.get(f)) : slotOf(from, f);
 		if (held != null)
 			return promoting(held);
@@ -3359,7 +3364,7 @@ class Interp {
 						if (d == '|'.code) return holds(e1) || holds(e2);
 					case 'i'.code:
 						if (d == 's'.code) {
-							var v:Dynamic = expr(e1), t:Dynamic = expr(e2);
+							var v:Dynamic = expr(e1), t:Dynamic = typeTested(e2) ?? expr(e2);
 							if (!(t is ScriptedAbstract))
 								v = AbstractTools.underlying(v);
 							return #if (haxe_ver >= 4.2) Std.isOfType #else Std.is #end (v, t);
@@ -3490,6 +3495,8 @@ class Interp {
 			return setMember(parent, name, v);
 
 		var iv:Dynamic = imports.kept(name);
+		if (besideType && isTypeValue(iv))
+			iv = imports.kept(name + BESIDE_TYPE) ?? iv;
 		if (iv != null) {
 			if (iv is Reference) {
 				switch (cast(iv, Reference)) {
@@ -4491,9 +4498,20 @@ class Interp {
 	public static function unset(t:Null<CType>):Dynamic {
 		return switch (t) {
 			case CTPath(['Int'], _) | CTPath(['UInt'], _): 0;
-			case CTPath(['Float'], _): 0.0;
+			case CTPath(['Float'] | ['Single'], _): 0.0;
 			case CTPath(['Bool'], _): false;
 			case CTParent(inner): unset(inner);
+			case _: null;
+		}
+	}
+
+	/** @return The same for a type written with the names seen here, which may be a typedef for a number or a truth value. */
+	public function unsetHere(t:Null<CType>):Dynamic {
+		return switch (t) {
+			case CTPath(['Int'] | ['UInt'] | ['Float'] | ['Single'] | ['Bool'], _): unset(t);
+			case CTPath(['Null'] | ['Dynamic'] | ['Any'] | ['String'] | ['Array'] | ['Map'], _): null;
+			case CTPath(_, _): unset(behind(t));
+			case CTParent(inner) | CTNamed(_, inner): unsetHere(inner);
 			case _: null;
 		}
 	}
@@ -4504,8 +4522,8 @@ class Interp {
 	 * @param t The type.
 	 * @return 0 or false on the platforms whose variables of such a type cannot hold null, null on the others.
 	 */
-	static inline function filled(t:CType):Dynamic {
-		return #if target.static unset(t) #else null #end;
+	inline function filled(t:CType):Dynamic {
+		return #if target.static unsetHere(t) #else null #end;
 	}
 
 	/**
@@ -4766,6 +4784,9 @@ class Interp {
 	 * @param path The module path (used for the stack frame).
 	 */
 	public function executeModule(decls:Array<ModuleDecl>, path:String):Void {
+		heldBy ??= [];
+		unseen = [];
+
 		try {
 			if (stack.length == 0)
 				pushStack(SModule(path));
@@ -4777,6 +4798,7 @@ class Interp {
 					default:
 					case DPackage(path):
 						packagePath = path.join('.');
+						firmness = HNear;
 						for (i in 0...path.length)
 							for (entry in typesBeforeRoot(path.slice(0, i + 1).join('.')))
 								importType(entry.name, entry.type, false);
@@ -4786,8 +4808,168 @@ class Interp {
 						importPath(path, mode);
 				}
 			}
+
+			firmness = HFree;
+			for (bind in unseen)
+				bind();
 		} catch (e:haxe.Exception) {
+			released();
 			throw located(e);
+		}
+		released();
+	}
+
+	/** Has what is bound from now on take the place of what is there. */
+	function released():Void {
+		heldBy = null;
+		unseen = null;
+		firmness = HLast;
+	}
+
+	/** How firmly the names of a module are held while what it imports is worked through, those of values with `BESIDE_TYPE` behind. Null outside of that. */
+	var heldBy:Null<Map<String, Hold>> = null;
+
+	/** How firmly what is being bound is to be held. */
+	var firmness:Hold = HLast;
+
+	/** What binds the names an import would bring that Haxe keeps from the module, as they are `private`. They get theirs last. */
+	var unseen:Null<Array<Void->Void>> = null;
+
+	/**
+	 * Begins to work out what the names of a module stand for, with the types it declares.
+	 *
+	 * @param types They, in the order they are declared in.
+	 */
+	public function hold(types:Array<IScriptedType>):Void {
+		heldBy = [];
+		firmness = HOwn;
+		for (type in types)
+			bindType(type.name, type);
+		for (type in types)
+			bindBrought(type);
+		firmness = HLast;
+	}
+
+	/**
+	 * Takes over what a module of the host imports for this one.
+	 *
+	 * @param from Its names.
+	 */
+	public function share(from:Interp):Void {
+		firmness = HShared;
+		for (name => held in from.imports)
+			if (name.endsWith(BESIDE_TYPE))
+				bindValue(name.substr(0, name.length - BESIDE_TYPE.length), held);
+			else if (held is Reference)
+				bindValue(name, held);
+			else if (held != null)
+				bindType(name, held);
+		typedefs = from.typedefs?.copy();
+		firmness = HLast;
+	}
+
+	/** Sets how firmly an import holds what it brings, when a module has it. */
+	inline function firmly(by:Hold):Void {
+		if (heldBy != null)
+			firmness = by;
+	}
+
+	/** Binds what an import brings that is `private`, once everything else has its name. A script that is no module has it at once. */
+	function bindUnseen(bind:Void->Void):Void {
+		if (unseen == null)
+			bind();
+		else
+			unseen.push(bind);
+	}
+
+	/** Imports a type that is `private` in its module, unless its name is that of a type around the module that imports it. */
+	function importUnseen(type:TypeInfo):Void {
+		var isLast:Bool = unseen != null;
+		bindUnseen(function():Void {
+			if (!isLast || packageType(type.name) == null)
+				importType(type.name, type.resolve(environment));
+		});
+	}
+
+	/**
+	 * @param key A name, with `BESIDE_TYPE` behind when it is one of a value.
+	 * @param isHeld Whether something has it.
+	 * @return Whether what is being bound may have it, which is noted then.
+	 */
+	function isTaking(key:String, isHeld:Bool):Bool {
+		if (firmness == HFree)
+			return !isHeld;
+		if (heldBy == null || firmness == HLast)
+			return true;
+
+		var by:Null<Hold> = heldBy.get(key);
+		if (by != null && firmness < by)
+			return false;
+		heldBy.set(key, firmness);
+		return true;
+	}
+
+	/**
+	 * Binds a name to a type, where a type is written, in front of a dot, and wherever else no value has the same name.
+	 *
+	 * @param name The name.
+	 * @param t The type.
+	 * @return Whether it has the name now.
+	 */
+	function bindType(name:String, t:Dynamic):Bool {
+		var held:Dynamic = imports.kept(name);
+		if (!isTaking(name, isTypeValue(held)))
+			return false;
+
+		if (held is Reference) {
+			besideType = true;
+			imports.set(name + BESIDE_TYPE, held);
+		}
+		typedefs?.remove(name);
+		imports.set(name, t);
+		return true;
+	}
+
+	/**
+	 * Binds a name to a constructor of an enum, a constant of an enum abstract or a static. Where a type is called the same,
+	 * the name keeps meaning the type before a dot, and this everywhere else.
+	 *
+	 * @param name The name.
+	 * @param meant What it stands for.
+	 */
+	public function bindValue(name:String, meant:Reference):Void {
+		if (!isTaking(name + BESIDE_TYPE, imports.exists(name) || variables.exists(name)))
+			return;
+
+		if (isTypeValue(imports.kept(name))) {
+			besideType = true;
+			imports.set(name + BESIDE_TYPE, meant);
+		} else
+			imports.set(name, meant);
+	}
+
+	/** Exposes what a type brings along: the constructors of an enum, the constants of an enum abstract, and those of what a typedef stands for. */
+	public function bindBrought(t:Dynamic):Void {
+		if (t is ScriptedTypedef)
+			t = (cast t : ScriptedTypedef).alias;
+
+		if (t is ScriptedAbstract)
+			for (name in (cast t : ScriptedAbstract).constants)
+				bindValue(name, RProperty(t, name));
+		else if (t is ScriptedEnum || TypeTools.isEnumType(t))
+			importEnumValues(t);
+	}
+
+	/**
+	 * Has the name of a typedef the module declares lead straight to what it stands for, as that of an imported one does.
+	 *
+	 * @param t The typedef, which has started.
+	 */
+	public function adopt(t:ScriptedTypedef):Void {
+		if (t.alias != null && t.alias != t && imports.kept(t.name) == t) {
+			bindType(t.name, t.alias);
+			typedefs ??= [];
+			typedefs.set(t.name, t);
 		}
 	}
 
@@ -5426,14 +5608,15 @@ class Interp {
 
 	/**
 	 * @param id The bare name of a type.
+	 * @param within The world to look in as well, if any.
 	 * @return The class or enum of that name outside any package, which every module sees, or null. A number and a
 	 * truth value have no class: what stands for theirs is a variable, see `Config.globalVariables`.
 	 */
-	function rootType(id:String):Dynamic {
+	static function rootType(id:String, ?within:Environment):Dynamic {
 		if (Config.globalVariables.exists(id))
 			return null;
 
-		var t:Dynamic = TypeTools.resolve(id, environment);
+		var t:Dynamic = TypeTools.resolve(id, within);
 		if (t is IScriptedType || TypeTools.isEnumType(t))
 			return t;
 
@@ -5494,23 +5677,55 @@ class Interp {
 		if (id == null || id.length == 0 || !id.isTypeIdentifier() || packageMisses.exists(id))
 			return null;
 
-		var within:String = packagePath;
-		var found:Dynamic = null;
-		while (found == null && within.length > 0) {
-			found = TypeTools.resolve(within + '.' + id, environment);
-			var parent:Int = within.lastIndexOf('.');
-			within = parent < 0 ? '' : within.substr(0, parent);
-		}
-
-		found ??= rootType(id);
-
+		var found:Dynamic = nearType(id);
 		if (found == null) {
 			packageMisses.set(id, true);
 			return null;
 		}
 
+		var was:Hold = firmness;
+		firmness = HFree;
 		importType(id, found);
+		firmness = was;
 		return imports.kept(id);
+	}
+
+	/**
+	 * Finds the type a bare name stands for that nothing imports: one a module of the own package, of one around it or of
+	 * none is named after, then any other one of such a module. Haxe has only the first kind.
+	 *
+	 * @param id The name.
+	 * @return The type, or null.
+	 */
+	function nearType(id:String):Dynamic {
+		var beside:Dynamic = null;
+		var within:String = packagePath;
+		while (within.length > 0) {
+			var path:String = within + '.' + id;
+			var found:Dynamic = TypeTools.resolve(path, environment);
+			if (found != null && isMain(found, path))
+				return found;
+
+			beside ??= found ?? environment?.resolve(path);
+			var parent:Int = within.lastIndexOf('.');
+			within = parent < 0 ? '' : within.substr(0, parent);
+		}
+
+		var found:Dynamic = rootType(id, environment);
+		if (found is IScriptedType && !isMain(found, id)) {
+			beside ??= found;
+			found = rootType(id);
+		}
+		return found ?? beside ?? environment?.resolve(id);
+	}
+
+	/** @return Whether a type is the one its module is named after. */
+	static function isMain(t:Dynamic, path:String):Bool {
+		if (t is IScriptedType) {
+			var type:IScriptedType = cast t;
+			return type.module == null || type.module.name == type.name;
+		}
+		return TypeCollection.main.fromPath(path) != null || TypeCollection.main.fromCompilePath(path) == null;
 	}
 
 	/** The types found so far by a path of a module and a type in it, misses written as null, see `typeNamed`. */
@@ -5583,7 +5798,7 @@ class Interp {
 			within = parent < 0 ? '' : within.substr(0, parent);
 		}
 
-		found ??= TypeTools.resolve(path, environment);
+		found ??= TypeTools.resolve(path, environment) ?? environment?.resolve(path);
 
 		if (canInit && found is IScriptedType && found.module != null && !found.initializing && !found.initialized && !found.failed)
 			found.module.startType(environment, found);
@@ -5650,47 +5865,28 @@ class Interp {
 		if (canInit && t is IScriptedType && t.module != null && !t.initializing && !t.initialized && !t.failed)
 			t.module.startType(environment, t);
 
-		keepConstructor(name);
-		typedefs?.remove(name);
-
 		if (t is ScriptedTypedef) {
 			var td:ScriptedTypedef = cast t;
 
 			if (td.alias != null) {
-				imports.set(name, td.alias);
-				typedefs ??= [];
-				typedefs.set(name, td);
+				if (bindType(name, td.alias)) {
+					typedefs ??= [];
+					typedefs.set(name, td);
+				}
 			} else if (td.structural)
-				imports.set(name, td);
-		} else if (t is ScriptedEnum) {
-			imports.set(name, t);
-
-			if (enumValueImport)
-				importEnumValues(t);
-		} else if (t is ScriptedAbstract) {
-			imports.set(name, t);
-
-			if (enumValueImport)
-				bindConstants(cast t);
-		} else if (t is IScriptedType) {
-			imports.set(name, t);
-		} else if (TypeTools.isEnumType(t)) {
-			/**
-			 * Ahead of the class branch, because on hxcpp that branch would take this. A class and an
-			 * enum are one runtime object there, so `t is Class` is true of an enum too and every
-			 * import of one bound the type and left its constructors unbound: `import haxe.ds.Option;`
-			 * then `None` read whatever else was in scope under that name.
-			 */
-			imports.set(name, t);
-			TypeParams.meet(t);
-
-			if (enumValueImport)
-				importEnumValues(t);
-		} else if (t is Class || Type.getClassName(cast t) != null) {
-			imports.set(name, t);
+				bindType(name, td);
 		} else {
-			throw 'Invalid import type $t';
+			var isEnum:Bool = TypeTools.isEnumType(t);
+			if (!isEnum && !(t is IScriptedType) && !(t is Class) && Type.getClassName(cast t) == null)
+				throw 'Invalid import type $t';
+
+			bindType(name, t);
+			if (isEnum)
+				TypeParams.meet(t);
 		}
+
+		if (enumValueImport)
+			bindBrought(t);
 	}
 
 	/**
@@ -5703,60 +5899,75 @@ class Interp {
 			return;
 
 		for (i => v in Type.getEnumConstructs(t))
-			bindConstructor(v, REnumValue(t, i));
+			bindValue(v, REnumValue(t, i));
 	}
 
-	/**
-	 * Exposes the constants of an enum abstract unqualified.
-	 *
-	 * @param t The enum abstract. Any other abstract has none.
-	 */
-	public function bindConstants(t:ScriptedAbstract):Void {
-		for (name in t.constants)
-			bindConstructor(name, RProperty(t, name));
-	}
-
-	/** What the name of an enum's constructor is followed by where a type has the same name, which keeps the name itself. */
+	/** What the name of a value is followed by where a type has the same name, which keeps the name itself. */
 	static inline var BESIDE_TYPE:String = '()';
 
-	/** Whether any constructor was bound beside a type. */
+	/** Whether any value was bound beside a type. */
 	static var besideType:Bool = false;
-
-	/**
-	 * Binds a constructor of an enum or a constant of an enum abstract to its name. Where a type is called the same, the
-	 * name keeps meaning the type before a dot, and the constructor everywhere else.
-	 *
-	 * @param name The name.
-	 * @param meant What it stands for.
-	 */
-	public function bindConstructor(name:String, meant:Reference):Void {
-		if (isTypeValue(imports.kept(name))) {
-			besideType = true;
-			imports.set(name + BESIDE_TYPE, meant);
-		} else
-			imports.set(name, meant);
-	}
-
-	/** Keeps the constructor a name stands for within reach of `bindConstructor`'s kind when a type takes the name. */
-	function keepConstructor(name:String):Void {
-		var held:Dynamic = imports.kept(name);
-		if (!(held is Reference))
-			return;
-
-		switch (cast(held, Reference)) {
-			case REnumValue(_, _):
-			case RProperty(holder, _) if (holder is ScriptedAbstract):
-			case _:
-				return;
-		}
-
-		besideType = true;
-		imports.set(name + BESIDE_TYPE, held);
-	}
 
 	/** @return Whether a value of the import table is a type. */
 	static function isTypeValue(held:Dynamic):Bool {
 		return held is IScriptedType || TypeTools.isClass(held) || TypeTools.isEnumType(held);
+	}
+
+	/**
+	 * Tells which one is meant in front of a dot where a type and a value have the same name. Haxe takes the value, and
+	 * refuses it when that has nothing of the name behind the dot, for which the type is taken here.
+	 *
+	 * @param e What stands in front of the dot.
+	 * @param f The name behind it.
+	 * @return The type, if that is meant, or null, also when no value has its name.
+	 */
+	function typeBefore(e:Expr, f:String):Dynamic {
+		return switch (ExprTools.expr(e)) {
+			case EIdent(id) if (slot(id) == null && (hosted == null || !hosted.exists(id)) && imports.kept(id + BESIDE_TYPE) != null && !isValueBefore(id, f)):
+				imports.kept(id);
+			case _:
+				null;
+		}
+	}
+
+	/** @return What the name a chain starts with stands for in front of the next one. */
+	function ahead(id:String, next:Null<Resolve>):Dynamic {
+		return switch (next) {
+			case RNormal(f) | RMaybe(f): typeBefore({e: EIdent(id), pos: position}, f) ?? resolve(id);
+			case _: resolve(id);
+		}
+	}
+
+	/** @return Whether a name that no local has stands for a value in front of `.f` though a type has it as well, see `typeBefore`. */
+	function isValueBefore(id:String, f:String):Bool {
+		if (!besideType || !isTypeValue(imports.kept(id)))
+			return false;
+
+		var beside:Dynamic = imports.kept(id + BESIDE_TYPE);
+		if (!(beside is Reference))
+			return beside != null;
+
+		switch (cast(beside, Reference)) {
+			case RProperty(t, _) if (t is ScriptedAbstract):
+				var of:ScriptedAbstract = cast readied(t);
+				if (of.impl != null && of.impl.isReceiver(f) || of.forwards(f) || of.ops.exists('.'))
+					return true;
+			case REnumValue(_, _) if (f != 'match'):
+			case _:
+				return true;
+		}
+		return extensionsOf(resolveMirror(beside), f) != null;
+	}
+
+	/**
+	 * @param e What stands behind `is`.
+	 * @return The type that is, where something else has its name too, or null.
+	 */
+	function typeTested(e:Expr):Dynamic {
+		return switch (ExprTools.expr(e)) {
+			case EIdent(id) if (id.isTypeIdentifier() && (besideType || slot(id) != null)): standing(typeNamed(id));
+			case _: null;
+		}
 	}
 
 	/**
@@ -5813,8 +6024,13 @@ class Interp {
 	 * @param path The full path of the type.
 	 */
 	public function offer(path:String):Void {
-		if (!isResolvable(path.substr(path.lastIndexOf('.') + 1)) && TypeCollection.main.fromPath(path) != null)
-			importPath(path.split('.'), INormal);
+		if (isResolvable(path.substr(path.lastIndexOf('.') + 1)) || TypeCollection.main.fromPath(path) == null)
+			return;
+
+		var was:Hold = firmness;
+		firmness = HFree;
+		importPath(path.split('.'), INormal);
+		firmness = was;
 	}
 
 	/**
@@ -5834,7 +6050,8 @@ class Interp {
 			if (entries == null)
 				return;
 
-			imports.set(fullPath.substr(fullPath.lastIndexOf('.') + 1), null);
+			firmly(HPackage);
+			nameless(fullPath.substr(fullPath.lastIndexOf('.') + 1));
 			for (entry in entries)
 				importType(entry.name, entry.type, false);
 
@@ -5855,14 +6072,16 @@ class Interp {
 					if (fields.length > 0)
 						error(EUnexpected(field));
 
+					firmly(field == null ? HType : HValue);
 					if (field != null) {
+						var name:String = switch (mode) {
+							case IAsName(alias): alias;
+							case _: field;
+						}
 						var t:Dynamic = null;
 						for (type in types) {
-							if (type.name == path[i]) {
+							if (type.name == path[i])
 								t = type.resolve(environment);
-								if (t is ScriptedAbstract)
-									t = (cast t : ScriptedAbstract).impl;
-							}
 
 							if (type.name == '${path[i]}_Fields_') {
 								var t = type.resolve(environment);
@@ -5870,38 +6089,29 @@ class Interp {
 								if (!hasStatic(t, field))
 									continue;
 
-								switch (mode) {
-									case IAsName(alias):
-										return imports.set(alias, RProperty(t, field));
-									default:
-										return imports.set(field, RProperty(t, field));
-								}
+								return bindValue(name, RProperty(t, field));
 							}
+						}
+
+						if (t is ScriptedTypedef)
+							t = readied(t);
+						if (t is ScriptedAbstract) {
+							if ((cast t : ScriptedAbstract).constants.contains(field))
+								return bindValue(name, RProperty(t, field));
+							t = (cast readied(t) : ScriptedAbstract).impl;
 						}
 
 						if (t is Class || t is ScriptedClass) {
 							if (!hasStatic(t, field))
 								error(ECustom('Module ${path[i]} does not define field $field'));
 
-							switch (mode) {
-								case IAsName(alias):
-									return imports.set(alias, RProperty(t, field));
-								default:
-									return imports.set(field, RProperty(t, field));
-							}
+							return bindValue(name, RProperty(t, field));
 						} else if (t is Enum || t is ScriptedEnum) {
 							var i:Int = Type.getEnumConstructs(t).indexOf(field);
+							if (i >= 0)
+								return bindValue(name, REnumValue(t, i));
 
-							if (i >= 0) {
-								switch (mode) {
-									case IAsName(alias):
-										return imports.set(alias, REnumValue(t, i));
-									default:
-										return imports.set(field, REnumValue(t, i));
-								}
-							} else {
-								error(EUnknownField(path[i], field));
-							}
+							error(EUnknownField(path[i], field));
 						} else {
 							error(ECustom('Module ${path[i]} does not define type $field'));
 						}
@@ -5920,7 +6130,7 @@ class Interp {
 							error(ECustom('Module ${path[i]} does not define ${path[i]}'));
 
 						default:
-							imports.set(path[i], null);
+							nameless(path[i]);
 
 							for (type in types) {
 								if (type.name.indexOf('_Impl_') > -1)
@@ -5930,15 +6140,18 @@ class Interp {
 									var t = type.resolve(environment);
 
 									if (imports.kept(path[i]) == null)
-										imports.set(path[i], t);
+										bindType(path[i], t);
 
-									for (field in staticsOf(t))
-										imports.set(field, RProperty(t, field));
-
+									firmly(HValue);
+									bindStatics(t);
+									firmly(HType);
 									continue;
 								}
 
-								importType(type.name, type.resolve(environment));
+								if (type.isPrivate)
+									importUnseen(type);
+								else
+									importType(type.name, type.resolve(environment));
 							}
 					}
 
@@ -5952,6 +6165,27 @@ class Interp {
 		error(EUnknownType(path.join('.')));
 	}
 
+	/** Notes the name of a module or of a package that is imported, which stands for nothing by itself. */
+	function nameless(name:String):Void {
+		if (!imports.exists(name))
+			imports.set(name, null);
+	}
+
+	/** Exposes the statics of a class by their bare names. */
+	function bindStatics(t:Dynamic):Void {
+		var hidden:Null<Array<String>> = null;
+		if (t is ScriptedClass)
+			hidden = [for (field in @:privateAccess (cast t : ScriptedClass).decl.fields) if (field.access.contains(APrivate)) field.name];
+
+		for (field in staticsOf(t))
+			if (hidden != null && (cast t : ScriptedClass).isReceiver(field))
+				continue;
+			else if (hidden != null && hidden.contains(field))
+				bindUnseen(() -> bindValue(field, RProperty(t, field)));
+			else
+				bindValue(field, RProperty(t, field));
+	}
+
 	/**
 	 * Brings every static of a type, or every constructor of an enum, into scope by its bare name, as
 	 * `import p.Type.*` asks for.
@@ -5960,31 +6194,23 @@ class Interp {
 	 * @return Whether there is such a type.
 	 */
 	function importStatics(path:Array<String>):Bool {
-		var t:Dynamic = TypeTools.resolve(path.join('.'), environment);
-		if (t is ScriptedTypedef)
-			t = (cast t : ScriptedTypedef).alias;
+		var t:Dynamic = readied(TypeTools.resolve(path.join('.'), environment) ?? environment?.resolve(path.join('.')));
 		if (t == null)
 			return false;
 
+		firmly(HValue);
+		if (t is ScriptedEnum || TypeTools.isEnumType(t))
+			importEnumValues(t);
+		else
+			bindStatics(t is ScriptedAbstract ? (cast t : ScriptedAbstract).impl : t);
+		return true;
+	}
+
+	/** @return A type that has started where it may, for a typedef what that stands for. */
+	function readied(t:Dynamic):Dynamic {
 		if (canInit && t is IScriptedType && t.module != null && !t.initializing && !t.initialized && !t.failed)
 			t.module.startType(environment, t);
-
-		if (t is ScriptedEnum || TypeTools.isEnumType(t)) {
-			importEnumValues(t);
-			return true;
-		}
-
-		var receivers:Null<Map<String, Bool>> = null;
-		if (t is ScriptedAbstract) {
-			t = (cast t : ScriptedAbstract).impl;
-			receivers = (cast t : ScriptedClass).receivers;
-		}
-
-		for (field in staticsOf(t))
-			if (receivers == null || !receivers.exists(field))
-				imports.set(field, RProperty(t, field));
-
-		return true;
+		return t is ScriptedTypedef ? readied((cast t : ScriptedTypedef).alias) : t;
 	}
 
 	/** @return The names of a class's statics, those of properties without storage included. */
@@ -6019,7 +6245,8 @@ class Interp {
 			var near:Dynamic = typeNamed(path.join('.'));
 			if (near != null) {
 				useType(near);
-				imports.set(path[1], near);
+				firmly(HType);
+				importType(path[1], near);
 				return;
 			}
 		}
@@ -6034,11 +6261,15 @@ class Interp {
 				var types:Array<TypeInfo> = TypeTools.listTypesEx(fullPath, [TypeCollection.main, environment?.types]);
 
 				if (types != null && types.length > 0) {
+					firmly(HType);
 					for (type in types) {
 						var t:Dynamic = type.resolve(environment);
 						if (!isBehind(type, types))
-							useType(t);
-						imports.set(type.name, t);
+							useType(t, type.isPrivate);
+						if (type.isPrivate)
+							importUnseen(type);
+						else
+							importType(type.name, t);
 					}
 
 					return;
@@ -6067,15 +6298,18 @@ class Interp {
 		return false;
 	}
 
-	/** Adds a type to those whose static functions are called as methods. The one named last is asked first. */
-	function useType(t:Dynamic):Void {
+	/** Adds a type to those whose static functions are called as methods. The one named last is asked first, and one that is `private` after all others. */
+	function useType(t:Dynamic, isUnseen:Bool = false):Void {
 		if (canInit && t is IScriptedType && t.module != null && !t.initializing && !t.initialized && !t.failed)
 			t.module.startType(environment, t);
 
 		var holder:Dynamic = (t is ScriptedAbstract) ? (cast t : ScriptedAbstract).impl : t;
 		if (holder is Class || holder is ScriptedClass) {
 			usings.remove(holder);
-			usings.unshift(holder);
+			if (isUnseen)
+				usings.push(holder);
+			else
+				usings.unshift(holder);
 		}
 	}
 
@@ -6132,8 +6366,7 @@ class Interp {
 				var en:ScriptedEnum = new ScriptedEnum(m);
 				startNamed(en);
 
-				for (i => v in en.constructNames())
-					bindConstructor(v, REnumValue(en, i));
+				bindBrought(en);
 
 			case DAbstract(m):
 				if (variables.exists(m.name))
@@ -6141,7 +6374,7 @@ class Interp {
 
 				var ab:ScriptedAbstract = new ScriptedAbstract(m);
 				startNamed(ab);
-				bindConstants(ab);
+				bindBrought(ab);
 
 			case DTypedef(m):
 				if (variables.exists(m.name))
@@ -6527,7 +6760,9 @@ class Interp {
 				if (takes != null && TypeParams.mentions(takes))
 					TypeParams.compare(of.interp.absolute(takes), fullType(params[i]) ?? Ways.shownBy(arg), names, given);
 			}
-		offered = {of: of, given: given.map(stood)};
+		given = given.map(stood);
+		if (Lambda.exists(given, one -> one != null))
+			offered = {of: of, given: given};
 	}
 
 	/** @return A type with what is known here in the place of the type parameters in it, or null for one that is nothing but such a one nothing is known of. */
@@ -7945,7 +8180,7 @@ class Interp {
 			]);
 		#if (hxscript_cppia || hxscript_hl)
 		else if (learned != null && !(made is IScriptedInstance))
-			noteMade(made, learned);
+			noteMade(e, made, learned, t);
 		#end
 		if (hosted != null)
 			Shapes.note(made, hosted);
@@ -7963,11 +8198,12 @@ class Interp {
 	function leaveOpen(e:Expr, made:IScriptedInstance):Void {
 		var of:Dynamic = declaring(made);
 		var own:Null<Interp> = @:privateAccess made.__interp;
-		if (own == null || own.typeArgs != null || !(of is ScriptedClass) || !(cast of : ScriptedClass).hasParams())
+		var told:Null<Array<CType>> = own?.typeArgs;
+		if (own == null || told != null && !told.contains(null) || !(of is ScriptedClass) || !(cast of : ScriptedClass).hasParams())
 			return;
 		var names:Array<String> = typeParams(cast of);
 		switch (openAt(e, () -> CTPath(['Dynamic', ''], [for (_ in names) Shapes.unknown()]))) {
-			case CTPath(_, params): own.typeArgs = params;
+			case CTPath(_, params): own.typeArgs = told == null ? params : [for (i => one in told) one ?? params[i]];
 			case _:
 		}
 	}
@@ -8011,20 +8247,33 @@ class Interp {
 
 	#if (hxscript_cppia || hxscript_hl)
 	/**
-	 * Notes what is given for the type parameters of a compiled class whose objects do not keep that themselves.
+	 * Notes what is given for the type parameters of a compiled class whose objects do not keep that themselves. What
+	 * nothing tells is left open.
 	 *
-	 * @param made An object just made.
+	 * @param e What makes the object, as it is written.
+	 * @param made The object.
 	 * @param learned What the arguments of the constructor told.
+	 * @param t The type expected of it, or null.
 	 */
-	function noteMade(made:Dynamic, learned:Told):Void {
+	function noteMade(e:Expr, made:Dynamic, learned:Told, t:Null<CType>):Void {
 		var of:Dynamic = declaring(made);
 		var names:Null<Array<String>> = of is ScriptedClass ? @:privateAccess (cast of : ScriptedClass).decl.params : null;
 		if (names == null || names.length == 0)
 			return;
 
 		var given:Array<Null<CType>> = [for (name in names) learned.names.contains(name) ? learned.given[learned.names.indexOf(name)] : null];
-		if (Lambda.exists(given, one -> one != null))
-			Shapes.note(made, CTPath((cast of : ScriptedClass).path.split('.'), [for (one in given) one ?? CTPath(['Dynamic'], null)]));
+		if (!Lambda.exists(given, one -> one != null))
+			return;
+
+		var rest:Null<Array<CType>> = null;
+		if (t != null)
+			rest = classGiven(t, of);
+		else if (given.contains(null))
+			switch (openAt(e, () -> CTPath(['Dynamic', ''], [for (_ in names) Shapes.unknown()]))) {
+				case CTPath(_, params): rest = params;
+				case _:
+			}
+		Shapes.note(made, CTPath((cast of : ScriptedClass).path.split('.'), [for (i => one in given) one ?? (rest == null ? CTPath(['Dynamic'], null) : rest[i])]));
 	}
 	#end
 
@@ -8224,7 +8473,7 @@ class Interp {
 				return new LocalFunction(v, params.length, at -> parameterAt(params, at), ret);
 
 			case EField(owner, f, _) if (Reflect.isFunction(v)):
-				var holder:Dynamic = holderOf(owner);
+				var holder:Dynamic = holderOf(owner, f);
 				if (holder == null && Shapes.any)
 					switch (declaredType(owner)) {
 						case CTPath(path, _): holder = writtenIn.typeNamed(path.join('.'));
@@ -8338,7 +8587,7 @@ class Interp {
 	 */
 	@:noinline function callMember(owner:Expr, f:String, m:Null<Bool>, callee:Expr, params:Array<Expr>, t:Null<CType>):Dynamic {
 		var at:Position = callee.pos;
-		var obj:Dynamic = owning(expr(owner));
+		var obj:Dynamic = owning((besideType ? typeBefore(owner, f) : null) ?? expr(owner));
 		if (m)
 			cut = obj == null;
 		else if (obj == null && cut && isSafe(owner))
@@ -9045,17 +9294,17 @@ class Interp {
 	 * @param gives What it is expected to answer, or null when it says that itself.
 	 * @return What null becomes in those that do not say what they take and in its answer, or null when it stays null in all of them.
 	 */
-	static function blanksOf(params:Array<Argument>, takes:Array<CType>, gives:Null<CType>):Null<Blanks> {
+	function blanksOf(params:Array<Argument>, takes:Array<CType>, gives:Null<CType>):Null<Blanks> {
 		var blanks:Null<Blanks> = null;
 		for (i => p in params) {
-			var blank:Dynamic = p.t != null || p.opt || p.value != null || i >= takes.length ? null : unset(takes[i]);
+			var blank:Dynamic = p.t != null || p.opt || p.value != null || i >= takes.length ? null : unsetHere(takes[i]);
 			if (blank != null) {
 				blanks ??= {takes: [], gives: null};
 				blanks.takes[i] = blank;
 			}
 		}
 
-		var answer:Dynamic = unset(gives);
+		var answer:Dynamic = unsetHere(gives);
 		if (answer != null) {
 			blanks ??= {takes: [], gives: null};
 			blanks.gives = answer;
@@ -9551,7 +9800,7 @@ class Interp {
 				var l:Null<Variable> = slot(id);
 				l is LocalFunction ? (cast l : LocalFunction).type() : (viewed ?? ownerClass)?.methodType(id);
 			case EField(owner, f):
-				var holder:Dynamic = holderOf(owner);
+				var holder:Dynamic = holderOf(owner, f);
 				holder is ScriptedClass ? (cast holder : ScriptedClass).methodType(f) : openValue(e);
 			case _: null;
 		}
@@ -9631,7 +9880,7 @@ class Interp {
 				viewed ?? ownerClass;
 			case EField(owner, f):
 				calledName = f;
-				on == null ? holderOf(owner) : declaring(on);
+				on == null ? holderOf(owner, f) : declaring(on);
 			case _: null;
 		}
 		return holder is ScriptedTypedef ? (cast holder : ScriptedTypedef).alias : holder;
@@ -9755,7 +10004,7 @@ class Interp {
 				return asMine(around?.argumentType(f, at), f) ?? settled(takenAt(inheritedType(f), at));
 
 			case EField(owner, f):
-				var named:Dynamic = on ?? namedBy(owner);
+				var named:Dynamic = on ?? namedBy(owner, f);
 				var holder:Dynamic = isHanded(named, f) ? named : declaring(named);
 				if (holder is ScriptedEnum) {
 					var given:Null<Array<CType>> = TypeParams.any && made != null ? enumGiven(made) : null;
@@ -9851,10 +10100,11 @@ class Interp {
 
 	/**
 	 * @param owner What a method is called on.
+	 * @param f The method.
 	 * @return The class of a script declaring its methods, or the enum of a script it names, or null.
 	 */
-	function holderOf(owner:Expr):Dynamic {
-		return declaring(namedBy(owner));
+	function holderOf(owner:Expr, f:String):Dynamic {
+		return declaring(namedBy(owner, f));
 	}
 
 	/**
@@ -9877,13 +10127,14 @@ class Interp {
 
 	/**
 	 * @param e An expression.
+	 * @param behind The name behind the dot that follows it.
 	 * @return What the variable it names holds or the type it names, found without evaluating it, or null for any other.
 	 */
-	function namedBy(e:Expr):Dynamic {
+	function namedBy(e:Expr, behind:String):Dynamic {
 		return switch (ExprTools.expr(e)) {
 			case EIdent(id):
 				var l:Null<Variable> = slot(id);
-				l != null ? l.a ?? l.r : imports.kept(id) ?? packageType(id);
+				l != null ? l.a ?? l.r : isValueBefore(id, behind) ? null : imports.kept(id) ?? packageType(id);
 			case EField(_, _, _):
 				var path:Null<String> = ScriptedClass.dotted(e);
 				path == null || !path.isTypeIdentifier() && path.indexOf('.') < 0 ? null : typeNamed(path);
@@ -10036,7 +10287,7 @@ class Interp {
 	 * @return Its type there, as `writtenIn` reads it, or null when nothing here knows it.
 	 */
 	function methodValue(owner:Expr, on:Dynamic, f:String):Null<CType> {
-		on ??= namedBy(owner);
+		on ??= namedBy(owner, f);
 		var holder:Dynamic = on is AbstractValue || on is ScriptedAbstract ? null : declaring(on);
 		if (on == null)
 			switch (declaredType(owner)) {
@@ -10099,6 +10350,8 @@ class Interp {
 						var found:Dynamic = imports.kept(id);
 						if (found == null)
 							found = variables.kept(id);
+						else if (besideType && isTypeValue(found))
+							found = typeBefore(e, f) ?? imports.kept(id + BESIDE_TYPE) ?? found;
 						if (found != null)
 							base = resolveMirror(found);
 					}
@@ -10181,7 +10434,7 @@ class Interp {
 						got = getLocal(field);
 						valued = true;
 					} else if (isResolvable(field)) {
-						got = resolve(field);
+						got = besideType ? ahead(field, __tempResolveFields[1]) : resolve(field);
 						valued = true;
 					} else if (field == 'std' && __tempResolveFields.length > 1) {
 						/** `std.Type` and `std.haxe.Json` name what is outside any package, whatever else has the name here. */
