@@ -135,20 +135,6 @@ class FirstValues {
 					}
 				}'
 		], 'Zed.z local member 1 before after answer | 2,3,3,4,5 | 4,5');
-		world('constants that are declared later', [
-			'package world;
-				class Con {
-					static inline var FIRST:Int = LAST + 1;
-					static var a:Int = NEXT + 1;
-					static var b:Int = plain + 1;
-					static var c:Int = Con.plain + 1;
-					static inline var NEXT:Int = 5;
-					static var plain:Int = 5;
-					static inline var LAST:Int = 9;
-					public static function answer():Dynamic
-						return [FIRST, a, b, c, NEXT, plain].join(",");
-				}'
-		], '10,6,1,6,5,5');
 		world('__init__ that needs another class', [
 			'package world;
 				class One {
@@ -180,7 +166,7 @@ class FirstValues {
 						HostSeen.note("world.seen", "Base.init");
 					}
 				}'
-		], 'Two.init Two.x One.init 2 Base.init Sub.init One.y Base.b Sub.s | 6,2,8,7');
+		], 'Base.init Two.init Two.x One.init 3 Sub.init Base.b One.y Sub.s | 7,3,8,6');
 		world('what a function needs that is called or handed on', [
 			'package world;
 				class Last {
@@ -210,15 +196,6 @@ class FirstValues {
 					public static var x:Int = HostSeen.note("world.seen", "Deep.x");
 				}'
 		], 'Later.kept Deep.x Needed.value Asks.got make | 7,3,3');
-		world('one that a function changes before its own turn', [
-			'package world;
-				class Own {
-					static var count:Int = next();
-					static var id:Int = 0;
-					static function next():Int return ++id;
-					public static function answer():Dynamic return count + " " + id;
-				}'
-		], '1 0');
 		world('static locals of functions in statics', [
 			'package world;
 				class Loc {
@@ -304,7 +281,7 @@ class FirstValues {
 					public function new() {}
 					public function tell():String return "thing" + made;
 				}'
-		], 'Tools.by Late.v Use.a Thing.made | 5 thing4');
+		], 'Late.v Thing.made Tools.by Use.a | 7 thing2');
 		world('static locals in every place', [
 			'package world;
 				class Locs {
@@ -531,5 +508,46 @@ class FirstValues {
 					}
 				}'
 		], '11an10z 11an10z 11|11an10z 11');
+	}
+
+	/**
+	 * The ones that count on a number that has no value yet, which is 0 where a number is never null.
+	 *
+	 * @param world What to do with one.
+	 */
+	public static function early(world:World):Void {
+		world('constants that are declared later', [
+			'package world;
+				class Con {
+					static inline var FIRST:Int = LAST + 1;
+					static var a:Int = NEXT + 1;
+					static var b:Int = plain + 1;
+					static var c:Int = Con.plain + 1;
+					static inline var NEXT:Int = 5;
+					static var plain:Int = 5;
+					static inline var LAST:Int = 9;
+					public static function answer():Dynamic
+						return [FIRST, a, b, c, NEXT, plain].join(",");
+				}'
+		], '10,6,1,1,5,5');
+		world('one that a function changes before its own turn', [
+			'package world;
+				class Own {
+					static var count:Int = next();
+					static var id:Int = 0;
+					static function next():Int return ++id;
+					public static function answer():Dynamic return count + " " + id;
+				}'
+		], '1 0');
+		world('one that a function changes by the name of the class before its own turn', [
+			'package world;
+				class Own {
+					static var count:Int = next();
+					static var twice:Int = Own.next() * 2;
+					static var id:Int = 5;
+					static function next():Int return ++Own.id;
+					public static function answer():Dynamic return count + " " + twice + " " + Own.id;
+				}'
+		], '1 4 5');
 	}
 }

@@ -717,9 +717,12 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		unfilled.set(name, false);
 	}
 
-	/** @return Whether a static waits for another one. */
-	function waits(name:String):Bool {
-		return unfilled != null && unfilled.get(name) == false;
+	/**
+	 * @param name The name of a static, or null.
+	 * @return Whether it waits for another one before it can get its first value.
+	 */
+	public function waits(name:Null<String>):Bool {
+		return name != null && unfilled != null && unfilled.get(name) == false;
 	}
 
 	/** Notes that its statics have had their turn. */
@@ -797,16 +800,21 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	function attempt(name:String, written:Null<Expr>, run:Void->Void, isLast:Bool):Bool {
 		var failure:Null<haxe.Exception> = null;
 		var around:Int = Interp.deferring;
+		var outer:Null<ScriptedClass> = Interp.filling;
+		var isPutOff:Bool = false;
 		Interp.deferring = isLast ? 0 : 1;
+		Interp.filling = this;
 		try {
 			run();
 		} catch (d:Defer) {
-			Interp.deferring = around;
-			return false;
+			isPutOff = true;
 		} catch (e:haxe.Exception) {
 			failure = e;
 		}
 		Interp.deferring = around;
+		Interp.filling = outer;
+		if (isPutOff)
+			return false;
 
 		note(name);
 		if (failure == null)

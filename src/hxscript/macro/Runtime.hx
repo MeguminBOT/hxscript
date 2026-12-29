@@ -11,15 +11,15 @@ import sys.io.Process;
  * Which C++ runtime a build links, libhxcpp or hxcpp, and what is said when it is not libhxcpp.
  *
  * hxScript is built and tested against [libhxcpp](https://github.com/openfl/libhxcpp), the
- * continuation of hxcpp. It carries the cppia fixes that compiled scripts rely on to agree with the
- * same script interpreted (issues 1, 2, 3 and 7 of `HXCPP-ISSUES.md`, and more), so it is what this
- * library asks for on hxcpp builds.
+ * continuation of hxcpp. It carries the fixes scripts rely on (those of `HXCPP-ISSUES.md`), so it is
+ * what this library asks for on hxcpp builds.
  *
- * **hxcpp is still allowed.** A build against it is not stopped: it gets one warning naming what
- * it misses and how to install libhxcpp, and goes on. `-D hxscript_allow_hxcpp` says the fallback is
- * meant and silences the warning; `-D hxscript_require_libhxcpp` turns it into an error, for a CI
- * that must not ship against hxcpp by accident. A build whose toolchain pins its own hxcpp, which
- * ceramic's does, is not warned either, since the project cannot follow the advice.
+ * **hxcpp is still allowed.** A build against one with the same fixes put in goes on without a word.
+ * Against any other it is not stopped either: it gets one warning naming what is missing and how to
+ * get it. `-D hxscript_allow_hxcpp` says that is meant and silences the warning;
+ * `-D hxscript_require_libhxcpp` turns it into an error, for a CI that must not ship against hxcpp by
+ * accident. A build whose toolchain pins its own hxcpp, which ceramic's does, is not warned either,
+ * since the project cannot follow the advice.
  *
  * It is a check rather than a haxelib dependency because a dependency cannot fall back: haxelib
  * refuses `-lib hxscript` outright when a dependency is not installed, and it would put libhxcpp's
@@ -56,17 +56,14 @@ class Runtime {
 			return;
 
 		var required:Bool = Context.defined('hxscript_require_libhxcpp');
-		if (!required && (Context.defined('hxscript_allow_hxcpp') || toolchain() != null))
+		if (!required && (Context.defined('hxscript_allow_hxcpp') || toolchain() != null || isPatched()))
 			return;
 
 		var linked:String = library == null ? 'a C++ runtime haxelib could not name' : (version == null ? library : '$library $version');
-		var affects:String = Context.defined('hxscript_cppia')
-			? 'compiled scripts can disagree with the same script interpreted, or end the process'
-			: 'a later -D hxscript_cppia would compile scripts on a runtime with known cppia faults';
-
 		var message:String = 'hxscript: this build links $linked, not libhxcpp. hxScript is built and tested against '
-			+ 'libhxcpp, which carries the cppia fixes listed in HXCPP-ISSUES.md; without them $affects. '
-			+ 'Install it with `haxelib install libhxcpp` then `haxelib run libhxcpp setup`. ';
+			+ 'libhxcpp, which carries fixes scripts rely on; without them one can end the process, and a compiled one can '
+			+ 'disagree with the same script interpreted. Install it with `haxelib install libhxcpp` then '
+			+ '`haxelib run libhxcpp setup`. $ISSUES tells how to put the fixes into hxcpp instead. ';
 
 		if (required) {
 			Context.error(message + '-D hxscript_require_libhxcpp is set, so the build stops here.', Context.currentPos());
@@ -98,7 +95,29 @@ class Runtime {
 		if (pinnedBy != null)
 			return '$named, $pinnedBy\'s own';
 
-		return '$named, fallback (libhxcpp is what hxScript is tested against)';
+		return isPatched() ? '$named with the fixes' : '$named, fallback (libhxcpp is what hxScript is tested against)';
+	}
+
+	/** Where the faults of hxcpp and their fixes are described. */
+	static inline final ISSUES:String = 'https://github.com/MeguminBOT/hxScript/blob/main/HXCPP-ISSUES.md';
+
+	/** What `isPatched` answered, or null as long as it was not asked. */
+	static var patched:Null<Bool> = null;
+
+	/** @return Whether the hxcpp of this build has the fixes put in: those for issues 9 and 11 are there last. */
+	static function isPatched():Bool {
+		if (patched == null) {
+			var root:Null<String> = library == 'hxcpp' ? haxelibPath('hxcpp') : null;
+			patched = root != null
+				&& holds('$root/include/hx/Macros.h', '_hx_isEnumValueOf')
+				&& holds('$root/src/hx/cppia/Cppia.cpp', 'MemReference<hx::Object *,locObj>');
+		}
+		return patched;
+	}
+
+	/** @return Whether there is such a file, with that text in it. */
+	static function holds(path:String, text:String):Bool {
+		return FileSystem.exists(path) && File.getContent(path).indexOf(text) >= 0;
 	}
 
 	/**

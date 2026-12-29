@@ -19,6 +19,7 @@ import hxscript.compile.Result;
  * definitely refuses.
  */
 @:access(hxscript.cppia.Backend)
+@:access(hxscript.Environment)
 class LoadFailureTest {
 	/** @return A world of a library, some users of it, and modules of other names with a user of the first. */
 	static function world(pack:String, users:Int, others:Array<String>):Environment {
@@ -131,7 +132,7 @@ class LoadFailureTest {
 		var jit:Bool = Backend.jit;
 		Backend.jit = Backend.jitStarted = true;
 
-		TestCase.ok('what is refused without the JIT too is no fault of it', !Backend.retryWithoutJit(junk, [for (module in env.modules) module], env, report));
+		TestCase.ok('what is refused without the JIT too is no fault of it', !Backend.retryWithoutJit(junk, env.inOrder(), env, report));
 		TestCase.ok('the JIT is still on', Compiler.jit);
 		TestCase.ok('the JIT retry is still there for a later batch', !Backend.jitDropped);
 		TestCase.ok('the world has none of it', !env.substituting && !env.compiled.keys().hasNext());
@@ -148,7 +149,7 @@ class LoadFailureTest {
 	static function narrowing():Void {
 		var env:Environment = world('nlink', 6, ['Bad']);
 		var report:Report = Report.empty();
-		var modules:Array<Module> = [for (module in env.modules) module];
+		var modules:Array<Module> = env.inOrder();
 		var whole:Result = Backend.assemble(hxscript.compile.Assembly.units(modules), [], [], null, false);
 
 		TestCase.ok('the rest of the batch loads', Backend.leaveOut(modules, whole, 'Could not link nlink.Bad', env, report));
@@ -168,7 +169,7 @@ class LoadFailureTest {
 	 */
 	static function suspected():Void {
 		var env:Environment = world('nboth', 4, ['BadRight', 'BadCenter']);
-		var modules:Array<Module> = [for (module in env.modules) module];
+		var modules:Array<Module> = env.inOrder();
 		var whole:Result = Backend.assemble(hxscript.compile.Assembly.units(modules), [], [], null, false);
 		function names(fault:String):String {
 			var found:Array<String> = [for (module in Backend.suspects(modules, whole, fault)) module.name];

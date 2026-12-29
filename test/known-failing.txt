@@ -224,12 +224,9 @@ eval-interp,hxcpp-interp,hl-interp,hlvm-interp|haxe issues/Issue6446.test|the ho
 eval-interp|haxe issues/Issue6674.test|answers fails at 6: "threw Unexpected value , expected Array" for "an answer"
 hl-interp,hl-bytecode,hlvm-interp|haxe issues/Issue6674.test|a text called with an index is no function
 hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|haxe issues/Issue8075.test|the element type of an array is not known from what is put in later
-hl-interp,hl-bytecode|haxe issues/Issue9678.test|gives no answer
 eval-interp|haxe issues/Issue9744.testExternProperty|answers fails at 6: "threw Extern function world.unit.issues.NativeVirtualArray.new is not implemented" for "an answer"
 eval-interp|haxe library/Unicode|a constructor is named bare where only the function of the host says which enum is wanted
-hxcpp-interp,hl-interp,hlvm-interp|haxe library/UnicodeString|a constructor is named bare where only the function of the host says which enum is wanted
 eval-interp|haxe library/haxe.Utf8|ends the process
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|haxe library/haxe.ds.EnumValueMap|a constructor is named bare where only the function of the host says which enum is wanted
 hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|haxe library/haxe.ds.Vector|the element type of a Vector is not known from a later use
 eval-interp|haxe library/haxe.io.BytesBuffer|answers fails at 39: false for true
 hlvm-interp|haxe library/haxe.atomic.AtomicBool|gives no answer

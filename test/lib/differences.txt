@@ -121,6 +121,10 @@ overrides/parameters of every kind, every other one typed|an override that leave
 overrides/parameters of every kind, the others typed|an override that leaves a type out has the one the base wrote|does not compile
 overrides/a base with a type parameter, without types|an override that leaves a type out has the one the base wrote|does not compile
 statics/first values of two classes that need each other in turn|first values that need each other are given as soon as they can be|does not compile
+first values/two classes that need each other|a static that is read before its turn has its first value then|late null early own 3 | 1 2 3 3 on eval, late 0 early own 3 | 1 2 3 3 on hxcpp
+first values/static locals of functions and methods|a static that is read before its turn has its first value then|local member null before after Zed.z answer | 1,2,2,3,4 | 3,4 on eval, local member 0 before after Zed.z answer | 1,2,2,3,4 | 3,4 on hxcpp
+first values/__init__ that needs another class|a static that is read before its turn has its first value then|Base.b Base.init Two.x Two.init One.y One.init 3 Sub.s Sub.init | 5,3,7,1 on eval, Base.init Two.init One.init 0 Sub.init Base.b Two.x One.y Sub.s | 7,6,8,5 on hxcpp
+first values/a dynamic function that is replaced|what __init__ puts in the place of a dynamic function stays there, as on HashLink|second1 second2 first3 third47 third57 first6 on eval, first1 first2 first3 third47 third57 first6 on hxcpp
 host classes/a safe class, *|@:safe is of this library, Haxe throws what a method throws|threw x
 host classes/a safe class over one that is not, and one that is not over a safe one|@:safe is of this library, Haxe throws what a method throws|xxx
 properties/??= on a property that holds something|??= reads its place once and writes only where null is, Haxe 4.3 calls the setter every time|5:get,get,set:5

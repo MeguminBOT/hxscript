@@ -116,6 +116,9 @@ private class Collector {
 	/** The classes Haxe itself runs on this target. */
 	var run:Array<String> = [];
 
+	/** The `import.hx` of the specifications of the library. */
+	var prelude:Array<String> = [];
+
 	var directives:StringBuf;
 	var out:HaxeTests.HaxeTestList = {tests: [], sources: {}, unasked: []};
 
@@ -153,6 +156,11 @@ private class Collector {
 		for (path in names)
 			tests(sources.get(path), true);
 
+		var shared:String = 'unit/spec/import';
+		if (FileSystem.exists('$root/$shared.hx')) {
+			prelude = [shared.replace('/', '.')];
+			out.sources.set(prelude[0], File.getContent('$root/$shared.hx').replace('\r', ''));
+		}
 		specifications('unitstd', []);
 		return out;
 	}
@@ -496,7 +504,7 @@ private class Collector {
 			out.tests.push({
 				from: 'library',
 				name: name,
-				sources: [for (each in needed) each.path],
+				sources: prelude.concat([for (each in needed) each.path]),
 				type: 'world.unit.spec.$type',
 				calls: ['test']
 			});

@@ -343,8 +343,9 @@ haxelib install libhxcpp
 haxelib run libhxcpp setup
 ```
 
-On hxcpp, `python patches/apply-hxcpp.py` applies them to a checkout you already have. Those for issues 1, 2,
-3 and 7 are also on [`MeguminBOT/hxcpp`, branch `patched-hxscript`](https://github.com/MeguminBOT/hxcpp/tree/patched-hxscript).
+On hxcpp, `python patches/apply-hxcpp.py` applies them to a checkout you already have, and
+[`MeguminBOT/hxcpp`, branch `patched-hxscript`](https://github.com/MeguminBOT/hxcpp/tree/patched-hxscript), is hxcpp
+with them put in.
 
 ## What is not known
 

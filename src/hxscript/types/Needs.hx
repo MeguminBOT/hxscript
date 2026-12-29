@@ -13,11 +13,8 @@ enum Mention {
 	/** A class. */
 	MType(of:ScriptedClass);
 
-	/**
-	 * A static of a class. `isBare` tells that it is written without the class, as only the class itself can, or only
-	 * assigned to: what does so takes the static as it is by then.
-	 */
-	MStatic(of:ScriptedClass, name:String, isBare:Bool);
+	/** A static of a class. */
+	MStatic(of:ScriptedClass, name:String);
 
 	/** A new object of a class. */
 	MNew(of:ScriptedClass);
@@ -128,7 +125,7 @@ class Needs {
 					typed(v.type);
 					for (accessor in [v.get == 'get' ? 'get_' + name : null, v.set == 'set' ? 'set_' + name : null])
 						if (accessor != null && memberOf(of, accessor) != null)
-							found.push(MStatic(of, accessor, true));
+							found.push(MStatic(of, accessor));
 				case _:
 			}
 		});
@@ -179,7 +176,7 @@ class Needs {
 			case KVar(v):
 				v.expr != null && isPlain(v.expr) && Lambda.foreach(first(of, name), mention -> switch (mention) {
 					case MType(_) | MMaybe(_, _): true;
-					case MStatic(other, part, _): other == of && part == name || isConstant(other, part);
+					case MStatic(other, part): other == of && part == name || isConstant(other, part);
 					case _: false;
 				});
 			case KFunction(_): false;
@@ -288,10 +285,10 @@ class Needs {
 				named(name, false);
 
 			case EField(o, name):
-				member(o, name, false);
+				member(o, name);
 
 			case EBinop('=', {e: EField(o, name)}, value):
-				member(o, name, true);
+				member(o, name);
 				walk(value);
 
 			case ECall(callee, args):
@@ -430,7 +427,7 @@ class Needs {
 
 		var own:Null<FieldDecl> = memberOf(type, name);
 		if (own != null) {
-			found.push(own.access.contains(AStatic) ? MStatic(type, name, true) : MMember(name));
+			found.push(own.access.contains(AStatic) ? MStatic(type, name) : MMember(name));
 			return true;
 		}
 		if (type.hasMember(name)) {
@@ -442,7 +439,7 @@ class Needs {
 		if (held is Reference) {
 			switch (cast(held, Reference)) {
 				case RProperty(of, field):
-					ofType(of, field, false);
+					ofType(of, field);
 				case _:
 			}
 			return true;
@@ -467,10 +464,10 @@ class Needs {
 	}
 
 	/** Reads a member of something. */
-	function member(o:Expr, name:String, isWritten:Bool):Void {
+	function member(o:Expr, name:String):Void {
 		var of:Dynamic = typeOf(o);
 		if (of != null) {
-			ofType(of, name, isWritten);
+			ofType(of, name);
 			return;
 		}
 
@@ -482,13 +479,13 @@ class Needs {
 	}
 
 	/** Reads a static of a type. */
-	function ofType(of:Dynamic, name:String, isWritten:Bool):Void {
+	function ofType(of:Dynamic, name:String):Void {
 		var holder:Null<ScriptedClass> = classOf(of);
 		if (holder == null)
 			return;
 
 		var field:Null<FieldDecl> = memberOf(holder, name);
-		found.push(field == null || !field.access.contains(AStatic) ? MType(holder) : MStatic(holder, name, isWritten));
+		found.push(field == null || !field.access.contains(AStatic) ? MType(holder) : MStatic(holder, name));
 	}
 
 	/** @return The type an expression names, a class of the host included, or null when it is a value. */
@@ -524,7 +521,7 @@ class Needs {
 		if (of is ScriptedClass)
 			found.push(MNew(cast of));
 		else if (of is ScriptedAbstract && (cast of : ScriptedAbstract).impl != null)
-			found.push(MStatic((cast of : ScriptedAbstract).impl, ScriptedAbstract.CTOR, true));
+			found.push(MStatic((cast of : ScriptedAbstract).impl, ScriptedAbstract.CTOR));
 	}
 
 	/** Notes the functions a value may go through where a type is written, when that is one of an abstract. */

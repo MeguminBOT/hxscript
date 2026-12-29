@@ -11,7 +11,7 @@ whatever `haxelib path hxcpp` reports, which is not always the one being read.
 
 **libhxcpp, which hxScript asks for.** [libhxcpp](https://github.com/openfl/libhxcpp) is the
 continuation of hxcpp, and carries the fixes for issues 1, 2, 3, 7, 9 and 10 in code of its own rather
-than the texts below. Its setup points the name `hxcpp` at it, so the compiler, `-lib hxcpp`
+than the texts below. Issue 11 it never had. Its setup points the name `hxcpp` at it, so the compiler, `-lib hxcpp`
 and every library that depends on hxcpp use it with no other change:
 
 ```sh
@@ -19,13 +19,13 @@ haxelib install libhxcpp
 haxelib run libhxcpp setup
 ```
 
-A build against hxcpp is warned once and goes on; `-D hxscript_allow_hxcpp` silences that and
-`-D hxscript_require_libhxcpp` makes it an error. `python patches/apply-hxcpp.py` recognises a
-libhxcpp checkout and leaves it alone.
+A build against an hxcpp without the fixes is warned once and goes on; `-D hxscript_allow_hxcpp` silences
+that, and `-D hxscript_require_libhxcpp` stops every build that does not use libhxcpp.
+`python patches/apply-hxcpp.py` recognises a libhxcpp checkout and leaves it alone.
 
-**On hxcpp, two ways, and the second has more fixes.**
+**On hxcpp, two ways, with the same fixes.**
 
-**A prepatched hxcpp.** The fixes for issues 1, 2, 3 and 7 are already applied on
+**A prepatched hxcpp.** They are already applied on
 [`MeguminBOT/hxcpp`, branch `patched-hxscript`](https://github.com/MeguminBOT/hxcpp/tree/patched-hxscript):
 
 ```sh
@@ -34,8 +34,7 @@ haxelib git hxcpp https://github.com/MeguminBOT/hxcpp patched-hxscript
 
 Nothing else about it diverges from upstream, so this is the ordinary hxcpp with the fixes in it.
 The trade is the usual one for tracking a fork: `haxelib upgrade` will not move it, so it wants
-pulling by hand when upstream moves. It does not have the fixes for issues 9 and 10, which the script
-below adds to it as well.
+pulling by hand when upstream moves.
 
 **Or patch the hxcpp you already have.**
 
@@ -55,8 +54,8 @@ what "covered" means.
 **hxcpp compiles its runtime into each project** either way, so anything built before applying keeps
 the old behaviour until it is rebuilt. Delete the binary rather than trusting a rebuild to notice.
 
-Issues 1, 2, 3, 7, 9 and 10 are covered by libhxcpp and by the script, which knows hxcpp 4.3.2 and git
-master. The rest have no patch yet.
+Issues 1, 2, 3, 7, 9, 10 and 11 are covered by libhxcpp, by the fork and by the script, which knows hxcpp
+4.3.2 and git master. The rest have no patch yet.
 
 **Issue 1's fix is required, not optional.** This library declares a `Bool` field with its real type
 by default, which is what makes a boolean read back as `true` in every mode including jitted. Against
@@ -76,8 +75,9 @@ stock hxcpp and agreement only while interpreting.
 | 6 | An hxcpp binary writing to `NUL` on Windows ends there | open, avoided rather than fixed |
 | 7 | A jitted `throw` never leaves the context, so the caller reads null | fixed in libhxcpp 6.0.0, patched on the fork |
 | 8 | A `Bool` put in a `Map` from a script comes back an `Int` | open, and it is Haxe's std rather than hxcpp |
-| 9 | A value of one enum passes for a value of every enum | fixed in libhxcpp, patched by the script |
-| 10 | A class passes for an `Enum` and an enum for a `Class` | fixed in libhxcpp, patched by the script |
+| 9 | A value of one enum passes for a value of every enum | fixed in libhxcpp, patched on the fork |
+| 10 | A class passes for an `Enum` and an enum for a `Class` | fixed in libhxcpp, patched on the fork |
+| 11 | A setter over a field that holds an object calls itself without end | in git master from March to November 2026 only, patched on the fork |
 
 Everything listed here has been reproduced. Something suspected and not yet pinned down does not go
 in this file, because a wrong entry costs more than a missing one.
@@ -407,3 +407,28 @@ for a class and for an enum.
 
 `Enum` becomes a type with a class object of its own, and `__instanceof` asks `__IsEnum()` where one of the
 two is meant. This is how libhxcpp does it.
+
+---
+
+## 11. A setter over a field that holds an object calls itself without end
+
+**`src/hx/cppia/Cppia.cpp`, `GetFieldByLinkage::link`, from upstream's `c389c87c` of 2026-03-22 up to
+`23514a5f` (#1457) of 2026-11-05.** hxcpp 4.3.2 is older and does not have it, a git master of today is newer
+and does not have it either.
+
+Between the two, a field that holds an object was reached by its name rather than at its place in the
+instance. By its name a property is written through its setter, also inside that setter:
+
+```haxe
+public var child(default, set):Sprite;
+
+function set_child(v:Sprite):Sprite
+	return child = v;          // calls set_child again
+```
+
+The process ended or hung, in any compiled class with a setter over an object, a function, an array or a
+`Null<Int>`.
+
+### The patch
+
+Upstream's own: such a field is reached at its place again, except for Haxe 5.

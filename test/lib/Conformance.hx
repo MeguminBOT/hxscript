@@ -127,10 +127,10 @@ class Conformance {
 		section('statics');
 		Statics.run(world);
 		section('first values');
-		FirstValues.run(world);
+		firstValues();
 		section('started first');
 		isStarted = true;
-		FirstValues.run(world);
+		firstValues();
 		isStarted = false;
 		section('arguments');
 		Arguments.run(world);
@@ -195,6 +195,13 @@ class Conformance {
 
 	static function section(name:String):Void {
 		part = name;
+	}
+
+	static function firstValues():Void {
+		FirstValues.run(world);
+		targets = ['cpp', 'hl', 'java'];
+		FirstValues.early(world);
+		targets = [];
 	}
 
 	/** Adds a case made of one body, and its loose form when it needs nothing around that body. */

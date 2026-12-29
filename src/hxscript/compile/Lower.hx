@@ -401,7 +401,7 @@ class Lower {
 		var kind:Null<Kind> = v.type == null && written != null ? null : world.held(shape, field);
 		var given:Term = body.settled(written, function():Term {
 			var term:Term = written == null ? before(body, shape.type, field.name, pos) : body.value(written, kind);
-			term = kind == null ? body.convert.open(term) : body.convert.to(term, kind);
+			term = kind == null ? body.convert.open(term) : written == null && Types.isAbstract(kind) ? body.abstracts.asItIs(term, kind) : body.convert.to(term, kind);
 			if (kind != null && Types.isLoose(term.kind, kind))
 				world.loosen(shape, field);
 			return term;

@@ -1,13 +1,14 @@
 package hxscript.types;
 
+import haxe.ds.ArraySort;
 import hxscript.Environment;
 import hxscript.Module;
 import hxscript.types.Needs.Mention;
 
 /**
  * Gives the statics of classes their first values: each of them once, in the order Haxe has for them. Constants are there
- * from the start. Then every `static function __init__` runs, and then the statics get theirs, class by class, a class
- * behind those it needs.
+ * from the start. Then every `static function __init__` runs, and then the statics get theirs, class by class: the classes
+ * in the order of their modules' paths, but each behind those it needs.
  *
  * All types of a world are set up before that, so whatever a first value names is there. Where two classes need each
  * other, the static that needs one without a value waits until that has got it.
@@ -146,16 +147,6 @@ class Starter {
 	}
 
 	/**
-	 * Puts a class behind all that are set up by now.
-	 *
-	 * @param of The class.
-	 */
-	public function pass(of:ScriptedClass):Void {
-		if (waiting.remove(of))
-			waiting.push(of);
-	}
-
-	/**
 	 * @param run What to do when every class that is set up by then has its first values. When nothing is going on, that is
 	 *            now.
 	 */
@@ -210,7 +201,7 @@ class Starter {
 		var classes:Array<ScriptedClass> = waiting;
 		waiting = [];
 
-		classes = sorted(classes);
+		classes = sorted(ranked(classes));
 		for (of in classes)
 			opening(of);
 		for (of in classes)
@@ -250,7 +241,7 @@ class Starter {
 		of.hold(name);
 		for (mention in known().first(of, name))
 			switch (mention) {
-				case MStatic(other, part, _) if (other.usable):
+				case MStatic(other, part) if (other.usable):
 					constant(other, part);
 				case _:
 			}
@@ -269,7 +260,7 @@ class Starter {
 			return;
 
 		var used:Array<ScriptedClass> = [];
-		follow(list, function(other:ScriptedClass, _:String, _:Bool):Bool {
+		follow(list, function(other:ScriptedClass, _:String):Bool {
 			if (other != of && !used.contains(other))
 				used.push(other);
 			return true;
@@ -297,17 +288,46 @@ class Starter {
 	/**
 	 * Tells whether the first value of a static comes to another one that has none yet.
 	 *
-	 * One of its own class that is written without the class is taken as it is, as Haxe does.
+	 * One of its own class is taken as it is, as Haxe does.
 	 */
 	function hasToWait(of:ScriptedClass, name:String):Bool {
 		var isTaken:Bool = false;
-		var isThere:Bool = follow(known().first(of, name), function(other:ScriptedClass, used:String, isBare:Bool):Bool {
-			if (other != of || !isBare || (used != name && of.waits(used)))
+		var isThere:Bool = follow(known().first(of, name), function(other:ScriptedClass, used:String):Bool {
+			if (other != of || (used != name && of.waits(used)))
 				return false;
 			isTaken = true;
 			return true;
 		}, () -> isTaken);
 		return !isThere;
+	}
+
+	/**
+	 * Puts classes in the order Haxe comes to them: by the package and the name of their module, those of one module as they
+	 * are declared, and its variables last.
+	 *
+	 * @param classes The classes.
+	 * @return They.
+	 */
+	static function ranked(classes:Array<ScriptedClass>):Array<ScriptedClass> {
+		var list:Array<{of:ScriptedClass, pack:Array<String>, name:String, at:Int}> = [];
+		for (of in classes) {
+			var declared:Array<IScriptedType> = of.module == null ? [] : of.module.declared;
+			var at:Int = 0;
+			while (at < declared.length && declared[at] != of
+				&& !(declared[at] is ScriptedAbstract && (cast declared[at] : ScriptedAbstract).impl == of))
+				at++;
+			list.push({of: of, pack: of.module?.pack ?? [], name: of.module?.name ?? '', at: at});
+		}
+
+		ArraySort.sort(list, function(a, b):Int {
+			for (i in 0...a.pack.length)
+				if (i == b.pack.length || a.pack[i] != b.pack[i])
+					return i == b.pack.length || a.pack[i] > b.pack[i] ? 1 : -1;
+			if (a.pack.length < b.pack.length)
+				return -1;
+			return a.name == b.name ? a.at - b.at : a.name > b.name ? 1 : -1;
+		});
+		return [for (one in list) one.of];
 	}
 
 	/**
@@ -351,7 +371,7 @@ class Starter {
 				switch (frame.list[frame.at++]) {
 					case MType(of):
 						enter(of, frame.root);
-					case MStatic(of, name, _) if (!known().isConstant(of, name)):
+					case MStatic(of, name) if (!known().isConstant(of, name)):
 						walk(of, name + ' =', known().first(of, name), frame.root);
 						walk(of, name, known().used(of, name), frame.root);
 						enter(of, frame.root);
@@ -375,12 +395,11 @@ class Starter {
 	 * class something may have made an object of.
 	 *
 	 * @param list What it names.
-	 * @param meet Called for each static without a value: its class, its name and whether it is written without the class.
-	 *             Answers whether to go on.
+	 * @param meet Called for each static without a value: its class and its name. Answers whether to go on.
 	 * @param isTaken Tells whether that made light of one, so that the way there may matter to another class.
 	 * @return Whether it went through to the end.
 	 */
-	function follow(list:Array<Mention>, meet:(ScriptedClass, String, Bool) -> Bool, ?isTaken:Void->Bool):Bool {
+	function follow(list:Array<Mention>, meet:(ScriptedClass, String) -> Bool, ?isTaken:Void->Bool):Bool {
 		var seen:Map<String, Bool> = [];
 		var asked:Map<String, Bool> = [for (name in ASKED) name => true];
 		var frames:Array<{list:Array<Mention>, at:Int}> = [{list: list, at: 0}];
@@ -402,8 +421,8 @@ class Starter {
 
 			switch (frame.list[frame.at++]) {
 				case MType(_):
-				case MStatic(of, name, isBare):
-					if (of.usable && of.lacks(name) && !meet(of, name, isBare))
+				case MStatic(of, name):
+					if (of.usable && of.lacks(name) && !meet(of, name))
 						return false;
 					enter(of, name, known().used(of, name));
 				case MMaybe(of, name):

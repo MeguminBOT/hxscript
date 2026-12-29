@@ -114,9 +114,10 @@ class Table {
 		Sys.exit(failures == 0 ? 0 : 1);
 	}
 
-	/** Adds the tests of Haxe's own one column names. */
+	/** Adds the tests of Haxe's own one column names. Which these are can differ from HashLink's virtual machine to C. */
 	static function borrow(column:Column):Void {
 		var path:String = '$DIR/${column.name}.list';
+		var target:String = column.form ?? column.haxe;
 		if (!FileSystem.exists(path))
 			return;
 
@@ -144,8 +145,8 @@ class Table {
 				questions.push(borrowed.get(id));
 			}
 
-			if (!borrowed.get(id).targets.contains(column.haxe))
-				borrowed.get(id).targets.push(column.haxe);
+			if (!borrowed.get(id).targets.contains(target))
+				borrowed.get(id).targets.push(target);
 		}
 	}
 

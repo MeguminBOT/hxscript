@@ -1271,11 +1271,11 @@ class Calls {
 			}
 
 		var type:Dynamic = scope.typeNamed(path);
-		if (type is ScriptedTypedef) {
-			type = Access.unalias(type);
-			if (type is ScriptedClass && (cast type : ScriptedClass).hasParams() && (want == null || !Types.solid(want).match(KClass(_ == type => true, _))))
-				want = Types.kindOf(CTPath(path.split('.'), null), scope);
-		}
+		var isAlias:Bool = type is ScriptedTypedef;
+		type = Access.unalias(type);
+		if (type is ScriptedClass && (cast type : ScriptedClass).hasParams() && (isAlias || scope.typedefNamed(path) != null)
+			&& (want == null || !Types.solid(want).match(KClass(_ == type => true, _))))
+			want = Types.kindOf(CTPath(path.split('.'), null), scope);
 		if (type == null)
 			type = TypeTools.resolve(path, scope.environment);
 		if (type == null && path.indexOf('.') < 0)

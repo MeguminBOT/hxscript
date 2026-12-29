@@ -3,6 +3,7 @@ package hxscript.types;
 import haxe.Constraints.IMap;
 import haxe.ds.ObjectMap;
 import hxscript.Module;
+import hxscript.lib.stdlib.Abstracts;
 import hxscript.proxy.TypeProxy;
 
 /**
@@ -101,9 +102,9 @@ class Snapshot {
 		return v;
 	}
 
-	/** @return What a script of the new world declares under a path, ready to be used, or null. */
+	/** @return What a script of the new world declares under a path, or else the library as a script, ready to be used, or null. */
 	function declared(path:String):Null<IScriptedType> {
-		var type:Null<IScriptedType> = world?.resolve(path);
+		var type:Null<IScriptedType> = world?.resolve(path) ?? Abstracts.resolve(path);
 		if (type == null || type.module == null || type.initialized || type.initializing || type.failed)
 			return type;
 
