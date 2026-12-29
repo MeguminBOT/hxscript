@@ -134,6 +134,23 @@ class Members {
 		return t == null || given == null || given.length == 0 || given.length != type.params.length ? t : TypeParams.filled(t, type.params, given);
 	}
 
+	/**
+	 * @param type An enum of the host.
+	 * @param name One of its constructors.
+	 * @param args What that is given.
+	 * @return The same with null for the optional arguments that were left out.
+	 */
+	public static function whole(type:Dynamic, name:String, args:Array<Dynamic>):Array<Dynamic> {
+		return switch (member(Type.getEnumName(type), name, true)) {
+			case CTFun(takes, _) if (takes.length > args.length && takes[args.length].match(CTOpt(_))):
+				var all:Array<Dynamic> = args.copy();
+				while (all.length < takes.length && takes[all.length].match(CTOpt(_)))
+					all.push(null);
+				all;
+			case _: args;
+		}
+	}
+
 	/** @return The type parameters of a type of the host. */
 	public static function params(path:String):Array<String> {
 		return find(path)?.params ?? [];

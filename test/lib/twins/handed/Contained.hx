@@ -1,5 +1,6 @@
 package twins.handed;
 
+import haxe.ds.Option;
 import hostaim.Axes;
 import hostaim.Tints;
 
@@ -61,5 +62,21 @@ class Contained {
 		Say.that(axes.get() == Both);
 		var text = new Boxed("red");
 		Say.that(text.get().length);
+	}
+
+	public static function constructorsAsValues():Void {
+		Say.that([1, 2].map(Some));
+		var some = Option.Some;
+		Say.that(some(5));
+		var pair = Stroke.Pair;
+		Say.that(shown(pair([Tint.RED], Flat)));
+		Say.that(shown(pair([Tint.RED, 5], null)));
+		var colored = [for (one in [1, 9]) Colored.bind(_, one)];
+		Say.that([for (one in colored) shown(one(Tint.RED))]);
+		var list:Array<Tint> = [Tint.RED, "red", 3];
+		Say.that(shown(Pair(list, Both)));
+		Say.that([for (one in list) one.red]);
+		list.push("red");
+		Say.that(shown(Pair(list, Both)));
 	}
 }

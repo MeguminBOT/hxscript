@@ -688,8 +688,10 @@ class Access {
 			if (isConstant(type, name))
 				return body.make(made, kind);
 			var takes:Null<Array<Parameter>> = Known.takesOf(type, name, params == null ? null : Types.bind(Externs.enumOf(type)?.params, params));
-			if (takes == null)
-				return body.make(made, KCallable([], kind), false);
+			if (takes == null) {
+				var known:Null<Array<Parameter>> = Known.constructed(type, name, body.shape.scope);
+				return body.make(made, KCallable(known ?? [], kind), known != null);
+			}
 			return body.make(made, KCallable(takes, params != null ? kind : KHost(Type.getEnumName(type), [for (param in Externs.enumOf(type).params) KParameter(param)])));
 		}
 

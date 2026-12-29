@@ -1452,7 +1452,7 @@ class Emitter {
 				return made;
 		if (TypeProxy.getEnumConstructs(type).indexOf(name) < 0)
 			throw refusal('$name, which its enum does not have');
-		return Reflect.makeVarArgs((args:Array<Dynamic>) -> TypeProxy.createEnum(type, name, args));
+		return hxscript.runtime.Fields.maker(type, name);
 	}
 
 	/** @return Whether a class of the host has a static of that name. */

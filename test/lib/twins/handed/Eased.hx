@@ -5,6 +5,7 @@ import hostaim.Easing;
 import hostaim.Easing.Branches;
 import hostaim.Easing.Tree;
 
+@:keep
 class Moving {
 	public var x:Float = 2;
 	public var y:Float = 0.5;
@@ -34,10 +35,12 @@ class Moving {
 	}
 }
 
+@:keep
 class Further extends Moving {
 	public var z:Float = 8;
 }
 
+@:keep
 class Shading extends Aim {
 	public var depth:Float = 4;
 	public var shade(default, set):Float = 6;

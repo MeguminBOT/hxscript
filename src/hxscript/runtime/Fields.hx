@@ -5,6 +5,9 @@ import Type as HaxeType;
 import hxscript.error.ErrorKind;
 import hxscript.error.InterpException;
 import hxscript.proxy.ReflectProxy;
+import hxscript.proxy.TypeProxy;
+import hxscript.types.Members;
+import hxscript.types.TypeTools;
 
 /**
  * A host object's field, read or written by name from a compiled body.
@@ -15,6 +18,16 @@ import hxscript.proxy.ReflectProxy;
  */
 @:keep
 class Fields {
+	/**
+	 * @param type An enum.
+	 * @param name One of its constructors that takes something.
+	 * @return The function that makes a value with it.
+	 */
+	public static function maker(type:Dynamic, name:String):Dynamic {
+		var isHost:Bool = TypeTools.isEnumType(type);
+		return HaxeReflect.makeVarArgs((args:Array<Dynamic>) -> TypeProxy.createEnum(type, name, isHost ? Members.whole(type, name, args) : args));
+	}
+
 	/**
 	 * @param o The object.
 	 * @param f The field.
