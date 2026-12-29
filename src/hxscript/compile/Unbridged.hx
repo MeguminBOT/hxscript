@@ -1,6 +1,6 @@
 package hxscript.compile;
 
-#if (hxscript_cppia || hxscript_hl)
+#if hxscript_cppia
 import hxscript.types.ScriptedClass;
 
 /**

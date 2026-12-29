@@ -12,12 +12,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: tests-${{ github.ref }}-${{ (contains(github.event.head_commit.message || '', '[try]') || contains(github.event.head_commit.message || '', '[hl]')) && 'part' || 'all' }}
+  group: tests-${{ github.ref }}-${{ (contains(github.event.head_commit.message || '', '[try]') || contains(github.event.head_commit.message || '', '[hl]') || contains(github.event.head_commit.message || '', '[bench]')) && 'part' || 'all' }}
   cancel-in-progress: true
 
 jobs:
   test:
-    if: ${{ !contains(github.event.head_commit.message || '', '[try]') && !contains(github.event.head_commit.message || '', '[hl]') }}
+    if: ${{ !contains(github.event.head_commit.message || '', '[try]') && !contains(github.event.head_commit.message || '', '[hl]') && !contains(github.event.head_commit.message || '', '[bench]') }}
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120

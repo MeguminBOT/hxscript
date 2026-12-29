@@ -31,7 +31,7 @@ class Indexing {
 			return get(AbstractTools.underlying(o), i);
 
 		if (o is Array)
-			return #if hl Elements.take(o, toIndex(i)) #else (o : Array<Dynamic>)[toIndex(i)] #end;
+			return (o : Array<Dynamic>)[toIndex(i)];
 
 		if (o == null)
 			throw new InterpException(null, 'Null access to element $i');
@@ -57,11 +57,7 @@ class Indexing {
 			return set(AbstractTools.underlying(o), i, v);
 
 		if (o is Array) {
-			#if hl
-			Elements.put(o, toIndex(i), v);
-			#else
 			(o : Array<Dynamic>)[toIndex(i)] = v;
-			#end
 			return v;
 		}
 

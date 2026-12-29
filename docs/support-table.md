@@ -24,55 +24,66 @@ something wrong in it.
 | part | eval-interp | hxcpp-interp | hxcpp-cppia | hxcpp-cppia-jit | hl-interp | hl-bytecode | hlvm-interp | js-interp | neko-interp |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | basics | 23/23 | 23/23 | 23/23 | 23/23 | 23/23 | 23/23 | 23/23 | 23/23 | 23/23 |
-| loose scripts | **796/797** | 809/809 | - | - | 803/803 | - | **800/803** | **749/797** | **792/797** |
+| loose scripts | **799/800** | 812/812 | - | - | 806/806 | - | **803/806** | **752/800** | **795/800** |
 | closures | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 |
-| enums | 53/53 | 53/53 | **37/53** | **37/53** | 53/53 | **36/53** | 53/53 | **52/53** | 53/53 |
-| abstracts | 60/60 | 60/60 | **30/60** | **30/60** | 60/60 | **21/60** | 60/60 | 60/60 | 60/60 |
-| host | 66/66 | 66/66 | 66/66 | 66/66 | 66/66 | **64/66** | 66/66 | **64/66** | 66/66 |
+| enums | 59/59 | 59/59 | 59/59 | 59/59 | 59/59 | **38/59** | 59/59 | **58/59** | **58/59** |
+| abstracts | 60/60 | 60/60 | 60/60 | 60/60 | 60/60 | **23/60** | 60/60 | 60/60 | 60/60 |
+| host | 66/66 | 66/66 | 66/66 | 66/66 | 66/66 | **44/66** | 66/66 | **64/66** | 66/66 |
 | modules | 9/9 | 9/9 | 9/9 | 9/9 | 9/9 | 9/9 | 9/9 | 9/9 | 9/9 |
 | fields | 22/22 | 22/22 | 22/22 | 22/22 | 22/22 | **16/22** | 22/22 | 22/22 | 22/22 |
 | collections | 80/80 | 80/80 | 80/80 | 80/80 | 80/80 | 80/80 | 80/80 | **79/80** | 80/80 |
-| stdlib | 80/80 | 80/80 | **73/80** | **73/80** | 80/80 | **71/80** | 80/80 | **73/80** | 80/80 |
+| stdlib | 82/82 | 82/82 | 82/82 | 82/82 | 82/82 | **71/82** | 82/82 | **74/82** | 82/82 |
 | matching | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | **9/13** | 13/13 | **11/13** | 13/13 |
 | controlflow | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 |
-| numbers | 75/75 | 75/75 | **69/75** | **69/75** | 75/75 | **65/75** | 75/75 | **55/75** | 75/75 |
-| syntax | 81/81 | 81/81 | 81/81 | 81/81 | 81/81 | **76/81** | 81/81 | **80/81** | 81/81 |
-| inheritance | 114/114 | 114/114 | **427/446** | **428/446** | 114/114 | **425/446** | 114/114 | 114/114 | 114/114 |
+| numbers | 75/75 | 75/75 | 75/75 | 75/75 | 75/75 | **64/75** | 75/75 | **56/75** | 75/75 |
+| syntax | 81/81 | 81/81 | 81/81 | 81/81 | 81/81 | **75/81** | 81/81 | **80/81** | 81/81 |
+| inheritance | 114/114 | 114/114 | 446/446 | 446/446 | 114/114 | **425/446** | 114/114 | 114/114 | 114/114 |
 | shapes | 28/28 | 28/28 | 28/28 | 28/28 | 28/28 | 28/28 | 28/28 | 28/28 | 28/28 |
-| arguments | 48/48 | 48/48 | 48/48 | **47/48** | 48/48 | **47/48** | 48/48 | 48/48 | 48/48 |
-| operators | 31/31 | 31/31 | **27/31** | **28/31** | 31/31 | **27/31** | 31/31 | 31/31 | 31/31 |
-| strings | 38/38 | 38/38 | 38/38 | 38/38 | 38/38 | **36/38** | 38/38 | **36/38** | **35/38** |
-| arrays | **38/39** | 39/39 | **35/39** | **35/39** | 39/39 | **36/39** | 39/39 | **35/39** | 39/39 |
-| maps | 26/26 | 26/26 | **24/26** | **24/26** | 26/26 | **23/26** | 26/26 | 26/26 | 26/26 |
-| flow | 29/29 | 29/29 | 29/29 | 29/29 | 29/29 | 29/29 | 29/29 | 29/29 | 29/29 |
-| functions | 54/54 | 54/54 | **40/54** | **41/54** | 54/54 | **35/54** | **53/54** | **52/54** | **53/54** |
-| classes | 47/47 | 47/47 | **43/47** | **43/47** | 47/47 | **44/47** | 47/47 | 47/47 | 47/47 |
-| properties | 16/16 | 16/16 | **14/16** | **14/16** | 16/16 | **9/16** | 16/16 | 16/16 | 16/16 |
-| structures | **23/24** | 24/24 | **21/24** | **21/24** | 24/24 | **21/24** | 24/24 | **23/24** | **23/24** |
-| reflection | 38/38 | 38/38 | **34/38** | **34/38** | 38/38 | **34/38** | 38/38 | 38/38 | 38/38 |
-| exceptions | 40/40 | 40/40 | **31/40** | **33/40** | 40/40 | **37/40** | 40/40 | **31/40** | 40/40 |
-| extensions | 10/10 | 10/10 | **1/10** | **1/10** | 10/10 | **8/10** | 10/10 | 10/10 | 10/10 |
+| arguments | 48/48 | 48/48 | 48/48 | 48/48 | 48/48 | **46/48** | 48/48 | 48/48 | 48/48 |
+| operators | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 | **27/31** | 31/31 | 31/31 | 31/31 |
+| strings | 39/39 | 39/39 | 39/39 | 39/39 | 39/39 | **36/39** | 39/39 | **37/39** | **36/39** |
+| arrays | **38/39** | 39/39 | 39/39 | 39/39 | 39/39 | **36/39** | 39/39 | **35/39** | 39/39 |
+| maps | 26/26 | 26/26 | 26/26 | 26/26 | 26/26 | **23/26** | 26/26 | 26/26 | 26/26 |
+| flow | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 |
+| functions | 55/55 | 55/55 | 55/55 | 55/55 | 55/55 | **35/55** | **54/55** | **53/55** | **54/55** |
+| classes | 47/47 | 47/47 | 47/47 | 47/47 | 47/47 | **44/47** | 47/47 | 47/47 | 47/47 |
+| properties | 18/18 | 18/18 | 18/18 | 18/18 | 18/18 | **10/18** | 18/18 | 18/18 | 18/18 |
+| structures | **49/50** | 50/50 | 50/50 | 50/50 | 50/50 | **21/50** | 50/50 | **49/50** | **49/50** |
+| reflection | 40/40 | 40/40 | 40/40 | 40/40 | 40/40 | **35/40** | 40/40 | 40/40 | 40/40 |
+| exceptions | 40/40 | 40/40 | 40/40 | 40/40 | 40/40 | **37/40** | 40/40 | **31/40** | 40/40 |
+| extensions | 11/11 | 11/11 | 11/11 | 11/11 | 11/11 | **8/11** | 11/11 | 11/11 | 11/11 |
 | generics | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 |
 | sizes | 17/17 | 17/17 | 17/17 | 17/17 | 17/17 | 17/17 | **11/17** | **12/17** | 17/17 |
-| places | 75/75 | 75/75 | **55/75** | **54/75** | 75/75 | **13/75** | 75/75 | 75/75 | 75/75 |
-| nulls | 27/27 | 27/27 | **9/27** | **9/27** | 27/27 | **23/27** | 27/27 | 27/27 | 27/27 |
-| reach | 66/66 | 66/66 | **54/66** | **54/66** | 66/66 | **54/66** | 66/66 | **58/66** | **65/66** |
-| host arrays | 503/503 | 571/571 | **535/571** | **523/571** | 537/537 | **520/537** | 537/537 | **501/503** | 503/503 |
-| script arrays | 353/353 | 363/363 | **352/363** | **352/363** | 363/363 | **362/363** | 363/363 | 353/353 | 353/353 |
-| imports | 84/84 | 84/84 | **279/332** | **279/332** | 84/84 | **291/332** | 84/84 | **83/84** | 84/84 |
-| host classes | 46/46 | 46/46 | **63/90** | **63/90** | 46/46 | **82/90** | 46/46 | **44/46** | 46/46 |
-| host statics | 86/86 | 86/86 | **76/86** | **76/86** | 86/86 | **64/86** | 86/86 | 86/86 | 86/86 |
-| statics | 77/77 | 77/77 | **116/175** | **116/175** | 77/77 | **102/175** | 77/77 | 77/77 | 77/77 |
-| refusals | 25/25 | 25/25 | **23/25** | **23/25** | 25/25 | **23/25** | 25/25 | 25/25 | 25/25 |
-| twins | 42/42 | **40/43** | **18/43** | **18/43** | 42/42 | **12/42** | 42/42 | - | - |
-| haxe tests | **186/190** | **187/190** | **44/190** | **43/190** | **187/190** | **0/190** | **187/190** | - | - |
-| haxe issues | **831/868** | **829/861** | **604/861** | **607/861** | **830/864** | **0/864** | **831/864** | - | - |
-| haxe library | **51/57** | **55/60** | **32/60** | **32/60** | **54/60** | **0/60** | **52/60** | - | - |
+| places | 75/75 | 75/75 | 75/75 | 75/75 | 75/75 | **13/75** | 75/75 | 75/75 | 75/75 |
+| nulls | 41/41 | 41/41 | 41/41 | 41/41 | 41/41 | **37/41** | 41/41 | 41/41 | 41/41 |
+| reach | 66/66 | 66/66 | 66/66 | 66/66 | 66/66 | **50/66** | 66/66 | **58/66** | **65/66** |
+| host arrays | 503/503 | 571/571 | 571/571 | 571/571 | 537/537 | **503/537** | 537/537 | **501/503** | 503/503 |
+| script arrays | 353/353 | 363/363 | 363/363 | 363/363 | 363/363 | **352/363** | 363/363 | 353/353 | 353/353 |
+| imports | 94/94 | 94/94 | 362/362 | 362/362 | 94/94 | **309/362** | 94/94 | **93/94** | 94/94 |
+| host classes | **52/57** | **52/57** | **104/105** | **104/105** | **52/57** | **86/105** | **52/57** | **49/57** | **52/57** |
+| overrides | **100/102** | **100/102** | 104/104 | 104/104 | **98/102** | **75/104** | **98/102** | **98/102** | **100/102** |
+| host statics | 94/94 | 94/94 | 94/94 | 94/94 | 94/94 | **65/94** | 94/94 | 94/94 | 94/94 |
+| statics | 82/82 | 82/82 | 184/184 | 184/184 | 82/82 | **130/184** | 82/82 | 82/82 | 82/82 |
+| borders | 87/87 | 87/87 | 261/261 | 261/261 | 87/87 | **130/261** | 87/87 | **84/87** | 87/87 |
+| refusals | 25/25 | 25/25 | 25/25 | 25/25 | 25/25 | **23/25** | 25/25 | 25/25 | 25/25 |
+| twins | **1213/1219** | **1201/1210** | **3293/3304** | **3293/3304** | **1210/1216** | **1852/3326** | **1221/1227** | - | - |
+| haxe tests | **188/190** | **189/190** | **170/190** | **170/190** | **189/190** | **0/190** | **189/190** | - | - |
+| haxe issues | **859/868** | **856/861** | **855/861** | **855/861** | **856/864** | **0/864** | **857/864** | - | - |
+| haxe library | **52/57** | **55/60** | **56/60** | **56/60** | **55/60** | **0/60** | **52/60** | - | - |
 
 ## Known to be wrong
 
 | case | columns | what happens |
 | --- | --- | --- |
+| `haxe issues/Issue5179.test` | hl-bytecode@Linux | `ends the process` |
+| `host/a host abstract constant` | hl-bytecode | `is not compiled: uses OpColor, an abstract of the host` |
+| `host/a host abstract constant, read-only accessor` | hl-bytecode | `is not compiled: uses OpColor, an abstract of the host` |
+| `host/a host abstract method on a value` | hl-bytecode | `is not compiled: uses OpColor, an abstract of the host` |
+| `host/a host abstract constant compared` | hl-bytecode | `is not compiled: uses OpColor, an abstract of the host` |
+| `host/a static method of a host abstract` | hl-bytecode | `is not compiled: uses OpBlend, an abstract of the host` |
+| `host/a static of a host abstract that is not a constant` | hl-bytecode | `is not compiled: uses OpVec, an abstract of the host` |
+| `host/an enum abstract annotated with its own type` | hl-bytecode | `is not compiled: uses HostAxes, an abstract of the host` |
+| `host/an enum abstract annotated, an accessor that is false` | hl-bytecode | `is not compiled: uses HostAxes, an abstract of the host` |
 | `host/host static property, Bool in a string` | hl-bytecode | `answers false` |
 | `host/host static property, Bool held as Dynamic` | hl-bytecode | `answers falsefalse` |
 | `fields/host field of a null object reads null` | hl-bytecode | `answers 0` |
@@ -93,6 +104,7 @@ something wrong in it.
 | `numbers/int multiply still wraps` | js-interp | `answers threw Float should be Int` |
 | `loose numbers/int multiply still wraps` | js-interp | `answers threw Float should be Int [script loose343: Float should be Int]` |
 | `numbers/int static still wraps` | js-interp | `answers threw Float should be Int` |
+| `syntax/an enum abstract whose constant collides with an accessor` | hl-bytecode | `is not compiled: uses HostAxes, an abstract of the host` |
 | `syntax/multi catch` | js-interp | `answers int` |
 | `loose syntax/multi catch` | js-interp | `answers int` |
 | `syntax/a dotted host type as a value` | hl-bytecode | `is not compiled: haxe, which is neither a local nor a field here` |
@@ -100,6 +112,7 @@ something wrong in it.
 | `syntax/a dotted host type its module is not named for` | hl-bytecode | `is not compiled: a type that is not written as a name` |
 | `syntax/a dotted host type beside the one its module is named for` | hl-bytecode | `answers threw Null access` |
 | `inheritance/a package named under a script base` | hl-bytecode | `is not compiled: haxe, which is neither a local nor a field here` |
+| `arguments/a boxed abstract handed to a constructor` | hl-bytecode | `is not compiled: uses HostVec, an abstract of the host` |
 | `numbers/int add wraps` | js-interp | `answers 2147483648` |
 | `loose numbers/int add wraps` | js-interp | `answers 2147483648` |
 | `numbers/int multiply wraps` | js-interp | `answers 123456789000` |
@@ -120,313 +133,225 @@ something wrong in it.
 | `loose numbers/NaN comparisons` | js-interp | `answers threw Math has no field isNaN [script loose569: Math has no field isNaN]` |
 | `numbers/infinity` | js-interp | `answers threw Math has no field isFinite` |
 | `loose numbers/infinity` | js-interp | `answers threw Math has no field isFinite [script loose571: Math has no field isFinite]` |
-| `numbers/int64 suffix` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: Could not link static haxe.Int64.make (:6), static haxe.Int64.toStr (:6)` |
-| `numbers/int64 suffix` | hl-bytecode | `answers threw Null access` |
+| `numbers/int64 suffix` | hl-bytecode | `is not compiled: uses haxe.Int64, an abstract of the host` |
 | `numbers/parseInt forms` | js-interp | `answers 12,31,-5,7,` |
 | `loose numbers/parseInt forms` | js-interp | `answers 12,31,-5,7,` |
-| `numbers/uint compares unsigned` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers false` |
-| `numbers/uint as float` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode, js-interp | `answers -1` |
-| `loose numbers/uint as float` | js-interp | `answers -1` |
-| `numbers/uint to text` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers -1` |
-| `numbers/int64 add` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: Could not link static haxe.Int64.make (:6), static haxe.Int64.ofInt (:6), static haxe.Int64.toStr (:6)` |
-| `numbers/int64 add` | hl-bytecode | `answers threw Null access` |
-| `numbers/int64 multiply and modulo` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: Could not link static haxe.Int64.toStr (:6), static haxe.Int64.toInt (:6)` |
-| `numbers/int64 multiply and modulo` | hl-bytecode | `answers threw Null access` |
+| `numbers/uint compares unsigned` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `numbers/uint as float` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `numbers/uint to text` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `numbers/int64 add` | hl-bytecode | `is not compiled: uses haxe.Int64, an abstract of the host` |
+| `numbers/int64 multiply and modulo` | hl-bytecode | `is not compiled: uses haxe.Int64, an abstract of the host` |
+| `numbers/int64 compare` | hl-bytecode | `is not compiled: uses haxe.Int64, an abstract of the host` |
 | `numbers/index evaluated once in a compound` | hl-bytecode | `answers 12,2,3:2` |
 | `numbers/index evaluated once in an increment` | hl-bytecode | `answers 3,2,3:2` |
-| `operators/null coalescing assignment` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: operator ??=` |
 | `operators/null coalescing assignment` | hl-bytecode | `is not compiled: the operator ??=` |
-| `operators/null coalescing assignment on a field` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: operator ??=` |
 | `operators/null coalescing assignment on a field` | hl-bytecode | `is not compiled: the operator ??=` |
 | `operators/if as a value` | hl-bytecode | `is not compiled: this expression as a value` |
-| `operators/try as a value` | hxcpp-cppia | `answers 0` |
-| `operators/null assignment leaves its right side alone` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: operator ??=` |
 | `operators/null assignment leaves its right side alone` | hl-bytecode | `is not compiled: the operator ??=` |
 | `strings/length of text with accents` | neko-interp | `answers 6` |
 | `loose strings/length of text with accents` | neko-interp | `answers 6` |
 | `strings/characters of a text` | hl-bytecode | `answers 0` |
-| `strings/index and character of a text` | hl-bytecode | `answers` |
+| `strings/index and character of a text` | hl-bytecode | `answers ` |
 | `strings/text of an enum` | js-interp | `answers AB(3)C(x,1)` |
 | `strings/methods of a text kept as values` | js-interp | `answers threw TypeError: String.prototype.toLowerCase called on null or undefined` |
 | `strings/methods of a text kept as values` | neko-interp | `answers threw Invalid field access : __s` |
 | `loose strings/methods of a text kept as values` | js-interp | `answers threw String.prototype.toLowerCase called on null or undefined [script loose757: String.prototype.toLowerCase...` |
 | `loose strings/methods of a text kept as values` | neko-interp | `answers threw $scopy [script loose757: $scopy]` |
+| `strings/unicode text` | hl-bytecode | `is not compiled: uses UnicodeString, an abstract of the host` |
 | `strings/unicode text` | neko-interp | `gives no answer` |
 | `loose strings/unicode text` | neko-interp | `gives no answer` |
-| `arrays/while comprehension` | hxcpp-cppia | `answers null` |
-| `arrays/while comprehension` | hxcpp-cppia-jit | `answers [[[[[...]]]]]` |
-| `arrays/array of objects` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: Bad Set expr` |
 | `arrays/searching from an index counted from the end` | hl-bytecode | `ends the process` |
-| `arrays/elements outside an array of texts` | hl-bytecode | `ends the process` |
 | `arrays/array ending in null` | js-interp | `answers 3:1,,:false,true,true:true2:3:1:2` |
 | `loose arrays/array ending in null` | js-interp | `answers 3:1,,:false,true,true:true2:3:1:2` |
 | `arrays/array toString of text` | js-interp | `answers a,b` |
 | `loose arrays/array toString of text` | js-interp | `answers a,b` |
-| `arrays/vector` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new haxe.ds.Vector, an abstract with no class at runtime` |
+| `arrays/vector` | hl-bytecode | `is not compiled: uses haxe.ds.Vector, an abstract of the host` |
 | `arrays/vector` | js-interp | `answers threw hxscript.lib.stdlib.Vectors has no field length` |
-| `loose arrays/vector` | js-interp | `answers threw hxscript.lib.stdlib.Vectors has no field length [script loose849: hxscript.lib.stdlib.Vectors has no fi...` |
-| `arrays/vector from an array` | eval-interp | `Haxe does the same on eval, which has no such cast yet` |
-| `arrays/vector from an array` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: Could not link static haxe.ds.Vector.fromArrayCopy (:6)` |
-| `arrays/vector from an array` | hl-bytecode | `answers threw Null access` |
-| `arrays/vector from an array` | js-interp | `Haxe does the same on eval, which has no such cast yet` |
-| `loose arrays/vector from an array` | eval-interp | `answers threw not yet supported [script loose851: not yet supported]` |
-| `loose arrays/vector from an array` | js-interp | `answers threw array.copy is not a function [script loose851: array.copy is not a function]` |
-| `maps/map comprehension` | hxcpp-cppia, hxcpp-cppia-jit | `answers nullnull` |
-| `maps/empty literal put into a declared map` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `maps/empty literal put into a declared map` | hxcpp-cppia-jit | `answers threw Null Function` |
+| `loose arrays/vector` | js-interp | `answers threw hxscript.lib.stdlib.Vectors has no field length [script loose850: hxscript.lib.stdlib.Vectors has no fi...` |
+| `arrays/vector from an array` | eval-interp, js-interp | `Haxe does the same on eval, which has no such cast yet` |
+| `arrays/vector from an array` | hl-bytecode | `is not compiled: uses haxe.ds.Vector, an abstract of the host` |
+| `loose arrays/vector from an array` | eval-interp | `answers threw not yet supported [script loose852: not yet supported]` |
+| `loose arrays/vector from an array` | js-interp | `answers threw array.copy is not a function [script loose852: array.copy is not a function]` |
 | `maps/empty literal put into a declared map` | hl-bytecode | `answers threw Can't cast String to f64` |
 | `maps/enum values as keys of a literal` | hl-bytecode | `answers 0afalse` |
 | `maps/kind of a map with enum values as keys` | hl-bytecode | `is not compiled: a type that is not written as a name` |
 | `functions/default argument` | hl-bytecode | `answers 6` |
 | `functions/default text argument` | hl-bytecode | `answers nullynull` |
-| `functions/optional argument skipped by type` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers atruenull;a3true;` |
-| `functions/rest arguments` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `functions/rest arguments` | hxcpp-cppia-jit | `answers threw Null Function` |
+| `functions/optional argument skipped by type` | hl-bytecode | `answers atruenull;a3true;` |
 | `functions/rest arguments` | hl-bytecode | `answers 0` |
-| `functions/rest argument length and index` | hxcpp-cppia, hxcpp-cppia-jit | `answers 1null` |
 | `functions/rest argument length and index` | hl-bytecode | `answers threw Can't cast String to hl.types.ArrayDyn` |
-| `functions/rest arguments spread` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unary operator ...` |
 | `functions/rest arguments spread` | hl-bytecode | `is not compiled: this expression as a value` |
-| `functions/rest arguments of a method` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `functions/rest arguments of a method` | hxcpp-cppia-jit | `answers threw Null Function` |
 | `functions/rest arguments of a method` | hl-bytecode | `answers threw Cannot call toArray` |
-| `functions/bind` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier _` |
 | `functions/bind` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
-| `functions/bind a method` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `functions/bind a method` | hxcpp-cppia-jit | `answers threw Null Function` |
 | `functions/bind a method` | hl-bytecode | `answers threw Cannot call bind` |
 | `functions/bind a method` | js-interp | `answers threw TypeError: Cannot convert undefined or null to object` |
 | `functions/bind a method` | neko-interp | `answers threw Invalid field access : length` |
-| `loose functions/bind a method` | js-interp | `answers threw Cannot convert undefined or null to object [script loose969: Cannot convert undefined or null to object]` |
-| `loose functions/bind a method` | neko-interp | `answers threw Invalid field access : length [script loose969: Invalid field access : length]` |
+| `loose functions/bind a method` | js-interp | `answers threw Cannot convert undefined or null to object [script loose974: Cannot convert undefined or null to object]` |
+| `loose functions/bind a method` | neko-interp | `answers threw Invalid field access : length [script loose974: Invalid field access : length]` |
 | `functions/closure keeps its variable` | hl-bytecode | `answers 11` |
 | `functions/dynamic method replaced` | hl-bytecode | `answers threw world.C does not have field f` |
-| `functions/static dynamic function replaced` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: Could not link static function world.T.f (:6)` |
 | `functions/static dynamic function replaced` | hl-bytecode | `answers oldold` |
 | `functions/default argument from a constant` | hl-bytecode | `answers 1` |
-| `functions/position argument filled in` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers nowhere` |
-| `functions/position argument after an optional one` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers 1:nowhere,5:nowhere` |
-| `functions/position argument handed on` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers nowhere,nowhere` |
-| `functions/position argument of a host function` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers nowhere,m` |
+| `functions/position argument filled in` | hl-bytecode | `answers nowhere` |
+| `functions/position argument after an optional one` | hl-bytecode | `answers 1:nowhere,5:nowhere` |
+| `functions/position argument handed on` | hl-bytecode | `answers nowhere,nowhere` |
+| `functions/position argument of a host function` | hl-bytecode | `answers nowhere,m` |
 | `functions/deep recursion` | hlvm-interp | `answers threw StackFrame overflow` |
 | `functions/deep recursion` | js-interp | `answers threw RangeError: Maximum call stack size exceeded` |
-| `loose functions/deep recursion` | hlvm-interp | `answers threw StackFrame overflow [script loose1021: StackFrame overflow]` |
-| `loose functions/deep recursion` | js-interp | `answers threw Maximum call stack size exceeded [script loose1021: Maximum call stack size exceeded]` |
-| `functions/rest argument by its type` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `functions/rest argument by its type` | hxcpp-cppia-jit | `answers threw Null Function` |
+| `loose functions/deep recursion` | hlvm-interp | `answers threw StackFrame overflow [script loose1026: StackFrame overflow]` |
+| `loose functions/deep recursion` | js-interp | `answers threw Maximum call stack size exceeded [script loose1026: Maximum call stack size exceeded]` |
 | `functions/rest argument by its type` | hl-bytecode | `answers 0` |
-| `functions/return inside the block of an arrow function` | hxcpp-cppia | `answers nullnull` |
 | `functions/return inside the block of an arrow function` | hl-bytecode | `is not compiled: this expression as a value` |
-| `classes/field initial values run before the super call` | hxcpp-cppia, hxcpp-cppia-jit | `answers 0` |
-| `classes/safe cast` | hxcpp-cppia | `answers 3null` |
-| `classes/safe cast` | hxcpp-cppia-jit, hl-bytecode | `answers 3no` |
-| `classes/abstract class` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `classes/property of the class above through super` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
+| `functions/rest arguments of a method that is overridden` | hl-bytecode | `is not compiled: this expression as a value` |
+| `classes/safe cast` | hl-bytecode | `answers 3no` |
+| `classes/abstract class` | hl-bytecode | `is not compiled: the compiler failed on it: Null access` |
 | `classes/property of the class above through super` | hl-bytecode | `is not compiled: super, which is neither a local nor a field here` |
 | `properties/stored property with a setter` | hl-bytecode | `ends the process` |
-| `properties/static stored property with a setter` | hxcpp-cppia, hxcpp-cppia-jit | `answers threw Stack Overflow` |
-| `properties/static stored property with a setter` | hl-bytecode | `answers 1` |
 | `properties/setter value of an assignment` | hl-bytecode | `ends the process` |
 | `properties/post increment on a property` | hl-bytecode | `ends the process` |
 | `properties/isVar property` | hl-bytecode | `ends the process` |
-| `properties/bypassAccessor` | hxcpp-cppia, hxcpp-cppia-jit | `answers 400` |
 | `properties/bypassAccessor` | hl-bytecode | `ends the process` |
 | `properties/a setter that failed once stores the next time` | hl-bytecode | `ends the process` |
-| `enums/nested match` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: pattern matching in switch` |
-| `enums/or patterns` | hxcpp-cppia, hxcpp-cppia-jit | `answers 3311` |
-| `enums/or pattern that binds` | hxcpp-cppia, hxcpp-cppia-jit | `answers 1` |
+| `properties/??= on a property that holds null` | hl-bytecode | `is not compiled: the operator ??=` |
+| `properties/??= on a property that holds something` | hl-bytecode | `is not compiled: the operator ??=` |
 | `enums/or pattern that binds` | hl-bytecode | `ends the process` |
-| `enums/equality of enum values` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `enums/equality of enum values` | hxcpp-cppia-jit | `answers threw Null Function` |
 | `enums/equality of enum values` | hl-bytecode | `answers threw Cannot call equals` |
-| `enums/enum index name and parameters` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `enums/enum index name and parameters` | hxcpp-cppia-jit | `answers threw Null Function` |
 | `enums/enum index name and parameters` | hl-bytecode | `answers threw Cannot call getIndex` |
-| `enums/enum match method` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier _` |
 | `enums/enum match method` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
 | `enums/enum qualified` | hl-bytecode | `is not compiled: n, which is neither a local nor a field here` |
-| `enums/enum with an optional argument` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: Bad enum arg count` |
 | `enums/enum constructor as a function` | hl-bytecode | `answers threw Can't cast i32 to hl.types.ArrayDyn` |
 | `enums/enum constructor as a function` | js-interp | `answers threw Failed to construct enum of type world.E` |
-| `enums/enum in an array and a map` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier _` |
 | `enums/enum in an array and a map` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
 | `enums/switch on several values` | hl-bytecode | `answers xxzz` |
-| `enums/extractor patterns` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: pattern matching in switch` |
+| `enums/structure patterns with a field that may be missing` | hl-bytecode | `answers 0none` |
+| `enums/nested structure patterns with a field that may be missing` | hl-bytecode | `answers other,two a,other,other` |
 | `enums/extractor patterns` | hl-bytecode | `is not compiled: the operator =>` |
-| `enums/extractor with a function` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: pattern matching in switch` |
 | `enums/extractor with a function` | hl-bytecode | `is not compiled: the operator =>` |
-| `enums/capture variable` | hxcpp-cppia | `answers 100` |
-| `enums/capture variable` | hxcpp-cppia-jit | `ends the process` |
 | `enums/capture variable` | hl-bytecode | `is not compiled: this expression as a value` |
-| `enums/capture of a whole value` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier x` |
 | `enums/capture of a whole value` | hl-bytecode | `is not compiled: n, which is neither a local nor a field here` |
 | `enums/null pattern` | hl-bytecode | `answers nonenonenone` |
-| `enums/enum static extension` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `enums/enum static extension` | hxcpp-cppia-jit | `answers threw Null Function` |
 | `enums/enum static extension` | hl-bytecode | `answers threw Null access` |
-| `enums/switch over an enum abstract` | hxcpp-cppia, hxcpp-cppia-jit | `answers 11` |
 | `enums/switch over an enum abstract` | hl-bytecode | `is not compiled: Fast, which is neither a local nor a field here` |
-| `abstracts/from and to functions` | hxcpp-cppia, hxcpp-cppia-jit | `answers 77` |
+| `enums/values with an argument left out compared` | hl-bytecode | `answers threw Cannot call equals` |
+| `enums/values with an argument left out in patterns` | hl-bytecode | `answers none,none,none,snull,first,first,first,first,other` |
+| `enums/values with an argument left out as keys` | hl-bytecode | `answers null,null,null,null,0,0,0` |
+| `enums/values with an argument left out as keys` | neko-interp | `answers 2,null,3,4,0,1,1` |
+| `enums/two enums with a constructor of the same name` | hl-bytecode | `answers world.F world.F[1][2]` |
 | `abstracts/from and to functions` | hl-bytecode | `answers threw Cannot call v` |
-| `abstracts/binary operators` | hxcpp-cppia, hxcpp-cppia-jit | `answers 1/2;3/6;falsefalse` |
 | `abstracts/static operator functions` | hl-bytecode | `answers 108` |
-| `abstracts/unary operators` | hxcpp-cppia, hxcpp-cppia-jit | `answers -4` |
 | `abstracts/unary operators` | hl-bytecode | `answers 996` |
-| `abstracts/increment operator` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers 6` |
-| `abstracts/array access` | hxcpp-cppia, hxcpp-cppia-jit | `answers nullnullnull` |
+| `abstracts/increment operator` | hl-bytecode | `answers 6` |
 | `abstracts/array access` | hl-bytecode | `answers xynull` |
-| `abstracts/forward` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: Could not link static function world.A.push (:8)` |
 | `abstracts/forward` | hl-bytecode | `answers 5` |
 | `abstracts/enum abstract of ints` | hl-bytecode | `is not compiled: Green, which is neither a local nor a field here` |
 | `abstracts/enum abstract from a value` | hl-bytecode | `is not compiled: Blue, which is neither a local nor a field here` |
-| `abstracts/abstract static members` | hl-bytecode | `answers threw Cannot call make` |
-| `abstracts/abstract property` | hxcpp-cppia, hxcpp-cppia-jit | `answers threw Invalid field:half` |
+| `abstracts/abstract static members` | hl-bytecode | `answers threw Cannot call v` |
 | `abstracts/abstract property` | hl-bytecode | `answers threw hxscript.types.ScriptedAbstractValue does not have field half` |
-| `abstracts/abstract in an array` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `abstracts/abstract in an array` | hxcpp-cppia-jit | `answers threw Null Function` |
 | `abstracts/abstract in an array` | hl-bytecode | `answers threw Cannot call dbl` |
 | `abstracts/abstract as an argument` | hl-bytecode | `answers threw Cannot call dbl` |
-| `abstracts/abstract field set through this` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers 1` |
-| `abstracts/callable abstract` | hl-bytecode | `answers threw Invalid function function#41E0F9A0` |
-| `abstracts/field access operator` | hxcpp-cppia, hxcpp-cppia-jit | `answers threw Invalid field:name` |
+| `abstracts/abstract field set through this` | hl-bytecode | `answers 1` |
+| `abstracts/callable abstract` | hl-bytecode | `answers threw Invalid function function#6EE8A5C0` |
 | `abstracts/field access operator` | hl-bytecode | `answers threw hxscript.types.ScriptedAbstractValue does not have field name` |
-| `abstracts/call operator` | hxcpp-cppia, hxcpp-cppia-jit | `answers 0:0` |
 | `abstracts/call operator` | hl-bytecode | `answers threw Invalid function 3` |
-| `abstracts/constructor forwarded` | hxcpp-cppia, hxcpp-cppia-jit | `answers null` |
-| `abstracts/statics forwarded` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: Could not link static function world.B.make (:9)` |
 | `abstracts/statics forwarded` | hl-bytecode | `answers threw Cannot call make` |
-| `abstracts/operators chosen by type` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `abstracts/operators chosen by type` | hxcpp-cppia-jit | `answers threw Null Function` |
 | `abstracts/operators chosen by type` | hl-bytecode | `answers threw Int should be String` |
 | `abstracts/operator within its own function` | hl-bytecode | `answers 9` |
 | `abstracts/unequal without an operator of its own` | hl-bytecode | `answers true,false` |
-| `abstracts/comparisons that answer a text` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `abstracts/comparisons that answer a text` | hxcpp-cppia-jit | `answers threw Null Function` |
 | `abstracts/comparisons that answer a text` | hl-bytecode | `answers false;true;false;false` |
-| `abstracts/commutative operator` | hxcpp-cppia, hxcpp-cppia-jit | `answers abab,` |
 | `abstracts/operand converted for a static operator` | hl-bytecode | `answers -3:3` |
-| `abstracts/operators without a body` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `abstracts/operators without a body` | hl-bytecode | `answers threw Cannot call v` |
-| `abstracts/compound operator of its own` | hxcpp-cppia, hxcpp-cppia-jit | `answers 3` |
 | `abstracts/compound operator of its own` | hl-bytecode | `answers threw Cannot call v` |
-| `abstracts/own members named bare` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: Direct access to extern field` |
 | `abstracts/own members named bare` | hl-bytecode | `answers 8:6` |
-| `abstracts/text of an abstract` | hxcpp-cppia, hxcpp-cppia-jit | `answers 123;123` |
-| `abstracts/text of an abstract` | hl-bytecode | `answers <1>23;<1>23` |
-| `abstracts/argument converted once` | hxcpp-cppia, hxcpp-cppia-jit | `answers 4:0:10` |
-| `abstracts/argument converted once` | hl-bytecode | `answers threw Cannot call ofInt` |
-| `abstracts/optional argument of an abstract` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `abstracts/optional argument of an abstract` | hxcpp-cppia-jit | `answers threw Null Function` |
+| `abstracts/text of an abstract` | hl-bytecode | `answers 123;<1>23` |
+| `abstracts/argument converted once` | hl-bytecode | `answers threw Cannot call v` |
 | `abstracts/optional argument of an abstract` | hl-bytecode | `answers threw Cannot call dbl` |
-| `abstracts/abstract in a map` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `abstracts/abstract in a map` | hxcpp-cppia-jit | `answers threw Null Function` |
 | `abstracts/abstract in a map` | hl-bytecode | `answers threw Cannot call dbl` |
-| `abstracts/method changing a field and an element` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `abstracts/method changing a field and an element` | hxcpp-cppia-jit | `answers threw Null Function` |
 | `abstracts/method changing a field and an element` | hl-bytecode | `answers 1:5` |
-| `abstracts/members of an enum abstract` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `abstracts/members of an enum abstract` | hxcpp-cppia-jit | `answers threw Null Function` |
 | `abstracts/members of an enum abstract` | hl-bytecode | `is not compiled: Green, which is neither a local nor a field here` |
 | `abstracts/values following written ones` | hl-bytecode | `is not compiled: A, which is neither a local nor a field here` |
 | `abstracts/flags of an enum abstract` | hl-bytecode | `is not compiled: One, which is neither a local nor a field here` |
-| `abstracts/index counted once where a property changes a value` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: Bad Set expr` |
 | `abstracts/index counted once where a property changes a value` | hl-bytecode | `is not compiled: the operator +=` |
-| `abstracts/constructor of the enum underneath where the abstract is meant` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier Some` |
 | `abstracts/constructor of the enum underneath where the abstract is meant` | hl-bytecode | `is not compiled: Some, which is neither a local nor a field here` |
-| `abstracts/typedef of an abstract` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers null,null` |
-| `abstracts/statics with names a library could use itself` | hl-bytecode | `answers threw Can't cast i32 to hl.types.ArrayObj` |
-| `abstracts/operators told where they stand` | hxcpp-cppia | `answers threw Invalid field:x` |
-| `abstracts/operators told where they stand` | hxcpp-cppia-jit | `answers threw Arg count error` |
+| `abstracts/typedef of an abstract` | hl-bytecode | `answers null,null` |
 | `abstracts/operators told where they stand` | hl-bytecode | `answers threw Can't cast i32 to hl.types.ArrayDyn` |
-| `abstracts/static of an abstract written from outside` | hl-bytecode | `answers threw hxscript.types.ScriptedAbstract does not have field count` |
-| `abstracts/kept by a structure in a list` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `abstracts/kept by a structure in a list` | hxcpp-cppia-jit | `answers threw Null Function` |
-| `structures/DynamicAccess` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `structures/DynamicAccess` | hxcpp-cppia-jit | `answers threw Null Function` |
-| `structures/DynamicAccess` | hl-bytecode | `answers threw Can't cast dynobj to hl.types.ArrayDyn` |
-| `structures/typedef of a class` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved type Alias` |
+| `structures/DynamicAccess` | hl-bytecode | `is not compiled: uses haxe.DynamicAccess, an abstract of the host` |
 | `structures/typedef of a class` | hl-bytecode | `answers threw Can't cast hxscript.types.ScriptedTypedef to hl.Class` |
-| `structures/null into a typedef of a number` | eval-interp, neko-interp | `null stays null in a number where the target has no static types` |
-| `structures/null into a typedef of a number` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers null,0,null,0` |
-| `structures/null into a typedef of a number` | js-interp | `null stays null in a number where the target has no static types` |
-| `reflection/class name and super class` | hxcpp-cppia, hxcpp-cppia-jit | `answers world.B,world.A,false` |
+| `structures/null into a typedef of a number` | eval-interp, js-interp, neko-interp | `null stays null in a number where the target has no static types` |
+| `structures/null into a typedef of a number` | hl-bytecode | `answers null,0,null,0` |
+| `structures/object of a class written as a structure` | hl-bytecode | `answers threw Can't cast dynobj to world.P` |
+| `structures/structure in another order than the variables` | hl-bytecode | `answers threw Can't cast dynobj to world.P` |
+| `structures/structure for a class with a constructor of its own` | hl-bytecode | `answers threw Can't cast dynobj to world.P` |
+| `structures/defaults of a constructor a structure leaves out` | hl-bytecode | `answers threw Can't cast dynobj to world.P` |
+| `structures/first values a structure leaves out` | hl-bytecode | `answers threw Can't cast dynobj to world.P` |
+| `structures/variables marked optional` | hl-bytecode | `answers threw Can't cast dynobj to world.P` |
+| `structures/final variables` | hl-bytecode | `answers threw Can't cast dynobj to world.P` |
+| `structures/property without storage is none of them` | hl-bytecode | `answers threw Can't cast dynobj to world.P` |
+| `structures/class above with variables of its own` | hl-bytecode | `answers threw Can't cast dynobj to world.B` |
+| `structures/classes that add nothing` | hl-bytecode | `answers threw Can't cast dynobj to world.C` |
+| `structures/structure as an argument` | hl-bytecode | `answers threw Can't cast dynobj to world.P` |
+| `structures/structure as a result` | hl-bytecode | `answers threw Can't cast dynobj to world.P` |
+| `structures/structures in a list` | hl-bytecode | `answers threw Cannot call twice` |
+| `structures/structures in a map` | hl-bytecode | `answers threw Cannot call twice` |
+| `structures/structure within a structure` | hl-bytecode | `answers threw Can't cast dynobj to world.O` |
+| `structures/structure in a field of a structure` | hl-bytecode | `answers threw Cannot call twice` |
+| `structures/structure by a condition` | hl-bytecode | `is not compiled: this expression as a value` |
+| `structures/structure put into a variable and a static` | hl-bytecode | `is not compiled: its static C.first holds an object made before its class was compiled` |
+| `structures/structure with a written type` | hl-bytecode | `answers threw Can't cast dynobj to world.P` |
+| `structures/structure under another name of the class` | hl-bytecode | `answers threw Cannot call twice` |
+| `structures/values take the types of the variables` | hl-bytecode | `answers threw Can't cast dynobj to world.P` |
+| `structures/class with a type parameter` | hl-bytecode | `answers threw Can't cast dynobj to world.P` |
+| `structures/class that implements an interface` | hl-bytecode | `answers threw Can't cast dynobj to world.P` |
+| `structures/variables that are not public` | hl-bytecode | `answers threw Can't cast dynobj to world.P` |
+| `structures/made with new as well` | hl-bytecode | `answers threw Can't cast dynobj to world.P` |
+| `structures/statics are none of its variables` | hl-bytecode | `answers threw Can't cast dynobj to world.P` |
 | `reflection/resolve a class` | hl-bytecode | `answers false,true` |
 | `reflection/resolve an enum` | hl-bytecode | `answers threw Null access` |
-| `reflection/typeof values` | hxcpp-cppia, hxcpp-cppia-jit | `answers n,n,n,n,n,n,n,n,n,n` |
-| `reflection/metadata at runtime` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `reflection/metadata of every kind of member` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `reflection/typeof tells the types of a script apart` | hl-bytecode | `answers cfalsefalse,cfalsefalse,etrue,etrue,o,o` |
 | `reflection/resolve an interface` | hl-bytecode | `answers threw Null access` |
+| `reflection/typeof compared with a type of a script` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
 | `exceptions/catch by type in order` | js-interp | `answers iii` |
 | `loose exceptions/catch by type in order` | js-interp | `answers iii` |
 | `exceptions/unmatched catch passes on` | js-interp | `answers wrong` |
 | `loose exceptions/unmatched catch passes on` | js-interp | `answers wrong` |
 | `exceptions/own exception class` | js-interp | `answers threw Class haxe.Exception can't be extended for scripting [type MyErr of module world.T: Class haxe.Exceptio...` |
 | `exceptions/own exception caught as haxe.Exception` | js-interp | `answers falseClass haxe.Exception can't be extended for scripting [type MyErr of module world.T: Class haxe.Exception...` |
-| `exceptions/own exception with a text and a cause` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: super(...), which leaves out a parameter of haxe.Exception that is not its last, and whose arguments...` |
 | `exceptions/own exception with a text and a cause` | js-interp | `answers threw Class haxe.Exception can't be extended for scripting [type Lost of module world.T: Class haxe.Exception...` |
-| `exceptions/own exceptions caught in order` | hxcpp-cppia | `answers text,high,text` |
-| `exceptions/own exceptions caught in order` | hxcpp-cppia-jit | `answers threw Arg count error` |
-| `exceptions/own exceptions caught in order` | js-interp | `answers threw Class haxe.Exception can't be extended for scripting [type High of module world.T: Class haxe.Exception...` |
+| `exceptions/own exceptions caught in order` | js-interp | `answers text,text,text [type High of module world.T: Class haxe.Exception can't be extended for scripting]` |
 | `exceptions/own exception caught without a type` | js-interp | `answers Class haxe.Exception can't be extended for scriptingfalse [type MyErr of module world.T: Class haxe.Exception...` |
 | `exceptions/own exception through a call of the host` | js-interp | `answers threw Class haxe.Exception can't be extended for scripting [type MyErr of module world.T: Class haxe.Exceptio...` |
 | `exceptions/own exception kept and thrown later` | js-interp | `answers threw Class haxe.Exception can't be extended for scripting [type MyErr of module world.T: Class haxe.Exceptio...` |
-| `exceptions/text caught as haxe.Exception` | hxcpp-cppia, hxcpp-cppia-jit | `answers threw t` |
 | `exceptions/text caught as haxe.Exception` | hl-bytecode | `answers null` |
-| `exceptions/untyped catch` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers null` |
-| `exceptions/ValueException` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers threw 5` |
-| `exceptions/throw as an expression` | hxcpp-cppia | `answers null` |
-| `exceptions/throw in a switch arm` | hxcpp-cppia | `answers null` |
-| `exceptions/null field error is caught` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `exceptions/null call error is caught` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
+| `exceptions/untyped catch` | hl-bytecode | `answers null` |
+| `exceptions/ValueException` | hl-bytecode | `answers threw 5` |
 | `stdlib/using Lambda` | hl-bytecode | `answers threw Invalid function [1,2]` |
 | `stdlib/Json stringify` | js-interp | `answers threw Null access to field stringify` |
-| `loose stdlib/Json stringify` | js-interp | `answers threw Null access to field stringify [script loose1326: Null access to field stringify]` |
+| `loose stdlib/Json stringify` | js-interp | `answers threw Null access to field stringify [script loose1371: Null access to field stringify]` |
 | `stdlib/Json parse` | js-interp | `answers threw Null access to field parse` |
-| `loose stdlib/Json parse` | js-interp | `answers threw Null access to field parse [script loose1328: Null access to field parse]` |
+| `loose stdlib/Json parse` | js-interp | `answers threw Null access to field parse [script loose1373: Null access to field parse]` |
 | `stdlib/Json pretty` | js-interp | `answers threw Null access to field stringify` |
-| `loose stdlib/Json pretty` | js-interp | `answers threw Null access to field stringify [script loose1330: Null access to field stringify]` |
+| `loose stdlib/Json pretty` | js-interp | `answers threw Null access to field stringify [script loose1375: Null access to field stringify]` |
 | `stdlib/Json replacer` | js-interp | `answers threw Null access to field stringify` |
-| `loose stdlib/Json replacer` | js-interp | `answers threw Null access to field stringify [script loose1332: Null access to field stringify]` |
+| `loose stdlib/Json replacer` | js-interp | `answers threw Null access to field stringify [script loose1377: Null access to field stringify]` |
 | `stdlib/Date text` | js-interp | `answers Sat Feb 29 2020 13:05:07 GMT+0000 (Coordinated Universal Time)2020/01/02 03-04` |
 | `loose stdlib/Date text` | js-interp | `answers Sat Feb 29 2020 13:05:07 GMT+0000 (Coordinated Universal Time)2020/01/02 03-04` |
 | `stdlib/Date from text` | js-interp | `answers threw Date has no field fromString` |
-| `loose stdlib/Date from text` | js-interp | `answers threw Date has no field fromString [script loose1358: Date has no field fromString]` |
-| `stdlib/Xml access` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new haxe.xml.Access, an abstract with no class at runtime` |
-| `stdlib/Xml access` | hl-bytecode | `answers null,null` |
-| `stdlib/EnumFlags` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new haxe.EnumFlags, an abstract with no class at runtime` |
-| `stdlib/EnumFlags` | hl-bytecode | `answers false,false,0` |
-| `stdlib/EnumTools` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `stdlib/EnumTools` | hxcpp-cppia-jit | `answers threw Null Function` |
+| `loose stdlib/Date from text` | js-interp | `answers threw Date has no field fromString [script loose1403: Date has no field fromString]` |
+| `stdlib/Xml access` | hl-bytecode | `is not compiled: uses haxe.xml.Access, an abstract of the host` |
+| `stdlib/EnumFlags` | hl-bytecode | `is not compiled: uses haxe.EnumFlags, an abstract of the host` |
 | `stdlib/EnumTools` | hl-bytecode | `answers threw Cannot call getName` |
 | `stdlib/EnumValueMap` | hl-bytecode | `ends the process` |
-| `stdlib/Int64 parse` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: Could not link static haxe.Int64.toStr (:6), static haxe.Int64.parseString (:6)` |
-| `stdlib/Int64 parse` | hl-bytecode | `answers threw Null access` |
-| `stdlib/Xml through Access` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new haxe.xml.Access, an abstract with no class at runtime` |
-| `stdlib/Xml through Access` | hl-bytecode | `answers true,false,12xnull+nullnullnullnulltrue` |
-| `stdlib/Int64 division with a remainder` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: Could not link static haxe.Int64.divMod (:6), static haxe.Int64.parseString (:6), static haxe.Int64....` |
-| `stdlib/Int64 division with a remainder` | hl-bytecode | `answers threw Null access` |
+| `stdlib/Int64 parse` | hl-bytecode | `is not compiled: uses haxe.Int64, an abstract of the host` |
+| `stdlib/Xml through Access` | hl-bytecode | `is not compiled: uses haxe.xml.Access, an abstract of the host` |
+| `stdlib/Int64 division with a remainder` | hl-bytecode | `is not compiled: uses haxe.Int64, an abstract of the host` |
 | `stdlib/Json of an object` | js-interp | `answers threw Null access to field stringify` |
-| `stdlib/Serializer of an enum value` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: pattern matching in switch` |
 | `stdlib/Serializer of an enum value` | hl-bytecode | `answers threw Enum not found world.E` |
+| `stdlib/Json with the replacer left out` | hl-bytecode | `answers threw Can't cast String to (dynamic (dynamic,dynamic))` |
+| `stdlib/Json with the replacer left out` | js-interp | `answers threw Null access to field stringify` |
+| `loose stdlib/Json with the replacer left out` | js-interp | `answers threw Null access to field stringify [script loose1442: Null access to field stringify]` |
+| `stdlib/position of a trace` | hl-bytecode | `answers 1 null.null,null.null,5/ctrue` |
 | `syntax/if in an argument` | hl-bytecode | `is not compiled: this expression as a value` |
-| `extensions/static extension on numbers and text` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `extensions/static extension on numbers and text` | hxcpp-cppia-jit | `answers threw Null Function` |
-| `extensions/static extension on arrays` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `extensions/static extension on arrays` | hxcpp-cppia-jit | `answers threw Null Function` |
-| `extensions/static extension on a class` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `extensions/static extension on a class` | hxcpp-cppia-jit | `answers threw Null Function` |
-| `extensions/static extension on null` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `extensions/static extension as a value` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `extensions/static extension as a value` | hxcpp-cppia-jit | `answers threw Null Function` |
 | `extensions/static extension as a value` | hl-bytecode | `answers threw Null access` |
-| `extensions/static extension on a structure` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `extensions/static extension on a structure` | hxcpp-cppia-jit | `answers threw Null Function` |
-| `extensions/an error raised by an extension` | hxcpp-cppia | `answers Null Function Pointer` |
-| `extensions/an error raised by an extension` | hxcpp-cppia-jit | `answers Null Function` |
-| `extensions/an error raised by an extension of the host` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier hostnames.Util` |
-| `extensions/extension by metadata` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `extensions/extension by metadata` | hxcpp-cppia-jit | `answers threw Null Function` |
+| `extensions/an extension of an abstract makes others and leaves its own as it was` | hl-bytecode | `answers threw Cannot call grow` |
 | `extensions/extension by metadata` | hl-bytecode | `answers threw Null access` |
 | `sizes/a static calling itself 1000 deep` | hlvm-interp | `answers threw StackFrame overflow` |
 | `sizes/a static calling itself 1000 deep` | js-interp | `answers threw RangeError: Maximum call stack size exceeded` |
@@ -436,82 +361,61 @@ something wrong in it.
 | `sizes/two methods calling each other 1000 deep` | js-interp | `answers threw RangeError: Maximum call stack size exceeded` |
 | `sizes/a named local function calling itself 1000 deep` | hlvm-interp | `answers threw StackFrame overflow` |
 | `sizes/a named local function calling itself 1000 deep` | js-interp | `answers threw RangeError: Maximum call stack size exceeded` |
-| `loose sizes/a named local function calling itself 1000 deep` | hlvm-interp | `answers threw StackFrame overflow [script loose1470: StackFrame overflow]` |
-| `loose sizes/a named local function calling itself 1000 deep` | js-interp | `answers threw Maximum call stack size exceeded [script loose1470: Maximum call stack size exceeded]` |
+| `loose sizes/a named local function calling itself 1000 deep` | hlvm-interp | `answers threw StackFrame overflow [script loose1519: StackFrame overflow]` |
+| `loose sizes/a named local function calling itself 1000 deep` | js-interp | `answers threw Maximum call stack size exceeded [script loose1519: Maximum call stack size exceeded]` |
 | `sizes/a closure calling itself 1000 deep` | hlvm-interp | `answers threw StackFrame overflow` |
 | `sizes/a closure calling itself 1000 deep` | js-interp | `answers threw RangeError: Maximum call stack size exceeded` |
-| `loose sizes/a closure calling itself 1000 deep` | hlvm-interp | `answers threw StackFrame overflow [script loose1472: StackFrame overflow]` |
-| `loose sizes/a closure calling itself 1000 deep` | js-interp | `answers threw Maximum call stack size exceeded [script loose1472: Maximum call stack size exceeded]` |
+| `loose sizes/a closure calling itself 1000 deep` | hlvm-interp | `answers threw StackFrame overflow [script loose1521: StackFrame overflow]` |
+| `loose sizes/a closure calling itself 1000 deep` | js-interp | `answers threw Maximum call stack size exceeded [script loose1521: Maximum call stack size exceeded]` |
 | `sizes/an error thrown 500 deep` | hlvm-interp | `answers threw StackFrame overflow` |
-| `sizes/a switch of 500 cases` | hxcpp-cppia@Windows, hxcpp-cppia-jit@Windows | `ends the process` |
 | `places/Int in a local` | hl-bytecode | `is not compiled: the operator +=` |
 | `places/Float in a local` | hl-bytecode | `is not compiled: the operator +=` |
 | `places/String in a local` | hl-bytecode | `is not compiled: the operator +=` |
-| `places/Bool in a local` | hxcpp-cppia, hxcpp-cppia-jit | `answers 0:false:false 0:false:false 1:true:true` |
-| `places/Null<Int> in a local` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: operator ??=` |
 | `places/Null<Int> in a local` | hl-bytecode | `is not compiled: the operator ??=` |
 | `places/Int in a local without a type` | hl-bytecode | `is not compiled: the operator +=` |
 | `places/Float in a local without a type` | hl-bytecode | `is not compiled: the operator +=` |
 | `places/String in a local without a type` | hl-bytecode | `is not compiled: the operator +=` |
-| `places/Bool in a local without a type` | hxcpp-cppia, hxcpp-cppia-jit | `answers 0:false:false 0:false:false 1:true:true` |
-| `places/Null<Int> in a local without a type` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: operator ??=` |
 | `places/Null<Int> in a local without a type` | hl-bytecode | `is not compiled: the operator ??=` |
 | `places/Int in a static field` | hl-bytecode | `is not compiled: the operator +=` |
 | `places/Float in a static field` | hl-bytecode | `is not compiled: the operator +=` |
 | `places/String in a static field` | hl-bytecode | `is not compiled: the operator +=` |
-| `places/Bool in a static field` | hxcpp-cppia, hxcpp-cppia-jit | `answers 0:false:false 0:false:false 1:true:true` |
-| `places/Null<Int> in a static field` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: operator ??=` |
 | `places/Null<Int> in a static field` | hl-bytecode | `is not compiled: the operator ??=` |
 | `places/Int in a static field of another class` | hl-bytecode | `is not compiled: the operator +=` |
 | `places/Float in a static field of another class` | hl-bytecode | `is not compiled: the operator +=` |
 | `places/String in a static field of another class` | hl-bytecode | `is not compiled: the operator +=` |
-| `places/Bool in a static field of another class` | hxcpp-cppia | `answers 0:false:0 0:false:0 1:true:1` |
-| `places/Bool in a static field of another class` | hxcpp-cppia-jit | `answers 0:false:false 0:false:false 1:true:true` |
-| `places/Null<Int> in a static field of another class` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: operator ??=` |
 | `places/Null<Int> in a static field of another class` | hl-bytecode | `is not compiled: the operator ??=` |
 | `places/Int in a static property` | hl-bytecode | `is not compiled: the operator +=` |
 | `places/Float in a static property` | hl-bytecode | `is not compiled: the operator +=` |
 | `places/String in a static property` | hl-bytecode | `is not compiled: the operator +=` |
-| `places/Bool in a static property` | hxcpp-cppia-jit | `answers 0:false:false 0:false:false 1:true:true` |
-| `places/Null<Int> in a static property` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: operator ??=` |
 | `places/Null<Int> in a static property` | hl-bytecode | `is not compiled: the operator ??=` |
 | `places/Int in a field of an object` | hl-bytecode | `is not compiled: the operator +=` |
 | `places/Float in a field of an object` | hl-bytecode | `is not compiled: the operator +=` |
 | `places/String in a field of an object` | hl-bytecode | `is not compiled: the operator +=` |
-| `places/Bool in a field of an object` | hxcpp-cppia, hxcpp-cppia-jit | `answers 0:false:false 0:false:false 1:true:true` |
-| `places/Null<Int> in a field of an object` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: operator ??=` |
 | `places/Null<Int> in a field of an object` | hl-bytecode | `is not compiled: the operator ??=` |
 | `places/Int in a property of an object` | hl-bytecode | `is not compiled: the operator +=` |
 | `places/Float in a property of an object` | hl-bytecode | `is not compiled: the operator +=` |
 | `places/String in a property of an object` | hl-bytecode | `is not compiled: the operator +=` |
-| `places/Null<Int> in a property of an object` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: operator ??=` |
 | `places/Null<Int> in a property of an object` | hl-bytecode | `is not compiled: the operator ??=` |
 | `places/Int in a property with a setter only` | hl-bytecode | `is not compiled: the operator +=` |
 | `places/Float in a property with a setter only` | hl-bytecode | `is not compiled: the operator +=` |
 | `places/String in a property with a setter only` | hl-bytecode | `is not compiled: the operator +=` |
 | `places/Bool in a property with a setter only` | hl-bytecode | `ends the process` |
-| `places/Null<Int> in a property with a setter only` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: operator ??=` |
 | `places/Null<Int> in a property with a setter only` | hl-bytecode | `is not compiled: the operator ??=` |
 | `places/Int in a field of a structure` | hl-bytecode | `is not compiled: the operator +=` |
 | `places/Float in a field of a structure` | hl-bytecode | `is not compiled: the operator +=` |
 | `places/String in a field of a structure` | hl-bytecode | `is not compiled: the operator +=` |
-| `places/Null<Int> in a field of a structure` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: operator ??=` |
 | `places/Null<Int> in a field of a structure` | hl-bytecode | `is not compiled: the operator ??=` |
 | `places/Int in a field of a Dynamic` | hl-bytecode | `is not compiled: the operator +=` |
 | `places/Float in a field of a Dynamic` | hl-bytecode | `is not compiled: the operator +=` |
 | `places/String in a field of a Dynamic` | hl-bytecode | `is not compiled: the operator +=` |
-| `places/Null<Int> in a field of a Dynamic` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: operator ??=` |
 | `places/Null<Int> in a field of a Dynamic` | hl-bytecode | `is not compiled: the operator ??=` |
 | `places/Int in a array slot` | hl-bytecode | `is not compiled: the operator +=` |
 | `places/Float in a array slot` | hl-bytecode | `is not compiled: the operator +=` |
 | `places/String in a array slot` | hl-bytecode | `is not compiled: the operator +=` |
-| `places/Bool in a array slot` | hxcpp-cppia, hxcpp-cppia-jit | `answers 0:false:0 0:false:0 1:true:1` |
-| `places/Null<Int> in a array slot` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: operator ??=` |
 | `places/Null<Int> in a array slot` | hl-bytecode | `is not compiled: the operator ??=` |
 | `places/Int in a map slot` | hl-bytecode | `is not compiled: the operator +=` |
 | `places/Float in a map slot` | hl-bytecode | `is not compiled: the operator +=` |
 | `places/String in a map slot` | hl-bytecode | `is not compiled: the operator +=` |
-| `places/Null<Int> in a map slot` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: operator ??=` |
 | `places/Null<Int> in a map slot` | hl-bytecode | `is not compiled: the operator ??=` |
 | `places/bare fields in a method` | hl-bytecode | `is not compiled: the operator +=` |
 | `places/bare property in a method` | hl-bytecode | `is not compiled: the operator +=` |
@@ -522,121 +426,69 @@ something wrong in it.
 | `places/index counted up, as a value` | hl-bytecode | `is not compiled: the operator +=` |
 | `places/index counted up, then counted` | hl-bytecode | `answers 3:5:5,1` |
 | `places/index from a call` | hl-bytecode | `answers 4:12,6,-1` |
-| `places/map key from a call` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: a compound assignment to a map entry whose map or key is not read twice safely` |
 | `places/map key from a call` | hl-bytecode | `answers 2:7,6` |
-| `places/object from a call, its field` | hl-bytecode | `ends the process` |
-| `places/object from a call, its property` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: Bad Set expr` |
-| `places/object from a call, its property` | hl-bytecode | `ends the process` |
-| `places/object from a call, a slot of its array` | hl-bytecode | `ends the process` |
-| `nulls/field of an object read` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
+| `places/object from a call, its field` | hl-bytecode | `is not compiled: its static Box.held holds an object made before its class was compiled` |
+| `places/object from a call, its property` | hl-bytecode | `is not compiled: its static Box.held holds an object made before its class was compiled` |
+| `places/object from a call, a slot of its array` | hl-bytecode | `is not compiled: its static Box.held holds an object made before its class was compiled` |
 | `nulls/field of an object read` | hl-bytecode | `answers threw Null access .next` |
-| `nulls/field of a field read` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `nulls/field of a field read` | hl-bytecode | `answers threw Null access .next` |
 | `nulls/property of an object read` | hl-bytecode | `answers threw Null access` |
-| `nulls/field of a Dynamic written` | hxcpp-cppia, hxcpp-cppia-jit | `answers went on` |
-| `nulls/field of an object written` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `nulls/field of a field written` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `nulls/field of an object added to` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `nulls/field of an object counted up` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `nulls/property of an object written` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `nulls/method of a Dynamic called` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `nulls/method of an object called` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `nulls/method of a field called` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `nulls/method of a text called` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `nulls/method of an array called` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `nulls/method of a map called` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `nulls/array slot written` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `nulls/array walked` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `nulls/array walked` | hl-bytecode | `answers went on` |
-| `nulls/thrown on by the method that met it` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `nulls/error met in a loop, which goes on` | hxcpp-cppia, hxcpp-cppia-jit | `answers aaa` |
-| `reach/StringTools, iterators` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `reach/StringTools, iterators` | hxcpp-cppia-jit | `answers threw Null Function` |
+| `reach/UnicodeString` | hl-bytecode | `is not compiled: uses UnicodeString, an abstract of the host` |
 | `reach/UnicodeString` | neko-interp | `answers 5:195` |
 | `loose reach/UnicodeString` | neko-interp | `answers 5:195` |
 | `reach/Std, parsing` | js-interp | `answers threw Math has no field isNaN` |
-| `loose reach/Std, parsing` | js-interp | `answers threw Math has no field isNaN [script loose1656: Math has no field isNaN]` |
+| `loose reach/Std, parsing` | js-interp | `answers threw Math has no field isNaN [script loose1719: Math has no field isNaN]` |
 | `reach/Math, rounding` | js-interp | `answers threw Math has no field ffloor` |
-| `loose reach/Math, rounding` | js-interp | `answers threw Math has no field ffloor [script loose1658: Math has no field ffloor]` |
+| `loose reach/Math, rounding` | js-interp | `answers threw Math has no field ffloor [script loose1721: Math has no field ffloor]` |
 | `reach/Math, constants` | js-interp | `answers threw Math has no field isNaN` |
-| `loose reach/Math, constants` | js-interp | `answers threw Math has no field isNaN [script loose1662: Math has no field isNaN]` |
+| `loose reach/Math, constants` | js-interp | `answers threw Math has no field isNaN [script loose1725: Math has no field isNaN]` |
 | `reach/Type, enums` | hl-bytecode | `is not compiled: haxe, which is neither a local nor a field here` |
 | `reach/Type, classes` | hl-bytecode | `is not compiled: haxe, which is neither a local nor a field here` |
 | `reach/Type, createInstance` | hl-bytecode | `is not compiled: haxe, which is neither a local nor a field here` |
-| `reach/haxe.Int64` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: Could not link static haxe.Int64.ofInt (:6), static haxe.Int64.make (:6), static haxe.Int64.toStr (:...` |
-| `reach/haxe.Int64` | hl-bytecode | `answers threw Null access` |
-| `reach/haxe.Int64, dividing` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: Could not link static haxe.Int64.divMod (:6), static haxe.Int64.ofInt (:6), static haxe.Int64.toStr ...` |
-| `reach/haxe.Int64, dividing` | hl-bytecode | `answers threw Null access` |
-| `reach/haxe.Int32` | hl-bytecode | `answers 2147483648` |
-| `reach/haxe.DynamicAccess` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `reach/haxe.DynamicAccess` | hxcpp-cppia-jit | `answers threw Null Function` |
-| `reach/haxe.DynamicAccess` | hl-bytecode | `answers threw Can't cast dynobj to hl.types.ArrayDyn` |
+| `reach/haxe.Int64` | hl-bytecode | `is not compiled: uses haxe.Int64, an abstract of the host` |
+| `reach/haxe.Int64, dividing` | hl-bytecode | `is not compiled: uses haxe.Int64, an abstract of the host` |
+| `reach/haxe.Int32` | hl-bytecode | `is not compiled: uses haxe.Int32, an abstract of the host` |
+| `reach/haxe.DynamicAccess` | hl-bytecode | `is not compiled: uses haxe.DynamicAccess, an abstract of the host` |
+| `reach/haxe.extern.EitherType` | hl-bytecode | `is not compiled: uses haxe.extern.EitherType, an abstract of the host` |
 | `reach/Date, parts in UTC` | js-interp | `answers threw Date has no field fromTime` |
-| `loose reach/Date, parts in UTC` | js-interp | `answers threw Date has no field fromTime [script loose1686: Date has no field fromTime]` |
+| `loose reach/Date, parts in UTC` | js-interp | `answers threw Date has no field fromTime [script loose1749: Date has no field fromTime]` |
 | `reach/Date, now` | js-interp | `answers threw Cannot call Float.getTime` |
-| `loose reach/Date, now` | js-interp | `answers threw Cannot call Float.getTime [script loose1688: Cannot call Float.getTime]` |
-| `reach/haxe.ds.HashMap` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new haxe.ds.HashMap, an abstract with no class at runtime` |
-| `reach/haxe.ds.Vector` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new haxe.ds.Vector, an abstract with no class at runtime` |
-| `reach/haxe.ds.Vector` | hl-bytecode | `answers threw Null access` |
+| `loose reach/Date, now` | js-interp | `answers threw Cannot call Float.getTime [script loose1751: Cannot call Float.getTime]` |
+| `reach/haxe.ds.HashMap` | hl-bytecode | `is not compiled: uses haxe.ds.HashMap, an abstract of the host` |
+| `reach/haxe.ds.ReadOnlyArray` | hl-bytecode | `is not compiled: uses haxe.ds.ReadOnlyArray, an abstract of the host` |
+| `reach/haxe.ds.Vector` | hl-bytecode | `is not compiled: uses haxe.ds.Vector, an abstract of the host` |
 | `reach/haxe.ds.Vector` | js-interp | `answers threw TypeError: data.copy is not a function` |
-| `loose reach/haxe.ds.Vector` | js-interp | `answers threw data.copy is not a function [script loose1709: data.copy is not a function]` |
-| `reach/haxe.iterators` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `reach/haxe.iterators` | hxcpp-cppia-jit | `answers threw Null Function` |
+| `loose reach/haxe.ds.Vector` | js-interp | `answers threw data.copy is not a function [script loose1772: data.copy is not a function]` |
 | `reach/library types imported` | js-interp | `answers threw Module Json does not define type Json` |
-| `reach/haxe.io.UInt8Array` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new haxe.io.UInt8Array, an abstract with no class at runtime` |
-| `reach/haxe.io.UInt8Array` | hl-bytecode | `answers threw Can't cast haxe.io.ArrayBufferViewImpl to hl.types.ArrayDyn` |
-| `reach/haxe.io.Float32Array` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: Could not link static haxe.io.Float32Array.fromArray (:6)` |
-| `reach/haxe.io.Float32Array` | hl-bytecode | `answers threw Null access` |
-| `reach/haxe.io.Int32Array` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: Could not link static haxe.io.Int32Array.fromArray (:6)` |
-| `reach/haxe.io.Int32Array` | hl-bytecode | `answers threw Null access` |
-| `reach/haxe.crypto.Hmac` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: Could not link static haxe.crypto.Hmac.HashMethod.MD5 (:6)` |
-| `reach/haxe.CallStack` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: Could not link static haxe.CallStack.callStack (:6), static haxe.CallStack.toString (:6), static hax...` |
-| `reach/haxe.CallStack` | hl-bytecode | `answers threw Null access` |
+| `reach/haxe.io.UInt8Array` | hl-bytecode | `is not compiled: uses haxe.io.UInt8Array, an abstract of the host` |
+| `reach/haxe.io.Float32Array` | hl-bytecode | `is not compiled: uses haxe.io.Float32Array, an abstract of the host` |
+| `reach/haxe.io.Int32Array` | hl-bytecode | `is not compiled: uses haxe.io.Int32Array, an abstract of the host` |
+| `reach/haxe.CallStack` | hl-bytecode | `is not compiled: uses haxe.CallStack, an abstract of the host` |
 | `reach/haxe.Http, made` | js-interp | `answers threw Unknown identifier: haxe.Http` |
-| `loose reach/haxe.Http, made` | js-interp | `answers threw Unknown identifier: haxe.Http [script loose1760: Unknown identifier: haxe.Http]` |
-| `host arrays/ints as Array<Float>, typed local, read and written` | hxcpp-cppia, hxcpp-cppia-jit | `answers 1:2:2` |
-| `host arrays/ints as Array<Float>, method argument, put in` | hxcpp-cppia, hxcpp-cppia-jit | `answers 2:2` |
-| `host arrays/ints as Array<Float>, argument, walked by index` | hxcpp-cppia | `answers 4.2439915824e-314,2.617948540672958e-200,` |
-| `host arrays/ints as Array<Float>, argument, walked by index` | hxcpp-cppia-jit | `answers 4.2439915824e-314,2.6179460488742205e-200,` |
-| `host arrays/ints as Array<Dynamic>, typed local, read and written` | hxcpp-cppia-jit | `ends the process` |
-| `host arrays/ints as Array<Any>, typed local, read and written` | hxcpp-cppia-jit | `ends the process` |
-| `host arrays/floats as Array<Int>, typed local, read and written` | hxcpp-cppia, hxcpp-cppia-jit | `answers 1.5:2.5:2.5` |
+| `loose reach/haxe.Http, made` | js-interp | `answers threw Unknown identifier: haxe.Http [script loose1823: Unknown identifier: haxe.Http]` |
 | `host arrays/floats as Array<Int>, typed local, read and written` | hl-bytecode | `answers 1:9:9` |
-| `host arrays/floats as Array<Int>, method argument, put in` | hxcpp-cppia, hxcpp-cppia-jit | `answers 2:2.5` |
-| `host arrays/floats as Array<Int>, argument, walked by index` | hxcpp-cppia, hxcpp-cppia-jit | `answers 0,1073217536,` |
 | `host arrays/floats as Array<Int>, argument, walked by index` | hl-bytecode | `answers 1,2,` |
-| `host arrays/floats as Array<Dynamic>, typed local, read and written` | hxcpp-cppia-jit | `ends the process` |
-| `host arrays/strings as Array<Dynamic>, typed local, read and written` | hxcpp-cppia-jit | `ends the process` |
-| `host arrays/bools as Array<Bool>, argument, walked by index` | hxcpp-cppia, hxcpp-cppia-jit | `answers 1,0,` |
-| `host arrays/bools as Array<Dynamic>, typed local, read and written` | hxcpp-cppia-jit | `ends the process` |
-| `host arrays/objs as Array<Dynamic>, typed local, read and written` | hxcpp-cppia-jit | `ends the process` |
-| `host arrays/uints as Array<UInt>, typed local, read and written` | hxcpp-cppia | `answers 5:6:6` |
-| `host arrays/uints as Array<UInt>, typed local, read and written` | hxcpp-cppia-jit | `ends the process` |
-| `host arrays/uints as Array<UInt>, method argument, put in` | hxcpp-cppia, hxcpp-cppia-jit | `answers 2:6` |
-| `host arrays/uints as Array<UInt>, argument, walked by index` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `host arrays/uints as Array<UInt>, argument, reversed and searched` | hxcpp-cppia-jit | `ends the process` |
-| `host arrays/scores as Array<HostLists.HostScore>, typed local, read and written` | hxcpp-cppia | `answers 10:20:20` |
-| `host arrays/scores as Array<HostLists.HostScore>, typed local, read and written` | hxcpp-cppia-jit | `ends the process` |
-| `host arrays/scores as Array<HostLists.HostScore>, method argument, put in` | hxcpp-cppia, hxcpp-cppia-jit | `answers 2:20` |
-| `host arrays/scores as Array<HostLists.HostScore>, argument, walked by index` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `host arrays/scores as Array<HostLists.HostScore>, argument, reversed and searched` | hxcpp-cppia-jit | `ends the process` |
-| `host arrays/kinds as Array<HostLists.HostListKind>, typed local, read and written` | hxcpp-cppia | `answers 1:2:2` |
-| `host arrays/kinds as Array<HostLists.HostListKind>, typed local, read and written` | hxcpp-cppia-jit | `ends the process` |
-| `host arrays/kinds as Array<HostLists.HostListKind>, method argument, put in` | hxcpp-cppia, hxcpp-cppia-jit | `answers 2:2` |
-| `host arrays/kinds as Array<HostLists.HostListKind>, argument, walked by index` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `host arrays/kinds as Array<HostLists.HostListKind>, argument, reversed and searched` | hxcpp-cppia-jit | `ends the process` |
-| `host arrays/names as Array<HostLists.HostName>, typed local, read and written` | hxcpp-cppia | `answers x:y:y` |
-| `host arrays/names as Array<HostLists.HostName>, typed local, read and written` | hxcpp-cppia-jit | `ends the process` |
-| `host arrays/names as Array<HostLists.HostName>, method argument, put in` | hxcpp-cppia, hxcpp-cppia-jit | `answers 2:y` |
-| `host arrays/names as Array<HostLists.HostName>, argument, walked by index` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `host arrays/names as Array<HostLists.HostName>, argument, reversed and searched` | hxcpp-cppia-jit | `ends the process` |
+| `host arrays/uints as Array<UInt>, typed local, put in` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `host arrays/uints as Array<UInt>, typed local, read and written` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `host arrays/uints as Array<UInt>, typed local, the same array` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `host arrays/uints as Array<UInt>, argument, put in` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `host arrays/uints as Array<UInt>, method argument, put in` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `host arrays/uints as Array<UInt>, argument, walked` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `host arrays/uints as Array<UInt>, argument, walked by index` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `host arrays/uints as Array<UInt>, argument, emptied` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `host arrays/uints as Array<UInt>, argument, reversed and searched` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `host arrays/uints as Array<UInt>, argument, the same array` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `host arrays/uints as Array<UInt>, field, put in` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `host arrays/uints as Array<UInt>, result, read at once` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `host arrays/uints as Array<UInt>, result, read into a local` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `host arrays/uints as Array<UInt>, result, read into a Dynamic` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `host arrays/uints as Array<UInt>, result of a method, read at once` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `host arrays/uints as Array<UInt>, result, written at once` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `host arrays/uints as Array<UInt>, result, compared at once` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
 | `host arrays/nullable as Array<Null<Int>>, typed local, read and written` | hl-bytecode | `answers threw Can't cast i32 to null<i32>` |
 | `host arrays/nullable as Array<Null<Int>>, result, written at once` | hl-bytecode | `answers threw Can't cast i32 to null<i32>` |
-| `host arrays/nullable as Array<Int>, typed local, read and written` | hxcpp-cppia, hxcpp-cppia-jit | `answers 1:null:null` |
 | `host arrays/nullable as Array<Int>, typed local, read and written` | hl-bytecode | `answers threw Can't cast i32 to null<i32>` |
-| `host arrays/nullable as Array<Int>, method argument, put in` | hxcpp-cppia, hxcpp-cppia-jit | `answers 2:null` |
-| `host arrays/nullable as Array<Int>, argument, walked by index` | hxcpp-cppia | `answers -1239830920,22052,` |
-| `host arrays/nullable as Array<Int>, argument, walked by index` | hxcpp-cppia-jit | `answers -150409608,22012,` |
 | `host arrays/nullable as Array<Int>, argument, walked by index` | hl-bytecode | `answers 1,0,` |
 | `host arrays/nullable as Array<Int>, result, written at once` | hl-bytecode | `answers threw Can't cast i32 to null<i32>` |
 | `host arrays/nested as Array<Array<Int>>, typed local, read and written` | hl-bytecode | `answers threw Can't cast hl.types.ArrayDyn to hl.types.ArrayBytes_Int` |
@@ -644,97 +496,42 @@ something wrong in it.
 | `host arrays/fns as Array<Void->Int>, typed local, read and written` | hl-bytecode | `answers threw Can't cast (dynamic ()) to (i32 ())` |
 | `host arrays/fns as Array<Void->Int>, result, written at once` | hl-bytecode | `answers threw Can't cast (dynamic ()) to (i32 ())` |
 | `host arrays/host calls a function a script wrote into its array` | hl-bytecode | `answers threw Can't cast (dynamic ()) to (i32 ())` |
-| `host arrays/host calls a function a script pushed` | hl-bytecode | `answers 1116212753;5;6;1116212769;` |
-| `host arrays/host calls the functions of an array a script gave it` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `host arrays/host calls the functions of an array a script gave it` | hl-bytecode | `answers 1116288673;1116288689;1116288705;` |
-| `host arrays/function a script pushed is found and taken out again` | hl-bytecode | `answers true:2true5;6;1112591297;` |
-| `host arrays/host array of functions grown by the host and written by a script` | hl-bytecode | `answers 5;6;1;2;3;4;5;1109481153;` |
+| `host arrays/host calls a function a script pushed` | hl-bytecode | `answers 1846353953;5;6;1846353969;` |
+| `host arrays/host calls the functions of an array a script gave it` | hl-bytecode | `answers 1846381217;1846381233;1846381249;` |
+| `host arrays/function a script pushed is found and taken out again` | hl-bytecode | `answers true:2true5;6;1846414273;` |
+| `host arrays/host array of functions grown by the host and written by a script` | hl-bytecode | `answers 5;6;1;2;3;4;5;1846442497;` |
 | `host arrays/host calls a function with arguments a script pushed` | hl-bytecode | `ends the process` |
 | `host arrays/host reads the structures a script put into its array` | js-interp | `answers 0.25f;7q;4.5undefined;` |
 | `loose host arrays/host reads the structures a script put into its array` | js-interp | `answers 0.25f;7q;4.5undefined;` |
-| `host arrays/host reads the structures of an array a script gave it` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `host arrays/host reads the structures of an array a script gave it` | js-interp | `answers 8.5undefined;` |
 | `loose host arrays/host reads the structures of an array a script gave it` | js-interp | `answers 8.5undefined;` |
-| `host arrays/singles as Array<Single>, typed local, read and written` | hxcpp-cppia | `answers 1.5:2.5:2.5` |
-| `host arrays/singles as Array<Single>, typed local, read and written` | hxcpp-cppia-jit | `ends the process` |
-| `host arrays/singles as Array<Single>, method argument, put in` | hxcpp-cppia, hxcpp-cppia-jit | `answers 2:2.5` |
-| `host arrays/singles as Array<Single>, argument, walked by index` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `host arrays/singles as Array<Single>, argument, reversed and searched` | hxcpp-cppia-jit | `ends the process` |
-| `host arrays/singles as Array<Float>, typed local, read and written` | hxcpp-cppia, hxcpp-cppia-jit | `answers 1.5:2.5:2.5` |
-| `host arrays/singles as Array<Float>, method argument, put in` | hxcpp-cppia, hxcpp-cppia-jit | `answers 2:2.5` |
-| `host arrays/singles as Array<Float>, argument, walked by index` | hxcpp-cppia, hxcpp-cppia-jit | `answers 8.000001899898052,1.0769605385608936e-137,` |
-| `host arrays/bytes as Array<cpp.UInt8>, typed local, read and written` | hxcpp-cppia | `answers 7:8:8` |
-| `host arrays/bytes as Array<cpp.UInt8>, typed local, read and written` | hxcpp-cppia-jit | `ends the process` |
-| `host arrays/bytes as Array<cpp.UInt8>, method argument, put in` | hxcpp-cppia, hxcpp-cppia-jit | `answers 2:8` |
-| `host arrays/bytes as Array<cpp.UInt8>, argument, walked by index` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `host arrays/bytes as Array<cpp.UInt8>, argument, reversed and searched` | hxcpp-cppia-jit | `ends the process` |
-| `host arrays/bytes as Array<Int>, typed local, read and written` | hxcpp-cppia, hxcpp-cppia-jit | `answers 7:8:8` |
-| `host arrays/bytes as Array<Int>, method argument, put in` | hxcpp-cppia, hxcpp-cppia-jit | `answers 2:8` |
-| `host arrays/bytes as Array<Int>, argument, walked by index` | hxcpp-cppia, hxcpp-cppia-jit | `answers 2055,0,` |
-| `script arrays/floats given as Array<Int>, method argument measured` | hxcpp-cppia, hxcpp-cppia-jit | `answers 2:1,2` |
-| `script arrays/a mix given as Array<Int>, method argument measured` | hxcpp-cppia, hxcpp-cppia-jit | `answers 2:1,0` |
-| `script arrays/a null and a number given as Array<Int>, method argument measured` | hxcpp-cppia, hxcpp-cppia-jit | `answers 2:0,2` |
-| `script arrays/strings given as Array<Int>, method argument measured` | hxcpp-cppia, hxcpp-cppia-jit | `answers 2:0,0` |
-| `script arrays/bools given as Array<Int>, method argument measured` | hxcpp-cppia, hxcpp-cppia-jit | `answers 2:1,0` |
-| `script arrays/ints given as Array<Bool>, method argument measured` | hxcpp-cppia, hxcpp-cppia-jit | `answers 2:true,false` |
-| `script arrays/empty result, a float put in` | hxcpp-cppia, hxcpp-cppia-jit | `answers 1` |
-| `script arrays/empty result in a typed local, a float put in` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers 1` |
-| `script arrays/empty result, a text put in` | hxcpp-cppia, hxcpp-cppia-jit | `answers 0` |
-| `script arrays/empty result, null put in` | hxcpp-cppia, hxcpp-cppia-jit | `answers 0` |
-| `script arrays/empty result, read out of range` | hxcpp-cppia, hxcpp-cppia-jit | `answers 0` |
-| `imports/module using of a scripted class, static method` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `imports/module using of a scripted class, static method` | hxcpp-cppia-jit | `answers threw Null Function` |
-| `imports/module using of a scripted class, static method (interpreted: ext.Shout)` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `imports/module using of a scripted class, static method (interpreted: ext.Shout)` | hxcpp-cppia-jit | `answers threw Null Function` |
-| `imports/module using of a scripted class, instance method` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `imports/module using of a scripted class, instance method` | hxcpp-cppia-jit | `answers threw Null Function` |
-| `imports/module using of a scripted class, instance method (interpreted: ext.Shout)` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `imports/module using of a scripted class, instance method (interpreted: ext.Shout)` | hxcpp-cppia-jit | `answers threw Null Function` |
-| `imports/implied import of the used class (interpreted: ext.Shout)` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `imports/implied import of the used class (interpreted: ext.Shout)` | hxcpp-cppia-jit | `answers threw Null Function` |
-| `imports/using module first in the world` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `imports/using module first in the world` | hxcpp-cppia-jit | `answers threw Null Function` |
-| `imports/using module first in the world (interpreted: ext.Shout)` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `imports/using module first in the world (interpreted: ext.Shout)` | hxcpp-cppia-jit | `answers threw Null Function` |
-| `imports/using a host class still works` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier hostnames.Util` |
-| `imports/using with overloaded first argument types` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `imports/using with overloaded first argument types` | hxcpp-cppia-jit | `answers threw Null Function` |
+| `script arrays/Array<UInt>, result, untyped local` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `script arrays/Array<UInt>, result, typed local` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `script arrays/Array<UInt>, result, read at once` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `script arrays/Array<UInt>, field as a result, put in` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `script arrays/Array<UInt>, typed local as an argument, put in` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `script arrays/Array<UInt>, untyped local as an argument, put in` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `script arrays/Array<UInt>, through a Dynamic into a field, put in` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `script arrays/Array<UInt>, comprehension, copy and concat` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `script arrays/Array<UInt>, from a map as an argument, put in` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `script arrays/Array<UInt>, null as a result and as an argument` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `script arrays/empty result in a typed local, a float put in` | hl-bytecode | `answers 1` |
 | `imports/using with overloaded first argument types` | hl-bytecode | `answers threw Can't cast String to i32` |
-| `imports/using with overloaded first argument types (interpreted: ext.Ints)` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `imports/using with overloaded first argument types (interpreted: ext.Ints)` | hxcpp-cppia-jit | `answers threw Null Function` |
 | `imports/using with overloaded first argument types (interpreted: ext.Ints)` | hl-bytecode | `answers threw String should be Int` |
-| `imports/using with overloaded first argument types (interpreted: ext.Strs)` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `imports/using with overloaded first argument types (interpreted: ext.Strs)` | hxcpp-cppia-jit | `answers threw Null Function` |
 | `imports/using with overloaded first argument types (interpreted: ext.Strs)` | hl-bytecode | `answers threw Can't cast String to i32` |
-| `imports/using with overloaded first argument types (interpreted: ext.Ints, ext.Strs)` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `imports/using with overloaded first argument types (interpreted: ext.Ints, ext.Strs)` | hxcpp-cppia-jit | `answers threw Null Function` |
 | `imports/using with overloaded first argument types (interpreted: ext.Ints, ext.Strs)` | hl-bytecode | `answers threw String should be Int` |
-| `imports/using an own method that a type member shadows` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `imports/using an own method that a type member shadows` | hxcpp-cppia-jit | `answers threw Null Function` |
-| `imports/using an own method that a type member shadows (interpreted: ext.Lens)` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `imports/using an own method that a type member shadows (interpreted: ext.Lens)` | hxcpp-cppia-jit | `answers threw Null Function` |
-| `imports/using a module with several types` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `imports/using a module with several types` | hxcpp-cppia-jit | `answers threw Null Function` |
 | `imports/using a module with several types` | hl-bytecode | `answers threw Cannot call two` |
-| `imports/using a module with several types (interpreted: ext.Many)` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `imports/using a module with several types (interpreted: ext.Many)` | hxcpp-cppia-jit | `answers threw Null Function` |
 | `imports/using a module with several types (interpreted: ext.Many)` | hl-bytecode | `answers threw Cannot call two` |
 | `imports/map import stays in its module` | hl-bytecode | `answers threw Cannot call add` |
 | `imports/map import stays in its module (interpreted: before.User)` | hl-bytecode | `answers threw Cannot call add` |
 | `imports/map import stays in its module (interpreted: after.User)` | hl-bytecode | `answers threw Cannot call add` |
 | `imports/map import stays in its module (interpreted: before.User, after.User)` | hl-bytecode | `answers threw Cannot call add` |
 | `imports/two modules import different classes under one name` | hl-bytecode | `is not compiled: names One, which nothing at runtime answers to` |
-| `imports/a third module naming the ambiguous one bare (interpreted: n.Two)` | hxcpp-cppia, hxcpp-cppia-jit | `answers lib` |
-| `imports/a third module naming the ambiguous one bare (interpreted: other.Hub, n.Two)` | hxcpp-cppia, hxcpp-cppia-jit | `answers lib` |
-| `imports/a third module naming the ambiguous one bare (interpreted: other.Hub, m.One, n.Two)` | hxcpp-cppia, hxcpp-cppia-jit | `answers lib` |
 | `imports/module importing its own Map builds it` | hl-bytecode | `answers threw Cannot call add` |
 | `imports/own Map class used by its own package` | hl-bytecode | `answers threw Cannot call add` |
 | `imports/own Map class used by its own package (interpreted: Map)` | hl-bytecode | `answers threw Cannot call add` |
-| `imports/same bare name in two packages, a third package without import (interpreted: q.Item)` | hxcpp-cppia, hxcpp-cppia-jit | `answers p` |
 | `imports/same bare name in two packages, one with its own` | hl-bytecode | `is not compiled: names Item.name, which nothing at runtime answers to` |
 | `imports/parent package type named bare` | hl-bytecode | `is not compiled: names Tool.name, which nothing at runtime answers to` |
-| `imports/parent package type named bare (interpreted: own.Tool)` | hxcpp-cppia, hxcpp-cppia-jit | `answers 0` |
-| `imports/root package type named bare from a package (interpreted: Rooted)` | hxcpp-cppia, hxcpp-cppia-jit | `answers 0` |
 | `imports/same package class left interpreted, static call` | hl-bytecode | `is not compiled: names Lib.two, which nothing at runtime answers to` |
 | `imports/same package class left interpreted, new and a method` | hl-bytecode | `is not compiled: names Lib, which nothing at runtime answers to` |
 | `imports/same package class left interpreted, static field` | hl-bytecode | `is not compiled: names Lib, which nothing at runtime answers to` |
@@ -742,69 +539,42 @@ something wrong in it.
 | `imports/same package class left interpreted, is and cast` | hl-bytecode | `is not compiled: names Lib, which nothing at runtime answers to` |
 | `imports/same package enum left interpreted` | hl-bytecode | `is not compiled: names Kind.Two, which nothing at runtime answers to` |
 | `imports/parent package class left interpreted` | hl-bytecode | `is not compiled: names Tool.name, which nothing at runtime answers to` |
-| `imports/parent package class left interpreted (interpreted: own.Tool)` | hxcpp-cppia, hxcpp-cppia-jit | `answers 0` |
-| `imports/root package class left interpreted (interpreted: Rooted)` | hxcpp-cppia, hxcpp-cppia-jit | `answers 0` |
 | `imports/own package class left interpreted, one of its name compiled elsewhere` | hl-bytecode | `is not compiled: names Lib.who, which nothing at runtime answers to` |
 | `imports/own package Map left interpreted` | hl-bytecode | `answers threw Cannot call add` |
 | `imports/own package Map left interpreted (interpreted: Map)` | hl-bytecode | `answers threw Cannot call add` |
 | `imports/two users, one leaning on an interpreted class` | hl-bytecode | `is not compiled: names Lib.two, which nothing at runtime answers to` |
 | `imports/interpreted user of a compiled class of its package` | hl-bytecode | `is not compiled: names Lib.two, which nothing at runtime answers to` |
 | `imports/dotted, child first in the world` | hl-bytecode | `is not compiled: extends world.two.Mid, which is not a class this can extend` |
-| `imports/plain class, imported static of a script class` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `imports/plain class, imported static of a script class` | hl-bytecode | `is not compiled: count, which is neither a local nor a field here` |
-| `imports/plain class, imported static of a script class (interpreted: q.Lib)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `imports/plain class with a constructor, imported static of a script class` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `imports/plain class with a constructor, imported static of a script class` | hl-bytecode | `is not compiled: count, which is neither a local nor a field here` |
-| `imports/plain class with a constructor, imported static of a script class (interpreted: q.Lib)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `imports/extends host, no constructor` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `imports/extends host, no constructor` | hl-bytecode | `is not compiled: count, which is neither a local nor a field here` |
-| `imports/extends host, no constructor (interpreted: q.Lib)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `imports/extends host, imports the class too` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `imports/extends host, imports the class too` | hl-bytecode | `is not compiled: count, which is neither a local nor a field here` |
-| `imports/extends host, imports the class too (interpreted: q.Lib)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `imports/extends host, static of another name` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `imports/extends host, static of another name` | hl-bytecode | `is not compiled: other, which is neither a local nor a field here` |
-| `imports/extends host, static of another name (interpreted: q.Lib)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `imports/extends script class, imported static of a script class` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `imports/extends script class, imported static of a script class` | hl-bytecode | `is not compiled: count, which is neither a local nor a field here` |
-| `imports/extends script class, imported static of a script class (interpreted: q.Lib)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `imports/extends script class, imported static of a script class (interpreted: p.B)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `imports/extends script class, imported static of a script class (interpreted: q.Lib, p.B)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `imports/the importing module is only present` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `imports/the importing module is only present` | hl-bytecode | `is not compiled: count, which is neither a local nor a field here` |
-| `imports/the importing module is only present (interpreted: q.Lib)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `imports/the importing module is only present (interpreted: r.Start)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `imports/the importing module is only present (interpreted: q.Lib, r.Start)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `imports/the importing module is called from another` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `imports/the importing module is called from another` | hl-bytecode | `is not compiled: count, which is neither a local nor a field here` |
-| `imports/the importing module is called from another (interpreted: q.Lib)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `imports/the importing module is called from another (interpreted: r.Start)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `imports/the importing module is called from another (interpreted: q.Lib, r.Start)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `imports/the class is imported first by another module` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `imports/the class is imported first by another module` | hl-bytecode | `is not compiled: count, which is neither a local nor a field here` |
-| `imports/the class is imported first by another module (interpreted: a.First)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `imports/the class is imported first by another module (interpreted: q.Lib)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `imports/the class is imported first by another module (interpreted: a.First, q.Lib)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `imports/Math` | js-interp | `answers threw Unknown identifier: floor` |
-| `imports/typedef of a host class, plain static` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers null` |
-| `imports/typedef of a host class, static method` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `imports/typedef of a host class, static method` | hxcpp-cppia-jit | `answers threw Null Function` |
+| `imports/typedef of a host class, plain static` | hl-bytecode | `answers null` |
 | `imports/typedef of a host class, static method` | hl-bytecode | `answers threw Cannot call trim` |
 | `imports/typedef of a host class in another module` | hl-bytecode | `is not compiled: names Keys.plain, which nothing at runtime answers to` |
-| `imports/type of a package around it called like one of the root package (interpreted: List)` | hxcpp-cppia, hxcpp-cppia-jit | `answers 0` |
-| `inheritance/base static read and written from a base method (interpreted: game.Child)` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers 2,0` |
-| `inheritance/a bound name written in the base, read in the subclass` | hxcpp-cppia, hxcpp-cppia-jit | `answers bound,written` |
-| `inheritance/a bound name written in the subclass, read in the base` | hxcpp-cppia, hxcpp-cppia-jit | `answers bound` |
+| `imports/variables of an imported module are written and read by their name` | hl-bytecode | `is not compiled: count, which is neither a local nor a field here` |
+| `imports/variables of an imported module that comes later` | hl-bytecode | `is not compiled: an assignment to count, which is not a local here` |
+| `imports/properties of an imported module` | hl-bytecode | `is not compiled: twice, which is neither a local nor a field here` |
+| `imports/one variable of a module by its name` | hl-bytecode | `is not compiled: an assignment to count, which is not a local here` |
+| `imports/one variable of a module under another name` | hl-bytecode | `is not compiled: an assignment to held, which is not a local here` |
+| `imports/an own static wins over a variable of an imported module` | hl-bytecode | `is not compiled: tag, which is neither a local nor a field here` |
+| `imports/an own variable of the module wins over one of an imported module` | hl-bytecode | `answers 56,nullnull` |
+| `imports/an own variable of the module wins over one of an imported module (interpreted: store.Store)` | hl-bytecode | `answers 56,nullnull` |
+| `imports/a field wins over a variable of an imported module` | hl-bytecode | `answers 66,null` |
+| `imports/a field wins over a variable of an imported module (interpreted: store.Store)` | hl-bytecode | `answers 66,null` |
+| `imports/a local wins over a variable of an imported module` | hl-bytecode | `is not compiled: next, which is neither a local nor a field here` |
+| `imports/a variable of a module behind its full path` | hl-bytecode | `is not compiled: count, which is neither a local nor a field here` |
+| `inheritance/base static read and written from a base method (interpreted: game.Child)` | hl-bytecode | `answers 2,0` |
 | `inheritance/a bound name written in the subclass, read in the base` | hl-bytecode | `answers threw world.game.Child does not have field hostBound` |
-| `inheritance/a bound name written in one module, read in another` | hxcpp-cppia, hxcpp-cppia-jit | `answers bound:boundone:two:one` |
-| `inheritance/rebinding a base method from the subclass` | hxcpp-cppia, hxcpp-cppia-jit | `answers threw Invalid field:hook` |
 | `inheritance/rebinding a base method from the subclass` | hl-bytecode | `answers threw world.game.Child does not have field hook` |
-| `inheritance/rebinding a base method, same module` | hxcpp-cppia, hxcpp-cppia-jit | `answers threw Invalid field:hook` |
 | `inheritance/rebinding a dynamic base method from the subclass` | hl-bytecode | `answers threw world.game.Child does not have field hook` |
-| `inheritance/private base helper, subclass helper with other arguments` | hxcpp-cppia | `answers threw Arg count error [Field helper should be declared with 'override' since it is inherited from superclass ...` |
-| `inheritance/field redeclared in the subclass, read bare in the base` | hxcpp-cppia, hxcpp-cppia-jit | `answers 1,null,101 [type Child of module world.game.Child: Redefinition of variable speed in subclass is not allowed....` |
 | `inheritance/field redeclared in the subclass, read bare in the base` | hl-bytecode | `answers 1,101,101 [type Child of module world.game.Child: Redefinition of variable speed in subclass is not allowed. ...` |
-| `inheritance/base function shadowed by a subclass variable holding a function` | hxcpp-cppia, hxcpp-cppia-jit | `answers base [type Child of module world.game.Child: Redefinition of variable hook in subclass is not allowed. Previo...` |
 | `inheritance/base function shadowed by a subclass variable holding a function` | hl-bytecode | `answers threw world.game.Child does not have field hook [type Child of module world.game.Child: Redefinition of varia...` |
 | `inheritance/base passes its method as a value` | hl-bytecode | `is not compiled: name, which is neither a local nor a field here` |
 | `inheritance/four levels, overrides at two of them, bare call and super` | hl-bytecode | `is not compiled: names B, which nothing at runtime answers to` |
@@ -813,219 +583,294 @@ something wrong in it.
 | `inheritance/dynamic function overridden, called bare in the base` | hl-bytecode | `answers threw world.game.Child does not have field hook` |
 | `inheritance/dynamic function assigned in the subclass constructor, called bare in the base` | hl-bytecode | `answers threw world.game.Child does not have field hook` |
 | `inheritance/inherited static used bare in the subclass` | hl-bytecode | `answers threw Null access` |
-| `inheritance/module using in the base's module, used in a base method` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `inheritance/module using in the base's module, used in a base method` | hxcpp-cppia-jit | `answers threw Null Function` |
-| `inheritance/module using in the base's module, used in a base method (interpreted: ext.Shout)` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `inheritance/module using in the base's module, used in a base method (interpreted: ext.Shout)` | hxcpp-cppia-jit | `answers threw Null Function` |
-| `inheritance/module using only in the subclass's module, used in a base method` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `inheritance/module using only in the subclass's module, used in a base method` | hxcpp-cppia-jit | `answers threw Null Function` |
 | `inheritance/module using only in the subclass's module, used in a base method` | hl-bytecode | `answers threw Cannot call shout` |
-| `inheritance/module using only in the subclass's module, used in a base method (interpreted: ext.Shout)` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `inheritance/module using only in the subclass's module, used in a base method (interpreted: ext.Shout)` | hxcpp-cppia-jit | `answers threw Null Function` |
 | `inheritance/module using only in the subclass's module, used in a base method (interpreted: ext.Shout)` | hl-bytecode | `answers threw Cannot call shout` |
-| `inheritance/variable declared by the host read and written in a base method only` | hxcpp-cppia, hxcpp-cppia-jit | `answers bound:again:again:again:again:again` |
 | `inheritance/override declared in the middle of three, called bare by the first` | hl-bytecode | `is not compiled: names A, which nothing at runtime answers to` |
-| `inheritance/overload by optional argument in the override` | hxcpp-cppia | `answers threw Arg count error` |
-| `inheritance/overload by optional argument in the override` | hxcpp-cppia-jit | `ends the process` |
-| `inheritance/private override called on an instance the base class itself makes (interpreted: game.Child)` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `inheritance/private override called on an instance the base class itself makes (interpreted: game.Child)` | hxcpp-cppia-jit | `answers threw Null Function` |
-| `inheritance/private override called on an instance the base class itself makes (interpreted: game.Child)` | hl-bytecode | `answers threw Can't cast hxscript.types.ScriptedObject to world.base.Base` |
-| `inheritance/private member of the subclass reached through a Dynamic in the base, base used directly (interpreted: game.Child)` | hxcpp-cppia, hxcpp-cppia-jit | `answers 0` |
+| `inheritance/private override called on an instance the base class itself makes (interpreted: game.Child)` | hl-bytecode | `answers threw This object of world.game.Child was made before its class was compiled` |
 | `inheritance/private member of a sibling subclass reached from the base` | hl-bytecode | `is not compiled: names One, which nothing at runtime answers to` |
-| `inheritance/static private of the base's module used in the base (interpreted: game.Child)` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers 2` |
-| `inheritance/null getter property of the base read in the base for a subclass instance` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers threw This expression cannot be accessed for reading` |
-| `host classes/base Haxe has to construct, without a constructor in the script` | hxcpp-cppia, hxcpp-cppia-jit | `answers a7,b4,c72,host-host-ready` |
+| `inheritance/static private of the base's module used in the base (interpreted: game.Child)` | hl-bytecode | `answers 2` |
+| `inheritance/null getter property of the base read in the base for a subclass instance` | hl-bytecode | `answers threw This expression cannot be accessed for reading` |
 | `host classes/base Haxe has to construct, without a constructor in the script` | hl-bytecode | `answers a7,b8,c52,host-host-ready` |
-| `host classes/base Haxe has to construct, two constructors in the script` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: super(...), which leaves out a parameter of HostSealed that is not its last, and whose arguments do ...` |
-| `host classes/base Haxe has to construct, made inside the arguments of another` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: super(...), which leaves out a parameter of HostSealed that is not its last, and whose arguments do ...` |
-| `host classes/host method, arguments left out in the middle` | hxcpp-cppia, hxcpp-cppia-jit | `answers a:null:null:null a:t:null:null a:true:null:null a:3:t:null a:3:true:t` |
 | `host classes/host method, arguments left out in the middle` | hl-bytecode | `answers threw Can't cast String to i32` |
 | `host classes/host method, arguments left out in the middle` | js-interp | `answers a:undefined:null:undefined a:null:null:t a:null:true:null a:3:null:t a:3:true:t` |
-| `host classes/host static function, arguments left out before the one given` | hxcpp-cppia, hxcpp-cppia-jit | `answers 1bfalse 0bfalse 1bfalse 5HostItemfalse 0bfalse` |
 | `host classes/host static function, arguments left out before the one given` | hl-bytecode | `answers threw Can't cast String to i32` |
-| `host classes/host method, arguments left out by a subclass` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: Could not link HostPlaced.place with 2 arguments: the host's takes 4 (:2)` |
 | `host classes/host method, arguments left out by a subclass` | hl-bytecode | `answers own:null:t:nowhere <a:null:null:null> b:1:null:null <c:null:null:null>` |
-| `host classes/host static function imported, arguments left out` | hxcpp-cppia, hxcpp-cppia-jit | `answers 0bfalse nowhere atnull a2null a2z` |
 | `host classes/host static function imported, arguments left out` | hl-bytecode | `answers threw Can't cast String to i32` |
 | `host classes/host static function imported, arguments left out` | js-interp | `answers 1xfalse world.T.answer:true anullt a2undefined a2z` |
-| `host classes/position of a call of the host` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: Could not link HostPlaced.here with 1 argument: the host's takes 2 (:3)` |
 | `host classes/position of a call of the host` | hl-bytecode | `answers own:null:null:nowhere nullnowhere4nowhere5nowherenullnowhere n:null:null:nowhere n:null:t:nowhere n:2:t:m now...` |
-| `host classes/field read, imported static of the same name` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `host classes/field read, imported static of the same name (interpreted: q.Lib)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `host classes/field write, imported static of the same name` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `host classes/field write, imported static of the same name (interpreted: q.Lib)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `host classes/field increment, imported static of the same name` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `host classes/field increment, imported static of the same name (interpreted: q.Lib)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `host classes/method called, function of the module of the same name` | hxcpp-cppia, hxcpp-cppia-jit | `answers module` |
-| `host classes/method called, imported static function of the same name` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `host classes/method called, imported static function of the same name` | hxcpp-cppia-jit | `answers threw Null Function` |
-| `host classes/method called, imported static function of the same name (interpreted: q.Lib)` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `host classes/method called, imported static function of the same name (interpreted: q.Lib)` | hxcpp-cppia-jit | `answers threw Null Function` |
-| `host classes/field read, variable of the module of the same name` | hxcpp-cppia, hxcpp-cppia-jit | `answers module-scope` |
-| `host classes/field written, variable of the module of the same name` | hxcpp-cppia, hxcpp-cppia-jit | `answers host-scope` |
-| `host classes/method as a value, function of the module of the same name` | hxcpp-cppia, hxcpp-cppia-jit | `answers module` |
-| `host classes/static function reads the import` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `host classes/static function reads the import` | hl-bytecode | `is not compiled: count, which is neither a local nor a field here` |
-| `host classes/static function reads the import (interpreted: q.Lib)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `host classes/field read two classes down, imported static of the same name` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `host classes/field read two classes down, imported static of the same name (interpreted: q.Lib)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `host classes/field read two classes down, imported static of the same name (interpreted: p.Mid)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `host classes/field read two classes down, imported static of the same name (interpreted: q.Lib, p.Mid)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `host classes/in a closure, function of the module of the same name` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers module` |
-| `host statics/inline constant through a class held in a variable` | hxcpp-cppia, hxcpp-cppia-jit | `answers null` |
-| `host statics/typedef of a host class, inline constant through it` | hxcpp-cppia, hxcpp-cppia-jit | `answers nullnull` |
+| `host classes/in a closure, function of the module of the same name` | hl-bytecode | `answers module` |
+| `host classes/a safe class, an override that throws` | hl-bytecode | `answers threw x` |
+| `host classes/a safe class, a constructor that throws` | hl-bytecode | `answers threw x` |
+| `host classes/a safe class over one that is not, and one that is not over a safe one` | hl-bytecode | `answers xxx` |
+| `host classes/a safe class over one that is not, and one that is not over a safe one (interpreted: T)` | hl-bytecode | `answers xxx` |
+| `host classes/no bridge, an output of the library` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp, js-interp, neko-interp | `the host has no bridge for the class` |
+| `host classes/no bridge, an output of the library` | hl-bytecode | `answers threw Class haxe.io.Output can't be extended for scripting [a type that is not written as a name]` |
+| `host classes/no bridge, an input of the library` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp, js-interp, neko-interp | `the host has no bridge for the class` |
+| `host classes/no bridge, two classes over a class of the library` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp, js-interp, neko-interp | `the host has no bridge for the class` |
+| `host classes/no bridge, a map of the library` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp, js-interp, neko-interp | `the host has no bridge for the class` |
+| `host classes/no bridge, used by another module` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp, js-interp, neko-interp | `a class of the host with a type parameter gets no bridge` |
+| `host classes/no bridge, used by another module` | hl-bytecode | `answers 3\|host0 host1 host2 x\|3\|1\|true [type Hold of module world.Hold: Class HostHolding can't be extended for scrip...` |
+| `host classes/no bridge, used by another module (interpreted: Hold)` | hxcpp-cppia, hxcpp-cppia-jit | `a class of the host with a type parameter gets no bridge` |
+| `host classes/no bridge, used by another module (interpreted: Hold)` | hl-bytecode | `answers threw Class HostHolding can't be extended for scripting [type Hold of module world.Hold: Class HostHolding ca...` |
+| `host classes/no bridge, used by another module (interpreted: other.T)` | hl-bytecode | `answers threw Class HostHolding can't be extended for scripting [type Hold of module world.Hold: Class HostHolding ca...` |
+| `host classes/abstract with a class for every type, by what functions take` | hl-bytecode | `is not compiled: uses HostMany, an abstract of the host` |
+| `host classes/abstract with a class for every type, by the type of the values` | hl-bytecode | `is not compiled: uses HostRow, an abstract of the host` |
+| `host classes/abstract with a class for every type, by the type of the values` | js-interp | `answers wholes3,fractions2,flags1,functions0,objects2,0,7,0.5,true,a,,3` |
+| `host classes/abstract with a class for every type, in fields and through a typedef` | hl-bytecode | `is not compiled: uses HostMany, an abstract of the host` |
+| `overrides/work, parameter Int->Int, result Int->Int` | hl-bytecode | `ends the process` |
+| `overrides/work, parameter Int->Int, result without a type` | hl-bytecode | `ends the process` |
+| `overrides/work, parameter without a type, result Int->Int` | hl-bytecode | `ends the process` |
+| `overrides/work, parameter without a type, result without a type` | hl-bytecode | `ends the process` |
+| `overrides/work, parameter Dynamic, result Int->Int` | hl-bytecode | `ends the process` |
+| `overrides/work, parameter Dynamic, result without a type` | hl-bytecode | `ends the process` |
+| `overrides/shape, parameter {n:Int, f:Float}, result {n:Int, f:Float}` | hl-bytecode | `ends the process` |
+| `overrides/shape, parameter {n:Int, f:Float}, result without a type` | hl-bytecode | `ends the process` |
+| `overrides/shape, parameter without a type, result {n:Int, f:Float}` | hl-bytecode | `ends the process` |
+| `overrides/shape, parameter without a type, result without a type` | hl-bytecode | `ends the process` |
+| `overrides/shape, parameter Dynamic, result {n:Int, f:Float}` | hl-bytecode | `ends the process` |
+| `overrides/shape, parameter Dynamic, result without a type` | hl-bytecode | `ends the process` |
+| `overrides/axes, parameter HostAxes, result HostAxes` | hl-bytecode | `is not compiled: uses HostAxes, an abstract of the host` |
+| `overrides/axes, parameter HostAxes, result without a type` | hl-bytecode | `is not compiled: uses HostAxes, an abstract of the host` |
+| `overrides/axes, parameter without a type, result HostAxes` | hl-bytecode | `is not compiled: uses HostAxes, an abstract of the host` |
+| `overrides/axes, parameter without a type, result without a type` | hl-bytecode | `is not compiled: uses HostAxes, an abstract of the host` |
+| `overrides/axes, parameter Dynamic, result HostAxes` | hl-bytecode | `is not compiled: uses HostAxes, an abstract of the host` |
+| `overrides/axes, parameter Dynamic, result without a type` | hl-bytecode | `is not compiled: uses HostAxes, an abstract of the host` |
+| `overrides/vec, parameter HostVec, result HostVec` | hl-bytecode | `is not compiled: uses HostVec, an abstract of the host` |
+| `overrides/vec, parameter HostVec, result without a type` | hl-bytecode | `is not compiled: uses HostVec, an abstract of the host` |
+| `overrides/vec, parameter without a type, result HostVec` | hl-bytecode | `is not compiled: uses HostVec, an abstract of the host` |
+| `overrides/vec, parameter without a type, result without a type` | hl-bytecode | `is not compiled: uses HostVec, an abstract of the host` |
+| `overrides/vec, parameter Dynamic, result HostVec` | hl-bytecode | `is not compiled: uses HostVec, an abstract of the host` |
+| `overrides/vec, parameter Dynamic, result without a type` | hl-bytecode | `is not compiled: uses HostVec, an abstract of the host` |
+| `overrides/arguments the host leaves out, optional in the script` | js-interp | `answers null/null/null/null/true 1/null/null/null/true 1/2.5/false/null/true null/null/true/d/false\|undefined,undefin...` |
+| `overrides/arguments the host leaves out, with default values of the script` | hl-interp, hlvm-interp | `which Bool a call leaves out cannot be told on HashLink` |
+| `overrides/arguments the host leaves out, with default values of the script` | hl-bytecode | `ends the process` |
+| `overrides/arguments the host leaves out, of other types in the topmost version` | hl-bytecode | `ends the process` |
+| `overrides/flags the host leaves out` | hl-interp, hlvm-interp | `which Bool a call leaves out cannot be told on HashLink` |
+| `overrides/flags the host leaves out` | hl-bytecode | `ends the process` |
+| `overrides/super with arguments left out at the end` | js-interp | `answers undefined,undefined,null,undefined,true 1,undefined,null,undefined,true 1,2.5,null,undefined,true 3,1.5,true,...` |
+| `overrides/a base with a type parameter` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp, js-interp, neko-interp | `a class of the host with a type parameter gets no bridge` |
+| `overrides/a base with a type parameter` | hl-bytecode | `answers 4\|host0 host1 host2\|2\|host0 host1\|3\|host0 host1 [type Wholes of module world.T: Class HostHolding can't be ex...` |
+| `overrides/a base with a type parameter, without types` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp, js-interp, neko-interp | `a class of the host with a type parameter gets no bridge` |
+| `overrides/a base with a type parameter, without types` | hl-bytecode | `answers 4\|host0 host1 host2\|2\|host0 host1\|3\|host0 host1 [type Wholes of module world.T: Class HostHolding can't be ex...` |
 | `host statics/typedef of a host class, inline constant through it` | hl-bytecode | `answers 0` |
-| `host statics/safe navigation on a constant` | hxcpp-cppia, hxcpp-cppia-jit | `answers null:4` |
 | `host statics/safe navigation on a constant` | hl-bytecode | `is not compiled: names HostConstants.NAME.length, which nothing at runtime answers to` |
 | `host statics/write then read` | hl-bytecode | `answers 0` |
 | `host statics/compound assign` | hl-bytecode | `answers 0` |
 | `host statics/postfix increment` | hl-bytecode | `answers 0` |
 | `host statics/prefix increment` | hl-bytecode | `answers 0` |
-| `host statics/value of an increment` | hxcpp-cppia, hxcpp-cppia-jit | `answers 21:22` |
 | `host statics/value of an increment` | hl-bytecode | `answers 0:0` |
 | `host statics/value of an assignment` | hl-bytecode | `answers 21` |
 | `host statics/Bool setter` | hl-bytecode | `answers true` |
 | `host statics/String getter and setter` | hl-bytecode | `answers lab3` |
 | `host statics/String compound` | hl-bytecode | `answers lab` |
-| `host statics/function getter called` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: Could not link static HostAccessors.fn (:5)` |
-| `host statics/property with storage read` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers 3` |
-| `host statics/property with storage written` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers 4` |
-| `host statics/default getter with a setter` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers 2` |
+| `host statics/function variable the host changes` | hl-bytecode | `answers 4,4,4` |
+| `host statics/function variable set after the script was made` | hl-bytecode | `answers threw Null access` |
+| `host statics/function variable the script changes` | hl-bytecode | `answers 2,2` |
+| `host statics/function variable declared Dynamic` | hl-bytecode | `answers threw Null access` |
+| `host statics/function property whose getter counts` | hl-bytecode | `answers 30,30,1` |
+| `host statics/function variable imported by name` | hl-bytecode | `answers 4,4` |
+| `host statics/property with storage read` | hl-bytecode | `answers 3` |
+| `host statics/property with storage written` | hl-bytecode | `answers 4` |
+| `host statics/default getter with a setter` | hl-bytecode | `answers 2` |
 | `host statics/Dynamic property` | hl-bytecode | `answers threw Null access` |
 | `host statics/through a typedef` | hl-bytecode | `answers 42` |
 | `host statics/through an import alias` | hl-bytecode | `answers 42` |
-| `host statics/field import of a property` | hxcpp-cppia, hxcpp-cppia-jit | `answers null` |
 | `host statics/Bool getter compared and toggled` | hl-bytecode | `answers false` |
 | `host statics/getter as an array index and an argument of a typed function` | hl-bytecode | `answers 5:21` |
 | `host statics/set to null, a Float and a String` | hl-bytecode | `answers lab:lab:null` |
-| `host statics/??= on a property` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: operator ??=` |
 | `host statics/??= on a property` | hl-bytecode | `is not compiled: the operator ??=` |
 | `host statics/written inside a closure and a loop` | hl-bytecode | `answers 0` |
-| `statics/getClassName of a resolved class (interpreted: a.Holder)` | hxcpp-cppia, hxcpp-cppia-jit | `answers null` |
+| `host statics/functions of the host that have no form at run time` | hl-bytecode | `answers threw Cannot call bump` |
 | `statics/getClassName of a resolved class (interpreted: a.Holder)` | hl-bytecode | `answers threw Null access` |
-| `statics/createInstance of a resolved class (interpreted: a.Holder)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `statics/createInstance of a resolved class (interpreted: a.Holder)` | hl-bytecode | `answers threw Null access` |
-| `statics/createInstance with too few arguments (interpreted: a.Holder)` | hxcpp-cppia, hxcpp-cppia-jit | `answers nullnull` |
 | `statics/createInstance with too few arguments (interpreted: a.Holder)` | hl-bytecode | `answers threw Null access` |
-| `statics/createEmptyInstance of a resolved class (interpreted: a.Holder)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `statics/createEmptyInstance of a resolved class (interpreted: a.Holder)` | hl-bytecode | `answers threw Null access` |
-| `statics/getSuperClass of a resolved class` | hxcpp-cppia, hxcpp-cppia-jit | `answers world.a.Base,false` |
 | `statics/getSuperClass of a resolved class` | hl-bytecode | `answers null` |
-| `statics/getSuperClass of a resolved class (interpreted: a.Base)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `statics/getSuperClass of a resolved class (interpreted: a.Base)` | hl-bytecode | `answers threw Null access [extends Base, which is not a class this can extend]` |
-| `statics/getSuperClass of a resolved class (interpreted: a.Holder)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `statics/getSuperClass of a resolved class (interpreted: a.Holder)` | hl-bytecode | `answers threw Null access` |
-| `statics/getSuperClass of a resolved class (interpreted: a.Base, a.Holder)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `statics/getSuperClass of a resolved class (interpreted: a.Base, a.Holder)` | hl-bytecode | `answers threw Null access` |
-| `statics/getSuperClass of a resolved class (interpreted: b.User)` | hxcpp-cppia, hxcpp-cppia-jit | `answers world.a.Base,false` |
 | `statics/getSuperClass of a resolved class (interpreted: b.User)` | hl-bytecode | `answers null` |
 | `statics/getSuperClass of a resolved class with a host base` | hl-bytecode | `answers null` |
-| `statics/getSuperClass of a resolved class with a host base (interpreted: a.Holder)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `statics/getSuperClass of a resolved class with a host base (interpreted: a.Holder)` | hl-bytecode | `answers threw Null access` |
 | `statics/getSuperClass of a resolved class with a host base (interpreted: b.User)` | hl-bytecode | `answers null` |
-| `statics/getInstanceFields of a resolved class (interpreted: a.Holder)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `statics/getInstanceFields of a resolved class (interpreted: a.Holder)` | hl-bytecode | `answers threw Null access` |
-| `statics/getInstanceFields of a resolved class with an inherited member (interpreted: a.Base)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `statics/getInstanceFields of a resolved class with an inherited member (interpreted: a.Base)` | hl-bytecode | `answers threw Null access [extends Base, which is not a class this can extend]` |
-| `statics/getInstanceFields of a resolved class with an inherited member (interpreted: a.Holder)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `statics/getInstanceFields of a resolved class with an inherited member (interpreted: a.Holder)` | hl-bytecode | `answers threw Null access` |
-| `statics/getInstanceFields of a resolved class with an inherited member (interpreted: a.Base, a.Holder)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `statics/getInstanceFields of a resolved class with an inherited member (interpreted: a.Base, a.Holder)` | hl-bytecode | `answers threw Null access` |
-| `statics/is and isOfType against a resolved class` | hl-bytecode | `is not compiled: w3821, which is neither a local nor a field here` |
-| `statics/resolved class by its name and in a text (interpreted: a.Holder)` | hxcpp-cppia, hxcpp-cppia-jit | `answers null\|false` |
+| `statics/is and isOfType against a resolved class` | hl-bytecode | `is not compiled: w4041, which is neither a local nor a field here` |
 | `statics/resolved class by its name and in a text (interpreted: a.Holder)` | hl-bytecode | `answers threw Null access` |
-| `statics/meta of a resolved class` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers nullnull` |
-| `statics/meta of a resolved class (interpreted: a.Holder)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
+| `statics/meta of a resolved class` | hl-bytecode | `answers nullnull` |
 | `statics/meta of a resolved class (interpreted: a.Holder)` | hl-bytecode | `answers threw Null access` |
-| `statics/bool static read through a resolved class (interpreted: a.Holder)` | hxcpp-cppia | `answers threw Null Function Pointer` |
-| `statics/bool static read through a resolved class (interpreted: a.Holder)` | hxcpp-cppia-jit | `answers threw Null Function` |
 | `statics/static property with accessors through a resolved class` | hl-bytecode | `answers 8,1` |
-| `statics/resolved scripted class extending a host class, created and used by the host (interpreted: a.Holder)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `statics/resolved scripted class extending a host class, created and used by the host (interpreted: a.Holder)` | hl-bytecode | `answers threw Null access` |
 | `statics/interface resolved by name` | hl-bytecode | `answers falsefalse` |
-| `statics/interface resolved by name (interpreted: a.Shape)` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers falsefalse` |
+| `statics/interface resolved by name (interpreted: a.Shape)` | hl-bytecode | `answers falsefalse` |
 | `statics/interface resolved by name (interpreted: a.Square)` | hl-bytecode | `answers falsefalse` |
 | `statics/interface resolved by name (interpreted: a.Shape, a.Square)` | hl-bytecode | `answers falsefalse` |
 | `statics/interface resolved by name (interpreted: b.User)` | hl-bytecode | `answers truefalse` |
-| `statics/interface resolved by name (interpreted: a.Shape, b.User)` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers truefalse` |
-| `statics/function variable set from outside` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: Could not link static function world.f.Faults.logger (:2)` |
+| `statics/interface resolved by name (interpreted: a.Shape, b.User)` | hl-bytecode | `answers truefalse` |
 | `statics/function variable set from outside` | hl-bytecode | `answers threw Null access` |
 | `statics/function variable set from outside (interpreted: f.Faults)` | hl-bytecode | `answers threw Null access` |
 | `statics/static method rebound and called at once` | hl-bytecode | `answers m` |
-| `statics/class values compared` | hl-bytecode | `is not compiled: w3856, which is neither a local nor a field here` |
-| `statics/class values switched on` | hl-bytecode | `answers noneholdernonenonenonenone [w3863, which is neither a local nor a field here]` |
-| `statics/class values switched on (interpreted: a.Holder)` | hxcpp-cppia, hxcpp-cppia-jit | `answers holderholdernoneholdernonenone [unresolved identifier w3864]` |
-| `statics/class values switched on (interpreted: a.Holder)` | hl-bytecode | `answers holderholdernoneholdernonenone [w3864, which is neither a local nor a field here]` |
-| `statics/class values switched on (interpreted: a.Other)` | hxcpp-cppia, hxcpp-cppia-jit | `answers noneholderothernonenonenone [unresolved identifier w3865]` |
-| `statics/class values switched on (interpreted: a.Other)` | hl-bytecode | `answers noneholderothernonenonenone [w3865, which is neither a local nor a field here]` |
-| `statics/class values switched on (interpreted: b.User)` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers noneholdernonenonenonenone` |
-| `statics/class values switched on (interpreted: a.Holder, b.User)` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers holderholdernoneholdernonenone` |
-| `statics/class values switched on (interpreted: a.Other, b.User)` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers noneholderothernonenonenone` |
-| `statics/class value compared with the class of an object` | hl-bytecode | `is not compiled: w3870, which is neither a local nor a field here` |
+| `statics/class values compared` | hl-bytecode | `is not compiled: w4076, which is neither a local nor a field here` |
+| `statics/class values switched on` | hl-bytecode | `is not compiled: w4083, which is neither a local nor a field here` |
+| `statics/class value compared with the class of an object` | hl-bytecode | `is not compiled: w4090, which is neither a local nor a field here` |
 | `statics/static function variable of another class` | hl-bytecode | `is not compiled: names Hold, which nothing at runtime answers to` |
 | `statics/instance function variable set twice from outside` | hl-bytecode | `is not compiled: names Hold, which nothing at runtime answers to` |
-| `statics/property with a setter holding a function` | hxcpp-cppia, hxcpp-cppia-jit | `answers threw Stack Overflow` |
-| `statics/property with a setter holding a function` | hl-bytecode | `answers threw Null access` |
-| `statics/module-level function variable` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: Could not link static function world.T_Fields_.cb (:3)` |
-| `statics/written through reflection` | hl-bytecode | `answers threw Null access` |
-| `statics/dynamic method rebound` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: Could not link static function world.T.whole (:2)` |
 | `statics/dynamic method rebound` | hl-bytecode | `answers threw world.T does not have field hook` |
 | `statics/plain static method rebound` | hl-bytecode | `answers rebound 1` |
-| `statics/plain instance method rebound` | hxcpp-cppia, hxcpp-cppia-jit | `answers refused` |
-| `statics/method rebound from outside` | hxcpp-cppia, hxcpp-cppia-jit | `answers refusedrebound [uses world.Hold, which is compiled elsewhere]` |
 | `statics/method rebound from outside` | hl-bytecode | `answers refusedrebound [names Hold, which nothing at runtime answers to]` |
-| `statics/method rebound from outside (interpreted: T)` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers refusedrebound` |
+| `statics/method rebound from outside (interpreted: T)` | hl-bytecode | `answers refusedrebound` |
 | `statics/static method called, then rebound` | hl-bytecode | `answers 1rebound 1` |
 | `statics/static method read as a value, then rebound` | hl-bytecode | `answers 1rebound 1` |
-| `statics/instance method called, then rebound` | hxcpp-cppia, hxcpp-cppia-jit | `answers 1refused` |
-| `statics/instance method read as a value, then rebound` | hxcpp-cppia, hxcpp-cppia-jit | `answers 1refused` |
-| `statics/method rebound twice from outside after a call` | hxcpp-cppia, hxcpp-cppia-jit | `answers 11refusedrebound [uses world.Hold, which is compiled elsewhere]` |
 | `statics/method rebound twice from outside after a call` | hl-bytecode | `answers 11refusedrebound [names Hold, which nothing at runtime answers to]` |
-| `statics/method rebound twice from outside after a call (interpreted: T)` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers 11refusedrebound` |
-| `statics/dynamic method called, then rebound` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: Could not link static function world.T.whole (:2)` |
+| `statics/method rebound twice from outside after a call (interpreted: T)` | hl-bytecode | `answers 11refusedrebound` |
 | `statics/dynamic method called, then rebound` | hl-bytecode | `is not compiled: an assignment to plain, which is not a local here` |
-| `statics/property with a setter holding an Int` | hxcpp-cppia, hxcpp-cppia-jit | `answers threw Stack Overflow` |
-| `statics/property with a setter holding an Int` | hl-bytecode | `answers 0:2` |
-| `statics/property with a setter holding a function, one write` | hxcpp-cppia, hxcpp-cppia-jit | `answers threw Stack Overflow` |
-| `statics/property with a setter holding a function, one write` | hl-bytecode | `answers threw Null access` |
 | `statics/instance property with a setter holding a function` | hl-bytecode | `ends the process` |
 | `statics/instance property with a setter holding a function, written inside` | hl-bytecode | `ends the process` |
-| `statics/final variable holding a function, written again` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers rebound 3` |
-| `statics/read only property holding a function, written from outside` | hxcpp-cppia, hxcpp-cppia-jit | `answers rebound 3 [Could not link static function world.Hold.cb (:2)]` |
-| `statics/read only property holding a function, written from outside` | hl-bytecode | `answers rebound 3 [names Hold, which nothing at runtime answers to]` |
-| `statics/read only property holding a function, written from outside (interpreted: T)` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers rebound 3` |
-| `statics/abstract static function variable` | hl-bytecode | `answers threw Cannot call put` |
-| `statics/static setter, return n = v` | hxcpp-cppia, hxcpp-cppia-jit | `answers threw Stack Overflow` |
-| `statics/static setter, return n = v` | hl-bytecode | `answers 0` |
-| `statics/static setter, n = v then return v` | hxcpp-cppia, hxcpp-cppia-jit | `answers threw Stack Overflow` |
-| `statics/static setter, n = v then return v` | hl-bytecode | `answers 0` |
-| `statics/static setter, short body` | hxcpp-cppia, hxcpp-cppia-jit | `answers threw Stack Overflow` |
-| `statics/static setter, short body` | hl-bytecode | `answers 0` |
-| `statics/static setter, T.n = v inside` | hxcpp-cppia, hxcpp-cppia-jit | `answers threw Stack Overflow` |
-| `statics/static setter, T.n = v inside` | hl-bytecode | `answers 0` |
-| `statics/static setter, two statics and a counter` | hxcpp-cppia, hxcpp-cppia-jit | `answers threw Stack Overflow` |
-| `statics/static setter, two statics and a counter` | hl-bytecode | `answers 0:1` |
-| `statics/static getter, default storage` | hxcpp-cppia, hxcpp-cppia-jit | `answers threw Stack Overflow` |
-| `statics/static setter written from another class` | hxcpp-cppia, hxcpp-cppia-jit | `answers threw Stack Overflow` |
-| `statics/static setter written from another class` | hl-bytecode | `answers 0 [names Hold, which nothing at runtime answers to]` |
-| `statics/static setter written from another class (interpreted: T)` | hxcpp-cppia, hxcpp-cppia-jit | `answers threw Stack Overflow` |
-| `statics/static setter written from another class (interpreted: T)` | hl-bytecode | `answers 0` |
-| `statics/static setter written as T.n` | hxcpp-cppia, hxcpp-cppia-jit | `answers threw Stack Overflow` |
-| `statics/static setter written as T.n` | hl-bytecode | `answers 0` |
-| `statics/static setter, String` | hxcpp-cppia, hxcpp-cppia-jit | `answers threw Stack Overflow` |
-| `statics/static setter, String` | hl-bytecode | `answers` |
+| `statics/final variable holding a function, written again` | hl-bytecode | `answers rebound 3` |
+| `statics/static setter written from another class` | hl-bytecode | `is not compiled: names Hold, which nothing at runtime answers to` |
 | `statics/instance setter, return n = v` | hl-bytecode | `ends the process` |
-| `statics/static setter in the root package` | hxcpp-cppia, hxcpp-cppia-jit | `answers threw Stack Overflow` |
-| `statics/static setter in the root package` | hl-bytecode | `answers 0` |
-| `statics/script static property, value of ++ through a doubling setter` | hxcpp-cppia, hxcpp-cppia-jit | `answers 21:22` |
-| `statics/script instance property, value of ++ through a doubling setter` | hxcpp-cppia, hxcpp-cppia-jit | `answers 21:22` |
-| `statics/first values that need types declared after` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `statics/first values that need types declared after` | hl-bytecode | `is not compiled: a Step where a Int was declared` |
-| `statics/first values that need modules added after` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `statics/first values that need modules added after (interpreted: d.User)` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `statics/a first value made of its own class` | hl-bytecode | `ends the process` |
+| `statics/a first value made of its own class` | hl-bytecode | `is not compiled: its static Own.made holds an object made before its class was compiled` |
+| `statics/a variable of a module that needs a class of it runs once` | hl-bytecode | `is not compiled: same, which is neither a local nor a field here` |
+| `statics/first values of an abstract that is declared further down` | hl-bytecode | `answers threw Cannot call size` |
 | `arguments/optional String before optional Int` | hl-bytecode | `answers a3bnull0` |
-| `arguments/captured and written by a closure` | hxcpp-cppia-jit | `ends the process` |
+| `borders/abstract as an argument` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/abstract as an argument (interpreted: a.Till)` | hl-bytecode | `answers threw Float should be Int` |
+| `borders/abstract as an argument (interpreted: b.User)` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/abstract as an argument of a constructor` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/abstract as an argument of a constructor (interpreted: a.Till)` | hl-bytecode | `answers 0.04 1.00` |
+| `borders/abstract as an argument of a constructor (interpreted: b.User)` | hl-bytecode | `answers 4.00 0.01` |
+| `borders/abstract as a result` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/abstract as a result (interpreted: a.Till)` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/abstract as a result (interpreted: b.User)` | hl-bytecode | `answers threw Float should be Int` |
+| `borders/abstract as a variable of an object` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/abstract as a variable of an object (interpreted: a.Till)` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/abstract added to in place` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/abstract added to in place (interpreted: a.Till)` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/abstract added to in place (interpreted: b.User)` | hl-bytecode | `answers 1.51 7.00` |
+| `borders/abstract that may be null as a variable` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/abstract as a static` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/abstract as a static (interpreted: a.Till)` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/abstract as a static (interpreted: b.User)` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/abstract as a property` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/abstract as a property (interpreted: b.User)` | hl-bytecode | `ends the process` |
+| `borders/abstracts in a list` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/abstracts in a list (interpreted: a.Till)` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/abstracts in a list (interpreted: b.User)` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/list of abstracts as an argument` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/list of abstracts as an argument (interpreted: a.Till)` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/abstracts in a map` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/abstracts in a map (interpreted: a.Till)` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/abstracts in a structure` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/abstracts in a structure (interpreted: a.Till)` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/abstracts in a structure (interpreted: b.User)` | hl-bytecode | `answers 0.01 5.00 4.00 9.00 1.50 7.00` |
+| `borders/function that takes an abstract` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/function that takes an abstract (interpreted: a.Till)` | hl-bytecode | `answers 0.04 0.06 0.00` |
+| `borders/function that takes an abstract (interpreted: b.User)` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/function that takes an abstract, kept` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/function that takes an abstract, kept (interpreted: a.Till)` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/function that takes an abstract, kept (interpreted: b.User)` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/function that takes an abstract, given back` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/function that takes an abstract, given back (interpreted: a.Till)` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/method that takes an abstract as a value` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/method that takes an abstract as a value (interpreted: a.Till)` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/method that takes an abstract as a value (interpreted: b.User)` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/any number of abstracts` | hl-bytecode | `answers \|\| [this expression as a value]` |
+| `borders/any number of abstracts (interpreted: b.User)` | hl-bytecode | `answers \|\|` |
+| `borders/abstract as a text` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/abstract as a text (interpreted: a.Till)` | hl-bytecode | `answers 3 3 [0.03]` |
+| `borders/abstracts compared (interpreted: b.User)` | hl-bytecode | `answers false false true false false` |
+| `borders/abstract into a value of any type and back` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/abstract into a value of any type and back (interpreted: a.Till)` | hl-bytecode | `answers 3 0.03 250.00` |
+| `borders/abstract picked by a condition` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/abstract picked by a condition (interpreted: a.Till)` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/enum value that carries an abstract` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/enum value that carries an abstract (interpreted: a.Till)` | hl-bytecode | `answers threw Float should be Int` |
+| `borders/enum value that carries an abstract (interpreted: b.User)` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/enum value that carries an abstract, kept` | hl-bytecode | `answers threw Cannot call show [_, which is neither a local nor a field here]` |
+| `borders/enum value that carries an abstract, kept (interpreted: b.User)` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/subclass overrides a method that takes an abstract` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/subclass with a constructor that takes an abstract` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/variables of an object of another module changed one after the other` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/variables of an object of another module changed one after the other (interpreted: a.Till)` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/enum value as an argument` | hl-bytecode | `is not compiled: HIGH, which is neither a local nor a field here` |
+| `borders/enum value as a result` | hl-bytecode | `is not compiled: HIGH, which is neither a local nor a field here` |
+| `borders/enum value as a result` | js-interp | `answers 3 2 two Halt Go(1,)` |
+| `borders/enum value as a static` | hl-bytecode | `answers threw Cannot call match [HIGH, which is neither a local nor a field here]` |
+| `borders/enum value as a static (interpreted: a.Shapes)` | hl-bytecode | `answers threw Cannot call match` |
+| `borders/enum values compared and asked` | hl-bytecode | `answers threw Cannot call getName [HIGH, which is neither a local nor a field here]` |
+| `borders/enum values compared and asked (interpreted: a.Shapes)` | hl-bytecode | `answers threw Cannot call getName` |
+| `borders/constant of an enum abstract as an argument` | hl-bytecode | `is not compiled: HIGH, which is neither a local nor a field here` |
+| `borders/constant of an enum abstract as a result` | hl-bytecode | `is not compiled: HIGH, which is neither a local nor a field here` |
+| `borders/constant of an enum abstract as a static` | hl-bytecode | `is not compiled: HIGH, which is neither a local nor a field here` |
+| `borders/structure as an argument` | hl-bytecode | `is not compiled: HIGH, which is neither a local nor a field here` |
+| `borders/structure as a result` | hl-bytecode | `is not compiled: HIGH, which is neither a local nor a field here` |
+| `borders/object of an own class behind an interface` | hl-bytecode | `is not compiled: HIGH, which is neither a local nor a field here` |
+| `borders/object of another module in a catch` | hl-bytecode | `is not compiled: HIGH, which is neither a local nor a field here` |
+| `borders/object of a subclass in a catch` | hl-bytecode | `is not compiled: HIGH, which is neither a local nor a field here` |
+| `borders/thrown here and caught there` | hl-bytecode | `is not compiled: HIGH, which is neither a local nor a field here` |
+| `borders/any value thrown there` | hl-bytecode | `is not compiled: HIGH, which is neither a local nor a field here` |
+| `borders/any value thrown there` | js-interp | `answers intintintint` |
+| `borders/own iterator of another module` | hl-bytecode | `is not compiled: HIGH, which is neither a local nor a field here` |
+| `borders/whole number where a number is taken` | hl-bytecode | `is not compiled: HIGH, which is neither a local nor a field here` |
+| `borders/numbers changed in place` | hl-bytecode | `is not compiled: HIGH, which is neither a local nor a field here` |
+| `borders/conditions` | hl-bytecode | `is not compiled: HIGH, which is neither a local nor a field here` |
+| `borders/number that may be null` | hl-bytecode | `is not compiled: HIGH, which is neither a local nor a field here` |
+| `borders/list of numbers` | hl-bytecode | `is not compiled: HIGH, which is neither a local nor a field here` |
+| `borders/function called there` | hl-bytecode | `is not compiled: HIGH, which is neither a local nor a field here` |
+| `borders/arguments left out` | hl-bytecode | `is not compiled: HIGH, which is neither a local nor a field here` |
+| `borders/function and constant put in place` | hl-bytecode | `is not compiled: HIGH, which is neither a local nor a field here` |
+| `borders/types asked for` | hl-bytecode | `is not compiled: HIGH, which is neither a local nor a field here` |
+| `borders/fields asked for by name` | hl-bytecode | `is not compiled: HIGH, which is neither a local nor a field here` |
+| `borders/objects and enum values as keys` | hl-bytecode | `answers a false 2 null false [HIGH, which is neither a local nor a field here]` |
+| `borders/objects and enum values as keys (interpreted: a.Shapes)` | hl-bytecode | `answers a false 2 null false` |
+| `borders/own static that starts from one of another module` | hl-bytecode | `answers threw Cannot call isHigh [HIGH, which is neither a local nor a field here]` |
+| `borders/own static that starts from one of another module (interpreted: a.Shapes)` | hl-bytecode | `answers threw Cannot call isHigh` |
+| `borders/enum values from the start of the module` | hl-bytecode | `answers threw Cannot call match` |
+| `borders/enum values from the start of the module (interpreted: a.Trips)` | hl-bytecode | `answers threw Cannot call match` |
+| `borders/enum values compared with what they hold` | hl-bytecode | `answers threw Cannot call equals` |
+| `borders/enum values compared with what they hold (interpreted: a.Trips)` | hl-bytecode | `answers threw Cannot call equals` |
+| `borders/enum values as keys on both sides` | hl-bytecode | `answers 5 null null 1 0 9 false false false` |
+| `borders/enum values as keys on both sides (interpreted: a.Trips)` | hl-bytecode | `answers 5 null null 1 0 9 false false false` |
+| `borders/text of an enum value on both sides` | js-interp | `answers Walk(1)/Walk(1) Ride(2,bus) Many(Rest,Walk(3)) Inside(Walk(1))/Inside(Walk(1))` |
+| `borders/parts of an enum value` | hl-bytecode | `answers threw Cannot call getName` |
+| `borders/parts of an enum value (interpreted: a.Trips)` | hl-bytecode | `answers threw Cannot call getName` |
+| `borders/enum asked by its own functions` | hl-bytecode | `answers threw Null access` |
+| `borders/enum asked by its own functions (interpreted: a.Trips)` | hl-bytecode | `answers threw Null access` |
+| `borders/values that go by their declared type` | hl-bytecode | `answers threw Cannot call tell` |
+| `borders/values that go by their declared type (interpreted: a.Till)` | hl-bytecode | `answers threw Cannot call tell` |
+| `borders/values that go by their declared type (interpreted: b.T)` | hl-bytecode | `answers threw Cannot call tell` |
+| `borders/object of a class written as a structure` | hl-bytecode | `answers threw Cannot call text [its static Spots.last holds an object made before its class was compiled]` |
+| `borders/object of a class written as a structure (interpreted: a.Spots)` | hl-bytecode | `answers threw Cannot call text` |
+| `borders/class given as a value` | hl-bytecode | `answers false false Kind User false` |
+| `borders/class given as a value (interpreted: b.User)` | hl-bytecode | `answers false false Kind User false` |
+| `borders/class answered as a value` | hl-bytecode | `answers false false false false false true` |
+| `borders/object tested against a class` | hl-bytecode | `answers true false true true true false false false` |
+| `borders/object tested against a class (interpreted: b.User)` | hl-bytecode | `answers true false true true true false false false` |
+| `borders/classes in a list` | hl-bytecode | `answers 0 1 -1 -1 -1 -1 false false` |
+| `borders/classes in a list (interpreted: b.User)` | hl-bytecode | `answers 0 1 -1 -1 -1 -1 false false` |
+| `borders/classes as names of a map` | hl-bytecode | `answers Far true 102 false true` |
+| `borders/classes as names of a map (interpreted: b.User)` | hl-bytecode | `answers Far true 102 false true` |
+| `borders/kind of an object` | hl-bytecode | `answers threw Null access` |
+| `borders/kind of an object (interpreted: a.Kinds)` | hl-bytecode | `answers threw Null access` |
+| `borders/kind of an object (interpreted: b.User)` | hl-bytecode | `answers class Kind class Far class Kind object kf` |
+| `borders/choice by class` | hl-bytecode | `answers threw Null access` |
+| `borders/choice by class (interpreted: a.Kinds)` | hl-bytecode | `answers threw Null access` |
+| `borders/choice by class (interpreted: b.User)` | hl-bytecode | `answers other other other Far` |
+| `borders/objects behind an interface` | hl-bytecode | `answers run1 false true own false false run8 true true` |
+| `borders/objects behind an interface (interpreted: a.Kinds)` | hl-bytecode | `answers threw world.b.Own should be Runner` |
+| `borders/objects behind an interface (interpreted: b.User)` | hl-bytecode | `answers run1 false true own true false run8 true true` |
+| `borders/classes found by name` | hl-bytecode | `answers true true false true 101` |
+| `borders/classes found by name (interpreted: b.User)` | hl-bytecode | `answers true true false true 101` |
+| `borders/objects cast to a class` | hl-bytecode | `answers 101 1 102 null` |
+| `borders/objects cast to a class (interpreted: a.Kinds)` | hl-bytecode | `answers 101 1 102 null` |
+| `borders/objects from the start of the module` | hl-bytecode | `answers threw Can't cast hxscript.types.ScriptedObject to world.a.Kind` |
+| `borders/objects from the start of the module (interpreted: a.Kinds)` | hl-bytecode | `answers run1 true Kind run1 true true true false false run5 true 1` |
+| `borders/objects from the start of the module (interpreted: b.User)` | hl-bytecode | `answers threw This object of world.a.Kind was made before its class was compiled` |
+| `borders/objects added there and found here (interpreted: a.Kinds)` | hl-bytecode | `answers true false 2 3 1 false` |
 | `numbers/int overflow, typed local` | js-interp | `answers 2147483648` |
 | `loose numbers/int overflow, typed local` | js-interp | `answers 2147483648` |
 | `numbers/int overflow, dynamic local` | hl-bytecode, js-interp | `answers 2147483648` |
@@ -1037,362 +882,1709 @@ something wrong in it.
 | `loose numbers/int underflow` | js-interp | `answers -2147483649` |
 | `numbers/int multiply overflow` | js-interp | `answers 10000000000` |
 | `loose numbers/int multiply overflow` | js-interp | `answers 10000000000` |
-| `refusals/a property declared null` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers threw This expression cannot be accessed for reading` |
-| `refusals/a property declared null read through this` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers threw This expression cannot be accessed for reading` |
+| `refusals/a property declared null` | hl-bytecode | `answers threw This expression cannot be accessed for reading` |
+| `refusals/a property declared null read through this` | hl-bytecode | `answers threw This expression cannot be accessed for reading` |
+| `host/a host abstract constructed` | hl-bytecode | `is not compiled: uses HostVec, an abstract of the host` |
+| `host/a host abstract property` | hl-bytecode | `is not compiled: uses HostVec, an abstract of the host` |
+| `host/a host abstract field` | hl-bytecode | `is not compiled: uses HostVec, an abstract of the host` |
+| `host/a host abstract operator` | hl-bytecode | `is not compiled: uses HostVec, an abstract of the host` |
+| `host/a host abstract in an array` | hl-bytecode | `is not compiled: uses HostVec, an abstract of the host` |
+| `host/an abstract operator on a parameter` | hl-bytecode | `is not compiled: uses HostVec, an abstract of the host` |
+| `host/an abstract method taking its own abstract` | hl-bytecode | `is not compiled: uses HostVec, an abstract of the host` |
+| `host/a field of an abstract bound as a parameter` | hl-bytecode | `is not compiled: uses HostVec, an abstract of the host` |
+| `host/an abstract returned through a declared return type` | hl-bytecode | `is not compiled: uses HostVec, an abstract of the host` |
+| `host/an enum abstract accessor on a value` | hl-bytecode | `is not compiled: uses HostAxes, an abstract of the host` |
+| `host/an enum abstract constructor, through an import` | hl-bytecode | `is not compiled: uses HostFlag, an abstract of the host` |
+| `host/an enum abstract constructor, unimported` | hl-bytecode | `is not compiled: uses HostFlag, an abstract of the host` |
 | `host/a host static that changes` | js-interp | `answers threw Cannot call Float.getTime` |
-| `loose host/a host static that changes` | js-interp | `answers threw Cannot call Float.getTime [script loose4078: Cannot call Float.getTime]` |
+| `loose host/a host static that changes` | js-interp | `answers threw Cannot call Float.getTime [script loose4568: Cannot call Float.getTime]` |
 | `host/haxe.Json round trip` | js-interp | `answers threw Null access to field stringify` |
-| `loose host/haxe.Json round trip` | js-interp | `answers threw Null access to field stringify [script loose4095: Null access to field stringify]` |
-| `twins/NumberPlaces.locals` | hxcpp-cppia, hxcpp-cppia-jit | `answers differs at 2,4 of 4: [705032704,705032704,5000000000] for [705032704,705032704,705032704]` |
+| `loose host/haxe.Json round trip` | js-interp | `answers threw Null access to field stringify [script loose4585: Null access to field stringify]` |
+| `twins/AbstractChoices.into` | hl-bytecode | `is not compiled: a FirstOf where a Int was declared` |
+| `twins/AbstractChoices of the host.into` | hl-bytecode | `is not compiled: uses TakenFloatFirst, an abstract of the host` |
+| `twins/AbstractChoices.outOf` | hl-bytecode | `is not compiled: a FirstOf where a Int was declared` |
+| `twins/AbstractChoices of the host.outOf` | hl-bytecode | `is not compiled: uses TakenFloatFirst, an abstract of the host` |
+| `twins/AbstractChoices.operands` | hl-bytecode | `is not compiled: a FirstOf where a Int was declared` |
+| `twins/AbstractChoices of the host.operands` | hl-bytecode | `is not compiled: uses TakenFloatFirst, an abstract of the host` |
+| `twins/AbstractChoices.comparing` | hl-bytecode | `is not compiled: a FirstOf where a Int was declared` |
+| `twins/AbstractChoices of the host.comparing` | hl-bytecode | `is not compiled: uses TakenFloatFirst, an abstract of the host` |
+| `twins/AbstractChoices.missing` | hl-bytecode | `is not compiled: a FirstOf where a Int was declared` |
+| `twins/AbstractChoices of the host.missing` | hl-bytecode | `is not compiled: uses TakenFloatFirst, an abstract of the host` |
+| `twins/AbstractChoices.walking` | hl-bytecode | `is not compiled: a FirstOf where a Int was declared` |
+| `twins/AbstractChoices of the host.walking` | hl-bytecode | `is not compiled: uses TakenFloatFirst, an abstract of the host` |
+| `twins/AbstractChoices.statics` | hl-bytecode | `is not compiled: a FirstOf where a Int was declared` |
+| `twins/AbstractChoices of the host.statics` | hl-bytecode | `is not compiled: uses TakenFloatFirst, an abstract of the host` |
+| `twins/AbstractChoices.chains` | hl-bytecode | `is not compiled: a FirstOf where a Int was declared` |
+| `twins/AbstractChoices of the host.chains` | hl-bytecode | `is not compiled: uses TakenFloatFirst, an abstract of the host` |
+| `twins/AbstractChoices.sameNames` | hl-bytecode | `is not compiled: a FirstOf where a Int was declared` |
+| `twins/AbstractChoices of the host.sameNames` | hl-bytecode | `is not compiled: uses TakenFloatFirst, an abstract of the host` |
+| `twins/AbstractPlaces.throughFunctions` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/AbstractPlaces of the host.throughFunctions` | hl-bytecode | `is not compiled: uses Rank, an abstract of the host` |
+| `twins/AbstractPlaces.inVariables` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/AbstractPlaces of the host.inVariables` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hlvm-interp | `the types of the members of a host type are not known, so a value of an abstract read from one is a plain value` |
+| `twins/AbstractPlaces of the host.inVariables` | hl-bytecode | `answers differs at 10-14 of 14: "threw Cannot call Int.label" for "rank10" [uses Rank, an abstract of the host]` |
+| `twins/AbstractPlaces.inLists` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/AbstractPlaces of the host.inLists` | hl-bytecode | `is not compiled: uses Rank, an abstract of the host` |
+| `twins/AbstractPlaces.inMapsAndStructures` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/AbstractPlaces of the host.inMapsAndStructures` | hl-bytecode | `is not compiled: uses Rank, an abstract of the host` |
+| `twins/AbstractPlaces.fromExpressions` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/AbstractPlaces of the host.fromExpressions` | hl-bytecode | `is not compiled: uses Rank, an abstract of the host` |
+| `twins/AbstractPlaces.inEnumsAndTypes` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/AbstractPlaces of the host.inEnumsAndTypes` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hlvm-interp | `the types of the members of a host type are not known, so a value of an abstract read from one is a plain value` |
+| `twins/AbstractPlaces of the host.inEnumsAndTypes` | hl-bytecode | `answers differs at 1-6 of 6: "threw Cannot call Int.label" for "rank10" [uses Rank, an abstract of the host]` |
+| `twins/AbstractPlaces.asPlainValues` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/AbstractPlaces of the host.asPlainValues` | hl-bytecode | `is not compiled: uses Rank, an abstract of the host` |
+| `twins/AbstractPlaces.changing` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/AbstractPlaces of the host.changing` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hlvm-interp | `the types of the members of a host type are not known, so a value of an abstract read from one is a plain value` |
+| `twins/AbstractPlaces of the host.changing` | hl-bytecode | `answers differs at 4-6 of 6: "threw Cannot call Int.grow" for "mark6" [uses Rank, an abstract of the host]` |
+| `twins/Abstracts.texts` | hl-bytecode | `is not compiled: Low, which is neither a local nor a field here` |
+| `twins/Abstracts of the host.texts` | hl-bytecode | `is not compiled: uses Meters, an abstract of the host` |
+| `twins/Abstracts.conversions` | hl-bytecode | `is not compiled: Low, which is neither a local nor a field here` |
+| `twins/Abstracts of the host.conversions` | hl-bytecode | `is not compiled: uses Meters, an abstract of the host` |
+| `twins/Abstracts.order` | hl-bytecode | `is not compiled: Low, which is neither a local nor a field here` |
+| `twins/Abstracts of the host.order` | hl-bytecode | `is not compiled: uses Meters, an abstract of the host` |
+| `twins/Abstracts.operators` | hl-bytecode | `is not compiled: Low, which is neither a local nor a field here` |
+| `twins/Abstracts of the host.operators` | hl-bytecode | `is not compiled: uses Meters, an abstract of the host` |
+| `twins/Abstracts.numbersUnderneath` | hl-bytecode | `is not compiled: Low, which is neither a local nor a field here` |
+| `twins/Abstracts of the host.numbersUnderneath` | hl-bytecode | `is not compiled: uses Meters, an abstract of the host` |
+| `twins/Abstracts.counting` | hl-bytecode | `is not compiled: Low, which is neither a local nor a field here` |
+| `twins/Abstracts of the host.counting` | hl-bytecode | `is not compiled: uses Meters, an abstract of the host` |
+| `twins/Abstracts.countingInPlaces` | hl-bytecode | `is not compiled: Low, which is neither a local nor a field here` |
+| `twins/Abstracts of the host.countingInPlaces` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hlvm-interp | `the types of the members of a host type are not known, so a value of an abstract read from one is a plain value` |
+| `twins/Abstracts of the host.countingInPlaces` | hl-bytecode | `answers differs at 3-8 of 8: "threw Cannot call Int.inc" for 2 [uses Meters, an abstract of the host]` |
+| `twins/Abstracts.countingInside` | hl-bytecode | `is not compiled: Low, which is neither a local nor a field here` |
+| `twins/Abstracts of the host.countingInside` | hl-bytecode | `is not compiled: uses Meters, an abstract of the host` |
+| `twins/Abstracts.elements` | hl-bytecode | `is not compiled: Low, which is neither a local nor a field here` |
+| `twins/Abstracts of the host.elements` | hl-bytecode | `is not compiled: uses Meters, an abstract of the host` |
+| `twins/Abstracts.forwarded` | hl-bytecode | `is not compiled: Low, which is neither a local nor a field here` |
+| `twins/Abstracts of the host.forwarded` | hl-bytecode | `is not compiled: uses Meters, an abstract of the host` |
+| `twins/Abstracts.fields` | hl-bytecode | `is not compiled: Low, which is neither a local nor a field here` |
+| `twins/Abstracts of the host.fields` | hl-bytecode | `is not compiled: uses Meters, an abstract of the host` |
+| `twins/Abstracts.parameters` | hl-bytecode | `is not compiled: Low, which is neither a local nor a field here` |
+| `twins/Abstracts of the host.parameters` | hl-bytecode | `is not compiled: uses Meters, an abstract of the host` |
+| `twins/Abstracts.constants` | hl-bytecode | `is not compiled: Low, which is neither a local nor a field here` |
+| `twins/Abstracts of the host.constants` | hl-bytecode | `is not compiled: uses Meters, an abstract of the host` |
+| `twins/Abstracts.matching` | hl-bytecode | `is not compiled: Low, which is neither a local nor a field here` |
+| `twins/Abstracts of the host.matching` | hl-bytecode | `is not compiled: uses Meters, an abstract of the host` |
+| `twins/Abstracts.functions` | hl-bytecode | `is not compiled: Low, which is neither a local nor a field here` |
+| `twins/Abstracts of the host.functions` | hl-bytecode | `is not compiled: uses Meters, an abstract of the host` |
+| `twins/Abstracts.insideOut` | hl-bytecode | `is not compiled: Low, which is neither a local nor a field here` |
+| `twins/Abstracts of the host.insideOut` | hl-bytecode | `is not compiled: uses Meters, an abstract of the host` |
+| `twins/Abstracts.nulls` | hl-bytecode | `is not compiled: Low, which is neither a local nor a field here` |
+| `twins/Abstracts of the host.nulls` | hl-bytecode | `is not compiled: uses Meters, an abstract of the host` |
+| `twins/Abstracts.overObjects` | hl-bytecode | `is not compiled: Low, which is neither a local nor a field here` |
+| `twins/Abstracts of the host.overObjects` | hl-bytecode | `is not compiled: uses Meters, an abstract of the host` |
+| `twins/Constructing.anyNumber` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/Constructing.anyNumberAbove` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/Constructing.anyNumberByReflection` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/Constructing.asValues` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/Constructing.nobodyAskedFor` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/Constructing.firstValues` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/Constructing.leftOut` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/DirectAccess.reading` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/DirectAccess.writing` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/DirectAccess.changing` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/DirectAccess.fromOutside` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/DirectAccess.ofStatics` | hl-bytecode | `is not compiled: the operator +=` |
 | `twins/NumberPlaces.locals` | hl-bytecode | `answers differs at 1,3 of 4: [5000000000,5000000000,705032704,705032704,5000000000] for [5000000000,5000000000,500000...` |
-| `twins/NumberPlaces.copies` | hxcpp-cppia, hxcpp-cppia-jit | `answers differs at 2 of 2: [5000000000,5050000000] for [705032704,755032704]` |
 | `twins/NumberPlaces.statics` | hl-bytecode | `answers differs at 1 of 2: [5000000000,705032704,5000000000,705032704,705032704] for [5000000000,5000000000,500000000...` |
 | `twins/NumberPlaces.fields` | hl-bytecode | `answers differs at 1,3,5 of 5: [5000000000,705032704,705032704] for [5000000000,5000000000,5000000000]` |
 | `twins/NumberPlaces.results` | hl-bytecode | `answers differs at 3 of 3: [705032704,705032704,705032704] for [5000000000,5000000000,5000000000]` |
-| `twins/NumberPlaces.parameters` | hxcpp-cppia, hxcpp-cppia-jit | `answers differs at 2 of 2: [705032704,5000000000,2500000000] for [705032704,705032704,-1794967296]` |
 | `twins/NumberPlaces.parameters` | hl-bytecode | `answers differs at 1 of 2: [5000000000,705032704,705032704,-1794967296,705032704,-1794967296] for [5000000000,5000000...` |
-| `twins/NumberPlaces.elements` | hxcpp-cppia, hxcpp-cppia-jit | `answers differs at 2,7-8 of 10: [705032704,5000000000] for [705032704,705032704]` |
 | `twins/NumberPlaces.elements` | hl-bytecode | `answers differs at 1,3-6,9-10 of 10: [5000000000,705032704,705032704] for [5000000000,5000000000,5000000000]` |
-| `twins/NumberPlaces.mapped` | hxcpp-cppia, hxcpp-cppia-jit | `answers differs at 2,4 of 4: 5000000000 for 705032704` |
 | `twins/NumberPlaces.mapped` | hl-bytecode | `answers differs at 1,3 of 4: 705032704 for 5000000000` |
-| `twins/NumberPlaces.captured` | hxcpp-cppia, hxcpp-cppia-jit | `answers differs at 4 of 4: 5000000000 for 705032704` |
 | `twins/NumberPlaces.captured` | hl-bytecode | `answers differs at 1,3 of 4: 705032704 for 5000000000` |
-| `twins/NumberPlaces.wholeGivenToFloat` | hxcpp-cppia, hxcpp-cppia-jit | `answers differs at 6 of 12: [705032704,5000000000,5000000000,5000000000,5000000000] for [5000000000,5000000000,500000...` |
 | `twins/NumberPlaces.wholeGivenToFloat` | hl-bytecode | `answers differs at 1,3,5-11 of 12: [5000000000,705032704,705032704] for [5000000000,5000000000,5000000000]` |
 | `twins/Numbers.sumsOfInts` | hl-bytecode | `answers differs at 29,45,59,74,89,104,119,135,149,164,179,194,197,199-203,205-209,213,219,225 of 225: 2147483648 for ...` |
-| `twins/Numbers.differencesOfInts` | hxcpp-cppia, hxcpp-cppia-jit | `answers differs at 15,30,60,75,90,105,120,134,150,165,180,195,198,204,210,212,214-218,220-224 of 225: 2147483648 for ...` |
 | `twins/Numbers.differencesOfInts` | hl-bytecode | `answers differs at 134,198,204,212,214-218,220-224 of 225: -2147483903 for 2147483393` |
-| `twins/Numbers.productsOfInts` | hxcpp-cppia, hxcpp-cppia-jit | `answers differs at 3,9,15,31,45,59-60,74-75,88-90,103-105,118-121,133-135,145-150,160-165,175-180,186-195,199-211,213...` |
 | `twins/Numbers.productsOfFloats` | hxcpp-interp | `hxcpp keeps a whole Float from -1 to 255 without a type as an Int, which has no -0` |
 | `twins/Numbers.productsOfFloats` | hl-bytecode | `answers differs at 3,33,92-93,107-109,123-125,139-141,154-157,167-173,182-189,198-205 of 256: 0 for -0` |
-| `twins/Numbers.sumsOfBoth` | hxcpp-cppia, hxcpp-cppia-jit | `answers differs at 419-420,427-432,453-454 of 480: -2147483648 for 2147483648` |
 | `twins/Numbers.differencesOfBoth` | hl-bytecode | `answers differs at 450,452,460,462,464,466,468,470,472,474 of 480: -2147483648 for 2147483648` |
 | `twins/Numbers.productsOfBoth` | hxcpp-interp | `hxcpp keeps a whole Float from -1 to 255 without a type as an Int, which has no -0` |
 | `twins/Numbers.productsOfBoth` | hl-bytecode | `answers differs at 5-6,65-66,121-122,151-154,181-186,213-218,245-250,257-258,277-282,307-314,339-346,371-378,397-410,...` |
 | `twins/Numbers.remainders` | hxcpp-interp | `hxcpp keeps a whole Float from -1 to 255 without a type as an Int, which has no -0` |
 | `twins/Numbers.remainders` | hl-bytecode | `answers differs at 134 of 216: 0 for -0` |
-| `twins/Numbers.remainders` | hxcpp-cppia, hxcpp-cppia-jit | `answers differs at 17,65-66,69,113-114,117-118 of 216: -0 for 0` |
 | `twins/Numbers.bits` | hl-bytecode | `ends the process` |
-| `twins/Numbers.negated` | hxcpp-cppia, hxcpp-cppia-jit | `answers differs at 1,15 of 31: [-0,0] for [0,0]` |
 | `twins/Numbers.negated` | hl-bytecode | `answers differs at 16,29 of 31: [0,0,inf] for [-0,0,-inf]` |
-| `twins/Numbers.functionsOfMath` | hxcpp-cppia, hxcpp-cppia-jit | `answers differs at 32-33 of 33: 6000000000 for 1705032704` |
 | `twins/Numbers.functionsOfMath` | hl-bytecode | `answers differs at 28-31 of 33: 705032704 for 5000000000` |
 | `twins/Numbers.notNumbers` | hl-bytecode | `answers differs at 26-31,36,41,46 of 52: [true,true,false,false,false,true] for [false,false,false,false,false,true]` |
-| `twins/Unsigned.arithmetic` | hxcpp-cppia, hxcpp-cppia-jit | `answers differs at 26-27,30,33,36,62,96,98-99,102,132,134-135,138,165,168,170-171,174,198,201,204,206-207,210,231,234...` |
-| `twins/Unsigned.arithmetic` | hl-bytecode | `answers differs at 25,28-29,31-32,34-35,58,61,63-72,94,96-97,99-108,130,132-133,135-144,165-166,168-169,171-180,198,2...` |
-| `twins/Unsigned.quotients` | hxcpp-cppia, hxcpp-cppia-jit | `answers differs at 15,17,19,21,37,39,41,43-44,59,61,63-66,81,83,85-88,103,105,107-110,125,127,129-132,147,149,151-154...` |
-| `twins/Unsigned.quotients` | hl-bytecode | `answers differs at 177-193,195,197,199-217,219,221-241,243-264 of 264: "-2147483648" for "2147483648"` |
-| `twins/Unsigned.comparisons` | hxcpp-cppia, hxcpp-cppia-jit | `answers differs at 9-12,21-24,33-36,45-48,57-60,69-72,81-84,93-104,109-116,121-128,133-140 of 144: [true,true,false,f...` |
-| `twins/Unsigned.comparisons` | hl-bytecode | `answers differs at 97-105,109-118,121-131,133-144 of 144: [false,false,true,true,false,true] for [true,true,false,fal...` |
-| `twins/Unsigned.bits` | hxcpp-cppia, hxcpp-cppia-jit | `answers differs at 151-153,168-170,185-187,202-204 of 204: [0,-1073741824,1073741824] for [0,1073741824,1073741824]` |
-| `twins/Unsigned.bits` | hl-bytecode | `ends the process` |
-| `twins/Unsigned.withInts` | hxcpp-cppia, hxcpp-cppia-jit | `answers differs at 19,22,64,88,112,133,136,154,157,160,175,178,181,184,187,190,193,196,199,202,205,208,211,214,217,22...` |
-| `twins/Unsigned.withInts` | hl-bytecode | `answers differs at 19,22,40,43,46,64,67,70,88,91,94,112,115,118,133,136,139,142,154,157,160,163,166,172,175,178,181,1...` |
-| `twins/Unsigned.withFloats` | hxcpp-cppia, hxcpp-cppia-jit | `answers differs at 101,113-121,123,125-135,137,139-149,151,153-165,167 of 168: ["-2147483648","-2147483648","21474836...` |
-| `twins/Unsigned.withFloats` | hl-bytecode | `answers differs at 1-168 of 168: "threw Float should be Int" for ["0.5","0.5","-0.5","0","0","0"]` |
-| `twins/Unsigned.withWrittenFloats` | hxcpp-cppia, hxcpp-cppia-jit | `answers differs at 24-36 of 36: ["-2147483648","2147483645","6442450941","-2147483646.5","1","-2147483648"] for ["214...` |
-| `twins/Unsigned.withWrittenFloats` | hl-bytecode | `answers differs at 1,4,6-7,9-10,12-13,15-16,18-19,21-22,24-36 of 36: [false,false,true,true,false,false,true,true] fo...` |
-| `twins/Unsigned.equalToFloats` | hxcpp-cppia, hxcpp-cppia-jit | `answers differs at 89,94 of 96: [false,true,true,false,true] for [false,false,true,true,false]` |
-| `twins/Unsigned.texts` | hxcpp-cppia, hxcpp-cppia-jit | `answers differs at 23,25-36 of 36: "2147483647 and -2147483648" for "2147483647 and 2147483648"` |
-| `twins/Unsigned.texts` | hl-bytecode | `answers differs at 35 of 36: "4294967295 and 4294967296" for "4294967295 and 0"` |
-| `twins/Unsigned.intoFloat` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers differs at 25-36 of 36: "-2147483648" for "2147483648"` |
-| `twins/Unsigned.steps` | hxcpp-cppia, hxcpp-cppia-jit | `answers differs at 3-9,12-18,65-67,70-72,74-76,79-81,83-87,93-99,102-108 of 108: "-2" for "4294967294"` |
-| `twins/Unsigned.steps` | hl-bytecode | `answers differs at 3-9,12-18,64,70-73,79-82,85-92,94-101,103-108 of 108: "-2" for "4294967294"` |
-| `twins/Unsigned.places` | hxcpp-cppia, hxcpp-cppia-jit | `answers differs at 1,3-9,11 of 11: "-1" for "4294967295"` |
-| `twins/Unsigned.places` | hl-bytecode | `answers differs at 2-9,11 of 11: "4294967298" for "2"` |
-| `haxe tests/TestArrowFunctions.testSyntax` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "--null" for 3` |
-| `haxe tests/TestArrowFunctions.testSyntax` | hl-bytecode | `ends the process` |
-| `haxe tests/TestBasetypes.testArray` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestBasetypes.testString` | eval-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestBasetypes.testMath` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestBasetypes.testStringMap` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestBasetypes.testIntMap` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestBasetypes.testMap` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestBasetypes.testObjectKeyword` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestBasetypes.testFormat` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestBasetypes.testAbstract` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestBasetypes.testAbstractCast` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestBasetypes.testAbstractToAbstractCast` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestBasetypes.testAbstractTypeParameters` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestBasetypes.testAbstractToString` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestBasetypes.testAbstractInline` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestBasetypes.testAbstractOperatorOverload` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestBasetypes.testAbstractSetter` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestBasetypes.testAbstractMemberCall` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestBasetypes.testAbstractMultitypeInline` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestBasetypes.testOptionalStructureFields` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
+| `twins/Unsigned.arithmetic` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `twins/Unsigned.quotients` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `twins/Unsigned.comparisons` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `twins/Unsigned.bits` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `twins/Unsigned.withInts` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `twins/Unsigned.withFloats` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `twins/Unsigned.withWrittenFloats` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `twins/Unsigned.texts` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `twins/Unsigned.intoFloat` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `twins/Unsigned.intoInt` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `twins/Unsigned.steps` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `twins/Unsigned.places` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `twins/Unsigned.asIndex` | hl-bytecode | `is not compiled: uses UInt, an abstract of the host` |
+| `twins/Walking.overTexts` | hl-bytecode | `answers differs at 1-7 of 7: 0 for "a"` |
+| `twins/Walking of the host.overTexts` | hl-bytecode | `answers differs at 1-7 of 7: 0 for "a"` |
+| `twins/Walking.overNumbers` | hl-bytecode | `answers differs at 2-6 of 6: nothing for 1` |
+| `twins/Walking of the host.overNumbers` | hl-bytecode | `answers differs at 2-6 of 6: nothing for 1` |
+| `twins/Walking.overConditions` | hl-bytecode | `answers differs at 1-2 of 2: nothing for "first"` |
+| `twins/Walking of the host.overConditions` | hl-bytecode | `answers differs at 1-2 of 2: nothing for "first"` |
+| `twins/Walking.overObjects` | hl-bytecode | `answers differs at 1-9 of 9: 3 for "left"` |
+| `twins/Walking of the host.overObjects` | hl-bytecode | `answers differs at 1-9 of 9: 3 for "left"` |
+| `twins/Walking.overEnums` | hl-bytecode | `answers differs at 1-4 of 4: nothing for 0` |
+| `twins/Walking of the host.overEnums` | hl-bytecode | `answers differs at 1-4 of 4: nothing for 0` |
+| `twins/Walking.overStructures` | hl-bytecode | `answers differs at 1-5 of 5: 7 for 2` |
+| `twins/Walking of the host.overStructures` | hl-bytecode | `answers differs at 1-5 of 5: 7 for 2` |
+| `twins/absent.Constants.sameRaw` | hl-bytecode | `is not compiled: A, which is neither a local nor a field here` |
+| `twins/absent.Constants.otherRaw` | hl-bytecode | `is not compiled: A, which is neither a local nor a field here` |
+| `twins/absent.Constants.lessRaw` | hl-bytecode | `is not compiled: A, which is neither a local nor a field here` |
+| `twins/absent.Constants.others` | hl-bytecode | `is not compiled: A, which is neither a local nor a field here` |
+| `twins/absent.Constants.sameFull` | hl-bytecode | `is not compiled: A, which is neither a local nor a field here` |
+| `twins/absent.Constants.otherFull` | hl-bytecode | `is not compiled: A, which is neither a local nor a field here` |
+| `twins/absent.Constants.sameDynamic` | hl-bytecode | `is not compiled: A, which is neither a local nor a field here` |
+| `twins/absent.Constants.otherDynamic` | hl-bytecode | `is not compiled: A, which is neither a local nor a field here` |
+| `twins/absent.Constants.lessDynamic` | hl-bytecode | `is not compiled: A, which is neither a local nor a field here` |
+| `twins/absent.Constants.addedRaw` | hl-bytecode | `is not compiled: A, which is neither a local nor a field here` |
+| `twins/absent.Constants.addedDynamic` | hl-bytecode | `is not compiled: A, which is neither a local nor a field here` |
+| `twins/absent.Counted.sameEmpty` | hl-bytecode | `answers differs at 2-13 of 13: "true" for "true,same"` |
+| `twins/absent.Counted.sameEmpty (interpreted: absent.Till)` | hl-bytecode | `answers differs at 2-13 of 13: "true" for "true,same"` |
+| `twins/absent.Counted.otherEmpty` | hl-bytecode | `answers differs at 2-13 of 13: "false" for "false,other"` |
+| `twins/absent.Counted.otherEmpty (interpreted: absent.Till)` | hl-bytecode | `answers differs at 2-13 of 13: "false" for "false,other"` |
+| `twins/absent.Counted.sameFull` | hl-bytecode | `answers differs at 10 of 29: "false,same" for "false"` |
+| `twins/absent.Counted.sameFull (interpreted: absent.Till)` | hl-bytecode | `answers differs at 10 of 29: "false,same" for "false"` |
+| `twins/absent.Counted.otherFull` | hl-bytecode | `answers differs at 1-29 of 29: "true,same" for "true,other"` |
+| `twins/absent.Counted.otherFull (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-29 of 29: "true,same" for "true,other"` |
+| `twins/absent.Counted.sameGiven` | hl-bytecode | `answers differs at 1-18,20-46 of 46: "true" for "true,same"` |
+| `twins/absent.Counted.sameGiven (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-9,20-46 of 46: "true" for "true,same"` |
+| `twins/absent.Counted.otherGiven` | hl-bytecode | `answers differs at 1-18,20-46 of 46: "false" for "false,other"` |
+| `twins/absent.Counted.otherGiven (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-18,20-46 of 46: "false" for "false,other"` |
+| `twins/absent.Counted.sameDynamic` | hl-bytecode | `answers differs at 1,3-4,8-10 of 10: "false" for "false,same"` |
+| `twins/absent.Counted.sameDynamic (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1,3-4,8-10 of 10: "false" for "false,same"` |
+| `twins/absent.Counted.otherDynamic` | hl-bytecode | `answers differs at 1-10 of 10: "true" for "true,other"` |
+| `twins/absent.Counted.otherDynamic (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-10 of 10: "true" for "true,other"` |
+| `twins/absent.Counted.sameRaw` | hl-bytecode | `answers differs at 1,3-5,7-8,10-12 of 12: "true" for "true,same"` |
+| `twins/absent.Counted.sameRaw (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1,3-5,7-8,10-12 of 12: "true" for "true,same"` |
+| `twins/absent.Counted.otherRaw` | hl-bytecode | `answers differs at 1-8,10-12 of 12: "false" for "false,other"` |
+| `twins/absent.Counted.otherRaw (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-8,10-12 of 12: "false" for "false,other"` |
+| `twins/absent.Joined.addedNothing` | hl-bytecode | `answers differs at 1-11 of 11: "0" for "-+-"` |
+| `twins/absent.Joined.addedNothing (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-11 of 11: "0" for "-+-"` |
+| `twins/absent.Joined.addedEmpty` | hl-bytecode | `answers differs at 1-27 of 27: "0" for "-+-"` |
+| `twins/absent.Joined.addedEmpty (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-27 of 27: "0" for "-+-"` |
+| `twins/absent.Joined.addedGiven` | hl-bytecode | `answers differs at 1-60 of 60: "0" for "-+-"` |
+| `twins/absent.Joined.addedGiven (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-12,25-60 of 60: "0" for "-+-"` |
+| `twins/absent.Joined.addedListed` | hl-bytecode | `answers differs at 1-12 of 12: "0" for "-+-"` |
+| `twins/absent.Joined.addedListed (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-12 of 12: "0" for "-+-"` |
+| `twins/absent.Joined.addedDynamic` | hl-bytecode | `answers differs at 1,3-4,8 of 8: "1+-" for "-+1"` |
+| `twins/absent.Joined.addedDynamic (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1,3-4,8 of 8: "1+-" for "-+1"` |
+| `twins/absent.Joined.addedRaw` | hl-bytecode | `answers differs at 3-8 of 8: "threw Can't cast world.absent.Point to f64" for "1+-"` |
+| `twins/absent.Joined.addedRaw (interpreted: absent.Till)` | hl-bytecode | `answers differs at 3-8 of 8: "threw Can't cast virtual<__vars:haxe.ds.StringMap,__slots:hl.types.ArrayObj,__scriptCon...` |
+| `twins/absent.Methods.sameEmpty` | hl-bytecode | `answers differs at 2-12,14-24 of 24: "true" for "true,same"` |
+| `twins/absent.Methods.sameEmpty (interpreted: absent.Till)` | hl-bytecode | `answers differs at 2-12,14-24 of 24: "true" for "true,same"` |
+| `twins/absent.Methods.addedEmpty` | hl-bytecode | `answers differs at 1-24 of 24: "0" for "-+-"` |
+| `twins/absent.Methods.addedEmpty (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-24 of 24: "0" for "-+-"` |
+| `twins/absent.Methods.sameFull` | hl-bytecode | `answers differs at 1,13,25 of 36: "false,same" for "false"` |
+| `twins/absent.Methods.sameFull (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1,13,25 of 36: "false,same" for "false"` |
+| `twins/absent.Methods.otherFull` | hl-bytecode | `answers differs at 1-36 of 36: "true,same" for "true"` |
+| `twins/absent.Methods.otherFull (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-36 of 36: "true,same" for "true"` |
+| `twins/absent.Methods.sameGiven` | hl-bytecode | `answers differs at 2-12,14-24,26-36,38-48,50-60 of 60: "true" for "true,same"` |
+| `twins/absent.Methods.sameGiven (interpreted: absent.Till)` | hl-bytecode | `answers differs at 2-13,26-36,38-48,50-60 of 60: "true" for "true,same"` |
+| `twins/absent.Methods.otherGiven (interpreted: absent.Till)` | hl-bytecode | `answers differs at 13-24 of 60: "true,same" for "true"` |
+| `twins/absent.Methods.addedGiven` | hl-bytecode | `answers differs at 1-60 of 60: "0" for "-+-"` |
+| `twins/absent.Methods.addedGiven (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-12,25-60 of 60: "0" for "-+-"` |
+| `twins/absent.Methods.sameListed` | hl-bytecode | `answers differs at 2-12 of 12: "true" for "true,same"` |
+| `twins/absent.Methods.sameListed (interpreted: absent.Till)` | hl-bytecode | `answers differs at 2-12 of 12: "true" for "true,same"` |
+| `twins/absent.Methods.addedListed` | hl-bytecode | `answers differs at 1-12 of 12: "0" for "-+-"` |
+| `twins/absent.Methods.addedListed (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-12 of 12: "0" for "-+-"` |
+| `twins/absent.Methods.others` | hl-bytecode | `answers differs at 3-5,7 of 9: "2,same,same" for "2"` |
+| `twins/absent.Methods.others (interpreted: absent.Till)` | hl-bytecode | `answers differs at 3-5,7 of 9: "2,same,same" for "2"` |
+| `twins/absent.Methods.sameDynamic` | hl-bytecode | `answers differs at 4-5,7-10 of 10: "true" for "true,same"` |
+| `twins/absent.Methods.sameDynamic (interpreted: absent.Till)` | hl-bytecode | `answers differs at 4-5,7-10 of 10: "true" for "true,same"` |
+| `twins/absent.Methods.otherDynamic` | hl-bytecode | `answers differs at 2,5-7,9-10 of 10: "true,same" for "true"` |
+| `twins/absent.Methods.otherDynamic (interpreted: absent.Till)` | hl-bytecode | `answers differs at 2,5-7,9-10 of 10: "true,same" for "true"` |
+| `twins/absent.Methods.addedDynamic` | hl-bytecode | `answers differs at 2,4 of 4: "0" for "-+-"` |
+| `twins/absent.Methods.addedDynamic (interpreted: absent.Till)` | hl-bytecode | `answers differs at 2,4 of 4: "0" for "-+-"` |
+| `twins/absent.Objects.sameEmpty` | hl-bytecode | `answers differs at 2-12,14-27 of 27: "true" for "true,same"` |
+| `twins/absent.Objects.sameEmpty (interpreted: absent.Till)` | hl-bytecode | `answers differs at 2-12,14-27 of 27: "true" for "true,same"` |
+| `twins/absent.Objects.otherEmpty` | hl-bytecode | `answers differs at 2-12,14-27 of 27: "false" for "false,other"` |
+| `twins/absent.Objects.otherEmpty (interpreted: absent.Till)` | hl-bytecode | `answers differs at 2-12,14-27 of 27: "false" for "false,other"` |
+| `twins/absent.Objects.sameFull` | hl-bytecode | `answers differs at 1,13,25 of 37: "false,same" for "false"` |
+| `twins/absent.Objects.sameFull (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1,13,25 of 37: "false,same" for "false"` |
+| `twins/absent.Objects.otherFull` | hl-bytecode | `answers differs at 1-37 of 37: "true,same" for "true"` |
+| `twins/absent.Objects.otherFull (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-37 of 37: "true,same" for "true"` |
+| `twins/absent.Objects.sameGiven` | hl-bytecode | `answers differs at 2-12,14-24,26-36,38-48,50-60 of 60: "true" for "true,same"` |
+| `twins/absent.Objects.sameGiven (interpreted: absent.Till)` | hl-bytecode | `answers differs at 2-13,26-36,38-48,50-60 of 60: "true" for "true,same"` |
+| `twins/absent.Objects.otherGiven` | hl-bytecode | `answers differs at 2-12,14-24,26-36,38-48,50-60 of 60: "false" for "false,other"` |
+| `twins/absent.Objects.otherGiven (interpreted: absent.Till)` | hl-bytecode | `answers differs at 2-24,26-36,38-48,50-60 of 60: "false" for "false,other"` |
+| `twins/absent.Objects.sameListed` | hl-bytecode | `answers differs at 2-12 of 12: "true" for "true,same"` |
+| `twins/absent.Objects.sameListed (interpreted: absent.Till)` | hl-bytecode | `answers differs at 2-12 of 12: "true" for "true,same"` |
+| `twins/absent.Objects.otherListed` | hl-bytecode | `answers differs at 2-12 of 12: "false" for "false,other"` |
+| `twins/absent.Objects.otherListed (interpreted: absent.Till)` | hl-bytecode | `answers differs at 2-12 of 12: "false" for "false,other"` |
+| `twins/absent.Objects.others` | hl-bytecode | `answers differs at 3-5,7-9,11-17 of 17: "2,same,same" for "2"` |
+| `twins/absent.Objects.others (interpreted: absent.Till)` | hl-bytecode | `answers differs at 3-5,7-9,11-17 of 17: "2,same,same" for "2"` |
+| `twins/absent.Objects.sameDynamic` | hl-bytecode | `answers differs at 1,3-4,8-10 of 10: "false" for "false,same"` |
+| `twins/absent.Objects.sameDynamic (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1,3-4,8-10 of 10: "false" for "false,same"` |
+| `twins/absent.Objects.otherDynamic` | hl-bytecode | `answers differs at 1-10 of 10: "true" for "true,other"` |
+| `twins/absent.Objects.otherDynamic (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-10 of 10: "true" for "true,other"` |
+| `twins/absent.Objects.sameRaw` | hl-bytecode | `answers differs at 1,3-4,6 of 6: "false" for "true,same"` |
+| `twins/absent.Objects.sameRaw (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1,3-4,6 of 6: "false" for "true,same"` |
+| `twins/absent.Objects.otherRaw` | hl-bytecode | `answers differs at 1-6 of 6: "true" for "false,other"` |
+| `twins/absent.Objects.otherRaw (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-6 of 6: "true" for "false,other"` |
+| `twins/absent.Ordered.addedNothing` | hl-bytecode | `answers differs at 1-11 of 11: "0" for "-+-"` |
+| `twins/absent.Ordered.addedNothing (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-11 of 11: "0" for "-+-"` |
+| `twins/absent.Ordered.lessNothing` | hl-bytecode | `answers differs at 1-11 of 11: "false" for "false,less"` |
+| `twins/absent.Ordered.lessNothing (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-11 of 11: "false" for "false,less"` |
+| `twins/absent.Ordered.addedEmpty` | hl-bytecode | `answers differs at 1-27 of 27: "0" for "-+-"` |
+| `twins/absent.Ordered.addedEmpty (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-27 of 27: "0" for "-+-"` |
+| `twins/absent.Ordered.lessEmpty` | hl-bytecode | `answers differs at 1-27 of 27: "false" for "false,less"` |
+| `twins/absent.Ordered.lessEmpty (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-27 of 27: "false" for "false,less"` |
+| `twins/absent.Ordered.addedGiven` | hl-bytecode | `answers differs at 1-60 of 60: "0" for "-+-"` |
+| `twins/absent.Ordered.addedGiven (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-12,25-60 of 60: "0" for "-+-"` |
+| `twins/absent.Ordered.lessGiven` | hl-bytecode | `answers differs at 1-60 of 60: "false" for "false,less"` |
+| `twins/absent.Ordered.lessGiven (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-12,25-60 of 60: "false" for "false,less"` |
+| `twins/absent.Ordered.addedListed` | hl-bytecode | `answers differs at 1-12 of 12: "0" for "-+-"` |
+| `twins/absent.Ordered.addedListed (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-12 of 12: "0" for "-+-"` |
+| `twins/absent.Ordered.lessListed` | hl-bytecode | `answers differs at 1-12 of 12: "false" for "false,less"` |
+| `twins/absent.Ordered.lessListed (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-12 of 12: "false" for "false,less"` |
+| `twins/absent.Ordered.addedDynamic` | hl-bytecode | `answers differs at 1,3-4,8 of 8: "1+-" for "-+1"` |
+| `twins/absent.Ordered.addedDynamic (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1,3-4,8 of 8: "1+-" for "-+1"` |
+| `twins/absent.Ordered.lessDynamic` | hl-bytecode | `answers differs at 1,3-4,8-10 of 10: "true" for "true,less"` |
+| `twins/absent.Ordered.lessDynamic (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1,3-4,8-10 of 10: "true" for "true,less"` |
+| `twins/absent.Ordered.addedRaw` | hl-bytecode | `answers differs at 3-8 of 8: "threw Can't cast world.absent.Point to f64" for "1+-"` |
+| `twins/absent.Ordered.addedRaw (interpreted: absent.Till)` | hl-bytecode | `answers differs at 3-8 of 8: "threw Can't cast virtual<__vars:haxe.ds.StringMap,__slots:hl.types.ArrayObj,__scriptCon...` |
+| `twins/absent.Ordered.lessRaw` | hl-bytecode | `answers differs at 1,3-4,6 of 6: "true" for "false,less"` |
+| `twins/absent.Ordered.lessRaw (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1,3-4,6 of 6: "true" for "false,less"` |
+| `twins/absent.Several.sameNothing` | hl-bytecode | `answers differs at 1-11 of 11: "true" for "same3"` |
+| `twins/absent.Several.sameNothing (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-11 of 11: "true" for "same3"` |
+| `twins/absent.Several.sameEmpty` | hl-bytecode | `answers differs at 1-27 of 27: "true" for "same2"` |
+| `twins/absent.Several.sameEmpty (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-27 of 27: "true" for "same2"` |
+| `twins/absent.Several.otherEmpty` | hl-bytecode | `answers differs at 1-27 of 27: "false" for "other2"` |
+| `twins/absent.Several.otherEmpty (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-27 of 27: "false" for "other2"` |
+| `twins/absent.Several.sameFull` | hl-bytecode | `answers differs at 1-37 of 37: "false" for "same2"` |
+| `twins/absent.Several.sameFull (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-37 of 37: "false" for "same2"` |
+| `twins/absent.Several.otherFull` | hl-bytecode | `answers differs at 1-37 of 37: "true" for "other2"` |
+| `twins/absent.Several.otherFull (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-37 of 37: "true" for "other2"` |
+| `twins/absent.Several.sameGiven` | hl-bytecode | `answers differs at 1-60 of 60: "true" for "same2"` |
+| `twins/absent.Several.sameGiven (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-60 of 60: "true" for "same2"` |
+| `twins/absent.Several.otherGiven` | hl-bytecode | `answers differs at 1-60 of 60: "false" for "other2"` |
+| `twins/absent.Several.otherGiven (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-60 of 60: "false" for "other2"` |
+| `twins/absent.Several.sameListed` | hl-bytecode | `answers differs at 1-12 of 12: "true" for "same2"` |
+| `twins/absent.Several.sameListed (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-12 of 12: "true" for "same2"` |
+| `twins/absent.Several.otherListed` | hl-bytecode | `answers differs at 1-12 of 12: "false" for "other2"` |
+| `twins/absent.Several.otherListed (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-12 of 12: "false" for "other2"` |
+| `twins/absent.Several.others` | hl-bytecode | `answers differs at 3-4,6-10 of 10: "false" for "same1"` |
+| `twins/absent.Several.others (interpreted: absent.Till)` | hl-bytecode | `answers differs at 3-4,6-10 of 10: "false" for "same1"` |
+| `twins/absent.Several.sameDynamic` | hl-bytecode | `answers differs at 1-8,10 of 10: "false" for "same1"` |
+| `twins/absent.Several.sameDynamic (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-8,10 of 10: "false" for "same1"` |
+| `twins/absent.Several.otherDynamic` | hl-bytecode | `answers differs at 1-8,10 of 10: "true" for "other1"` |
+| `twins/absent.Several.otherDynamic (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-8,10 of 10: "true" for "other1"` |
+| `twins/absent.Several.sameRaw` | hl-bytecode | `answers differs at 1-6 of 6: "false" for "same1"` |
+| `twins/absent.Several.sameRaw (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-6 of 6: "false" for "same1"` |
+| `twins/absent.Several.otherRaw` | hl-bytecode | `answers differs at 1-6 of 6: "true" for "other1"` |
+| `twins/absent.Several.otherRaw (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-6 of 6: "true" for "other1"` |
+| `twins/absent.Spelled.sameEmpty` | hl-bytecode | `answers differs at 2-12,14-24,27 of 27: "true" for "true,same"` |
+| `twins/absent.Spelled.sameEmpty (interpreted: absent.Till)` | hl-bytecode | `answers differs at 2-12,14-24,27 of 27: "true" for "true,same"` |
+| `twins/absent.Spelled.addedEmpty` | hl-bytecode | `answers differs at 1-26 of 26: "0" for "w0"` |
+| `twins/absent.Spelled.addedEmpty (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-26 of 26: "0" for "w0"` |
+| `twins/absent.Spelled.sameFull` | hl-bytecode | `answers differs at 1,13,25 of 37: "false,same" for "false"` |
+| `twins/absent.Spelled.sameFull (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1,13,25 of 37: "false,same" for "false"` |
+| `twins/absent.Spelled.otherFull` | hl-bytecode | `answers differs at 1-37 of 37: "true,same" for "true"` |
+| `twins/absent.Spelled.otherFull (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-37 of 37: "true,same" for "true"` |
+| `twins/absent.Spelled.addedFull` | hl-bytecode | `answers differs at 7,19,31 of 37: "w1w1" for "w2"` |
+| `twins/absent.Spelled.sameGiven` | hl-bytecode | `answers differs at 2-12,14-24,26-36,38-48,50-60 of 60: "true" for "true,same"` |
+| `twins/absent.Spelled.sameGiven (interpreted: absent.Till)` | hl-bytecode | `answers differs at 2-13,26-36,38-48,50-60 of 60: "true" for "true,same"` |
+| `twins/absent.Spelled.otherGiven (interpreted: absent.Till)` | hl-bytecode | `answers differs at 13-24 of 60: "true,same" for "true"` |
+| `twins/absent.Spelled.addedGiven` | hl-bytecode | `answers differs at 1-60 of 60: "0" for "w0"` |
+| `twins/absent.Spelled.addedGiven (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-12,25-60 of 60: "0" for "w0"` |
+| `twins/absent.Spelled.sameListed` | hl-bytecode | `answers differs at 2-12 of 12: "true" for "true,same"` |
+| `twins/absent.Spelled.sameListed (interpreted: absent.Till)` | hl-bytecode | `answers differs at 2-12 of 12: "true" for "true,same"` |
+| `twins/absent.Spelled.addedListed` | hl-bytecode | `answers differs at 1-12 of 12: "0" for "w0"` |
+| `twins/absent.Spelled.addedListed (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-12 of 12: "0" for "w0"` |
+| `twins/absent.Spelled.others` | hl-bytecode | `answers differs at 3-5,7 of 7: "2,same,same" for "2"` |
+| `twins/absent.Spelled.others (interpreted: absent.Till)` | hl-bytecode | `answers differs at 3-5,7 of 7: "2,same,same" for "2"` |
+| `twins/absent.Spelled.sameDynamic` | hl-bytecode | `answers differs at 4-5,7-10 of 10: "true" for "true,same"` |
+| `twins/absent.Spelled.sameDynamic (interpreted: absent.Till)` | hl-bytecode | `answers differs at 4-5,7-10 of 10: "true" for "true,same"` |
+| `twins/absent.Spelled.otherDynamic` | hl-bytecode | `answers differs at 2,5-7,9-10 of 10: "true,same" for "true"` |
+| `twins/absent.Spelled.otherDynamic (interpreted: absent.Till)` | hl-bytecode | `answers differs at 2,5-7,9-10 of 10: "true,same" for "true"` |
+| `twins/absent.Spelled.addedDynamic` | hl-bytecode | `answers differs at 1,3-4,6-7 of 7: "w0" for "nullw1"` |
+| `twins/absent.Spelled.addedDynamic (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1,3-4,6-7 of 7: "w0" for "nullw1"` |
+| `twins/absent.Spelled.addedDynamicElsewhere` | hl-bytecode | `answers differs at 1-2 of 2: "w0" for "w1null"` |
+| `twins/absent.Spelled.addedDynamicElsewhere (interpreted: absent.Till)` | hl-bytecode | `answers differs at 1-2 of 2: "w0" for "w1null"` |
+| `twins/absent.Spelled.sameRaw` | hl-bytecode | `answers differs at 4,8 of 8: "false" for "false,same"` |
+| `twins/absent.Spelled.sameRaw (interpreted: absent.Till)` | hl-bytecode | `answers differs at 4,8 of 8: "false" for "false,same"` |
+| `twins/absent.Spelled.otherRaw` | hl-bytecode | `answers differs at 2,6 of 8: "false,same" for "false"` |
+| `twins/absent.Spelled.otherRaw (interpreted: absent.Till)` | hl-bytecode | `answers differs at 2,6 of 8: "false,same" for "false"` |
+| `twins/absent.Spelled.addedRaw` | hl-bytecode | `answers differs at 2,4,6,8 of 8: "w1w1" for "w2"` |
+| `twins/absent.Spelled.addedRaw (interpreted: absent.Till)` | hl-bytecode | `answers differs at 2,4,6,8 of 8: "w1w1" for "w2"` |
+| `twins/aliases.Constructed.maps` | hl-bytecode | `is not compiled: uses haxe.ds.Vector, an abstract of the host` |
+| `twins/aliases.Constructed.lists` | hl-bytecode | `answers differs at 4-12 of 12: "threw Cannot call show" for "1/c500" [uses haxe.ds.Vector, an abstract of the host]` |
+| `twins/aliases.Constructed.lists (interpreted: aliases.Constructed)` | hl-bytecode | `answers differs at 4-12 of 12: "threw Cannot call show" for "1/c500"` |
+| `twins/aliases.Constructed.checked` | hl-bytecode | `is not compiled: uses haxe.ds.Vector, an abstract of the host` |
+| `twins/aliases.Constructed.taken` | hl-bytecode | `is not compiled: uses haxe.ds.Vector, an abstract of the host` |
+| `twins/aliases.Constructed.functions` | hl-bytecode | `answers differs at 3-5 of 5: "threw Cannot call show" for "c100\|c250" [uses haxe.ds.Vector, an abstract of the host]` |
+| `twins/aliases.Constructed.functions (interpreted: aliases.Constructed)` | hl-bytecode | `answers differs at 3-5 of 5: "threw Cannot call show" for "c100\|c250"` |
+| `twins/aliases.Typedefs.listsAndMaps` | hl-bytecode | `answers differs at 1-8 of 8: "threw Cannot call show" for "c100\|c250"` |
+| `twins/aliases.Typedefs.listsAndMaps (interpreted: aliases.Till)` | hl-bytecode | `answers differs at 1-8 of 8: "threw Float should be Int" for "c100\|c250"` |
+| `twins/aliases.Typedefs.listsAndMaps (interpreted: aliases.Typedefs)` | hl-bytecode | `answers differs at 1-8 of 8: "threw Cannot call show" for "c100\|c250"` |
+| `twins/aliases.Typedefs.structures` | hl-bytecode | `answers differs at 1-12 of 12: "threw Cannot call show" for "c300c250"` |
+| `twins/aliases.Typedefs.structures (interpreted: aliases.Till)` | hl-bytecode | `answers differs at 1-12 of 12: "threw Cannot call show" for "c300c250"` |
+| `twins/aliases.Typedefs.structures (interpreted: aliases.Typedefs)` | hl-bytecode | `answers differs at 3-12 of 12: "threw Cannot call show" for "c100\|c250"` |
+| `twins/aliases.Typedefs.functions` | hl-bytecode | `answers differs at 1-7 of 7: "threw Cannot call show" for "c350"` |
+| `twins/aliases.Typedefs.functions (interpreted: aliases.Till)` | hl-bytecode | `answers differs at 1-7 of 7: "threw Cannot call show" for "c350"` |
+| `twins/aliases.Typedefs.functions (interpreted: aliases.Typedefs)` | hl-bytecode | `answers differs at 6-7 of 7: "threw Cannot call show" for "c350"` |
+| `twins/aliases.Typedefs.nestedLists` | hl-bytecode | `answers differs at 1-4 of 4: "threw Cannot call show" for "c250"` |
+| `twins/aliases.Typedefs.nestedLists (interpreted: aliases.Till)` | hl-bytecode | `answers differs at 1-4 of 4: "threw Float should be Int" for "c250"` |
+| `twins/aliases.Typedefs.nestedLists (interpreted: aliases.Typedefs)` | hl-bytecode | `answers differs at 1-4 of 4: "threw Cannot call show" for "c250"` |
+| `twins/aliases.Typedefs.typeParameters` | hl-bytecode | `answers differs at 1-7 of 7: "threw Cannot call show" for "c250"` |
+| `twins/aliases.Typedefs.typeParameters (interpreted: aliases.Till)` | hl-bytecode | `answers differs at 1-7 of 7: "threw Cannot call show" for "c250"` |
+| `twins/aliases.Typedefs.typeParameters (interpreted: aliases.Typedefs)` | hl-bytecode | `answers differs at 2-7 of 7: "threw Cannot call show" for "c250"` |
+| `twins/aliases.Typedefs.arguments` | hl-bytecode | `answers differs at 1-7 of 7: ";" for "c100\|c250;c300"` |
+| `twins/aliases.Typedefs.arguments (interpreted: aliases.Till)` | hl-bytecode | `answers differs at 1-7 of 7: "threw Float should be Int" for "c100\|c250;c300"` |
+| `twins/aliases.Typedefs.arguments (interpreted: aliases.Typedefs)` | hl-bytecode | `answers differs at 1-7 of 7: ";" for "c100\|c250;c300"` |
+| `twins/aliases.Typedefs.withoutTypedefs` | hl-bytecode | `answers differs at 1-4 of 4: "threw Cannot call show" for "c0\|c100\|c200"` |
+| `twins/aliases.Typedefs.withoutTypedefs (interpreted: aliases.Till)` | hl-bytecode | `answers differs at 1-4 of 4: "c0\|c1\|c2" for "c0\|c100\|c200"` |
+| `twins/aliases.Typedefs.withoutTypedefs (interpreted: aliases.Typedefs)` | hl-bytecode | `answers differs at 1-4 of 4: "threw Cannot call show" for "c0\|c100\|c200"` |
+| `twins/aliases.Typedefs.localFunctions` | hl-bytecode | `answers differs at 1-9 of 9: "threw Cannot call show" for "c100\|c250"` |
+| `twins/aliases.Typedefs.localFunctions (interpreted: aliases.Till)` | hl-bytecode | `answers differs at 1-9 of 9: "threw Float should be Int" for "c100\|c250"` |
+| `twins/aliases.Typedefs.localFunctions (interpreted: aliases.Typedefs)` | hl-bytecode | `answers differs at 1-9 of 9: "threw Cannot call show" for "c100\|c250"` |
+| `twins/aliases.Typedefs.choices` | hl-bytecode | `answers differs at 1-5 of 5: "threw Cannot call show" for "c250"` |
+| `twins/aliases.Typedefs.choices (interpreted: aliases.Till)` | hl-bytecode | `answers differs at 1-5 of 5: "threw Cannot call show" for "c250"` |
+| `twins/aliases.Typedefs.choices (interpreted: aliases.Typedefs)` | hl-bytecode | `answers differs at 5 of 5: "threw Cannot call show" for "1/c5002/c250"` |
+| `twins/aliases.Typedefs.listFunctions` | hl-bytecode | `answers differs at 1-5 of 5: "threw Cannot call show" for "c100\|c200\|c250"` |
+| `twins/aliases.Typedefs.listFunctions (interpreted: aliases.Till)` | hl-bytecode | `answers differs at 1-5 of 5: "threw Float should be Int" for "c100\|c200\|c250"` |
+| `twins/aliases.Typedefs.listFunctions (interpreted: aliases.Typedefs)` | hl-bytecode | `answers differs at 1-5 of 5: "threw Cannot call show" for "c100\|c200\|c250"` |
+| `twins/basics.Anything.field` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Anything.ofClass` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Anything.element` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Anything.mapped` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Anything.accessed` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Anything.watched` | hl-bytecode | `ends the process` |
+| `twins/basics.Anything.watched (interpreted: basics.Anything)` | hl-bytecode | `ends the process` |
+| `twins/basics.Anything.accessedOfClass` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Anything.inside` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Anything.chained` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Anything.local` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Anything.captured` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Flags.watched` | hl-bytecode | `ends the process` |
+| `twins/basics.Flags.watched (interpreted: basics.Flags)` | hl-bytecode | `ends the process` |
+| `twins/basics.Flags.accessedOfClass` | hl-bytecode | `answers differs at 1-3 of 4: "false,true,0" for "false,false,0"` |
+| `twins/basics.Fractions.field` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Fractions.ofClass` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Fractions.element` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Fractions.mapped` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Fractions.accessed` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Fractions.watched` | hl-bytecode | `ends the process` |
+| `twins/basics.Fractions.watched (interpreted: basics.Fractions)` | hl-bytecode | `ends the process` |
+| `twins/basics.Fractions.accessedOfClass` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Fractions.inside` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Fractions.chained` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Fractions.local` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Fractions.captured` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Letters.field` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Letters.ofClass` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Letters.element` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Letters.mapped` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Letters.accessed` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Letters.watched` | hl-bytecode | `ends the process` |
+| `twins/basics.Letters.watched (interpreted: basics.Letters)` | hl-bytecode | `ends the process` |
+| `twins/basics.Letters.accessedOfClass` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Letters.inside` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Letters.chained` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Letters.local` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Letters.captured` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Perhaps.field` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Perhaps.ofClass` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Perhaps.element` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Perhaps.mapped` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Perhaps.accessed` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Perhaps.watched` | hl-bytecode | `ends the process` |
+| `twins/basics.Perhaps.watched (interpreted: basics.Perhaps)` | hl-bytecode | `ends the process` |
+| `twins/basics.Perhaps.accessedOfClass` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Perhaps.inside` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Perhaps.chained` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Perhaps.local` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Perhaps.captured` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Whole.field` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Whole.ofClass` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Whole.element` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Whole.mapped` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Whole.accessed` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Whole.watched` | hl-bytecode | `ends the process` |
+| `twins/basics.Whole.watched (interpreted: basics.Whole)` | hl-bytecode | `ends the process` |
+| `twins/basics.Whole.accessedOfClass` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Whole.inside` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Whole.insideElsewhere` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Whole.chained` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Whole.local` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/basics.Whole.captured` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/beside.Changed.assignWhole` | hl-bytecode | `answers differs at 33-34,36 of 40: "6" for "w" [its static Till.p holds an object made before its class was compiled]` |
+| `twins/beside.Changed.assignWhole (interpreted: beside.Till)` | hl-bytecode | `answers differs at 33-34,36 of 40: "6" for "w"` |
+| `twins/beside.Changed.assignWholeMore` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Changed.textWhole` | hl-bytecode | `answers differs at 33,35-40 of 40: "s3" for "sw" [its static Till.p holds an object made before its class was compiled]` |
+| `twins/beside.Changed.textWhole (interpreted: beside.Till)` | hl-bytecode | `answers differs at 33,35-40 of 40: "s3" for "sw"` |
+| `twins/beside.Changed.textWholeMore` | hl-bytecode | `answers differs at 9-12,17,19-20 of 32: "s3" for "sw" [its static Till.p holds an object made before its class was co...` |
+| `twins/beside.Changed.textWholeMore (interpreted: beside.Till)` | hl-bytecode | `answers differs at 9-12,17,19-20 of 32: "s3" for "sw"` |
+| `twins/beside.Changed.turnWhole` | hl-bytecode | `ends the process` |
+| `twins/beside.Changed.turnWhole (interpreted: beside.Till)` | hl-bytecode | `ends the process` |
+| `twins/beside.Changed.stepWhole` | hl-bytecode | `answers differs at 5 of 10: "4" for "<4>" [its static Till.p holds an object made before its class was compiled]` |
+| `twins/beside.Changed.stepWhole (interpreted: beside.Till)` | hl-bytecode | `answers differs at 5 of 10: "4" for "<4>"` |
+| `twins/beside.Changed.conditionWhole` | hl-bytecode | `answers differs at 1-2 of 2: "no" for "yes" [its static Till.p holds an object made before its class was compiled]` |
+| `twins/beside.Changed.conditionWhole (interpreted: beside.Till)` | hl-bytecode | `answers differs at 1-2 of 2: "no" for "yes"` |
+| `twins/beside.Changed.assignFraction` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Changed.textFraction` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Changed.assignText` | hl-bytecode | `answers differs at 8,10,13 of 16: "<w>w" for "<<w>w>" [its static Till.p holds an object made before its class was co...` |
+| `twins/beside.Changed.assignText (interpreted: beside.Till)` | hl-bytecode | `answers differs at 8,10,13 of 16: "<w>w" for "<<w>w>"` |
+| `twins/beside.Changed.textText` | hl-bytecode | `answers differs at 17-20,25-28,33,35-36 of 40: "sw" for "s<w>" [its static Till.p holds an object made before its cla...` |
+| `twins/beside.Changed.textText (interpreted: beside.Till)` | hl-bytecode | `answers differs at 17-20,25-28,33,35-36 of 40: "sw" for "s<w>"` |
+| `twins/beside.Changed.textTextMore` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Changed.conditionTruth` | hl-bytecode | `answers differs at 7-8 of 8: "yes" for "no" [its static Till.p holds an object made before its class was compiled]` |
+| `twins/beside.Changed.conditionTruth (interpreted: beside.Till)` | hl-bytecode | `answers differs at 7-8 of 8: "yes" for "no"` |
+| `twins/beside.Changed.textTruth` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Equal.sameWhole` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Equal.sameWholeMore` | hl-bytecode | `answers differs at 27-32,35-36 of 40: true for false [its static Till.p holds an object made before its class was com...` |
+| `twins/beside.Equal.sameWholeMore (interpreted: beside.Till)` | hl-bytecode | `answers differs at 27-32,35-36 of 40: true for false` |
+| `twins/beside.Equal.sameWholeRest2` | hl-bytecode | `answers differs at 1-2,10-17,23-25,27-28,31-32,36-37 of 40: true for false [its static Till.p holds an object made be...` |
+| `twins/beside.Equal.sameWholeRest2 (interpreted: beside.Till)` | hl-bytecode | `answers differs at 1-2,10-17,23-25,27-28,31-32,36-37 of 40: true for false` |
+| `twins/beside.Equal.sameWholeRest3` | hl-bytecode | `answers differs at 5-10,18-19,22-23,31-40 of 40: false for true [its static Till.p holds an object made before its cl...` |
+| `twins/beside.Equal.sameWholeRest3 (interpreted: beside.Till)` | hl-bytecode | `answers differs at 5-10,18-19,22-23,31-40 of 40: false for true` |
+| `twins/beside.Equal.sameWholeRest4` | hl-bytecode | `answers differs at 1-4,7-8,11-12,35-36 of 40: false for true [its static Till.p holds an object made before its class...` |
+| `twins/beside.Equal.sameWholeRest4 (interpreted: beside.Till)` | hl-bytecode | `answers differs at 1-4,7-8,11-12,35-36 of 40: false for true` |
+| `twins/beside.Equal.sameWholeRest5` | hl-bytecode | `answers differs at 2-3,6-7,10,12,16-17,20-21 of 40: false for true [its static Till.p holds an object made before its...` |
+| `twins/beside.Equal.sameWholeRest5 (interpreted: beside.Till)` | hl-bytecode | `answers differs at 2-3,6-7,10,12,16-17,20-21 of 40: false for true` |
+| `twins/beside.Equal.sameWholeRest6` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Equal.sameWholeRest7` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Equal.sameFraction` | hl-bytecode | `answers differs at 29-30,33-40 of 40: false for true [its static Till.p holds an object made before its class was com...` |
+| `twins/beside.Equal.sameFraction (interpreted: beside.Till)` | hl-bytecode | `answers differs at 29-30,33-40 of 40: false for true` |
+| `twins/beside.Equal.sameFractionMore` | hl-bytecode | `answers differs at 3-4,12-13,16-19,25-26,29-30,37-38 of 40: false for true [its static Till.p holds an object made be...` |
+| `twins/beside.Equal.sameFractionMore (interpreted: beside.Till)` | hl-bytecode | `answers differs at 3-4,12-13,16-19,25-26,29-30,37-38 of 40: false for true` |
+| `twins/beside.Equal.sameFractionRest2` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Equal.sameText` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Equal.sameTextMore` | hl-bytecode | `answers differs at 17-22,33-38 of 40: true for false [its static Till.p holds an object made before its class was com...` |
+| `twins/beside.Equal.sameTextMore (interpreted: beside.Till)` | hl-bytecode | `answers differs at 17-22,33-38 of 40: true for false` |
+| `twins/beside.Equal.sameTextRest2` | hl-bytecode | `answers differs at 9-11,13-14,25-26,29-30,33-34,39-40 of 40: true for false [its static Till.p holds an object made b...` |
+| `twins/beside.Equal.sameTextRest2 (interpreted: beside.Till)` | hl-bytecode | `answers differs at 9-11,13-14,25-26,29-30,33-34,39-40 of 40: true for false` |
+| `twins/beside.Equal.sameTextRest3` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Equal.sameTextRest4` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Equal.sameTextRest5` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Equal.sameTruth` | hl-bytecode | `answers differs at 10-11 of 18: true for false [its static Till.p holds an object made before its class was compiled]` |
+| `twins/beside.Equal.sameTruth (interpreted: beside.Till)` | hl-bytecode | `answers differs at 10-11 of 18: true for false` |
+| `twins/beside.Equal.sameObject` | hl-bytecode | `answers differs at 21-22 of 32: false for true [its static Till.p holds an object made before its class was compiled]` |
+| `twins/beside.Equal.sameObject (interpreted: beside.Till)` | hl-bytecode | `answers differs at 21-22 of 32: false for true` |
+| `twins/beside.EqualNull.sameWhole` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.EqualNull.sameWholeMore` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.EqualNull.sameWholeRest2` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.EqualNull.sameWholeRest3` | hl-bytecode | `answers differs at 9-10,19-20,23-26 of 40: true for false [its static Till.p holds an object made before its class wa...` |
+| `twins/beside.EqualNull.sameWholeRest3 (interpreted: beside.Till)` | hl-bytecode | `answers differs at 9-10,19-20,23-26 of 40: true for false` |
+| `twins/beside.EqualNull.sameWholeRest4` | hl-bytecode | `answers differs at 21-22,25-28,31,33 of 40: false for true [its static Till.p holds an object made before its class w...` |
+| `twins/beside.EqualNull.sameWholeRest4 (interpreted: beside.Till)` | hl-bytecode | `answers differs at 21-22,25-28,31,33 of 40: false for true` |
+| `twins/beside.EqualNull.sameWholeRest5` | hl-bytecode | `answers differs at 3-4 of 40: true for false [its static Till.p holds an object made before its class was compiled]` |
+| `twins/beside.EqualNull.sameWholeRest5 (interpreted: beside.Till)` | hl-bytecode | `answers differs at 3-4 of 40: true for false` |
+| `twins/beside.EqualNull.sameWholeRest6` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.EqualNull.sameWholeRest7` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.EqualNull.sameFraction` | hl-bytecode | `answers differs at 35-36,39-40 of 40: false for true [its static Till.p holds an object made before its class was com...` |
+| `twins/beside.EqualNull.sameFraction (interpreted: beside.Till)` | hl-bytecode | `answers differs at 35-36,39-40 of 40: false for true` |
+| `twins/beside.EqualNull.sameFractionMore` | hl-bytecode | `answers differs at 3-4,7-12 of 40: false for true [its static Till.p holds an object made before its class was compiled]` |
+| `twins/beside.EqualNull.sameFractionMore (interpreted: beside.Till)` | hl-bytecode | `answers differs at 3-4,7-12 of 40: false for true` |
+| `twins/beside.EqualNull.sameFractionRest2` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.EqualNull.sameText` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.EqualNull.sameTextMore` | hl-bytecode | `answers differs at 23-24,39-40 of 40: true for false [its static Till.p holds an object made before its class was com...` |
+| `twins/beside.EqualNull.sameTextMore (interpreted: beside.Till)` | hl-bytecode | `answers differs at 23-24,39-40 of 40: true for false` |
+| `twins/beside.EqualNull.sameTextRest2` | hl-bytecode | `answers differs at 15-16,37-38 of 40: true for false [its static Till.p holds an object made before its class was com...` |
+| `twins/beside.EqualNull.sameTextRest2 (interpreted: beside.Till)` | hl-bytecode | `answers differs at 15-16,37-38 of 40: true for false` |
+| `twins/beside.EqualNull.sameTextRest3` | hl-bytecode | `answers differs at 1-2 of 40: true for false [its static Till.p holds an object made before its class was compiled]` |
+| `twins/beside.EqualNull.sameTextRest3 (interpreted: beside.Till)` | hl-bytecode | `answers differs at 1-2 of 40: true for false` |
+| `twins/beside.EqualNull.sameTextRest4` | hl-bytecode | `answers differs at 7-8,11-14,20,25-26 of 40: true for false [its static Till.p holds an object made before its class ...` |
+| `twins/beside.EqualNull.sameTextRest4 (interpreted: beside.Till)` | hl-bytecode | `answers differs at 7-8,11-14,20,25-26 of 40: true for false` |
+| `twins/beside.EqualNull.sameTextRest5` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.EqualNull.sameTruth` | hl-bytecode | `answers differs at 11-12 of 20: false for true [its static Till.p holds an object made before its class was compiled]` |
+| `twins/beside.EqualNull.sameTruth (interpreted: beside.Till)` | hl-bytecode | `answers differs at 11-12 of 20: false for true` |
+| `twins/beside.EqualNull.sameObject` | hl-bytecode | `answers differs at 21-24 of 32: false for true [its static Till.p holds an object made before its class was compiled]` |
+| `twins/beside.EqualNull.sameObject (interpreted: beside.Till)` | hl-bytecode | `answers differs at 21-24 of 32: false for true` |
+| `twins/beside.Ordered.otherWhole` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Ordered.otherWholeMore` | hl-bytecode | `answers differs at 3-4,12,14,21,23,32,38 of 40: false for true [its static Till.p holds an object made before its cla...` |
+| `twins/beside.Ordered.otherWholeMore (interpreted: beside.Till)` | hl-bytecode | `answers differs at 3-4,12,14,21,23,32,38 of 40: false for true` |
+| `twins/beside.Ordered.otherWholeRest2` | hl-bytecode | `answers differs at 5,9-13,20,36-37,40 of 40: false for true [its static Till.p holds an object made before its class ...` |
+| `twins/beside.Ordered.otherWholeRest2 (interpreted: beside.Till)` | hl-bytecode | `answers differs at 5,9-13,20,36-37,40 of 40: false for true` |
+| `twins/beside.Ordered.otherWholeRest3` | hl-bytecode | `answers differs at 3,7,14 of 40: false for true [its static Till.p holds an object made before its class was compiled]` |
+| `twins/beside.Ordered.otherWholeRest3 (interpreted: beside.Till)` | hl-bytecode | `answers differs at 3,7,14 of 40: false for true` |
+| `twins/beside.Ordered.otherWholeRest4` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Ordered.sameWhole` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Ordered.sameWholeMore` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Ordered.otherFraction` | hl-bytecode | `answers differs at 19-20,23,28,32 of 40: true for false [its static Till.p holds an object made before its class was ...` |
+| `twins/beside.Ordered.otherFraction (interpreted: beside.Till)` | hl-bytecode | `answers differs at 19-20,23,28,32 of 40: true for false` |
+| `twins/beside.Ordered.otherFractionMore` | hl-bytecode | `answers differs at 1 of 11: true for false [its static Till.p holds an object made before its class was compiled]` |
+| `twins/beside.Ordered.otherFractionMore (interpreted: beside.Till)` | hl-bytecode | `answers differs at 1 of 11: true for false` |
+| `twins/beside.Ordered.sameFraction` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Ordered.otherText` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Ordered.otherTextMore` | hl-bytecode | `answers differs at 3,5,10,15,17,22,27,29,34,39 of 40: false for true [its static Till.p holds an object made before i...` |
+| `twins/beside.Ordered.otherTextMore (interpreted: beside.Till)` | hl-bytecode | `answers differs at 3,5,10,15,17,22,27,29,34,39 of 40: false for true` |
+| `twins/beside.Ordered.otherTextRest2` | hl-bytecode | `answers differs at 8,38,40 of 40: false for true [its static Till.p holds an object made before its class was compiled]` |
+| `twins/beside.Ordered.otherTextRest2 (interpreted: beside.Till)` | hl-bytecode | `answers differs at 8,38,40 of 40: false for true` |
+| `twins/beside.Ordered.otherTextRest3` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Ordered.sameText` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Ordered.sameTextMore` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Ordered.otherTruth` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Ordered.sameTruth` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Ordered.otherObject` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Ordered.sameObject` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Reckoned.reckonWhole` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Reckoned.reckonWholeMore` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Reckoned.reckonWholeRest2` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Reckoned.reckonWholeRest3` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Sums.addWhole` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Sums.addWholeMore` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Sums.addWholeRest2` | hl-bytecode | `answers differs at 21-24,28-29,34-39 of 40: "3w" for "ww" [its static Till.p holds an object made before its class wa...` |
+| `twins/beside.Sums.addWholeRest2 (interpreted: beside.Till)` | hl-bytecode | `answers differs at 21-24,28-29,34-39 of 40: "3w" for "ww"` |
+| `twins/beside.Sums.addWholeRest3` | hl-bytecode | `answers differs at 3-10,35-38 of 40: "3" for "wnull" [its static Till.p holds an object made before its class was com...` |
+| `twins/beside.Sums.addWholeRest3 (interpreted: beside.Till)` | hl-bytecode | `answers differs at 3-10,35-38 of 40: "3" for "wnull"` |
+| `twins/beside.Sums.addWholeRest4` | hl-bytecode | `answers differs at 2-9,27-30,34-35,40 of 40: "3" for "wnull" [its static Till.p holds an object made before its class...` |
+| `twins/beside.Sums.addWholeRest4 (interpreted: beside.Till)` | hl-bytecode | `answers differs at 2-9,27-30,34-35,40 of 40: "3" for "wnull"` |
+| `twins/beside.Sums.addWholeRest5` | hl-bytecode | `answers differs at 1 of 39: "0" for "nullnull" [its static Till.p holds an object made before its class was compiled]` |
+| `twins/beside.Sums.addWholeRest5 (interpreted: beside.Till)` | hl-bytecode | `answers differs at 1 of 39: "0" for "nullnull"` |
+| `twins/beside.Sums.addWholeElsewhere` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Sums.addFraction` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Sums.addFractionMore` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Sums.addFractionElsewhere` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Sums.addText` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Sums.addTextMore` | hl-bytecode | `answers differs at 17-20,25-32 of 40: "ww" for "<w>w" [its static Till.p holds an object made before its class was co...` |
+| `twins/beside.Sums.addTextMore (interpreted: beside.Till)` | hl-bytecode | `answers differs at 17-20,25-32 of 40: "ww" for "<w>w"` |
+| `twins/beside.Sums.addTextRest2` | hl-bytecode | `answers differs at 7-10,15-22,37-40 of 40: "ww" for "<w>w" [its static Till.p holds an object made before its class w...` |
+| `twins/beside.Sums.addTextRest2 (interpreted: beside.Till)` | hl-bytecode | `answers differs at 7-10,15-22,37-40 of 40: "ww" for "<w>w"` |
+| `twins/beside.Sums.addTextRest3` | hl-bytecode | `answers differs at 5-6,11-12 of 40: "wnull" for "(w)null" [its static Till.p holds an object made before its class wa...` |
+| `twins/beside.Sums.addTextRest3 (interpreted: beside.Till)` | hl-bytecode | `answers differs at 5-6,11-12 of 40: "wnull" for "(w)null"` |
+| `twins/beside.Sums.addTruth` | hl-bytecode | `answers differs at 5-6,11-12,17-18,23-24 of 24: "1" for "truenull" [its static Till.p holds an object made before its...` |
+| `twins/beside.Sums.addTruth (interpreted: beside.Till)` | hl-bytecode | `answers differs at 5-6,11-12,17-18,23-24 of 24: "1" for "truenull"` |
+| `twins/beside.Together.sameWhole` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Together.sameText` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/beside.Together.sameTextMore` | hl-bytecode | `is not compiled: its static Till.p holds an object made before its class was compiled` |
+| `twins/calls.Arguments.constructors` | hl-bytecode | `answers differs at 5-7 of 7: "threw Cannot call toArray" for "11a1ab" [this expression as a value]` |
+| `twins/calls.Arguments.constructors (interpreted: calls.Arguments)` | hl-bytecode | `answers differs at 5-7 of 7: "threw Cannot call toArray" for "11a1ab"` |
+| `twins/calls.Arguments.methods` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/calls.Arguments.statics` | hl-bytecode | `answers differs at 3 of 5: "1:1:1:1:" for "1:1:21:2 31:4 5" [this expression as a value]` |
+| `twins/calls.Arguments.statics (interpreted: calls.Arguments)` | hl-bytecode | `answers differs at 3 of 5: "1:1:1:1:" for "1:1:21:2 31:4 5"` |
+| `twins/calls.Arguments.reflection` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/calls.Arguments.bound` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/classes.Objects.making` | hl-bytecode | `is not compiled: the compiler failed on it: Null access` |
+| `twins/classes.Objects.asking` | hl-bytecode | `is not compiled: the compiler failed on it: Null access` |
+| `twins/classes.Objects.calling` | hl-bytecode | `is not compiled: the compiler failed on it: Null access` |
+| `twins/classes.Objects.texts` | hl-bytecode | `is not compiled: the compiler failed on it: Null access` |
+| `twins/classes.Objects.interfaces` | hl-bytecode | `is not compiled: the compiler failed on it: Null access` |
+| `twins/classes.Objects.counting` | hl-bytecode | `is not compiled: the compiler failed on it: Null access` |
+| `twins/classes.Objects.trees` | hl-bytecode | `is not compiled: the compiler failed on it: Null access` |
+| `twins/classes.Objects.reflected` | hl-bytecode | `is not compiled: the compiler failed on it: Null access` |
+| `twins/classes.Objects.keys` | hl-bytecode | `is not compiled: the compiler failed on it: Null access` |
+| `twins/classes.Objects.lists` | hl-bytecode | `is not compiled: the compiler failed on it: Null access` |
+| `twins/classes.Objects.variables` | hl-bytecode | `is not compiled: the compiler failed on it: Null access` |
+| `twins/classes.Till.begin` | hl-bytecode | `is not compiled: the compiler failed on it: Null access` |
+| `twins/collections.Changed.fields` | hl-bytecode | `answers differs at 1-30 of 30: "threw Cannot call show" for "c500"` |
+| `twins/collections.Changed.fields (interpreted: collections.Till)` | hl-bytecode | `answers differs at 1-30 of 30: "c25250" for "c500"` |
+| `twins/collections.Changed.fields (interpreted: collections.Changed)` | hl-bytecode | `answers differs at 1-30 of 30: "threw Float should be Int" for "c500"` |
+| `twins/collections.Changed.answers` | hl-bytecode | `answers differs at 1-30 of 30: "threw Cannot call show" for "c500"` |
+| `twins/collections.Changed.answers (interpreted: collections.Till)` | hl-bytecode | `answers differs at 1-30 of 30: "threw Cannot call show" for "c500"` |
+| `twins/collections.Changed.answers (interpreted: collections.Changed)` | hl-bytecode | `answers differs at 1-30 of 30: "threw Float should be Int" for "c500"` |
+| `twins/collections.Changed.written` | hl-bytecode | `answers differs at 1-30 of 30: "threw Cannot call show" for "c500"` |
+| `twins/collections.Changed.written (interpreted: collections.Till)` | hl-bytecode | `answers differs at 1-30 of 30: "threw Cannot call show" for "c500"` |
+| `twins/collections.Changed.written (interpreted: collections.Changed)` | hl-bytecode | `answers differs at 3-30 of 30: "threw Cannot call show" for "c150,c250"` |
+| `twins/collections.Changed.withoutType` | hl-bytecode | `answers differs at 1-30 of 30: "threw Cannot call show" for "c500"` |
+| `twins/collections.Changed.withoutType (interpreted: collections.Till)` | hl-bytecode | `answers differs at 1-30 of 30: "c25250" for "c500"` |
+| `twins/collections.Changed.withoutType (interpreted: collections.Changed)` | hl-bytecode | `answers differs at 1-30 of 30: "threw Float should be Int" for "c500"` |
+| `twins/collections.Changed.copies` | hl-bytecode | `answers differs at 1-30 of 30: "threw Cannot call show" for "c500"` |
+| `twins/collections.Changed.copies (interpreted: collections.Till)` | hl-bytecode | `answers differs at 1-30 of 30: "c25250" for "c500"` |
+| `twins/collections.Changed.copies (interpreted: collections.Changed)` | hl-bytecode | `answers differs at 1-30 of 30: "threw Float should be Int" for "c500"` |
+| `twins/collections.Looked.fields` | hl-bytecode | `answers differs at 1-15 of 15: "threw Float should be Int" for 2 [uses haxe.ds.Vector, an abstract of the host]` |
+| `twins/collections.Looked.fields (interpreted: collections.Looked)` | hl-bytecode | `answers differs at 1-15 of 15: "threw Float should be Int" for 2` |
+| `twins/collections.Looked.answers` | hl-bytecode | `answers differs at 1-15 of 15: "threw Float should be Int" for 1 [uses haxe.ds.Vector, an abstract of the host]` |
+| `twins/collections.Looked.answers (interpreted: collections.Looked)` | hl-bytecode | `answers differs at 1-15 of 15: "threw Float should be Int" for 1` |
+| `twins/collections.Looked.written` | hl-bytecode | `is not compiled: uses haxe.ds.Vector, an abstract of the host` |
+| `twins/collections.Looked.withoutType` | hl-bytecode | `answers differs at 1-15 of 15: "threw Float should be Int" for 2 [uses haxe.ds.Vector, an abstract of the host]` |
+| `twins/collections.Looked.withoutType (interpreted: collections.Looked)` | hl-bytecode | `answers differs at 1-15 of 15: "threw Float should be Int" for 2` |
+| `twins/collections.Looked.inStructures` | hl-bytecode | `answers differs at 1-15 of 15: "threw Float should be Int" for 2 [uses haxe.ds.Vector, an abstract of the host]` |
+| `twins/collections.Looked.inStructures (interpreted: collections.Looked)` | hl-bytecode | `answers differs at 1-15 of 15: "threw Float should be Int" for 2` |
+| `twins/collections.Looked.others` | hl-bytecode | `answers differs at 1-31 of 31: "threw Float should be Int" for "c150,c250" [uses haxe.ds.Vector, an abstract of the h...` |
+| `twins/collections.Looked.others (interpreted: collections.Looked)` | hl-bytecode | `answers differs at 1-31 of 31: "threw Float should be Int" for "c150,c250"` |
+| `twins/collections.Walked.fieldsFirst` | hl-bytecode | `answers differs at 1-19 of 19: "threw Float should be Int" for "c150,c250" [the operator +=]` |
+| `twins/collections.Walked.fieldsFirst (interpreted: collections.Walked)` | hl-bytecode | `answers differs at 1-19 of 19: "threw Float should be Int" for "c150,c250"` |
+| `twins/collections.Walked.fieldsSecond` | hl-bytecode | `answers differs at 1-19 of 19: "threw Float should be Int" for 1 [the operator +=]` |
+| `twins/collections.Walked.fieldsSecond (interpreted: collections.Walked)` | hl-bytecode | `answers differs at 1-19 of 19: "threw Float should be Int" for 1` |
+| `twins/collections.Walked.answersFirst` | hl-bytecode | `answers differs at 1-19 of 19: "threw Float should be Int" for "c150,c250" [the operator +=]` |
+| `twins/collections.Walked.answersFirst (interpreted: collections.Walked)` | hl-bytecode | `answers differs at 1-19 of 19: "threw Float should be Int" for "c150,c250"` |
+| `twins/collections.Walked.answersSecond` | hl-bytecode | `answers differs at 1-19 of 19: "threw Float should be Int" for 1 [the operator +=]` |
+| `twins/collections.Walked.answersSecond (interpreted: collections.Walked)` | hl-bytecode | `answers differs at 1-19 of 19: "threw Float should be Int" for 1` |
+| `twins/collections.Walked.writtenFirst` | hl-bytecode | `answers differs at 3-19 of 19: "threw Cannot call show" for "c250,c350" [the operator +=]` |
+| `twins/collections.Walked.writtenFirst (interpreted: collections.Walked)` | hl-bytecode | `answers differs at 3-19 of 19: "threw Cannot call show" for "c250,c350"` |
+| `twins/collections.Walked.writtenSecond` | hl-bytecode | `answers differs at 14-19 of 19: "threw Cannot call show" for "c150c250" [the operator +=]` |
+| `twins/collections.Walked.writtenSecond (interpreted: collections.Walked)` | hl-bytecode | `answers differs at 14-19 of 19: "threw Cannot call show" for "c150c250"` |
+| `twins/collections.Walked.withoutTypeFirst` | hl-bytecode | `answers differs at 1-19 of 19: "threw Float should be Int" for "c150,c250" [the operator +=]` |
+| `twins/collections.Walked.withoutTypeFirst (interpreted: collections.Walked)` | hl-bytecode | `answers differs at 1-19 of 19: "threw Float should be Int" for "c150,c250"` |
+| `twins/collections.Walked.withoutTypeSecond` | hl-bytecode | `answers differs at 1-19 of 19: "threw Float should be Int" for 1 [the operator +=]` |
+| `twins/collections.Walked.withoutTypeSecond (interpreted: collections.Walked)` | hl-bytecode | `answers differs at 1-19 of 19: "threw Float should be Int" for 1` |
+| `twins/collections.Walked.listsFirst` | hl-bytecode | `answers differs at 1-19 of 19: "threw Float should be Int" for "c150,c250" [the operator +=]` |
+| `twins/collections.Walked.listsFirst (interpreted: collections.Walked)` | hl-bytecode | `answers differs at 1-19 of 19: "threw Float should be Int" for "c150,c250"` |
+| `twins/collections.Walked.listsSecond` | hl-bytecode | `answers differs at 1-19 of 19: "threw Float should be Int" for 1 [the operator +=]` |
+| `twins/collections.Walked.listsSecond (interpreted: collections.Walked)` | hl-bytecode | `answers differs at 1-19 of 19: "threw Float should be Int" for 1` |
+| `twins/collections.Walked.mapsFirst` | hl-bytecode | `answers differs at 1-19 of 19: "threw Float should be Int" for "c250,c150" [the operator +=]` |
+| `twins/collections.Walked.mapsFirst (interpreted: collections.Walked)` | hl-bytecode | `answers differs at 1-19 of 19: "threw Float should be Int" for "c250,c150"` |
+| `twins/collections.Walked.mapsSecond` | hl-bytecode | `answers differs at 1-18 of 18: "threw Float should be Int" for 1 [the operator +=]` |
+| `twins/collections.Walked.mapsSecond (interpreted: collections.Walked)` | hl-bytecode | `answers differs at 1-18 of 18: "threw Float should be Int" for 1` |
+| `twins/collections.Walked.madeFirst` | hl-bytecode | `answers differs at 3-19 of 19: "threw Cannot call show" for "c350,c250" [the operator +=]` |
+| `twins/collections.Walked.madeFirst (interpreted: collections.Walked)` | hl-bytecode | `answers differs at 3-19 of 19: "threw Cannot call show" for "c350,c250"` |
+| `twins/collections.Walked.madeSecond` | hl-bytecode | `answers differs at 14-19 of 19: "threw Cannot call show" for "c250c150" [the operator +=]` |
+| `twins/collections.Walked.madeSecond (interpreted: collections.Walked)` | hl-bytecode | `answers differs at 14-19 of 19: "threw Cannot call show" for "c250c150"` |
+| `twins/collections.Walked.copiesFirst` | hl-bytecode | `answers differs at 1-19 of 19: "threw Float should be Int" for "c150,c250" [the operator +=]` |
+| `twins/collections.Walked.copiesFirst (interpreted: collections.Walked)` | hl-bytecode | `answers differs at 1-19 of 19: "threw Float should be Int" for "c150,c250"` |
+| `twins/collections.Walked.copiesSecond` | hl-bytecode | `answers differs at 1-19 of 19: "threw Float should be Int" for 1 [the operator +=]` |
+| `twins/collections.Walked.copiesSecond (interpreted: collections.Walked)` | hl-bytecode | `answers differs at 1-19 of 19: "threw Float should be Int" for 1` |
+| `twins/converted.Assigned.field` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Assigned.element` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Assigned.mapped` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Assigned.inStructure` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Assigned.inListOfStructure` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Assigned.inObject` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Assigned.inListOfObject` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Assigned.watched` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Assigned.accessed` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Assigned.withoutType` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Assigned.ofClass` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Assigned.inObjectOfClass` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Assigned.local` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Assigned.localList` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Assigned.localStructure` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Assigned.localObject` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Assigned.localMap` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Assigned.filling` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Matched.answers` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Matched.variables` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Matched.checks` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Matched.fields` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Matched.firstOfTwo` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Matched.secondOfTwo` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Matched.bothOfTwo` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Matched.others` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Owners.objectsChosen` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Owners.objectsTried` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Owners.objectsWritten` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Owners.objectsAnswered` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Owners.objectsHeld` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Owners.listsChosen` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Owners.listsTried` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Owners.listsWritten` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Owners.listsAnswered` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Owners.listsHeld` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Owners.valuesChosen` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Owners.valuesTried` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Owners.valuesWritten` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Owners.valuesAnswered` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Owners.valuesHeld` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Owners.structuresChosen` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Owners.structuresTried` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Owners.structuresWritten` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Owners.structuresAnswered` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/converted.Owners.structuresHeld` | hl-bytecode | `is not compiled: its static Till.sg holds an object made before its class was compiled` |
+| `twins/expected.Checks.values` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Checks.lists` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Checks.maps` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Checks.structures` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Checks.nested` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Checks.enums` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Checks.functions` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Fields.values` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Fields.lists` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Fields.maps` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Fields.structures` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Fields.nested` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Fields.enums` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Fields.functions` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Given.values` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Given.lists` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Given.maps` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Given.structures` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Given.nested` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Given.enums` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Given.functions` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Later.values` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Later.lists` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Later.maps` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Later.structures` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Later.nested` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Later.enums` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Later.functions` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Locals.values` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Locals.lists` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Locals.maps` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Locals.structures` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Locals.nested` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Locals.enums` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Locals.functions` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Results.values` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Results.lists` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Results.maps` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Results.structures` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Results.nested` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Results.enums` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/expected.Results.functions` | hl-bytecode | `is not compiled: LOW, which is neither a local nor a field here` |
+| `twins/first.Started.ofClasses` | hl-bytecode | `is not compiled: its static Till.box holds an object made before its class was compiled` |
+| `twins/first.Started.finals` | hl-bytecode | `is not compiled: its static Till.box holds an object made before its class was compiled` |
+| `twins/first.Started.properties` | hl-bytecode | `is not compiled: its static Till.box holds an object made before its class was compiled` |
+| `twins/first.Started.ofObjects` | hl-bytecode | `is not compiled: its static Till.box holds an object made before its class was compiled` |
+| `twins/first.Started.ofDerived` | hl-bytecode | `is not compiled: its static Till.box holds an object made before its class was compiled` |
+| `twins/first.Started.ofTheModule` | hl-bytecode | `is not compiled: its static Till.box holds an object made before its class was compiled` |
+| `twins/first.Started.finalsOfTheModule` | hl-bytecode | `is not compiled: its static Till.box holds an object made before its class was compiled` |
+| `twins/first.Started.results` | hl-bytecode | `is not compiled: its static Till.box holds an object made before its class was compiled` |
+| `twins/first.Started.inferred` | hl-bytecode | `is not compiled: its static Till.box holds an object made before its class was compiled` |
+| `twins/first.Started.others` | hl-bytecode | `is not compiled: its static Till.box holds an object made before its class was compiled` |
+| `twins/forwarded.Forwarded.genericLists` | hl-bytecode | `answers differs at 1-49 of 49: "threw Cannot call show" for "c250"` |
+| `twins/forwarded.Forwarded.genericLists (interpreted: forwarded.Till)` | hl-bytecode | `answers differs at 1-49 of 49: "threw Cannot call show" for "c250"` |
+| `twins/forwarded.Forwarded.lists` | hl-bytecode | `answers differs at 1-32 of 32: "threw Cannot call show" for "c250"` |
+| `twins/forwarded.Forwarded.lists (interpreted: forwarded.Till)` | hl-bytecode | `answers differs at 1-32 of 32: "threw Cannot call show" for "c250"` |
+| `twins/forwarded.Forwarded.overAnother` | hl-bytecode | `answers differs at 1-16 of 16: "threw Cannot call show" for "c250"` |
+| `twins/forwarded.Forwarded.overAnother (interpreted: forwarded.Till)` | hl-bytecode | `answers differs at 1-16 of 16: "threw Cannot call show" for "c250"` |
+| `twins/forwarded.Forwarded.maps` | hl-bytecode | `answers differs at 1-26 of 26: "threw Cannot call show" for "c150"` |
+| `twins/forwarded.Forwarded.maps (interpreted: forwarded.Till)` | hl-bytecode | `answers differs at 1-26 of 26: "threw Cannot call show" for "c150"` |
+| `twins/forwarded.Forwarded.structures` | hl-bytecode | `answers differs at 1-26 of 26: "threw Cannot call show" for "c150"` |
+| `twins/forwarded.Forwarded.structures (interpreted: forwarded.Till)` | hl-bytecode | `answers differs at 1-26 of 26: "threw Cannot call show" for "c150"` |
+| `twins/forwarded.Forwarded.objects` | hl-bytecode | `answers differs at 1-31 of 31: "threw Cannot call show" for "c150"` |
+| `twins/forwarded.Forwarded.objects (interpreted: forwarded.Till)` | hl-bytecode | `answers differs at 1-31 of 31: "threw Cannot call show" for "c150"` |
+| `twins/forwarded.Forwarded.numbers` | hl-bytecode | `answers differs at 1,4-9 of 9: null for "c150"` |
+| `twins/forwarded.Forwarded.numbers (interpreted: forwarded.Till)` | hl-bytecode | `answers differs at 1,4-9 of 9: null for "c150"` |
+| `twins/functions.Handed.methods` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/functions.Handed.kept` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/functions.Handed.optional` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/functions.Handed.given` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/functions.Handed.givenElsewhere` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/functions.Handed.listening` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/functions.Handed.captured` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/functions.Handed.named` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/functions.Handed.bound` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/functions.Handed.called` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/functions.Handed.compared` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/functions.Handed.reflected` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/functions.Handed.library` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/functions.Handed.returning` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/functions.Handed.checked` | hl-bytecode | `is not compiled: the operator +=` |
+| `twins/generic.Held.choosing` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/generic.Held.structures` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/generic.Held.walking` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/generic.Held.maps` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/generic.Held.enums` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/generic.Held.objects` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/generic.Held.functions` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/generic.Held.arguments` | hl-bytecode | `answers differs at 6-9 of 9: "threw Cannot call toArray" for "c150" [_, which is neither a local nor a field here]` |
+| `twins/generic.Held.arguments (interpreted: generic.Held)` | hl-bytecode | `answers differs at 6-9 of 9: "threw Cannot call toArray" for "c150"` |
+| `twins/generic.Held.ownMethods` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/generic.Held.locals` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/generic.Held.abstracts` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/generic.Made.choosing` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/generic.Made.structures` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/generic.Made.walking` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/generic.Made.maps` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/generic.Made.enums` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/generic.Made.objects` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/generic.Made.functions` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/generic.Made.arguments` | hl-bytecode | `answers differs at 6-9 of 9: "threw Cannot call toArray" for "c150" [_, which is neither a local nor a field here]` |
+| `twins/generic.Made.arguments (interpreted: generic.Made)` | hl-bytecode | `answers differs at 6-9 of 9: "threw Cannot call toArray" for "c150"` |
+| `twins/generic.Made.ownMethods` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/generic.Made.locals` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/generic.Made.abstracts` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/generic.Written.choosing` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/generic.Written.structures` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/generic.Written.walking` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/generic.Written.maps` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/generic.Written.enums` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/generic.Written.objects` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/generic.Written.functions` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/generic.Written.arguments` | hl-bytecode | `answers differs at 6-20 of 20: "threw Cannot call toArray" for "c150" [_, which is neither a local nor a field here]` |
+| `twins/generic.Written.arguments (interpreted: generic.Written)` | hl-bytecode | `answers differs at 6-20 of 20: "threw Cannot call toArray" for "c150"` |
+| `twins/generic.Written.ownMethods` | hl-bytecode | `answers differs at 2-8 of 8: "threw Cannot call show" for "c150c250c250" [_, which is neither a local nor a field here]` |
+| `twins/generic.Written.ownMethods (interpreted: generic.Written)` | hl-bytecode | `answers differs at 2-8 of 8: "threw Cannot call show" for "c150c250c250"` |
+| `twins/generic.Written.locals` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/generic.Written.abstracts` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/generics.Filled.constructing` | hl-bytecode | `answers differs at 1-6 of 6: "threw Cannot call show" for "c250"` |
+| `twins/generics.Filled.constructing (interpreted: generics.Till)` | hl-bytecode | `answers differs at 1-6 of 6: "threw Cannot call show" for "c250"` |
+| `twins/generics.Filled.constructing (interpreted: generics.Filled)` | hl-bytecode | `answers differs at 5-6 of 6: "threw Cannot call show" for "c250"` |
+| `twins/generics.Filled.members` | hl-bytecode | `answers differs at 1-9 of 9: "threw Cannot call show" for "c250"` |
+| `twins/generics.Filled.members (interpreted: generics.Till)` | hl-bytecode | `answers differs at 1-9 of 9: "threw Cannot call show" for "c250"` |
+| `twins/generics.Filled.structures` | hl-bytecode | `answers differs at 1-4 of 4: "threw Cannot call text" for "1/c500"` |
+| `twins/generics.Filled.structures (interpreted: generics.Till)` | hl-bytecode | `answers differs at 1-4 of 4: "threw Cannot call text" for "1/c500"` |
+| `twins/generics.Filled.structures (interpreted: generics.Filled)` | hl-bytecode | `answers differs at 1-4 of 4: "threw Cannot call show" for "1/c500"` |
+| `twins/generics.Filled.extending` | hl-bytecode | `answers differs at 1-12 of 12: "threw Cannot call show" for "c250"` |
+| `twins/generics.Filled.extending (interpreted: generics.Till)` | hl-bytecode | `answers differs at 5-12 of 12: "threw Float should be Int" for "c350"` |
+| `twins/generics.Filled.extending (interpreted: generics.Filled)` | hl-bytecode | `answers differs at 1-12 of 12: "threw Float should be Int" for "c250"` |
+| `twins/generics.Filled.enumsAndTypedefs` | hl-bytecode | `answers differs at 1-13 of 13: "threw Cannot call show" for "c250"` |
+| `twins/generics.Filled.enumsAndTypedefs (interpreted: generics.Till)` | hl-bytecode | `answers differs at 1-13 of 13: "threw Cannot call show" for "c250"` |
+| `twins/generics.Filled.enumsAndTypedefs (interpreted: generics.Filled)` | hl-bytecode | `answers differs at 2-13 of 13: "threw Cannot call show" for "2/c500"` |
+| `twins/generics.Filled.functions` | hl-bytecode | `answers differs at 1-4 of 4: "threw Cannot call show" for "c250"` |
+| `twins/generics.Filled.functions (interpreted: generics.Till)` | hl-bytecode | `answers differs at 1-4 of 4: "threw Cannot call show" for "c250"` |
+| `twins/generics.Filled.nested` | hl-bytecode | `answers differs at 1-4 of 4: "threw Cannot call show" for "c250"` |
+| `twins/generics.Filled.nested (interpreted: generics.Till)` | hl-bytecode | `answers differs at 1-4 of 4: "threw Cannot call show" for "c250"` |
+| `twins/generics.Filled.grids` | hl-bytecode | `answers differs at 1-14 of 14: "threw Cannot call show" for "c150c150"` |
+| `twins/generics.Filled.grids (interpreted: generics.Till)` | hl-bytecode | `answers differs at 1-14 of 14: "threw Cannot call show" for "c150c150"` |
+| `twins/generics.Filled.grids (interpreted: generics.Filled)` | hl-bytecode | `answers differs at 7-14 of 14: "threw Cannot call raw" for 600` |
+| `twins/given.Absent.lists` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/given.Absent.maps` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/given.Absent.structures` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/given.Absent.handed` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/given.Absent.bound` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/given.Absent.opened` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/given.Absent.empty` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/given.Absent.chosen` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/given.Accessors.written` | hl-bytecode | `answers differs at 3 of 5: 3 for 6` |
+| `twins/given.Accessors.both` | hl-bytecode | `answers differs at 3 of 5: 7 for 14` |
+| `twins/given.Allowed.byAllow` | hl-bytecode | `is not compiled: the operator -=` |
+| `twins/given.Allowed.byAccess` | hl-bytecode | `is not compiled: the operator -=` |
+| `twins/given.Firsts.statics` | hl-bytecode | `answers differs at 1-11 of 11: "threw Cannot call tell" for "int3"` |
+| `twins/given.Firsts.fields` | hl-bytecode | `answers differs at 1-8 of 8: "threw Cannot call tell" for "int3"` |
+| `twins/given.Into.lists` | hl-bytecode | `answers differs at 1-11 of 11: "threw Cannot call show" for "c250;c150"` |
+| `twins/given.Into.lists (interpreted: given.Coins)` | hl-bytecode | `answers differs at 1-11 of 11: "threw Cannot call show" for "c250;c150"` |
+| `twins/given.Into.lists (interpreted: given.Hold)` | hl-bytecode | `answers differs at 1-11 of 11: "threw Float should be Int" for "c250;c150"` |
+| `twins/given.Into.lists (interpreted: given.Coins, given.Hold)` | hl-bytecode | `answers differs at 1-11 of 11: "threw Float should be Int" for "c250;c150"` |
+| `twins/given.Into.lists (interpreted: given.Into)` | hl-bytecode | `answers differs at 1-11 of 11: "threw Cannot call show" for "c250;c150"` |
+| `twins/given.Into.lists (interpreted: given.Coins, given.Into)` | hl-bytecode | `answers differs at 1-11 of 11: "threw Cannot call show" for "c250;c150"` |
+| `twins/given.Into.maps` | hl-bytecode | `answers differs at 1-2 of 2: "threw Cannot call set" for "ac250;bc150"` |
+| `twins/given.Into.maps (interpreted: given.Coins)` | hl-bytecode | `answers differs at 1-2 of 2: "threw Cannot call set" for "ac250;bc150"` |
+| `twins/given.Into.maps (interpreted: given.Hold)` | hl-bytecode | `answers differs at 1-2 of 2: "threw Float should be Int" for "ac250;bc150"` |
+| `twins/given.Into.maps (interpreted: given.Coins, given.Hold)` | hl-bytecode | `answers differs at 1-2 of 2: "threw Float should be Int" for "ac250;bc150"` |
+| `twins/given.Into.maps (interpreted: given.Into)` | hl-bytecode | `answers differs at 1-2 of 2: "threw Array has no field set" for "ac250;bc150"` |
+| `twins/given.Into.maps (interpreted: given.Coins, given.Into)` | hl-bytecode | `answers differs at 1-2 of 2: "threw Array has no field set" for "ac250;bc150"` |
+| `twins/given.Into.structures` | hl-bytecode | `answers differs at 1-4 of 4: "threw Cannot call show" for "c350c150"` |
+| `twins/given.Into.structures (interpreted: given.Coins)` | hl-bytecode | `answers differs at 1-4 of 4: "threw Cannot call show" for "c350c150"` |
+| `twins/given.Into.structures (interpreted: given.Hold)` | hl-bytecode | `answers differs at 1-4 of 4: "threw Float should be Int" for "c350c150"` |
+| `twins/given.Into.structures (interpreted: given.Coins, given.Hold)` | hl-bytecode | `answers differs at 1-4 of 4: "threw Float should be Int" for "c350c150"` |
+| `twins/given.Into.structures (interpreted: given.Into)` | hl-bytecode | `answers differs at 1-4 of 4: "threw Cannot call show" for "c350c150"` |
+| `twins/given.Into.structures (interpreted: given.Coins, given.Into)` | hl-bytecode | `answers differs at 1-4 of 4: "threw Cannot call show" for "c350c150"` |
+| `twins/given.Joined.lists` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/given.Joined.branches` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/given.Joined.handedOn` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/given.Joined.others` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/given.Keyed.amounts` | hl-bytecode | `is not compiled: Down, which is neither a local nor a field here` |
+| `twins/given.Keyed.names` | hl-bytecode | `is not compiled: Down, which is neither a local nor a field here` |
+| `twins/given.Keyed.kinds` | hl-bytecode | `is not compiled: Down, which is neither a local nor a field here` |
+| `twins/given.Keyed.undeclared` | hl-bytecode | `is not compiled: Down, which is neither a local nor a field here` |
+| `twins/given.Keyed.gathered` | hl-bytecode | `is not compiled: Down, which is neither a local nor a field here` |
+| `twins/given.Keyed.towards` | hl-bytecode | `is not compiled: Down, which is neither a local nor a field here` |
+| `twins/given.Keyed.own` | hl-bytecode | `is not compiled: Down, which is neither a local nor a field here` |
+| `twins/given.Keyed.held` | hl-bytecode | `is not compiled: Down, which is neither a local nor a field here` |
+| `twins/given.Keyed.places` | hl-bytecode | `is not compiled: Down, which is neither a local nor a field here` |
+| `twins/given.Keyed.helped` | hl-bytecode | `is not compiled: Down, which is neither a local nor a field here` |
+| `twins/given.Keyed.skipped` | hl-bytecode | `is not compiled: Down, which is neither a local nor a field here` |
+| `twins/given.Kinds.declared` | hl-bytecode | `is not compiled: a type that is not written as a name` |
+| `twins/given.Kinds.used` | hl-bytecode | `is not compiled: a type that is not written as a name` |
+| `twins/given.Kinds.fields` | hl-bytecode | `is not compiled: a type that is not written as a name` |
+| `twins/given.Mapped.ofObjects` | hl-bytecode | `answers differs at 1-9 of 9: "c5050225" for "c730"` |
+| `twins/given.Mapped.ofObjects (interpreted: given.Coins)` | hl-bytecode | `answers differs at 1-9 of 9: "c5050225" for "c730"` |
+| `twins/given.Mapped.ofLists` | hl-bytecode | `answers differs at 1-2 of 2: "c5050225" for "c730"` |
+| `twins/given.Mapped.ofLists (interpreted: given.Coins)` | hl-bytecode | `answers differs at 1-2 of 2: "c5050225" for "c730"` |
+| `twins/given.Mapped.added` | hl-bytecode | `answers differs at 1-9 of 9: "threw Cannot call show" for "c850"` |
+| `twins/given.Mapped.added (interpreted: given.Coins)` | hl-bytecode | `answers differs at 1-9 of 9: "threw Cannot call show" for "c850"` |
+| `twins/given.Mapped.asText` | hl-bytecode | `answers differs at 2,5,7,9-13 of 13: "1" for "p1"` |
+| `twins/given.Mapped.asText (interpreted: given.Coins)` | hl-bytecode | `answers differs at 12-13 of 13: "5" for "p5"` |
+| `twins/given.Mapped.asText (interpreted: given.Mapped)` | hl-bytecode | `answers differs at 2,5,7,9-11 of 13: "1" for "p1"` |
+| `twins/given.Nothings.asked` | hl-bytecode | `answers differs at 1-14 of 14: "threw Cannot call show" for "wordnull"` |
+| `twins/given.Nothings.elements` | hl-bytecode | `answers differs at 1-6 of 6: "threw Null access" for "at1"` |
+| `twins/given.Nothings.operators` | hl-bytecode | `answers differs at 1,3-5 of 7: "nullx" for "plusx"` |
+| `twins/given.Nothings.conditions` | hl-bytecode | `answers differs at 2-8 of 8: 2 for 1` |
+| `twins/given.Nothings.steps` | hl-bytecode | `answers differs at 1-7 of 7: "threw Cannot call tell" for "none"` |
+| `twins/given.Nothings.texts` | hl-bytecode | `answers differs at 1-9 of 14: false for true` |
+| `twins/given.Overloads.statics` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/given.Overloads.leftOut` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/given.Overloads.methods` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/given.Overloads.ofModule` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/given.Themselves.chains` | hl-bytecode | `answers differs at 4 of 4: "threw Cannot call tell" for "0"` |
+| `twins/given.Themselves.wrapping` | hl-bytecode | `answers differs at 1-7 of 7: "threw Cannot call tell" for "a"` |
+| `twins/given.Themselves.openTypes` | hl-bytecode | `answers differs at 1-4 of 4: "threw Cannot call held" for 1` |
+| `twins/given.Themselves.nested` | hl-bytecode | `answers differs at 7-8 of 8: "threw Cannot call show" for "h0.75"` |
+| `twins/given.Wide.called` | hl-bytecode | `is not compiled: uses Int64, an abstract of the host` |
+| `twins/given.Wide.large` | hl-bytecode | `is not compiled: uses Int64, an abstract of the host` |
+| `twins/given.Wide.captured` | hl-bytecode | `is not compiled: uses Int64, an abstract of the host` |
+| `twins/given.Zeros.variables` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/given.Zeros.functions` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/given.Zeros.values` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/given.Zeros.reckoned` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/given.Zeros.lists` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/given.Zeros.keys` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/given.Zeros.fields` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/given.Zeros.constructors` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/inferred.Holders.structures` | hl-bytecode | `answers differs at 1-40 of 40: "threw Cannot call twice" for "c150" [m_str, which is neither a local nor a field here]` |
+| `twins/inferred.Holders.structures (interpreted: inferred.Holders)` | hl-bytecode | `answers differs at 1-40 of 40: "threw Cannot call twice" for "c150"` |
+| `twins/inferred.Holders.nested` | hl-bytecode | `answers differs at 1-27 of 27: "threw Cannot call twice" for "c150" [m_str, which is neither a local nor a field here]` |
+| `twins/inferred.Holders.nested (interpreted: inferred.Holders)` | hl-bytecode | `answers differs at 1-27 of 27: "threw Cannot call twice" for "c150"` |
+| `twins/inferred.Holders.functions` | hl-bytecode | `answers differs at 1-52 of 52: "threw Cannot call twice" for "c250" [m_str, which is neither a local nor a field here]` |
+| `twins/inferred.Holders.functions (interpreted: inferred.Holders)` | hl-bytecode | `answers differs at 1-52 of 52: "threw Cannot call twice" for "c250"` |
+| `twins/inferred.Holders.generic` | hl-bytecode | `answers differs at 1-64 of 64: "threw Cannot call twice" for "c150" [m_str, which is neither a local nor a field here]` |
+| `twins/inferred.Holders.generic (interpreted: inferred.Holders)` | hl-bytecode | `answers differs at 1-64 of 64: "threw Cannot call twice" for "c150"` |
+| `twins/inferred.Holders.told` | hl-bytecode | `answers differs at 1-31 of 31: "threw Cannot call twice" for "c150" [m_str, which is neither a local nor a field here]` |
+| `twins/inferred.Holders.told (interpreted: inferred.Holders)` | hl-bytecode | `answers differs at 1-31 of 31: "threw Cannot call twice" for "c150"` |
+| `twins/inferred.Holders.enums` | hl-bytecode | `answers differs at 1-13 of 13: "threw Cannot call twice" for "c150" [m_str, which is neither a local nor a field here]` |
+| `twins/inferred.Holders.enums (interpreted: inferred.Holders)` | hl-bytecode | `answers differs at 1-13 of 13: "threw Cannot call twice" for "c150"` |
+| `twins/inferred.Holders.abstracts` | hl-bytecode | `answers differs at 1-33 of 33: "threw Cannot call twice" for "c150" [m_str, which is neither a local nor a field here]` |
+| `twins/inferred.Holders.abstracts (interpreted: inferred.Holders)` | hl-bytecode | `answers differs at 1-33 of 33: "threw Cannot call twice" for "c150"` |
+| `twins/inferred.Holders.objects` | hl-bytecode | `answers differs at 1-66 of 66: "threw Cannot call twice" for "c150" [m_str, which is neither a local nor a field here]` |
+| `twins/inferred.Holders.objects (interpreted: inferred.Holders)` | hl-bytecode | `answers differs at 1-66 of 66: "threw Cannot call twice" for "c150"` |
+| `twins/inferred.Lists.lists` | hl-bytecode | `answers differs at 1-106 of 106: "threw Cannot call twice" for "c150" [m_list, which is neither a local nor a field h...` |
+| `twins/inferred.Lists.lists (interpreted: inferred.Lists)` | hl-bytecode | `answers differs at 1-106 of 106: "threw Cannot call twice" for "c150"` |
+| `twins/inferred.Lists.comprehensions` | hl-bytecode | `answers differs at 1-20 of 20: "threw Cannot call twice" for "c100" [m_list, which is neither a local nor a field here]` |
+| `twins/inferred.Lists.comprehensions (interpreted: inferred.Lists)` | hl-bytecode | `answers differs at 1-20 of 20: "threw Cannot call twice" for "c100"` |
+| `twins/inferred.Lists.nested` | hl-bytecode | `answers differs at 1-27 of 27: "threw Cannot call twice" for "c150" [m_list, which is neither a local nor a field here]` |
+| `twins/inferred.Lists.nested (interpreted: inferred.Lists)` | hl-bytecode | `answers differs at 1-27 of 27: "threw Cannot call twice" for "c150"` |
+| `twins/inferred.Lists.maps` | hl-bytecode | `answers differs at 1-60 of 60: "threw Cannot call twice" for "c150" [m_list, which is neither a local nor a field here]` |
+| `twins/inferred.Lists.maps (interpreted: inferred.Lists)` | hl-bytecode | `answers differs at 1-60 of 60: "threw Cannot call twice" for "c150"` |
+| `twins/inferred.Till.reset` | hl-bytecode | `answers differs at 1 of 0: "threw Cannot call twice" for nothing` |
+| `twins/inferred.Values.plain` | hl-bytecode | `answers differs at 1-75 of 75: "threw Cannot call twice" for "c150" [m_cents, which is neither a local nor a field here]` |
+| `twins/inferred.Values.plain (interpreted: inferred.Values)` | hl-bytecode | `answers differs at 1-75 of 75: "threw Cannot call twice" for "c150"` |
+| `twins/inferred.Values.reckoned` | hl-bytecode | `answers differs at 1-34 of 34: "threw Cannot call twice" for "c400" [m_cents, which is neither a local nor a field here]` |
+| `twins/inferred.Values.reckoned (interpreted: inferred.Values)` | hl-bytecode | `answers differs at 1-34 of 34: "threw Cannot call twice" for "c400"` |
+| `twins/inferred.Values.checked` | hl-bytecode | `answers differs at 1-21 of 21: "threw Cannot call twice" for "c150" [m_cents, which is neither a local nor a field here]` |
+| `twins/inferred.Values.checked (interpreted: inferred.Values)` | hl-bytecode | `answers differs at 1-21 of 21: "threw Cannot call twice" for "c150"` |
+| `twins/inferred.Values.constructed` | hl-bytecode | `answers differs at 1-34 of 34: "threw Cannot call twice" for "c7" [m_cents, which is neither a local nor a field here]` |
+| `twins/inferred.Values.constructed (interpreted: inferred.Values)` | hl-bytecode | `answers differs at 1-34 of 34: "threw Cannot call twice" for "c7"` |
+| `twins/inferred.Values.chosen` | hl-bytecode | `answers differs at 1-42 of 42: "threw Cannot call twice" for "c150" [m_cents, which is neither a local nor a field here]` |
+| `twins/inferred.Values.chosen (interpreted: inferred.Values)` | hl-bytecode | `answers differs at 1-42 of 42: "threw Cannot call twice" for "c150"` |
+| `twins/inferred.Values.nulls` | hl-bytecode | `answers differs at 1-21 of 21: "threw Cannot call twice" for true [m_cents, which is neither a local nor a field here]` |
+| `twins/inferred.Values.nulls (interpreted: inferred.Values)` | hl-bytecode | `answers differs at 1-21 of 21: "threw Cannot call twice" for true` |
+| `twins/inferred.Values.constants` | hl-bytecode | `answers differs at 1-47 of 47: "threw Cannot call twice" for "two" [m_cents, which is neither a local nor a field here]` |
+| `twins/inferred.Values.constants (interpreted: inferred.Values)` | hl-bytecode | `answers differs at 1-47 of 47: "threw Cannot call twice" for "two"` |
+| `twins/inferred.Values.numbers` | hl-bytecode | `answers differs at 1-86 of 86: "threw Cannot call twice" for 2 [m_cents, which is neither a local nor a field here]` |
+| `twins/inferred.Values.numbers (interpreted: inferred.Values)` | hl-bytecode | `answers differs at 1-86 of 86: "threw Cannot call twice" for 2` |
+| `twins/left.Leaving.byFunction` | hl-bytecode | `answers differs at 1-3,6,9-11,14,22 of 23: "1" for "2"` |
+| `twins/left.Leaving.byFunction (interpreted: left.Till)` | hl-bytecode | `answers differs at 1-3,6,9-11,14,22 of 23: "1" for "2"` |
+| `twins/left.Leaving.asAny` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp | `answers differs at 1-7 of 7: "dynamic" for "1"` |
+| `twins/left.Leaving.asAny (interpreted: left.Till)` | hxcpp-cppia, hxcpp-cppia-jit | `answers differs at 1-7 of 7: "dynamic" for "1" [uses world.left.Cents, which is interpreted]` |
+| `twins/left.Leaving.asAny (interpreted: left.Till)` | hl-bytecode | `answers differs at 1-7 of 7: "dynamic" for "1"` |
+| `twins/left.Leaving.asAny (interpreted: left.Leaving)` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers differs at 1-7 of 7: "dynamic" for "1"` |
+| `twins/left.Leaving.intoInt` | hl-bytecode | `answers differs at 7,19,24,36 of 37: "1" for "2.5"` |
+| `twins/left.Leaving.intoInt (interpreted: left.Till)` | hl-bytecode | `answers differs at 7,19,24,36 of 37: "1" for "2.5"` |
+| `twins/left.Leaving.intoFloat` | hl-bytecode | `answers differs at 4,6,9,11,15,26 of 27: "1" for "2"` |
+| `twins/left.Leaving.intoFloat (interpreted: left.Till)` | hl-bytecode | `answers differs at 4,6,9,11,15,26 of 27: "1" for "2"` |
+| `twins/left.Leaving.intoNullInt` | hl-bytecode | `answers differs at 12,19,24,36 of 37: "1" for "2.5"` |
+| `twins/left.Leaving.intoNullInt (interpreted: left.Till)` | hl-bytecode | `answers differs at 12,19,24,36 of 37: "1" for "2.5"` |
+| `twins/left.Leaving.intoString` | hl-bytecode | `answers differs at 4-6,10,14-16,20,27 of 28: "1" for "2"` |
+| `twins/left.Leaving.intoString (interpreted: left.Till)` | hl-bytecode | `answers differs at 4-6,10,14-16,20,27 of 28: "1" for "2"` |
+| `twins/left.Leaving.intoDynamic` | hl-bytecode | `answers differs at 6,8,10,13,16,20,22,24,27,32,34 of 40: "null" for "1"` |
+| `twins/left.Leaving.intoDynamic (interpreted: left.Till)` | hl-bytecode | `answers differs at 6,8,10,13,16,20,22,24,27,32,34 of 40: "null" for "1"` |
+| `twins/left.Leaving.intoDynamicMore` | hl-bytecode | `answers differs at 1,8 of 9: "null" for "1"` |
+| `twins/left.Leaving.intoDynamicMore (interpreted: left.Till)` | hl-bytecode | `answers differs at 1,8 of 9: "null" for "1"` |
+| `twins/left.Leaving.intoEnumAbstract` | hl-bytecode | `answers differs at 3-5,8,11-13,16,22 of 23: "1" for "2"` |
+| `twins/left.Leaving.intoEnumAbstract (interpreted: left.Till)` | hl-bytecode | `answers differs at 3-5,8,11-13,16,22 of 23: "1" for "2"` |
+| `twins/left.Leaving.intoAbstract` | hl-bytecode | `answers differs at 2,4-6,8,10,12,14-16,18,20,22,26,28 of 29: "null" for "1"` |
+| `twins/left.Leaving.intoAbstract (interpreted: left.Till)` | hl-bytecode | `answers differs at 2,4-6,8,10,12,14-16,18,20,22,26,28 of 29: "null" for "1"` |
+| `twins/lists.Handed.fields` | hl-bytecode | `answers differs at 1-9 of 9: "threw Float should be Int" for "[100,250]" [its static Till.last holds an object made b...` |
+| `twins/lists.Handed.fields (interpreted: lists.Till)` | hl-bytecode | `answers differs at 1-9 of 9: "threw Float should be Int" for "[100,250]"` |
+| `twins/lists.Handed.calls` | hl-bytecode | `answers differs at 1-9 of 9: "threw Float should be Int" for "[100,250]" [its static Till.last holds an object made b...` |
+| `twins/lists.Handed.calls (interpreted: lists.Till)` | hl-bytecode | `answers differs at 1-9 of 9: "threw Float should be Int" for "[100,250]"` |
+| `twins/lists.Handed.kinds` | hl-bytecode | `is not compiled: its static Till.last holds an object made before its class was compiled` |
+| `twins/lists.Handed.structures` | hl-bytecode | `answers differs at 1-5 of 5: "threw Cannot call text" for "1/5\|3/2" [its static Till.last holds an object made before...` |
+| `twins/lists.Handed.structures (interpreted: lists.Till)` | hl-bytecode | `answers differs at 1-5 of 5: "threw Cannot call text" for "1/5\|3/2"` |
+| `twins/lists.Handed.made` | hl-bytecode | `answers differs at 4-6 of 6: "[0,1,2]" for "[0,100,200]" [its static Till.last holds an object made before its class ...` |
+| `twins/lists.Handed.made (interpreted: lists.Till)` | hl-bytecode | `answers differs at 4-6 of 6: "[0,1,2]" for "[0,100,200]"` |
+| `twins/literals.Functions.generic` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/literals.Functions.plain` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/literals.Functions.converted` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/literals.Functions.giving` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/literals.Lists.generic` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/literals.Lists.others` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/literals.Lists.plain` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/literals.Lists.converted` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/literals.Lists.convertedGeneric` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/literals.Lists.nested` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/literals.Lists.values` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/literals.Structures.generic` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/literals.Structures.plain` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/literals.Structures.converted` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/members.Members.members` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/open.Held.variables` | hl-bytecode | `answers differs at 5,13,18-20,22,25-27,30,35,43,48-49,51,54-56,59-60 of 60: "c1" for "1"` |
+| `twins/open.Held.variables (interpreted: open.Till)` | hl-bytecode | `answers differs at 13-60 of 60: "threw Invalid number of parameters. Got 0, required 1 for function 'closed'" for "1"` |
+| `twins/open.Held.variablesBoxed` | hl-bytecode | `answers differs at 4-6,8-9,13-15,17-18,31,36-39,45-47,49-53,56 of 56: "1" for "c1"` |
+| `twins/open.Held.variablesBoxed (interpreted: open.Till)` | hl-bytecode | `answers differs at 4-6,8-9,13-15,17-18,31-56 of 56: "1" for "c1"` |
+| `twins/open.Held.lists` | hl-bytecode | `answers differs at 5,13,18-20,22,25-27,30,35,43,48-50,52,55-57,60 of 60: "c1" for "1"` |
+| `twins/open.Held.lists (interpreted: open.Till)` | hl-bytecode | `answers differs at 13-60 of 60: "threw Invalid number of parameters. Got 0, required 1 for function 'closed'" for "1"` |
+| `twins/open.Held.listsBoxed` | hl-bytecode | `answers differs at 4-6,8-9,13-15,17-18 of 18: "1" for "c1"` |
+| `twins/open.Held.listsBoxed (interpreted: open.Till)` | hl-bytecode | `answers differs at 4-6,8-9,13-15,17-18 of 18: "1" for "c1"` |
+| `twins/open.Held.objects` | hl-bytecode | `answers differs at 13,18-22,25-27,30-32 of 32: function#CD4E5820 for "1"` |
+| `twins/open.Held.objects (interpreted: open.Till)` | hl-bytecode | `answers differs at 13-32 of 32: "threw Invalid number of parameters. Got 0, required 1 for function 'closed'" for "1"` |
+| `twins/open.Held.objects (interpreted: open.Held)` | hl-bytecode | `answers differs at 31-32 of 32: "1" for "c1"` |
+| `twins/open.Held.objectsBoxed` | hl-bytecode | `answers differs at 4-6,8-9 of 9: "1" for "c1"` |
+| `twins/open.Held.objectsBoxed (interpreted: open.Till)` | hl-bytecode | `answers differs at 4-6,8-9 of 9: "1" for "c1"` |
+| `twins/open.Held.structures` | hl-bytecode | `answers differs at 5,13,18-20,22,25,28-29 of 29: "c1" for "1"` |
+| `twins/open.Held.structures (interpreted: open.Till)` | hl-bytecode | `answers differs at 13-29 of 29: "threw Invalid number of parameters. Got 0, required 1 for function 'closed'" for "1"` |
+| `twins/open.Held.structuresBoxed` | hl-bytecode | `answers differs at 4-6,8-9 of 9: "1" for "c1"` |
+| `twins/open.Held.structuresBoxed (interpreted: open.Till)` | hl-bytecode | `answers differs at 4-6,8-9 of 9: "1" for "c1"` |
+| `twins/open.Held.others` | hl-bytecode | `answers differs at 1-2 of 2: "1" for "c1"` |
+| `twins/open.Held.others (interpreted: open.Till)` | hl-bytecode | `answers differs at 1-2 of 2: "1" for "c1"` |
+| `twins/open.Held.othersElsewhere` | hl-bytecode | `answers differs at 2 of 2: "11" for "1c1"` |
+| `twins/open.Held.othersElsewhere (interpreted: open.Till)` | hl-bytecode | `answers differs at 2 of 2: "11" for "1c1"` |
+| `twins/open.Told.cents` | hl-bytecode | `answers differs at 5,13,18-20,22,28-30,32-36,39-41,49,70,72,77-79,81-82,85 of 85: "c1" for "1"` |
+| `twins/open.Told.cents (interpreted: open.Till)` | hl-bytecode | `answers differs at 13-85 of 85: "threw Invalid number of parameters. Got 0, required 1 for function 'closed'" for "1"` |
+| `twins/open.Told.cents (interpreted: open.Told)` | hl-bytecode | `answers differs at 40,49,77-79,81-82 of 85: "1" for "c1"` |
+| `twins/open.Told.converted` | hl-bytecode | `answers differs at 1-39 of 39: "1.5" for "150"` |
+| `twins/open.Told.converted (interpreted: open.Till)` | hl-bytecode | `answers differs at 1-39 of 39: "1.5" for "150"` |
+| `twins/open.Told.plain` | hl-bytecode | `answers differs at 13,30,33,42,70 of 70: function#CA11C080 for "1"` |
+| `twins/open.Told.plain (interpreted: open.Till)` | hl-bytecode | `answers differs at 13-70 of 70: "threw Invalid number of parameters. Got 0, required 1 for function 'closed'" for "1"` |
+| `twins/open.Told.plain (interpreted: open.Told)` | hl-bytecode | `answers differs at 42,70 of 70: "51" for "c51"` |
+| `twins/open.Told.opening` | hl-bytecode | `answers differs at 13,18-20,22,28-30,32-36,39,42,63,65,70 of 70: function#C2678E00 for "1"` |
+| `twins/open.Told.opening (interpreted: open.Till)` | hl-bytecode | `answers differs at 13-70 of 70: "threw Invalid number of parameters. Got 0, required 1 for function 'closed'" for "1"` |
+| `twins/open.Told.opening (interpreted: open.Told)` | hl-bytecode | `answers differs at 42,70 of 70: "51" for "c51"` |
+| `twins/open.Told.others` | hl-bytecode | `answers differs at 1 of 1: "1.5" for "c150"` |
+| `twins/open.Told.others (interpreted: open.Till)` | hl-bytecode | `answers differs at 1 of 1: "threw Float should be Int" for "c150"` |
+| `twins/open.Told.others (interpreted: open.Told)` | hl-bytecode | `answers differs at 1 of 1: "150" for "c150"` |
+| `twins/open.Told.compared` | hl-bytecode | `answers differs at 1-3,14 of 17: true for false` |
+| `twins/open.Told.comparing` | hl-bytecode | `answers differs at 2,4,7,28,30,35 of 35: false for true` |
+| `twins/open.Told.comparing (interpreted: open.Till)` | hl-bytecode | `answers differs at 2,4,19,28,30 of 35: false for true` |
+| `twins/open.Told.comparing (interpreted: open.Told)` | hl-bytecode | `answers differs at 7,35 of 35: "51" for "c51"` |
+| `twins/open.Told.nested` | hl-bytecode | `answers differs at 3,31 of 31: "51" for "c51"` |
+| `twins/open.Told.nested (interpreted: open.Told)` | hl-bytecode | `answers differs at 3,31 of 31: "51" for "c51"` |
+| `twins/operators.Sums.addWhole` | hl-bytecode | `answers differs at 6,46,50 of 56: "2147483654" for "-2147483642"` |
+| `twins/operators.Sums.addWhole (interpreted: operators.Till)` | hl-bytecode | `answers differs at 6,46,50 of 56: "2147483654" for "-2147483642"` |
+| `twins/operators.Sums.addWholeElsewhere` | hl-bytecode | `answers differs at 5-7 of 8: "2147483651" for "-2147483645"` |
+| `twins/operators.Sums.addWholeElsewhere (interpreted: operators.Till)` | hl-bytecode | `answers differs at 5-7 of 8: "2147483651" for "-2147483645"` |
+| `twins/operators.Sums.addPerhaps` | hl-bytecode | `answers differs at 5-6 of 32: "2147483651" for "-2147483645"` |
+| `twins/operators.Sums.addPerhaps (interpreted: operators.Till)` | hl-bytecode | `answers differs at 5-6 of 32: "2147483651" for "-2147483645"` |
+| `twins/operators.Sums.addOthers` | hl-bytecode | `answers differs at 23-26,28-90 of 90: "1" for "nulltrue"` |
+| `twins/operators.Sums.addOthers (interpreted: operators.Till)` | hl-bytecode | `answers differs at 23-26,28-90 of 90: "1" for "nulltrue"` |
+| `twins/options.Placed.locals` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/options.Placed.statics` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/options.Placed.fields` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/options.Placed.lists` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/options.Placed.maps` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/options.Placed.structures` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/options.Placed.checked` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/options.Placed.chosen` | hl-bytecode | `answers differs at 31-40 of 40: "threw Float should be Int" for "c150" [_, which is neither a local nor a field here]` |
+| `twins/options.Placed.chosen (interpreted: options.Placed)` | hl-bytecode | `answers differs at 31-40 of 40: "threw Float should be Int" for "c150"` |
+| `twins/options.Placed.enums` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/options.Placed.functions` | hl-bytecode | `is not compiled: _, which is neither a local nor a field here` |
+| `twins/options.Read.matched` | hl-bytecode | `answers differs at 7-46 of 46: "threw Float should be Int" for "c150" [the operator =>]` |
+| `twins/options.Read.matched (interpreted: options.Read)` | hl-bytecode | `answers differs at 7-46 of 46: "threw Float should be Int" for "c150"` |
+| `twins/options.Read.variables` | hl-bytecode | `answers differs at 4-23 of 23: "threw Float should be Int" for "c150" [the operator =>]` |
+| `twins/options.Read.variables (interpreted: options.Read)` | hl-bytecode | `answers differs at 4-23 of 23: "threw Float should be Int" for "c150"` |
+| `twins/options.Read.copied` | hl-bytecode | `answers differs at 4-23 of 23: "threw Float should be Int" for "c150" [the operator =>]` |
+| `twins/options.Read.copied (interpreted: options.Read)` | hl-bytecode | `answers differs at 4-23 of 23: "threw Float should be Int" for "c150"` |
+| `twins/options.Read.listed` | hl-bytecode | `answers differs at 4-23 of 23: "threw Float should be Int" for "c150" [the operator =>]` |
+| `twins/options.Read.listed (interpreted: options.Read)` | hl-bytecode | `answers differs at 4-23 of 23: "threw Float should be Int" for "c150"` |
+| `twins/options.Read.structured` | hl-bytecode | `answers differs at 4-23 of 23: "threw Float should be Int" for "c150" [the operator =>]` |
+| `twins/options.Read.structured (interpreted: options.Read)` | hl-bytecode | `answers differs at 4-23 of 23: "threw Float should be Int" for "c150"` |
+| `twins/options.Read.handed` | hl-bytecode | `answers differs at 1-52 of 52: "threw Cannot call show" for "c150" [the operator =>]` |
+| `twins/options.Read.handed (interpreted: options.Read)` | hl-bytecode | `answers differs at 1-52 of 52: "threw Cannot call show" for "c150"` |
+| `twins/options.Read.captured` | hl-bytecode | `answers differs at 4-23 of 23: "threw Float should be Int" for "c150" [the operator =>]` |
+| `twins/options.Read.captured (interpreted: options.Read)` | hl-bytecode | `answers differs at 4-23 of 23: "threw Float should be Int" for "c150"` |
+| `twins/options.Read.assigned` | hl-bytecode | `answers differs at 4-23 of 23: "threw Float should be Int" for "c150" [the operator =>]` |
+| `twins/options.Read.assigned (interpreted: options.Read)` | hl-bytecode | `answers differs at 4-23 of 23: "threw Float should be Int" for "c150"` |
+| `twins/options.Sides.structures` | hl-bytecode | `answers differs at 3-6 of 6: "threw Cannot call show" for "c150"` |
+| `twins/options.Sides.structures (interpreted: options.Till)` | hl-bytecode | `answers differs at 3-6 of 6: "threw Cannot call show" for "c150"` |
+| `twins/options.Sides.others` | hl-bytecode | `answers differs at 1-23 of 23: "threw Cannot call show" for "c150"` |
+| `twins/options.Sides.others (interpreted: options.Till)` | hl-bytecode | `answers differs at 1-23 of 23: "threw Float should be Int" for "c150"` |
+| `twins/options.Sides.others (interpreted: options.Sides)` | hl-bytecode | `answers differs at 1-23 of 23: "threw Cannot call show" for "c150"` |
+| `twins/options.Sides.locals` | hl-bytecode | `answers differs at 1-11 of 11: "threw Cannot call show" for "c150"` |
+| `twins/options.Sides.locals (interpreted: options.Till)` | hl-bytecode | `answers differs at 1-11 of 11: "threw Cannot call show" for "c150"` |
+| `twins/options.Sides.statics` | hl-bytecode | `answers differs at 1-7 of 7: "threw Cannot call show" for "c150"` |
+| `twins/options.Sides.statics (interpreted: options.Till)` | hl-bytecode | `answers differs at 1-7 of 7: "threw Cannot call show" for "c150"` |
+| `twins/options.Sides.lists` | hl-bytecode | `answers differs at 1-4 of 4: "threw Cannot call show" for "c150"` |
+| `twins/options.Sides.lists (interpreted: options.Till)` | hl-bytecode | `answers differs at 1-4 of 4: "threw Cannot call show" for "c150"` |
+| `twins/options.Sides.handed` | hl-bytecode | `answers differs at 1-4 of 4: "threw Cannot call show" for "c150"` |
+| `twins/options.Sides.handed (interpreted: options.Till)` | hl-bytecode | `answers differs at 1-4 of 4: "threw Float should be Int" for "c150"` |
+| `twins/options.Sides.handed (interpreted: options.Sides)` | hl-bytecode | `answers differs at 1-4 of 4: "threw Cannot call show" for "c150"` |
+| `twins/options.Sides.withoutType` | hl-bytecode | `answers differs at 1-15 of 15: "threw Cannot call show" for "c150"` |
+| `twins/options.Sides.withoutType (interpreted: options.Till)` | hl-bytecode | `answers differs at 1-15 of 15: "threw Cannot call show" for "c150"` |
+| `twins/options.Sides.withoutType (interpreted: options.Sides)` | hl-bytecode | `answers differs at 1-15 of 15: "threw Float should be Int" for "c150"` |
+| `twins/options.Sides.fields` | hl-bytecode | `answers differs at 1-3 of 3: "threw Cannot call show" for "c250"` |
+| `twins/options.Sides.fields (interpreted: options.Till)` | hl-bytecode | `answers differs at 1-3 of 3: "threw Cannot call show" for "c250"` |
+| `twins/options.Sides.fields (interpreted: options.Sides)` | hl-bytecode | `answers differs at 1-3 of 3: "threw Float should be Int" for "c250"` |
+| `twins/overflow.Sums.matched` | hl-bytecode | `answers differs at 1-2,5-6 of 8: -2147483648 for -2147483647` |
+| `twins/overflow.Sums.matched (interpreted: overflow.Till)` | hl-bytecode | `answers differs at 1-8 of 8: "threw Float should be Int" for -2147483647` |
+| `twins/overflow.Sums.variables` | hl-bytecode | `answers differs at 2-5,8-9 of 9: -2147483648 for -2147483647` |
+| `twins/overflow.Sums.variables (interpreted: overflow.Till)` | hl-bytecode | `answers differs at 2-9 of 9: "threw Float should be Int" for -2147483647` |
+| `twins/overflow.Sums.lists` | hl-bytecode | `answers differs at 1-5 of 5: "2147483648,6" for "-2147483648,6"` |
+| `twins/overflow.Sums.lists (interpreted: overflow.Till)` | hl-bytecode | `answers differs at 1-5 of 5: "2147483648,6" for "-2147483648,6"` |
+| `twins/overflow.Sums.fields` | hl-bytecode | `answers differs at 1-6 of 7: 2147483652 for -2147483644` |
+| `twins/overflow.Sums.fields (interpreted: overflow.Till)` | hl-bytecode | `answers differs at 1-7 of 7: 2147483652 for -2147483644` |
+| `twins/overflow.Sums.functions` | hl-bytecode | `answers differs at 1-2 of 5: 2147483649 for -2147483647` |
+| `twins/overflow.Sums.functions (interpreted: overflow.Till)` | hl-bytecode | `answers differs at 1-2 of 5: 2147483649 for -2147483647` |
+| `twins/places.Abstracts.variables` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Abstracts.branches` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Abstracts.arguments` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Abstracts.argumentsMore` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Abstracts.results` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Abstracts.fields` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Abstracts.fieldsMore` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Abstracts.methods` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Abstracts.structures` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Abstracts.lists` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Abstracts.listsMore` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Abstracts.maps` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Abstracts.enums` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Abstracts.ofAbstracts` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Anything.variables` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Anything.branches` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Anything.arguments` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Anything.results` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Anything.fields` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Anything.methods` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Anything.structures` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Anything.lists` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Anything.maps` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Anything.enums` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Anything.ofAbstracts` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Choices.variables` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Choices.branches` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Choices.arguments` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Choices.results` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Choices.fields` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Choices.methods` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Choices.structures` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Choices.lists` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Choices.maps` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Choices.enums` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Choices.ofAbstracts` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Functions.variables` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Functions.branches` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Functions.arguments` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Functions.results` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Functions.fields` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Functions.methods` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Functions.structures` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Functions.lists` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Functions.maps` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Functions.enums` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Functions.ofAbstracts` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Functions.besideFunction` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `answers differs at 1-2 of 2: "threw Int is not a function" for "6"` |
+| `twins/places.Functions.besideFunction` | hl-bytecode | `answers differs at 1-2 of 2: "threw Int is not a function" for "6" [the operator ??=]` |
+| `twins/places.Functions.besideFunction (interpreted: places.Till)` | hxcpp-cppia, hxcpp-cppia-jit | `answers differs at 1-2 of 2: "threw Int is not a function" for "6" [uses world.places.Till, which is interpreted]` |
+| `twins/places.Functions.besideFunction (interpreted: places.Till)` | hl-bytecode | `answers differs at 1-2 of 2: "threw Int is not a function" for "6" [the operator ??=]` |
+| `twins/places.Functions.besideFunction (interpreted: places.Functions)` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers differs at 1-2 of 2: "threw Int is not a function" for "6"` |
+| `twins/places.Lists.variables` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Lists.branches` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Lists.arguments` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Lists.results` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Lists.fields` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Lists.methods` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Lists.structures` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Lists.lists` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Lists.maps` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Lists.enums` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Lists.ofAbstracts` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.MaybeAbstracts.variables` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.MaybeAbstracts.branches` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.MaybeAbstracts.arguments` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.MaybeAbstracts.argumentsMore` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.MaybeAbstracts.results` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.MaybeAbstracts.fields` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.MaybeAbstracts.methods` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.MaybeAbstracts.structures` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.MaybeAbstracts.lists` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.MaybeAbstracts.maps` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.MaybeAbstracts.enums` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.MaybeAbstracts.ofAbstracts` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.MaybeNumbers.variables` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.MaybeNumbers.branches` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.MaybeNumbers.arguments` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.MaybeNumbers.results` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.MaybeNumbers.fields` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.MaybeNumbers.methods` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.MaybeNumbers.structures` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.MaybeNumbers.lists` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.MaybeNumbers.maps` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.MaybeNumbers.enums` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.MaybeNumbers.ofAbstracts` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.MaybeTexts.variables` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.MaybeTexts.branches` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.MaybeTexts.arguments` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.MaybeTexts.results` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.MaybeTexts.fields` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.MaybeTexts.methods` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.MaybeTexts.structures` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.MaybeTexts.lists` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.MaybeTexts.maps` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.MaybeTexts.enums` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.MaybeTexts.ofAbstracts` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Numbers.variables` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Numbers.branches` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Numbers.arguments` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Numbers.results` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Numbers.fields` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Numbers.methods` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Numbers.structures` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Numbers.lists` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Numbers.maps` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Numbers.enums` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Numbers.ofAbstracts` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Objects.variables` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Objects.branches` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Objects.arguments` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Objects.results` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Objects.fields` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Objects.methods` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Objects.structures` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Objects.lists` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Objects.maps` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Objects.enums` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Objects.ofAbstracts` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Structures.variables` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Structures.branches` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Structures.arguments` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Structures.results` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Structures.fields` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Structures.methods` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Structures.structures` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Structures.lists` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Structures.maps` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Structures.enums` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Structures.ofAbstracts` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Texts.variables` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Texts.branches` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Texts.arguments` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Texts.argumentsMore` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Texts.results` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Texts.fields` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Texts.methods` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Texts.structures` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Texts.lists` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Texts.maps` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Texts.enums` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Texts.ofAbstracts` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Truths.variables` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Truths.branches` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Truths.arguments` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Truths.results` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Truths.fields` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Truths.methods` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Truths.structures` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Truths.lists` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Truths.maps` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Truths.enums` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Truths.ofAbstracts` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Wholes.variables` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Wholes.branches` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Wholes.arguments` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Wholes.results` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Wholes.fields` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Wholes.methods` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Wholes.structures` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Wholes.lists` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Wholes.maps` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Wholes.enums` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/places.Wholes.ofAbstracts` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/properties.Accessed.reading` | hl-bytecode | `is not compiled: super, which is neither a local nor a field here` |
+| `twins/properties.Accessed.writing` | hl-bytecode | `is not compiled: super, which is neither a local nor a field here` |
+| `twins/properties.Accessed.others` | hl-bytecode | `is not compiled: super, which is neither a local nor a field here` |
+| `twins/properties.Accessed.ofClass` | hl-bytecode | `is not compiled: super, which is neither a local nor a field here` |
+| `twins/properties.Accessed.within` | hl-bytecode | `is not compiled: super, which is neither a local nor a field here` |
+| `twins/properties.Accessed.overridden` | hl-bytecode | `is not compiled: super, which is neither a local nor a field here` |
+| `twins/properties.Accessed.ofAbstract` | hl-bytecode | `is not compiled: super, which is neither a local nor a field here` |
+| `twins/properties.Accessed.reflected` | hl-bytecode | `is not compiled: super, which is neither a local nor a field here` |
+| `twins/properties.Accessed.inExpressions` | hl-bytecode | `is not compiled: super, which is neither a local nor a field here` |
+| `twins/raw.Beside.arithmetic` | hl-bytecode | `answers differs at 3-18 of 18: "threw Float should be Int" for 7.5` |
+| `twins/raw.Beside.arithmetic (interpreted: raw.Till)` | hl-bytecode | `answers differs at 3-18 of 18: "threw Float should be Int" for 7.5` |
+| `twins/raw.Beside.changing` | hl-bytecode | `answers differs at 4-5,7-8 of 8: 7 for 6` |
+| `twins/raw.Beside.changing (interpreted: raw.Till)` | hl-bytecode | `answers differs at 4-5,7-8 of 8: 7 for 6` |
+| `twins/raw.Beside.texts` | hl-bytecode | `answers differs at 3 of 3: "threw Can't cast hxscript.types.ScriptedAbstractValue to f64" for "34"` |
+| `twins/raw.Beside.texts (interpreted: raw.Till)` | hl-bytecode | `answers differs at 3 of 3: "threw Can't cast hxscript.types.ScriptedAbstractValue to f64" for "34"` |
+| `twins/raw.Beside.places` | hl-bytecode | `answers differs at 4-11 of 11: "threw Cannot call twice" for 8` |
+| `twins/raw.Beside.places (interpreted: raw.Till)` | hl-bytecode | `answers differs at 4-11 of 11: "threw Cannot call twice" for 8` |
+| `twins/reflected.Reflected.kinds` | hl-bytecode | `is not compiled: TClass, which is neither a local nor a field here` |
+| `twins/reflected.Reflected.names` | hl-bytecode | `is not compiled: TClass, which is neither a local nor a field here` |
+| `twins/reflected.Reflected.empty` | hl-bytecode | `is not compiled: TClass, which is neither a local nor a field here` |
+| `twins/reflected.Reflected.enums` | hl-bytecode | `is not compiled: TClass, which is neither a local nor a field here` |
+| `twins/reflected.Reflected.fields` | hl-bytecode | `is not compiled: TClass, which is neither a local nor a field here` |
+| `twins/reflected.Reflected.functions` | hl-bytecode | `is not compiled: TClass, which is neither a local nor a field here` |
+| `twins/reflected.Reflected.asking` | hl-bytecode | `answers differs at 3-4 of 8: "truefalsefalsefalsetruetruetruefalsefalsetrue" for "truefalsetruefalsetruetruetruefalse...` |
+| `twins/reflected.Reflected.asking (interpreted: reflected.Reflected)` | hl-bytecode | `answers differs at 3-4 of 8: "truefalsefalsefalsetruetruetruefalsefalsetrue" for "truefalsetruefalsetruetruetruefalse...` |
+| `twins/reflected.Reflected.loose` | hl-bytecode | `answers differs at 5-13 of 13: "threw world.reflected.Does should be Can" for "can" [TClass, which is neither a local...` |
+| `twins/reflected.Reflected.loose (interpreted: reflected.Reflected)` | hl-bytecode | `answers differs at 5-13 of 13: "threw world.reflected.Does should be Can" for "can"` |
+| `twins/reflected.Reflected.found` | hl-bytecode | `is not compiled: TClass, which is neither a local nor a field here` |
+| `twins/taken.Typed.variables` | hl-bytecode | `is not compiled: set, which is neither a local nor a field here` |
+| `twins/taken.Typed.others` | hl-bytecode | `is not compiled: set, which is neither a local nor a field here` |
+| `twins/taken.Typed.typed` | hl-bytecode | `is not compiled: set, which is neither a local nor a field here` |
+| `twins/taken.Typed.called` | hl-bytecode | `is not compiled: set, which is neither a local nor a field here` |
+| `twins/taken.Typed.fields` | hl-bytecode | `is not compiled: set, which is neither a local nor a field here` |
+| `twins/taken.Typed.typedFields` | hl-bytecode | `is not compiled: set, which is neither a local nor a field here` |
+| `twins/taken.Typed.elements` | hl-bytecode | `is not compiled: set, which is neither a local nor a field here` |
+| `twins/taken.Typed.copied` | hl-bytecode | `is not compiled: set, which is neither a local nor a field here` |
+| `twins/taken.Typed.captured` | hl-bytecode | `is not compiled: set, which is neither a local nor a field here` |
+| `twins/taken.Typed.local` | hl-bytecode | `is not compiled: set, which is neither a local nor a field here` |
+| `twins/taken.Typed.bound` | hl-bytecode | `is not compiled: set, which is neither a local nor a field here` |
+| `twins/taken.Typed.inEnums` | hl-bytecode | `is not compiled: set, which is neither a local nor a field here` |
+| `twins/taken.Typed.later` | hl-bytecode | `is not compiled: set, which is neither a local nor a field here` |
+| `twins/taken.Untyped.variables` | hl-bytecode | `is not compiled: set, which is neither a local nor a field here` |
+| `twins/taken.Untyped.typed` | hl-bytecode | `is not compiled: set, which is neither a local nor a field here` |
+| `twins/taken.Untyped.called` | hl-bytecode | `is not compiled: set, which is neither a local nor a field here` |
+| `twins/taken.Untyped.fields` | hl-bytecode | `is not compiled: set, which is neither a local nor a field here` |
+| `twins/taken.Untyped.typedFields` | hl-bytecode | `is not compiled: set, which is neither a local nor a field here` |
+| `twins/taken.Untyped.elements` | hl-bytecode | `is not compiled: set, which is neither a local nor a field here` |
+| `twins/taken.Untyped.copied` | hl-bytecode | `is not compiled: set, which is neither a local nor a field here` |
+| `twins/taken.Untyped.captured` | hl-bytecode | `is not compiled: set, which is neither a local nor a field here` |
+| `twins/taken.Untyped.others` | hl-bytecode | `is not compiled: set, which is neither a local nor a field here` |
+| `twins/taken.Untyped.local` | hl-bytecode | `is not compiled: set, which is neither a local nor a field here` |
+| `twins/taken.Untyped.bound` | hl-bytecode | `is not compiled: set, which is neither a local nor a field here` |
+| `twins/taken.Untyped.inEnums` | hl-bytecode | `is not compiled: set, which is neither a local nor a field here` |
+| `twins/taken.Untyped.later` | hl-bytecode | `is not compiled: set, which is neither a local nor a field here` |
+| `twins/taken.Untyped.mapped` | hl-bytecode | `is not compiled: set, which is neither a local nor a field here` |
+| `twins/texts.Texts.finding` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/texts.Texts.joining` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/texts.Texts.tools` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/texts.Texts.nulls` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/texts.Texts.walking` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/texts.Texts.numbers` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/texts.Texts.expressions` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/texts.Texts.matching` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/texts.Texts.json` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/texts.Texts.others` | hl-bytecode | `is not compiled: the operator ??=` |
+| `twins/thrown.Caught.texts` | hl-bytecode | `answers differs at 35 of 36: "cnull" for "ctext" [this expression as a value]` |
+| `twins/thrown.Caught.texts (interpreted: thrown.Caught)` | hl-bytecode | `answers differs at 35 of 36: "cnull" for "ctext"` |
+| `twins/thrown.Caught.numbers` | hl-bytecode | `answers differs at 25,58 of 59: "cnull" for "c5" [this expression as a value]` |
+| `twins/thrown.Caught.numbers (interpreted: thrown.Caught)` | hl-bytecode | `answers differs at 25,58 of 59: "cnull" for "c5"` |
+| `twins/thrown.Caught.flow` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/thrown.Caught.conditions` | hl-bytecode | `answers differs at 35 of 36: "cnull" for "ctrue" [this expression as a value]` |
+| `twins/thrown.Caught.conditions (interpreted: thrown.Caught)` | hl-bytecode | `answers differs at 35 of 36: "cnull" for "ctrue"` |
+| `twins/thrown.Caught.enums` | hl-bytecode | `answers differs at 32,65 of 66: "cnull" for "cBlue" [this expression as a value]` |
+| `twins/thrown.Caught.enums (interpreted: thrown.Caught)` | hl-bytecode | `answers differs at 32,65 of 66: "cnull" for "cBlue"` |
+| `twins/thrown.Caught.lists` | hl-bytecode | `answers differs at 32 of 33: "cnull" for "c[1,2]" [this expression as a value]` |
+| `twins/thrown.Caught.lists (interpreted: thrown.Caught)` | hl-bytecode | `answers differs at 32 of 33: "cnull" for "c[1,2]"` |
+| `twins/thrown.Caught.nulls` | hl-bytecode | `is not compiled: this expression as a value` |
+| `twins/thrown.Raised.objects` | hl-bytecode | `answers differs at 9-10,17,22,27,29,45-46,52,56,60,62 of 69: "in Err4" for "in ValueException:Err4"` |
+| `twins/thrown.Raised.objects (interpreted: thrown.Till)` | hl-bytecode | `answers differs at 9-10,17,22,27,29,45-46,52,56,60,62 of 69: "in Err4" for "in ValueException:Err4"` |
+| `twins/thrown.Raised.objects (interpreted: thrown.Raised)` | hl-bytecode | `answers differs at 8,44 of 69: "out Err4" for "in Err4"` |
+| `twins/ways.Enums.fromPlain` | hl-bytecode | `answers differs at 1-15 of 15: "threw Cannot call tell" for "as" [its static Till.b holds an object made before its c...` |
+| `twins/ways.Enums.fromPlain (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-15 of 15: "threw Cannot call tell" for "as"` |
+| `twins/ways.Enums.fromInts` | hl-bytecode | `answers differs at 1-14 of 14: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Enums.fromInts (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-14 of 14: "threw Cannot call tell" for "via"` |
+| `twins/ways.Enums.fromFloats` | hl-bytecode | `answers differs at 1-15 of 15: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Enums.fromFloats (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-15 of 15: "threw Cannot call tell" for "via"` |
+| `twins/ways.Enums.fromAny` | hl-bytecode | `answers differs at 1-20 of 20: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Enums.fromAny (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-20 of 20: "threw Cannot call tell" for "via"` |
+| `twins/ways.Enums.byPlain` | hl-bytecode | `answers differs at 1-13 of 13: "threw Cannot call tell" for "one" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Enums.byPlain (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-13 of 13: "threw Cannot call tell" for "one"` |
+| `twins/ways.Enums.byInts` | hl-bytecode | `answers differs at 1-8 of 8: "threw Cannot call tell" for "one" [its static Till.b holds an object made before its cl...` |
+| `twins/ways.Enums.byInts (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-8 of 8: "threw Cannot call tell" for "one"` |
+| `twins/ways.Enums.byFloats` | hl-bytecode | `answers differs at 1-5 of 5: "threw Cannot call tell" for "two" [its static Till.b holds an object made before its cl...` |
+| `twins/ways.Enums.byFloats (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-5 of 5: "threw Cannot call tell" for "two"` |
+| `twins/ways.Functions.fromWhole` | hl-bytecode | `answers differs at 1-17 of 17: "threw Cannot call tell" for "as" [its static Till.b holds an object made before its c...` |
+| `twins/ways.Functions.fromWhole (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-17 of 17: "threw Cannot call tell" for "as"` |
+| `twins/ways.Functions.withoutTypes` | hxcpp-cppia, hxcpp-cppia-jit | `answers differs at 11-13,26,29 of 30: "as" for "via"` |
+| `twins/ways.Functions.withoutTypes` | hl-bytecode | `answers differs at 1-30 of 30: "threw Cannot call tell" for "as" [its static Till.b holds an object made before its c...` |
+| `twins/ways.Functions.withoutTypes (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-30 of 30: "threw Cannot call tell" for "as"` |
+| `twins/ways.Functions.fromDynamic` | hl-bytecode | `answers differs at 1-20 of 20: "threw Cannot call tell" for "as" [its static Till.b holds an object made before its c...` |
+| `twins/ways.Functions.fromDynamic (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-20 of 20: "threw Cannot call tell" for "as"` |
+| `twins/ways.Functions.fromWider` | hl-bytecode | `answers differs at 1-15 of 15: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Functions.fromWider (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-15 of 15: "threw Cannot call tell" for "via"` |
+| `twins/ways.Functions.fromVoid` | hl-bytecode | `answers differs at 1-20 of 20: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Functions.fromVoid (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-20 of 20: "threw Cannot call tell" for "via"` |
+| `twins/ways.Functions.fromFunction` | hl-bytecode | `answers differs at 1-20 of 20: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Functions.fromFunction (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-20 of 20: "threw Cannot call tell" for "via"` |
+| `twins/ways.Functions.byWhole` | hl-bytecode | `answers differs at 1-14 of 14: "threw Cannot call tell" for "one" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Functions.byWhole (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-14 of 14: "threw Cannot call tell" for "one"` |
+| `twins/ways.Functions.byDynamic` | hl-bytecode | `answers differs at 1-11 of 11: "threw Cannot call tell" for "one" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Functions.byDynamic (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-11 of 11: "threw Cannot call tell" for "one"` |
+| `twins/ways.Functions.byWider` | hl-bytecode | `answers differs at 1-8 of 8: "threw Cannot call tell" for "two" [its static Till.b holds an object made before its cl...` |
+| `twins/ways.Functions.byWider (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-8 of 8: "threw Cannot call tell" for "two"` |
+| `twins/ways.Functions.byVoid` | hl-bytecode | `answers differs at 1-4 of 4: "threw Cannot call tell" for "one" [its static Till.b holds an object made before its cl...` |
+| `twins/ways.Functions.byVoid (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-4 of 4: "threw Cannot call tell" for "one"` |
+| `twins/ways.Lists.fromInts` | hl-bytecode | `answers differs at 1-30 of 30: "threw Cannot call tell" for "as" [its static Till.b holds an object made before its c...` |
+| `twins/ways.Lists.fromInts (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-30 of 30: "threw Cannot call tell" for "as"` |
+| `twins/ways.Lists.fromFloats` | hl-bytecode | `answers differs at 1-37 of 37: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Lists.fromFloats (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-37 of 37: "threw Cannot call tell" for "via"` |
+| `twins/ways.Lists.fromAnything` | hl-bytecode | `answers differs at 1-40 of 40: "threw Cannot call tell" for "as" [its static Till.b holds an object made before its c...` |
+| `twins/ways.Lists.fromAnything (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-40 of 40: "threw Cannot call tell" for "as"` |
+| `twins/ways.Lists.fromAnythingMore` | hl-bytecode | `answers differs at 1-14 of 14: "threw Cannot call tell" for "as" [its static Till.b holds an object made before its c...` |
+| `twins/ways.Lists.fromAnythingMore (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-14 of 14: "threw Cannot call tell" for "as"` |
+| `twins/ways.Lists.fromBases` | hl-bytecode | `answers differs at 1-29 of 29: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Lists.fromBases (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-29 of 29: "threw Cannot call tell" for "via"` |
+| `twins/ways.Lists.fromDeriveds` | hl-bytecode | `answers differs at 1-32 of 32: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Lists.fromDeriveds (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-32 of 32: "threw Cannot call tell" for "via"` |
+| `twins/ways.Lists.fromIterable` | hl-bytecode | `answers differs at 1-30 of 30: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Lists.fromIterable (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-30 of 30: "threw Cannot call tell" for "via"` |
+| `twins/ways.Lists.byInts` | hl-bytecode | `answers differs at 1-27 of 27: "threw Cannot call tell" for "one" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Lists.byInts (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-27 of 27: "threw Cannot call tell" for "one"` |
+| `twins/ways.Lists.byFloats` | hl-bytecode | `answers differs at 1-26 of 26: "threw Cannot call tell" for "two" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Lists.byFloats (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-26 of 26: "threw Cannot call tell" for "two"` |
+| `twins/ways.Lists.byAnything` | hl-bytecode | `answers differs at 1-27 of 27: "threw Cannot call tell" for "one" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Lists.byAnything (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-27 of 27: "threw Cannot call tell" for "one"` |
+| `twins/ways.Lists.byBases` | hl-bytecode | `answers differs at 1-8 of 8: "threw Cannot call tell" for "one" [its static Till.b holds an object made before its cl...` |
+| `twins/ways.Lists.byBases (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-8 of 8: "threw Cannot call tell" for "one"` |
+| `twins/ways.Lists.byDeriveds` | hl-bytecode | `answers differs at 1-5 of 5: "threw Cannot call tell" for "two" [its static Till.b holds an object made before its cl...` |
+| `twins/ways.Lists.byDeriveds (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-5 of 5: "threw Cannot call tell" for "two"` |
+| `twins/ways.Maps.fromInts` | hl-bytecode | `answers differs at 1-13 of 13: "threw Cannot call tell" for "as" [its static Till.b holds an object made before its c...` |
+| `twins/ways.Maps.fromInts (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-13 of 13: "threw Cannot call tell" for "as"` |
+| `twins/ways.Maps.fromFloats` | hl-bytecode | `answers differs at 1-7 of 7: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its cl...` |
+| `twins/ways.Maps.fromFloats (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-7 of 7: "threw Cannot call tell" for "via"` |
+| `twins/ways.Maps.fromByNumber` | hl-bytecode | `answers differs at 1-10 of 10: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Maps.fromByNumber (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-10 of 10: "threw Cannot call tell" for "via"` |
+| `twins/ways.Maps.besideInterface` | hxcpp-cppia, hxcpp-cppia-jit | `answers differs at 1-3,6,10 of 10: "as" for "via"` |
+| `twins/ways.Maps.besideInterface` | hl-bytecode | `answers differs at 1-10 of 10: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Maps.besideInterface (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-10 of 10: "threw Cannot call tell" for "via"` |
+| `twins/ways.Maps.fromInterface` | hl-bytecode | `answers differs at 1-2 of 2: "threw Cannot call tell" for "as" [its static Till.b holds an object made before its cla...` |
+| `twins/ways.Maps.fromInterface (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-2 of 2: "threw Cannot call tell" for "as"` |
+| `twins/ways.Maps.byInts` | hl-bytecode | `answers differs at 1-10 of 10: "threw Cannot call tell" for "one" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Maps.byInts (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-10 of 10: "threw Cannot call tell" for "one"` |
+| `twins/ways.Maps.byFloats` | hl-bytecode | `answers differs at 1-3 of 3: "threw Cannot call tell" for "two" [its static Till.b holds an object made before its cl...` |
+| `twins/ways.Maps.byFloats (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-3 of 3: "threw Cannot call tell" for "two"` |
+| `twins/ways.Maps.byByNumber` | hl-bytecode | `answers differs at 1-2 of 2: "threw Cannot call tell" for "one" [its static Till.b holds an object made before its cl...` |
+| `twins/ways.Maps.byByNumber (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-2 of 2: "threw Cannot call tell" for "one"` |
+| `twins/ways.Numbers.fromInt` | hl-bytecode | `is not compiled: its static Till.b holds an object made before its class was compiled` |
+| `twins/ways.Numbers.fromIntMore` | hl-bytecode | `is not compiled: its static Till.b holds an object made before its class was compiled` |
+| `twins/ways.Numbers.fromFloat` | hl-bytecode | `is not compiled: its static Till.b holds an object made before its class was compiled` |
+| `twins/ways.Numbers.fromFloatMore` | hl-bytecode | `is not compiled: its static Till.b holds an object made before its class was compiled` |
+| `twins/ways.Numbers.fromNullInt` | hl-bytecode | `is not compiled: its static Till.b holds an object made before its class was compiled` |
+| `twins/ways.Numbers.fromNullIntMore` | hl-bytecode | `is not compiled: its static Till.b holds an object made before its class was compiled` |
+| `twins/ways.Numbers.fromUInt` | hl-bytecode | `is not compiled: its static Till.b holds an object made before its class was compiled` |
+| `twins/ways.Numbers.fromUIntMore` | hl-bytecode | `is not compiled: its static Till.b holds an object made before its class was compiled` |
+| `twins/ways.Numbers.fromEnumAbstract` | hl-bytecode | `is not compiled: its static Till.b holds an object made before its class was compiled` |
+| `twins/ways.Numbers.fromEnumAbstractMore` | hl-bytecode | `is not compiled: its static Till.b holds an object made before its class was compiled` |
+| `twins/ways.Numbers.fromAbstract` | hl-bytecode | `is not compiled: its static Till.b holds an object made before its class was compiled` |
+| `twins/ways.Numbers.fromAbstractMore` | hl-bytecode | `is not compiled: its static Till.b holds an object made before its class was compiled` |
+| `twins/ways.Numbers.fromDynamic` | hl-bytecode | `is not compiled: its static Till.b holds an object made before its class was compiled` |
+| `twins/ways.Numbers.fromDynamicMore` | hl-bytecode | `is not compiled: its static Till.b holds an object made before its class was compiled` |
+| `twins/ways.Numbers.byInt` | hl-bytecode | `is not compiled: its static Till.b holds an object made before its class was compiled` |
+| `twins/ways.Numbers.byFloat` | hl-bytecode | `is not compiled: its static Till.b holds an object made before its class was compiled` |
+| `twins/ways.Numbers.byNullInt` | hl-bytecode | `is not compiled: its static Till.b holds an object made before its class was compiled` |
+| `twins/ways.Numbers.byUInt` | hl-bytecode | `is not compiled: its static Till.b holds an object made before its class was compiled` |
+| `twins/ways.Numbers.byEnumAbstract` | hl-bytecode | `is not compiled: its static Till.b holds an object made before its class was compiled` |
+| `twins/ways.Numbers.byAbstract` | hl-bytecode | `is not compiled: its static Till.b holds an object made before its class was compiled` |
+| `twins/ways.Objects.fromBase` | hl-bytecode | `answers differs at 1-36 of 36: "threw Cannot call tell" for "as" [its static Till.b holds an object made before its c...` |
+| `twins/ways.Objects.fromBase (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-36 of 36: "threw Cannot call tell" for "as"` |
+| `twins/ways.Objects.fromDerived` | hl-bytecode | `answers differs at 1-32 of 32: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Objects.fromDerived (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-32 of 32: "threw Cannot call tell" for "via"` |
+| `twins/ways.Objects.fromInterface` | hl-bytecode | `answers differs at 1-36 of 36: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Objects.fromInterface (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-36 of 36: "threw Cannot call tell" for "via"` |
+| `twins/ways.Objects.fromNullDerived` | hl-bytecode | `answers differs at 1-32 of 32: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Objects.fromNullDerived (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-32 of 32: "threw Cannot call tell" for "via"` |
+| `twins/ways.Objects.fromStructure` | hl-bytecode | `answers differs at 1-36 of 36: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Objects.fromStructure (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-36 of 36: "threw Cannot call tell" for "via"` |
+| `twins/ways.Objects.fromDynamic` | hl-bytecode | `answers differs at 1-36 of 36: "threw Cannot call tell" for "as" [its static Till.b holds an object made before its c...` |
+| `twins/ways.Objects.fromDynamic (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-36 of 36: "threw Cannot call tell" for "as"` |
+| `twins/ways.Objects.byBase` | hl-bytecode | `answers differs at 1-30 of 30: "threw Cannot call tell" for "one" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Objects.byBase (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-30 of 30: "threw Cannot call tell" for "one"` |
+| `twins/ways.Objects.byDerived` | hl-bytecode | `answers differs at 1-22 of 22: "threw Cannot call tell" for "two" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Objects.byDerived (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-22 of 22: "threw Cannot call tell" for "two"` |
+| `twins/ways.Objects.byInterface` | hl-bytecode | `answers differs at 1-18 of 18: "threw Cannot call tell" for "one" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Objects.byInterface (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-18 of 18: "threw Cannot call tell" for "one"` |
+| `twins/ways.Objects.byNullDerived` | hl-bytecode | `answers differs at 1-12 of 12: "threw Cannot call tell" for "two" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Objects.byNullDerived (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-12 of 12: "threw Cannot call tell" for "two"` |
+| `twins/ways.Objects.byStructure` | hl-bytecode | `answers differs at 1-6 of 6: "threw Cannot call tell" for "one" [its static Till.b holds an object made before its cl...` |
+| `twins/ways.Objects.byStructure (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-6 of 6: "threw Cannot call tell" for "one"` |
+| `twins/ways.Structures.fromOne` | hl-bytecode | `answers differs at 1-37 of 37: "threw Cannot call tell" for "as" [its static Till.b holds an object made before its c...` |
+| `twins/ways.Structures.fromOne (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-37 of 37: "threw Cannot call tell" for "as"` |
+| `twins/ways.Structures.fromFraction` | hl-bytecode | `answers differs at 1-34 of 34: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Structures.fromFraction (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-34 of 34: "threw Cannot call tell" for "via"` |
+| `twins/ways.Structures.fromOptional` | hl-bytecode | `answers differs at 1-37 of 37: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Structures.fromOptional (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-37 of 37: "threw Cannot call tell" for "via"` |
+| `twins/ways.Structures.fromTwo` | hl-bytecode | `answers differs at 1-31 of 31: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Structures.fromTwo (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-31 of 31: "threw Cannot call tell" for "via"` |
+| `twins/ways.Structures.fromTypedef` | hl-bytecode | `answers differs at 1-39 of 39: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Structures.fromTypedef (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-39 of 39: "threw Cannot call tell" for "via"` |
+| `twins/ways.Structures.fromDynamic` | hl-bytecode | `answers differs at 1-34 of 34: "threw Cannot call tell" for "as" [its static Till.b holds an object made before its c...` |
+| `twins/ways.Structures.fromDynamic (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-34 of 34: "threw Cannot call tell" for "as"` |
+| `twins/ways.Structures.byOne` | hl-bytecode | `answers differs at 1-33 of 33: "threw Cannot call tell" for "one" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Structures.byOne (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-33 of 33: "threw Cannot call tell" for "one"` |
+| `twins/ways.Structures.byFraction` | hl-bytecode | `answers differs at 1-24 of 24: "threw Cannot call tell" for "two" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Structures.byFraction (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-24 of 24: "threw Cannot call tell" for "two"` |
+| `twins/ways.Structures.byOptional` | hl-bytecode | `answers differs at 1-18 of 18: "threw Cannot call tell" for "one" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Structures.byOptional (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-18 of 18: "threw Cannot call tell" for "one"` |
+| `twins/ways.Structures.byTwo` | hl-bytecode | `answers differs at 1-10 of 10: "threw Cannot call tell" for "two" [its static Till.b holds an object made before its ...` |
+| `twins/ways.Structures.byTwo (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-10 of 10: "threw Cannot call tell" for "two"` |
+| `twins/ways.Structures.byTypedef` | hl-bytecode | `answers differs at 1-7 of 7: "threw Cannot call tell" for "one" [its static Till.b holds an object made before its cl...` |
+| `twins/ways.Structures.byTypedef (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-7 of 7: "threw Cannot call tell" for "one"` |
+| `twins/ways.Texts.fromString` | hl-bytecode | `is not compiled: its static Till.b holds an object made before its class was compiled` |
+| `twins/ways.Texts.fromNullString` | hl-bytecode | `is not compiled: its static Till.b holds an object made before its class was compiled` |
+| `twins/ways.Texts.fromEnumAbstract` | hl-bytecode | `is not compiled: its static Till.b holds an object made before its class was compiled` |
+| `twins/ways.Texts.fromAny` | hl-bytecode | `is not compiled: its static Till.b holds an object made before its class was compiled` |
+| `twins/ways.Texts.fromDynamic` | hl-bytecode | `is not compiled: its static Till.b holds an object made before its class was compiled` |
+| `twins/ways.Texts.byString` | hl-bytecode | `is not compiled: its static Till.b holds an object made before its class was compiled` |
+| `twins/ways.Texts.byNullString` | hl-bytecode | `is not compiled: its static Till.b holds an object made before its class was compiled` |
+| `twins/ways.Texts.byEnumAbstract` | hl-bytecode | `is not compiled: its static Till.b holds an object made before its class was compiled` |
+| `twins/ways.Texts.byAny` | hl-bytecode | `is not compiled: its static Till.b holds an object made before its class was compiled` |
+| `haxe tests/TestArrowFunctions.testSyntax` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
+| `haxe tests/TestBasetypes.testArray` | hl-bytecode | `ends the process` |
+| `haxe tests/TestBasetypes.testString` | eval-interp, hl-bytecode | `ends the process` |
+| `haxe tests/TestBasetypes.testMath` | hl-bytecode | `ends the process` |
+| `haxe tests/TestBasetypes.testStringMap` | hl-bytecode | `ends the process` |
+| `haxe tests/TestBasetypes.testIntMap` | hl-bytecode | `ends the process` |
+| `haxe tests/TestBasetypes.testMap` | hl-bytecode | `ends the process` |
+| `haxe tests/TestBasetypes.testObjectKeyword` | hl-bytecode | `ends the process` |
+| `haxe tests/TestBasetypes.testFormat` | hl-bytecode | `ends the process` |
+| `haxe tests/TestBasetypes.testAbstract` | hl-bytecode | `ends the process` |
+| `haxe tests/TestBasetypes.testAbstractCast` | hl-bytecode | `ends the process` |
+| `haxe tests/TestBasetypes.testAbstractToAbstractCast` | hl-bytecode | `ends the process` |
+| `haxe tests/TestBasetypes.testAbstractTypeParameters` | hl-bytecode | `ends the process` |
+| `haxe tests/TestBasetypes.testAbstractToString` | hl-bytecode | `ends the process` |
+| `haxe tests/TestBasetypes.testAbstractInline` | hl-bytecode | `ends the process` |
+| `haxe tests/TestBasetypes.testAbstractOperatorOverload` | hl-bytecode | `ends the process` |
+| `haxe tests/TestBasetypes.testAbstractSetter` | hl-bytecode | `ends the process` |
+| `haxe tests/TestBasetypes.testAbstractMemberCall` | hl-bytecode | `ends the process` |
+| `haxe tests/TestBasetypes.testAbstractMultitypeInline` | hl-bytecode | `ends the process` |
+| `haxe tests/TestBasetypes.testOptionalStructureFields` | hl-bytecode | `ends the process` |
 | `haxe tests/TestBytes.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe tests/TestBytes.testInput` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe tests/TestBytes.testFastGet` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe tests/TestBytes.testBytesDataEquality` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe tests/TestBytes.testHex` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestCasts.testCasts` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestCasts.testCasts` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestCasts.testInterfaces` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestCasts.testInterfaces` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestEReg.test` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `escapes of a regular expression are read the way scripts always had them` |
-| `haxe tests/TestEReg.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: true for false` |
+| `haxe tests/TestEReg.test` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hlvm-interp | `escapes of a regular expression are read the way scripts always had them` |
 | `haxe tests/TestEReg.test` | hl-bytecode | `answers fails at 0: true for false [extends Test, which is not a class this can extend]` |
-| `haxe tests/TestExceptions.testWildCardCatch` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestExceptions, which is compiled elsewhere` |
-| `haxe tests/TestExceptions.testWildCardCatch` | hl-bytecode | `answers fails at 0: "123" for null [extends Test, which is not a class this can extend]` |
-| `haxe tests/TestExceptions.testWildCardCatch_rethrow` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestExceptions, which is compiled elsewhere` |
+| `haxe tests/TestExceptions.testWildCardCatch` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe tests/TestExceptions.testWildCardCatch_rethrow` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestExceptions.testSpecificCatch_propagatesUnrelatedExceptions` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestExceptions, which is compiled elsewhere` |
 | `haxe tests/TestExceptions.testSpecificCatch_propagatesUnrelatedExceptions` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestExceptions.testCatchAbstract` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestExceptions, which is compiled elsewhere` |
-| `haxe tests/TestExceptions.testCatchAbstract` | hl-bytecode | `answers fails at 0: "threw hello" for "an answer" [extends Test, which is not a class this can extend]` |
-| `haxe tests/TestExceptions.testValueException` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestExceptions, which is compiled elsewhere` |
-| `haxe tests/TestExceptions.testValueException` | hl-bytecode | `answers fails at 0: "threw 123" for "an answer" [extends Test, which is not a class this can extend]` |
-| `haxe tests/TestExceptions.testCustomNativeException` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestExceptions, which is compiled elsewhere` |
+| `haxe tests/TestExceptions.testCatchAbstract` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
+| `haxe tests/TestExceptions.testValueException` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe tests/TestExceptions.testCustomNativeException` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestExceptions.testCustomNativeException_thrownAsDynamic` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestExceptions, which is compiled elsewhere` |
 | `haxe tests/TestExceptions.testCustomNativeException_thrownAsDynamic` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestExceptions.testCustomHaxeException` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestExceptions, which is compiled elsewhere` |
 | `haxe tests/TestExceptions.testCustomHaxeException` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestExceptions.testCustomHaxeException_thrownAsDynamic` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestExceptions, which is compiled elsewhere` |
 | `haxe tests/TestExceptions.testCustomHaxeException_thrownAsDynamic` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestExceptions.testCatchValueException` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestExceptions, which is compiled elsewhere` |
-| `haxe tests/TestExceptions.testCatchValueException` | hl-bytecode | `answers fails at 0: "failure expected" for "not reached" [extends Test, which is not a class this can extend]` |
-| `haxe tests/TestExceptions.testNotImplemented` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestExceptions, which is compiled elsewhere` |
-| `haxe tests/TestExceptions.testNotImplemented` | hl-bytecode | `answers fails at 0: "world.unit.TestExceptions" for "(unknown)" [extends Test, which is not a class this can extend]` |
-| `haxe tests/TestExceptions.testArgumentException` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestExceptions, which is compiled elsewhere` |
+| `haxe tests/TestExceptions.testCatchValueException` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
+| `haxe tests/TestExceptions.testNotImplemented` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe tests/TestExceptions.testArgumentException` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe tests/TestGeneric.testBasic` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe tests/TestGeneric.testConstraints` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe tests/TestGeneric.testGenericAnon` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe tests/TestGeneric.testGenericFn` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestHashMap.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new haxe.ds.HashMap, an abstract with no class at runtime` |
-| `haxe tests/TestHashMap.test` | hl-bytecode | `answers fails at 0: "threw Can't cast haxe.ds._HashMap.HashMapData to hl.types.ArrayDyn" for "an answer" [extends Tes...` |
+| `haxe tests/TestHashMap.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe tests/TestIO.test` | hl-bytecode | `answers fails at 0: OutsideBounds for null [extends Test, which is not a class this can extend]` |
 | `haxe tests/TestIO.testBytesBounds` | hl-bytecode | `answers fails at 0: OutsideBounds for null [extends Test, which is not a class this can extend]` |
 | `haxe tests/TestIO.testBytesInputSeek` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestInt64.testMake` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestInt64, which is compiled elsewhere` |
 | `haxe tests/TestInt64.testMake` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestInt64.testNegateOverflow_Issue7485` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestInt64, which is compiled elsewhere` |
 | `haxe tests/TestInt64.testNegateOverflow_Issue7485` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestInt64.testGen` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestInt64, which is compiled elsewhere` |
 | `haxe tests/TestInt64.testGen` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestInt64.testIncrement` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestInt64, which is compiled elsewhere` |
 | `haxe tests/TestInt64.testIncrement` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestInt64.testToString` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestInt64, which is compiled elsewhere` |
 | `haxe tests/TestInt64.testToString` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestInt64.testComparison` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestInt64, which is compiled elsewhere` |
 | `haxe tests/TestInt64.testComparison` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestInt64.testAddition` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestInt64, which is compiled elsewhere` |
 | `haxe tests/TestInt64.testAddition` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestInt64.testSubtraction` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestInt64, which is compiled elsewhere` |
 | `haxe tests/TestInt64.testSubtraction` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestInt64.testMultiplication` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestInt64, which is compiled elsewhere` |
 | `haxe tests/TestInt64.testMultiplication` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestInt64.testDivision` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestInt64, which is compiled elsewhere` |
 | `haxe tests/TestInt64.testDivision` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestInt64.testBinaryOps` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestInt64, which is compiled elsewhere` |
 | `haxe tests/TestInt64.testBinaryOps` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestInt64.testShifts` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestInt64, which is compiled elsewhere` |
 | `haxe tests/TestInt64.testShifts` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestInt64.testBackwardsCompat` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestInt64, which is compiled elsewhere` |
 | `haxe tests/TestInt64.testBackwardsCompat` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestInt64.testCapture` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestInt64, which is compiled elsewhere` |
 | `haxe tests/TestInt64.testCapture` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestInt64.testMath` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestInt64, which is compiled elsewhere` |
 | `haxe tests/TestInt64.testMath` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestInt64.testCompare` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestInt64, which is compiled elsewhere` |
 | `haxe tests/TestInt64.testCompare` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestInt64.testBits` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestInt64, which is compiled elsewhere` |
 | `haxe tests/TestInt64.testBits` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestInt64.testAdd` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestInt64, which is compiled elsewhere` |
 | `haxe tests/TestInt64.testAdd` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestInt64.testNeg` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestInt64, which is compiled elsewhere` |
 | `haxe tests/TestInt64.testNeg` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestInt64.testParseString` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestInt64, which is compiled elsewhere` |
 | `haxe tests/TestInt64.testParseString` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestInt64.testFromFloat` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestInt64, which is compiled elsewhere` |
 | `haxe tests/TestInt64.testFromFloat` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestInt64.testNicolas` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestInt64, which is compiled elsewhere` |
 | `haxe tests/TestInt64.testNicolas` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestInterface.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
+| `haxe tests/TestInterface.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: world.unit.TestInterface, which is interpreted, extends world.unit.Test` |
 | `haxe tests/TestInterface.test` | hl-bytecode | `ends the process` |
 | `haxe tests/TestJson.testNativeJson` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe tests/TestJson.testHaxeJson` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe tests/TestJson.test3690` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe tests/TestJson.test8593_stringifyNestedObjects` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe tests/TestKeyValueIterator.testIterable` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestKeyValueIterator.testIterator` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe tests/TestKeyValueIterator.testIterator` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
 | `haxe tests/TestKeyValueIterator.testIterator` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestKeyValueIterator.testStaticExtension` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe tests/TestKeyValueIterator.testStaticExtension` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
 | `haxe tests/TestKeyValueIterator.testStaticExtension` | hl-bytecode | `answers fails at 0: "truetrue;" for "" [extends Test, which is not a class this can extend]` |
 | `haxe tests/TestLocalStatic.testBasic` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe tests/TestLocals.testIncrDecr` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe tests/TestLocals.testScope` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestLocals.testCapture` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: 0 for null` |
 | `haxe tests/TestLocals.testCapture` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe tests/TestLocals.testSubCapture` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe tests/TestLocals.testParallelCapture` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe tests/TestLocals.testPossibleBug` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe tests/TestMapComprehension.testBasic` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMatch.testTuple` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMatch.testTuple` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMatch.testGrouping` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMatch.testGrouping` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMatch.testSubtyping` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMatch.testSubtyping` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMatch.testGadt` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMatch.testGadt` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMatch.testClassSwitch` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMatch.testClassSwitch` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMatch.testStaticNull` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMatch.testStaticNull` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMatch.testExtractors` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMatch.testExtractors` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMeta.testMeta` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "" for "enumMeta"` |
 | `haxe tests/TestMeta.testMeta` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
-| `haxe tests/TestMisc.testDate` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMisc.testDate` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMisc.testClosure` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMisc.testClosure` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMisc.testCaptureUnique` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMisc.testCaptureUnique` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMisc.testCaptureUnique2` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMisc.testCaptureUnique2` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMisc.testSelfRef` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMisc.testSelfRef` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMisc.testHiddenType` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMisc.testHiddenType` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMisc.testHiddenTypeScope` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMisc.testHiddenTypeScope` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMisc.testHiddenTypeCapture` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMisc.testHiddenTypeCapture` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMisc.testPropertyInit` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMisc.testPropertyInit` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMisc.testInlineClosure` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMisc.testInlineClosure` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMisc.testDynamicClosure` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMisc.testDynamicClosure` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMisc.testMakeVarArgs` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMisc.testMakeVarArgs` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMisc.testMD5` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMisc.testMD5` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMisc.testSHA1` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMisc.testSHA1` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMisc.testBaseCode` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMisc.testBaseCode` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMisc.testUrlEncode` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMisc.testUrlEncode` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMisc.testOptionalParams` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMisc.testOptionalParams` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMisc.testIncr` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMisc.testIncr` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMisc.testInitOrder` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMisc.testInitOrder` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMisc.testInline` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMisc.testInline` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMisc.testEvalAccessOrder` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMisc.testEvalAccessOrder` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMisc.testStaticVarFun` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMisc.testStaticVarFun` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMisc.testDefArgs` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMisc.testDefArgs` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMisc.testStringBuf` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMisc.testStringBuf` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMisc.testToString` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMisc.testToString` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMisc.testFormat` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMisc.testFormat` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMisc.testConstructorsOpts` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMisc.testConstructorsOpts` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestMisc.testNoReturnThrow` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestMisc.testNoReturnThrow` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe tests/TestNaN.testNanIfs` | hl-bytecode | `answers fails at 0: "reached" for "not reached" [extends Test, which is not a class this can extend]` |
 | `haxe tests/TestNull.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestNumericCasts.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: 0 for null` |
 | `haxe tests/TestNumericCasts.test` | hl-bytecode | `answers fails at 0: 0 for null [extends Test, which is not a class this can extend]` |
 | `haxe tests/TestNumericSeparator.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe tests/TestNumericSeparator.testWithSuffix` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe tests/TestNumericSeparator.testJustBeforeSuffix` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestNumericSuffixes.testIntSuffixes` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestNumericSuffixes, which is compiled elsewhere` |
-| `haxe tests/TestNumericSuffixes.testIntSuffixes` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
-| `haxe tests/TestNumericSuffixes.testFloatSuffixes` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestNumericSuffixes, which is compiled elsewhere` |
+| `haxe tests/TestNumericSuffixes.testIntSuffixes` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe tests/TestNumericSuffixes.testFloatSuffixes` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestNumericSuffixes.testHexSuffixes` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.TestNumericSuffixes, which is compiled elsewhere` |
-| `haxe tests/TestNumericSuffixes.testHexSuffixes` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
-| `haxe tests/TestOps.testOps` | hxcpp-cppia-jit | `answers fails at 0: 0 for false` |
+| `haxe tests/TestNumericSuffixes.testHexSuffixes` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe tests/TestOps.testOps` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestOverloadsForEveryone.test` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `a class has one function of a name, overload is not known` |
-| `haxe tests/TestOverloadsForEveryone.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "String: foo" for "Int: 0" [type TestOverloadsForEveryone_Fields_ of module world.unit.TestOverlo...` |
-| `haxe tests/TestOverloadsForEveryone.test` | hl-bytecode | `ends the process` |
-| `haxe tests/TestReflect.testIs` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
+| `haxe tests/TestOverloadsForEveryone.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe tests/TestReflect.testIs` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestReflect.testTypeEq` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestReflect.testTypeEq` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestReflect.testTypeof` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestReflect.testTypeof` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestReflect.testConv` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestReflect.testConv` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestReflect.testCompareMethods` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestReflect.testCompareMethods` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestReflect.testCompare` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestReflect.testCompare` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestReflect.testGetProp` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe tests/TestReflect.testGetProp` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestRest.testArrayAccess` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unary operator ...` |
 | `haxe tests/TestRest.testArrayAccess` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestRest.testLength` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unary operator ...` |
 | `haxe tests/TestRest.testLength` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestRest.testToArray` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unary operator ...` |
 | `haxe tests/TestRest.testToArray` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestRest.testRestReturn` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unary operator ...` |
 | `haxe tests/TestRest.testRestReturn` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestRest.testIterator` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unary operator ...` |
 | `haxe tests/TestRest.testIterator` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestRest.testKeyValueIterator` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unary operator ...` |
 | `haxe tests/TestRest.testKeyValueIterator` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestRest.testAppend` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unary operator ...` |
 | `haxe tests/TestRest.testAppend` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestRest.testPrepend` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unary operator ...` |
 | `haxe tests/TestRest.testPrepend` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestRest.testSpread` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unary operator ...` |
 | `haxe tests/TestRest.testSpread` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestRest.testInheritance` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unary operator ...` |
 | `haxe tests/TestRest.testInheritance` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestRest.testInline` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unary operator ...` |
 | `haxe tests/TestRest.testInline` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestRest.testClosure` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unary operator ...` |
 | `haxe tests/TestRest.testClosure` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestRest.testRestOfArrays` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unary operator ...` |
 | `haxe tests/TestRest.testRestOfArrays` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestRest.testRestOfObjects` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unary operator ...` |
 | `haxe tests/TestRest.testRestOfObjects` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestRest.testToString` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unary operator ...` |
 | `haxe tests/TestRest.testToString` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestSerialize.test` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestType.testFields` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestType.testEnumEq` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestType.testPossibleBug` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestType.testAllField` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestType.testWiderVisibility` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestType.testInlineCast` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestType.testInitFields` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestType.testReturnFlow` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestType.testParamConstraints` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestType.testInlineInit` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestType.testSuperPropAccess` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestType.testVoidFunc` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestType.testAbstractGeneric` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `the kind of a map is not known from a later call` |
-| `haxe tests/TestType.testAbstractGeneric` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestType.testMapComprehension` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestType.testCustomArrayAccess` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestType.testAbstractClosure` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestType.testAbstractTypeParameterVariance` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe tests/TestType.testExposingAbstract` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
+| `haxe tests/TestSerialize.test` | hl-bytecode | `ends the process` |
+| `haxe tests/TestType.testFields` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new A, whose type every use of it tells` |
+| `haxe tests/TestType.testFields` | hl-bytecode | `ends the process` |
+| `haxe tests/TestType.testEnumEq` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new A, whose type every use of it tells` |
+| `haxe tests/TestType.testEnumEq` | hl-bytecode | `ends the process` |
+| `haxe tests/TestType.testPossibleBug` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new A, whose type every use of it tells` |
+| `haxe tests/TestType.testPossibleBug` | hl-bytecode | `ends the process` |
+| `haxe tests/TestType.testAllField` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new A, whose type every use of it tells` |
+| `haxe tests/TestType.testAllField` | hl-bytecode | `ends the process` |
+| `haxe tests/TestType.testWiderVisibility` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new A, whose type every use of it tells` |
+| `haxe tests/TestType.testWiderVisibility` | hl-bytecode | `ends the process` |
+| `haxe tests/TestType.testInlineCast` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new A, whose type every use of it tells` |
+| `haxe tests/TestType.testInlineCast` | hl-bytecode | `ends the process` |
+| `haxe tests/TestType.testInitFields` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new A, whose type every use of it tells` |
+| `haxe tests/TestType.testInitFields` | hl-bytecode | `ends the process` |
+| `haxe tests/TestType.testReturnFlow` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new A, whose type every use of it tells` |
+| `haxe tests/TestType.testReturnFlow` | hl-bytecode | `ends the process` |
+| `haxe tests/TestType.testParamConstraints` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new A, whose type every use of it tells` |
+| `haxe tests/TestType.testParamConstraints` | hl-bytecode | `ends the process` |
+| `haxe tests/TestType.testInlineInit` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new A, whose type every use of it tells` |
+| `haxe tests/TestType.testInlineInit` | hl-bytecode | `ends the process` |
+| `haxe tests/TestType.testSuperPropAccess` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new A, whose type every use of it tells` |
+| `haxe tests/TestType.testSuperPropAccess` | hl-bytecode | `ends the process` |
+| `haxe tests/TestType.testVoidFunc` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new A, whose type every use of it tells` |
+| `haxe tests/TestType.testVoidFunc` | hl-bytecode | `ends the process` |
+| `haxe tests/TestType.testAbstractGeneric` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new A, whose type every use of it tells` |
+| `haxe tests/TestType.testAbstractGeneric` | hl-bytecode | `ends the process` |
+| `haxe tests/TestType.testMapComprehension` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new A, whose type every use of it tells` |
+| `haxe tests/TestType.testMapComprehension` | hl-bytecode | `ends the process` |
+| `haxe tests/TestType.testCustomArrayAccess` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new A, whose type every use of it tells` |
+| `haxe tests/TestType.testCustomArrayAccess` | hl-bytecode | `ends the process` |
+| `haxe tests/TestType.testAbstractClosure` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new A, whose type every use of it tells` |
+| `haxe tests/TestType.testAbstractClosure` | hl-bytecode | `ends the process` |
+| `haxe tests/TestType.testAbstractTypeParameterVariance` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new A, whose type every use of it tells` |
+| `haxe tests/TestType.testAbstractTypeParameterVariance` | hl-bytecode | `ends the process` |
+| `haxe tests/TestType.testExposingAbstract` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new A, whose type every use of it tells` |
+| `haxe tests/TestType.testExposingAbstract` | hl-bytecode | `ends the process` |
 | `haxe tests/TestXML.testBasic` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe tests/TestXML.testFormat` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe tests/TestXML.testComplex` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe tests/TestXML.testWhitespaces` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe tests/TestXML.testCreate` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestXML.testNS` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe tests/TestXML.testNS` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
 | `haxe tests/TestXML.testNS` | hl-bytecode | `answers fails at 0: "threw Cannot call bind" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe tests/TestXML.testNodetype` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe tests/TestXML.testCustomXmlParser` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
@@ -1403,91 +2595,55 @@ something wrong in it.
 | `haxe tests/TestXML.testIssue3630` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe tests/TestXML.testIssue4139` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe tests/TestXML.testIssue7454` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe tests/TestXML.testNicolas` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "threw haxe.xml.XmlParserException: Unclosed node <flow> at line 1 char 7" for "an answer"` |
 | `haxe tests/TestXML.testNicolas` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue173.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue189.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue192.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue225.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.hxcpp_issues.Issue225, which is compiled elsewhere` |
-| `haxe issues/Issue225.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
+| `haxe issues/Issue225.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9194.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/String.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue10007.test` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe issues/Issue10007.test` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
 | `haxe issues/Issue10007.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue10018.test` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe issues/Issue10018.test` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
-| `haxe issues/Issue10018.test` | hl-bytecode | `ends the process` |
-| `haxe issues/Issue10030.test` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe issues/Issue10030.test` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
+| `haxe issues/Issue10018.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue10030.test` | hl-bytecode | `answers fails at 0: "threw Cannot call toArray" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue10032.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue10041.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue10052.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: 4 for 7` |
 | `haxe issues/Issue10052.test` | hl-bytecode | `answers fails at 0: 4 for 7 [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue10066.testExpr` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "three" for null` |
 | `haxe issues/Issue10066.testExpr` | hl-bytecode | `answers fails at 0: "three" for null [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue10066.testField` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "three" for null` |
 | `haxe issues/Issue10066.testField` | hl-bytecode | `answers fails at 0: "three" for null [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue10073.test` | eval-interp | `answers fails at 38-39: 39 for 72` |
-| `haxe issues/Issue10073.test` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `haxe issues/Issue10073.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue10083.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue10098.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue10106.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.issues.Issue10106, which is compiled elsewhere` |
 | `haxe issues/Issue10106.test` | hl-bytecode | `answers fails at 0: "threw Cannot call fromS" for "an answer" [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue10124.test1` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe issues/Issue10124.test1` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
 | `haxe issues/Issue10124.test1` | hl-bytecode | `answers fails at 0: [1,3,4] for [1,3,4,5,6,7] [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue10124.test2` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe issues/Issue10124.test2` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
 | `haxe issues/Issue10124.test2` | hl-bytecode | `answers fails at 0: [1,3,4] for [1,3,4,5,6,7] [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue10127.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue10135.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue10139.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue10144.test` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe issues/Issue10144.test` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
 | `haxe issues/Issue10144.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue10145.test` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `haxe issues/Issue10145.test` | hl-bytecode | `answers fails at 0: "threw Can't cast world.unit.issues.C to f64" for "an answer" [extends Test, which is not a class...` |
-| `haxe issues/Issue10148.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: pattern matching in switch` |
 | `haxe issues/Issue10148.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue10173.test` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `the value of an enum abstract is a plain value, which its operators are not asked for` |
-| `haxe issues/Issue10173.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: false for true` |
-| `haxe issues/Issue10173.test` | hl-bytecode | `answers fails at 7: false for true [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue10174.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier w4402` |
+| `haxe issues/Issue10173.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue10174.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue10205.test` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `a class has one function of a name, overload is not known` |
-| `haxe issues/Issue10205.test` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer" [type Issue10205 of module world.unit.issues.Issue1...` |
-| `haxe issues/Issue10205.test` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer" [type Issue10205 of module world.unit.issues.Issue10205: Du...` |
-| `haxe issues/Issue10205.test` | hl-bytecode | `answers fails at 0: "threw Cannot call toArray" for "an answer" [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue10209.test` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
+| `haxe issues/Issue10205.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue10209.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue10261.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue10291.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier b` |
 | `haxe issues/Issue10291.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue10304.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue10315.test` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe issues/Issue10315.test` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
 | `haxe issues/Issue10315.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue10335.test` | hl-bytecode | `answers fails at 0: 2 for 1 [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue10336.testJuraj` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "no error" for "an error"` |
 | `haxe issues/Issue10336.testJuraj` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue10336.testKevin` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `a value is converted to the type declared, not the values inside of it nor what a function answers` |
-| `haxe issues/Issue10336.testKevin` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "no error" for "an error"` |
 | `haxe issues/Issue10336.testKevin` | hl-bytecode | `answers fails at 44: "no error" for "an error" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue10336.testJurajReloaded` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue10343.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue10350.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue10383.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue10445.test` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `haxe issues/Issue10445.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue10455.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue10468.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue10482.test` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
+| `haxe issues/Issue10482.test` | hl-bytecode | `ends the process` |
 | `haxe issues/Issue10541.test` | hl-bytecode | `answers fails at 0: "threw Cannot call make" for "an answer" [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue10550.test` | eval-interp, hxcpp-interp | `a structure is not made an object of a class marked @:structInit` |
-| `haxe issues/Issue10550.test` | hl-interp, hlvm-interp | `a structure is not made an object of a class marked @:structInit` |
 | `haxe issues/Issue10550.test` | hl-bytecode | `answers fails at 0: "threw Can't cast dynobj to world.unit.issues.Tuple2" for "an answer" [extends Test, which is not...` |
 | `haxe issues/Issue10561.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue10565.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
@@ -1496,40 +2652,28 @@ something wrong in it.
 | `haxe issues/Issue10604.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue10618.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue10624.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue10684.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "1" for null` |
 | `haxe issues/Issue10684.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue10685.test` | eval-interp, hxcpp-interp | `a structure is not made an object of a class marked @:structInit` |
-| `haxe issues/Issue10685.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: 2 for 0` |
-| `haxe issues/Issue10685.test` | hl-interp, hlvm-interp | `a structure is not made an object of a class marked @:structInit` |
 | `haxe issues/Issue10685.test` | hl-bytecode | `answers fails at 0: "threw Can't cast dynobj to world.unit.issues.B" for "an answer" [extends Test, which is not a cl...` |
 | `haxe issues/Issue10709.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue10712.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue10720.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue10730.testSimn` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue10735.test` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe issues/Issue10738.test` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe issues/Issue10738.test` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
+| `haxe issues/Issue10735.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue10738.test` | hl-bytecode | `answers fails at 0: "threw Cannot call bind" for "an answer" [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue10740.testNull` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `haxe issues/Issue10740.testNull` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue10740.testNonNull` | hl-bytecode | `answers fails at 0: 1 for 0 [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue10743.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue10748.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe issues/Issue10748.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue10752.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue10754.test` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe issues/Issue10754.test` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
 | `haxe issues/Issue10754.test` | hl-bytecode | `answers fails at 0: "threw Cannot call bind" for "an answer" [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue10761.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unary operator ...` |
 | `haxe issues/Issue10761.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue10776.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue10783.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue10834.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue10836.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue10845.test` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
+| `haxe issues/Issue10845.test` | hl-bytecode | `ends the process` |
 | `haxe issues/Issue10867.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue10906.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.issues.Issue10906, which is compiled elsewhere` |
-| `haxe issues/Issue10906.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
+| `haxe issues/Issue10906.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue10993.testHasFieldWithEnum` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue10993.testHasFieldWithFunction` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue11007.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
@@ -1542,29 +2686,22 @@ something wrong in it.
 | `haxe issues/Issue11446.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue11466.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue11466.test2` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue11560.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "{\n\t"anyVar": null\n}" for "0"` |
 | `haxe issues/Issue11560.test` | hl-bytecode | `answers fails at 0: "threw Can't cast String to (dynamic (dynamic,dynamic))" for "an answer" [extends Test, which is ...` |
 | `haxe issues/Issue11800.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue12149.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue1810.test` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe issues/Issue1810.test` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
 | `haxe issues/Issue1810.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue1827.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue1827.test2` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue1827.test3` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue1827.test4` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue1845.test` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `a value is converted to the type declared, not the values inside of it nor what a function answers` |
-| `haxe issues/Issue1845.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "M(10)" for "M([10])"` |
 | `haxe issues/Issue1845.test` | hl-bytecode | `answers fails at 0: "M(10)" for "[10]" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue1997.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue2042.test` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `haxe issues/Issue2042.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue2048.testNullableInt` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2061.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2085.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2086.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2130.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue2224.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe issues/Issue2224.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2236.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2244.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
@@ -1575,79 +2712,56 @@ something wrong in it.
 | `haxe issues/Issue2282.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2304.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2308.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue2317.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.issues.Issue2317, which is compiled elsewhere` |
-| `haxe issues/Issue2317.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue2343.test` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `what a type parameter stands for is not known` |
-| `haxe issues/Issue2343.test` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
+| `haxe issues/Issue2317.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
+| `haxe issues/Issue2343.test` | hl-bytecode | `ends the process` |
 | `haxe issues/Issue2378.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2380.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2396.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue2401.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "Foo: 1" for "1"` |
 | `haxe issues/Issue2401.test` | hl-bytecode | `answers fails at 0: "Foo: 1" for "1" [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue2409.test` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `haxe issues/Issue2409.test` | hl-bytecode | `answers fails at 0: "threw Cannot call get" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue2478.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue2497.test` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe issues/Issue2497.test` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
 | `haxe issues/Issue2497.test` | hl-bytecode | `answers fails at 0: "threw Cannot call sayHelloTo" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue2540.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue2564.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new haxe.ds.Vector, an abstract with no class at runtime` |
-| `haxe issues/Issue2564.test` | hl-bytecode | `answers fails at 0: ";1;2;3" for "" [extends Test, which is not a class this can extend]` |
+| `haxe issues/Issue2564.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2570.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue2580.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: pattern matching in switch` |
 | `haxe issues/Issue2580.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue2581.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue2587.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier _` |
 | `haxe issues/Issue2587.test` | hl-bytecode | `answers fails at 0: "threw Cannot call bind" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue2604.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2607.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue2610.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier a` |
 | `haxe issues/Issue2610.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue2622.test` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `a value is converted to the type declared, not the values inside of it nor what a function answers` |
-| `haxe issues/Issue2622.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "2" for 2` |
 | `haxe issues/Issue2622.test` | hl-bytecode | `answers fails at 0: "2" for 2 [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue2623.test` | eval-interp, hxcpp-interp | `answers fails at 21,23: ScriptedEnum<world.unit.issues.E1> for ScriptedEnum<world.unit.issues.E2>` |
-| `haxe issues/Issue2623.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: world.unit.issues.E1 for world.unit.issues.E2` |
 | `haxe issues/Issue2623.test` | hl-bytecode | `answers fails at 0: ScriptedEnum<world.unit.issues.E2> for null [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue2627.test1` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2627.test2` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue2633.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: 1 for 2` |
 | `haxe issues/Issue2633.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue2645.test` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `haxe issues/Issue2645.test` | hl-bytecode | `answers fails at 0: "threw Cannot call or" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue2646.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2653.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2663.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2664.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2668.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue2676.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: pattern matching in switch` |
 | `haxe issues/Issue2676.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue2685.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: 2 for {a: 1}` |
 | `haxe issues/Issue2685.test` | hl-bytecode | `answers fails at 0: 2 for {a: 1} [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue2696.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2698.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2712.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue2713.test` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
+| `haxe issues/Issue2713.test` | hl-bytecode | `ends the process` |
 | `haxe issues/Issue2716.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2718.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue2722.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: 42 for 0` |
 | `haxe issues/Issue2722.test` | hl-bytecode | `answers fails at 0: 42 for 0 [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue2725.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2728.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue2735.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: 4294967295 for -1` |
-| `haxe issues/Issue2735.test` | hl-bytecode | `answers fails at 0: 4294967295 for -1 [extends Test, which is not a class this can extend]` |
+| `haxe issues/Issue2735.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2736.test` | hl-bytecode | `answers fails at 0: -35899.34592 for 50000 [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue2752.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.issues.Issue2752, which is compiled elsewhere` |
 | `haxe issues/Issue2752.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2755.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2763.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue2767.test` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe issues/Issue2767.test` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
 | `haxe issues/Issue2767.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2792.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2809.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2810.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue2823.test` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
+| `haxe issues/Issue2823.test` | hl-bytecode | `ends the process` |
 | `haxe issues/Issue2828.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2835.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2845.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
@@ -1667,49 +2781,38 @@ something wrong in it.
 | `haxe issues/Issue2933.test` | hl-bytecode | `answers fails at 0: "threw Cannot call getA" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue2936.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2937.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue2941.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved type Vector` |
 | `haxe issues/Issue2941.test` | hl-bytecode | `answers fails at 0: "threw Can't cast hxscript.types.ScriptedTypedef to hl.Class" for "an answer" [extends Test, whic...` |
 | `haxe issues/Issue2951.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2957.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2960.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2963.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2988.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue2989.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new haxe.ds.Vector, an abstract with no class at runtime` |
 | `haxe issues/Issue2989.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2999.test1` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue2999.test2` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3005.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3008.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3023.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3024.test` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `haxe issues/Issue3029.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3030.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue3031.testArty` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: pattern matching in switch` |
 | `haxe issues/Issue3031.testArty` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3031.testHeinz` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: pattern matching in switch` |
 | `haxe issues/Issue3031.testHeinz` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3039.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3042.test` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
+| `haxe issues/Issue3042.test` | hl-bytecode | `ends the process` |
 | `haxe issues/Issue3061.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3063.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3067.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: extends Test, whose constructor shape is unknown` |
 | `haxe issues/Issue3067.test` | hl-bytecode | `answers fails at 0: 5 for null [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue3071.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3081.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3088.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: operator =>` |
 | `haxe issues/Issue3088.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3088.testCrazyJuraj` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: operator =>` |
 | `haxe issues/Issue3088.testCrazyJuraj` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3090.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3094.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3109.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3113.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe issues/Issue3113.test` | hl-bytecode | `answers fails at 0: "threw Cannot call func" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue3115.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3118.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe issues/Issue3118.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3123.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3127.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved type V` |
 | `haxe issues/Issue3127.test` | hl-bytecode | `answers fails at 0: "threw Can't cast hxscript.types.ScriptedTypedef to hl.Class" for "an answer" [extends Test, whic...` |
 | `haxe issues/Issue3132.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3133.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
@@ -1720,123 +2823,83 @@ something wrong in it.
 | `haxe issues/Issue3191.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3192.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3197.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3203.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.issues.Issue3203, which is compiled elsewhere` |
-| `haxe issues/Issue3203.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
+| `haxe issues/Issue3203.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3212.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3214.test` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe issues/Issue3214.test` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
 | `haxe issues/Issue3214.test` | hl-bytecode | `answers fails at 0: "threw Cannot call make" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue3218.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3244.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "abc" for 1` |
-| `haxe issues/Issue3244.test` | hl-bytecode | `answers fails at 0: "abc" for abc [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue3247.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: 2 for null` |
+| `haxe issues/Issue3244.test` | hl-bytecode | `answers fails at 0: "abc" for 1 [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue3247.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3248.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new haxe.ds.Vector, an abstract with no class at runtime` |
-| `haxe issues/Issue3248.test` | hl-bytecode | `answers fails at 0: "threw Cannot call bar" for "an answer" [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue3254.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.issues.Issue3254, which is compiled elsewhere` |
+| `haxe issues/Issue3248.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3254.test` | hl-bytecode | `answers fails at 0: "threw Cannot call test" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue3263.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3280.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier _` |
 | `haxe issues/Issue3280.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3292.test` | hl-bytecode | `answers fails at 0: "threw Cannot call doSomething" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue3297.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3303.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3333.test` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe issues/Issue3338.test` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
+| `haxe issues/Issue3333.test` | hl-bytecode | `ends the process` |
 | `haxe issues/Issue3338.test` | hl-bytecode | `answers fails at 0: 1 for 2 [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue3344.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3345.test` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `haxe issues/Issue3345.test` | hl-bytecode | `answers fails at 0: "100(m)" for 100 [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue3361.test` | hxcpp-cppia | `answers fails at 0: 12 for 1.0764367295565376e-137 [unresolved identifier super]` |
-| `haxe issues/Issue3361.test` | hxcpp-cppia-jit | `answers fails at 0: 12 for 1.0764357044899928e-137 [unresolved identifier super]` |
 | `haxe issues/Issue3361.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3364.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3370.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.issues.Issue3370, which is compiled elsewhere` |
-| `haxe issues/Issue3370.test` | hl-bytecode | `answers fails at 0: "threw Cannot call make" for "an answer" [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue3376.test` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `null goes by its value to the function of an operator, not by the type it is declared with` |
-| `haxe issues/Issue3376.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "eq1" for "eq3"` |
+| `haxe issues/Issue3370.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3376.test` | hl-bytecode | `answers fails at 0: "eq1" for false [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue3377.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: operator =>` |
 | `haxe issues/Issue3377.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3377.testAtry` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: operator =>` |
 | `haxe issues/Issue3377.testAtry` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3380.test` | hl-bytecode | `answers fails at 0: 0 for 1 [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue3389.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue3390.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3403.test` | hl-bytecode | `ends the process` |
 | `haxe issues/Issue3431.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3432.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "foobar" for null` |
 | `haxe issues/Issue3432.test` | hl-bytecode | `answers fails at 0: "threw Can't cast String to hl.types.ArrayDyn" for "an answer" [extends Test, which is not a clas...` |
-| `haxe issues/Issue3437.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: 5 for null` |
 | `haxe issues/Issue3437.test` | hl-bytecode | `answers fails at 0: "threw Cannot call getA" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue3440.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3447.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3448.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: false for true` |
 | `haxe issues/Issue3448.test` | hl-bytecode | `answers fails at 0: false for true [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue3450.test` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `a @:const type parameter has no value in a script` |
-| `haxe issues/Issue3450.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 6: "threw Unknown identifier: S" for "an answer" [unresolved identifier T]` |
-| `haxe issues/Issue3450.test` | hl-bytecode | `answers fails at 0: "threw Unknown identifier: S" for "an answer" [extends Test, which is not a class this can extend]` |
+| `haxe issues/Issue3450.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: world.unit.spec.T as a value` |
+| `haxe issues/Issue3450.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3461.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3466.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3480.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3486.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3504.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3507.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "ok" for "not ok"` |
 | `haxe issues/Issue3507.test` | hl-bytecode | `answers fails at 0: "not ok" for "ok" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue3512.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3513.test` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `a value is converted to the type declared, not the values inside of it nor what a function answers` |
-| `haxe issues/Issue3513.test` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `haxe issues/Issue3513.test` | hl-bytecode | `answers fails at 0: "threw Cannot call next" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue3516.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue3528.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier Some` |
 | `haxe issues/Issue3528.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue3535.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3539.test` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe issues/Issue3539.test` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
 | `haxe issues/Issue3539.test` | hl-bytecode | `answers fails at 0: "10111213141516171819" for "" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue3543.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3545.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3547.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3554.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: extends Test, whose constructor shape is unknown` |
-| `haxe issues/Issue3554.test` | hl-bytecode | `answers fails at 0: 16 for null [extends Test, which is not a class this can extend]` |
+| `haxe issues/Issue3554.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3563.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3575.test` | hxcpp-cppia | `answers fails at 0: "ChildBase!" for null [unresolved identifier super]` |
-| `haxe issues/Issue3575.test` | hxcpp-cppia-jit | `ends the process` |
 | `haxe issues/Issue3575.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3577.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3578.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3579.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.issues.Issue3579, which is compiled elsewhere` |
-| `haxe issues/Issue3579.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
+| `haxe issues/Issue3579.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3586.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3588.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3592.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3607.test` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe issues/Issue3607.test` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
 | `haxe issues/Issue3607.test` | hl-bytecode | `answers fails at 0: "threw Cannot call one" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue3615.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3637.test` | hl-bytecode | `answers fails at 0: false for true [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue3649.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "Method not allowed" for "Not found"` |
 | `haxe issues/Issue3649.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue3658.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe issues/Issue3658.test` | hl-bytecode | `ends the process` |
 | `haxe issues/Issue3665.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue3679.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3680.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3681.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier _` |
 | `haxe issues/Issue3681.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3687.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3702.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: ++ on a map entry whose map or key is not read twice safely` |
 | `haxe issues/Issue3702.test` | hl-bytecode | `answers fails at 0: 1 for 3 [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue3711.test` | hl-bytecode | `answers fails at 0: "threw Cannot call f" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue3713.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3717.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: 10 for 0` |
 | `haxe issues/Issue3717.test` | hl-bytecode | `answers fails at 0: "threw Can't cast world.unit.issues.MetricCore to f64" for "an answer" [extends Test, which is no...` |
 | `haxe issues/Issue3719.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3732.test` | hxcpp-cppia | `answers fails at 0: 1 for null` |
 | `haxe issues/Issue3732.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3742.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3753.test` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `its second half is a macro` |
-| `haxe issues/Issue3753.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "bar" for null` |
+| `haxe issues/Issue3753.test` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hlvm-interp | `its second half is a macro` |
 | `haxe issues/Issue3753.test` | hl-bytecode | `answers fails at 0: "bar" for null [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue3762.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3777.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
@@ -1848,10 +2911,8 @@ something wrong in it.
 | `haxe issues/Issue3806.test` | hl-bytecode | `answers fails at 0: "threw Cannot call value" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue3818.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3822.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3826.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "8.5/4.25" for "2/8.5"` |
 | `haxe issues/Issue3826.test` | hl-bytecode | `answers fails at 0: "8.5/4.25" for "2/8.5" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue3826.testReflect` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3826.testOpt` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "8.5/4.25" for "2/8.5"` |
 | `haxe issues/Issue3826.testOpt` | hl-bytecode | `answers fails at 0: "8.5/4.25" for "2/8.5" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue3844.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3845.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
@@ -1860,7 +2921,6 @@ something wrong in it.
 | `haxe issues/Issue3861.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3892.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3894.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue3948.test` | hxcpp-cppia | `answers fails at 0: "ok:true" for null` |
 | `haxe issues/Issue3948.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3950.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue3967.testAndy` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
@@ -1869,28 +2929,22 @@ something wrong in it.
 | `haxe issues/Issue4000.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4001.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4002.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue4014.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.issues.Issue4014, which is compiled elsewhere` |
-| `haxe issues/Issue4014.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
+| `haxe issues/Issue4014.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4050.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4051.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4068.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4076.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4086.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue4089.test` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe issues/Issue4089.test` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
 | `haxe issues/Issue4089.test` | hl-bytecode | `answers fails at 0: "threw Cannot call bind" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue4094.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4096.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue4100.test` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe issues/Issue4100.test` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
 | `haxe issues/Issue4100.test` | hl-bytecode | `answers fails at 0: "threw Cannot call getString" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue4103.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4134.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4149.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4158.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue4180.test` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
+| `haxe issues/Issue4180.test` | hl-bytecode | `answers fails at 0: "threw Cannot call get" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue4203.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue4222.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe issues/Issue4222.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4246.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4254.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
@@ -1900,76 +2954,55 @@ something wrong in it.
 | `haxe issues/Issue4286.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4287.test` | hl-bytecode | `answers fails at 0: null for None [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue4295.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue4310.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe issues/Issue4310.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4322.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4323.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4324.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue4327.test` | hl-bytecode | `answers fails at 0: "threw Invalid function function#41DD65C0" for "an answer" [extends Test, which is not a class th...` |
+| `haxe issues/Issue4327.test` | hl-bytecode | `answers fails at 0: "threw Invalid function function#709494A0" for "an answer" [extends Test, which is not a class th...` |
 | `haxe issues/Issue4329.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4337.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4343.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4353.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4353.test2` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue4357.test` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
+| `haxe issues/Issue4357.test` | hl-bytecode | `ends the process` |
 | `haxe issues/Issue4360.test` | hl-bytecode | `answers fails at 0: null for null [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue4363.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4384.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue4388.test` | hl-bytecode | `ends the process` |
-| `haxe issues/Issue4421.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.issues.Issue4421, which is compiled elsewhere` |
-| `haxe issues/Issue4421.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
+| `haxe issues/Issue4388.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
+| `haxe issues/Issue4421.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4426.test` | hl-bytecode | `ends the process` |
 | `haxe issues/Issue4436.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4450.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4457.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4460.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4466.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue4473.test1` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: null for 1` |
 | `haxe issues/Issue4473.test1` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue4473.test2` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: null for 1` |
 | `haxe issues/Issue4473.test2` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4481.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4501.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue4526.testOrder` | eval-interp, hxcpp-interp | `a structure is not made an object of a class marked @:structInit` |
-| `haxe issues/Issue4526.testOrder` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe issues/Issue4526.testOrder` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
-| `haxe issues/Issue4526.testOrder` | hl-interp, hlvm-interp | `a structure is not made an object of a class marked @:structInit` |
 | `haxe issues/Issue4526.testOrder` | hl-bytecode | `answers fails at 0: "threw Can't cast dynobj to world.unit.issues.Struct4" for "an answer" [extends Test, which is no...` |
-| `haxe issues/Issue4557.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "booh!" for null` |
 | `haxe issues/Issue4557.test` | hl-bytecode | `answers fails at 0: "booh!" for null [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue4578.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4591.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4592.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue4593.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "value is INT 1" for "value is 1"` |
 | `haxe issues/Issue4593.test` | hl-bytecode | `answers fails at 0: "value is INT 1" for "value is 1" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue4608.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4617.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4639.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue4649.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: 11.5 for 10.5` |
-| `haxe issues/Issue4649.test` | hl-bytecode | `answers fails at 0: 11.5 for 10.5 [extends Test, which is not a class this can extend]` |
+| `haxe issues/Issue4649.test` | hl-bytecode | `answers fails at 0: "threw Cannot call incr" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue4667.test` | hl-bytecode | `answers fails at 0: "threw Cannot call fromCharCode" for "an answer" [extends Test, which is not a class this can ext...` |
-| `haxe issues/Issue4668.test` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `what a type parameter stands for is not known` |
-| `haxe issues/Issue4668.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 6: "threw Unknown identifier: S" for "an answer" [unresolved type S]` |
-| `haxe issues/Issue4668.test` | hl-bytecode | `answers fails at 0: "threw Unknown identifier: S" for "an answer" [extends Test, which is not a class this can extend]` |
+| `haxe issues/Issue4668.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new S, whose type every use of it tells` |
+| `haxe issues/Issue4668.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4672.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4675.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue4677.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: pattern matching in switch` |
 | `haxe issues/Issue4677.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue4681.testNormal` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: extends Test, whose constructor shape is unknown` |
 | `haxe issues/Issue4681.testNormal` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue4681.testNormal2` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: extends Test, whose constructor shape is unknown` |
 | `haxe issues/Issue4681.testNormal2` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue4681.testArray` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: extends Test, whose constructor shape is unknown` |
 | `haxe issues/Issue4681.testArray` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue4681.testArray2` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: extends Test, whose constructor shape is unknown` |
 | `haxe issues/Issue4681.testArray2` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue4681.testField` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: extends Test, whose constructor shape is unknown` |
 | `haxe issues/Issue4681.testField` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue4681.testField2` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: extends Test, whose constructor shape is unknown` |
 | `haxe issues/Issue4681.testField2` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue4681.testNested` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: extends Test, whose constructor shape is unknown` |
 | `haxe issues/Issue4681.testNested` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue4681.testNested2` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: extends Test, whose constructor shape is unknown` |
 | `haxe issues/Issue4681.testNested2` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4690.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4695.testNull` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
@@ -1977,56 +3010,43 @@ something wrong in it.
 | `haxe issues/Issue4703.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4705.test` | hl-bytecode | `answers fails at 0: [] for ["bar","foo"] [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue4723.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue4729.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "world " for "world !!!"` |
 | `haxe issues/Issue4729.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue4740.test` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `haxe issues/Issue4740.test` | hl-bytecode | `answers fails at 0: "threw Cannot call or" for "an answer" [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue4743.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "threw Stack Overflow" for "an answer"` |
-| `haxe issues/Issue4743.test` | hl-bytecode | `answers fails at 0: 1 for 0 [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue4751.testNadako` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
+| `haxe issues/Issue4743.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4751.testNadako` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4751.testGama` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4757.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4757.test2` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4777.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue4798.test` | hl-bytecode | `answers fails at 0: "b" for function#43BD9080 [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue4809.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.issues.Issue4809, which is compiled elsewhere` |
+| `haxe issues/Issue4798.test` | hl-bytecode | `answers fails at 0: "b" for function#705A22E0 [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue4809.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4810.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4819.test` | hl-bytecode | `answers fails at 0: 32 for null [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue4841.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue4842.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.issues.Issue4842, which is compiled elsewhere` |
-| `haxe issues/Issue4842.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
+| `haxe issues/Issue4842.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4843.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue4867.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: 1 for "b"` |
 | `haxe issues/Issue4867.test` | hl-bytecode | `answers fails at 0: "threw Can't cast String to world.unit.issues.EnumAbstract" for "an answer" [extends Test, which ...` |
-| `haxe issues/Issue4870.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: false for true` |
-| `haxe issues/Issue4870.test` | hl-bytecode | `answers fails at 0: false for true [extends Test, which is not a class this can extend]` |
+| `haxe issues/Issue4870.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4885.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4886.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4889.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue4904.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "A" for 0` |
 | `haxe issues/Issue4904.test` | hl-bytecode | `answers fails at 0: "threw Can't cast String to world.unit.issues.TestAbstract" for "an answer" [extends Test, which ...` |
 | `haxe issues/Issue4910.test` | hl-bytecode | `answers fails at 0: "threw Cannot call f" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue4917.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4918.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue4940.testResolutionOrder` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: 2 for 1 [unresolved identifier super]` |
 | `haxe issues/Issue4940.testResolutionOrder` | hl-bytecode | `answers fails at 0: 2 for 1 [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue4949.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4953.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4962.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4968.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue4977.test` | hl-bytecode | `answers fails at 0: -1 for null [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue4979.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new haxe.ds.Vector, an abstract with no class at runtime` |
+| `haxe issues/Issue4977.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4979.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue4986.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new haxe.ds.Vector, an abstract with no class at runtime` |
 | `haxe issues/Issue4986.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4987.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4988.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4997.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5000.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5011.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue5015.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier haxe.Json` |
 | `haxe issues/Issue5015.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5016.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5025.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
@@ -2036,7 +3056,6 @@ something wrong in it.
 | `haxe issues/Issue5030.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5031.testHscriptProblem` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5031.testFormatProblem` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue5039.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: true for false` |
 | `haxe issues/Issue5039.test` | hl-bytecode | `ends the process` |
 | `haxe issues/Issue5044.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5053.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
@@ -2048,33 +3067,25 @@ something wrong in it.
 | `haxe issues/Issue5090.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5108.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5113.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue5124.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: 1.5555 for 1` |
 | `haxe issues/Issue5124.test` | hl-bytecode | `answers fails at 0: 1.5555 for 1 [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue5135.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: false for true` |
 | `haxe issues/Issue5135.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5155.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5160.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5168.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue5179.test` | hl-bytecode@Linux | `ends the process` |
-| `haxe issues/Issue5179.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: extends Test, whose constructor shape is unknown` |
 | `haxe issues/Issue5179.test` | hl-bytecode | `ends the process` |
-| `haxe issues/Issue5192.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
+| `haxe issues/Issue5192.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5218.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5221.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue5226.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "20" for "10"` |
 | `haxe issues/Issue5226.test` | hl-bytecode | `answers fails at 0: "threw Cannot call get" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue523.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue5231.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.issues.Issue5231, which is compiled elsewhere` |
 | `haxe issues/Issue5231.test` | hl-bytecode | `answers fails at 0: "threw Cannot call doesItWork" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue5234.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5242.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5242.test2` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5248.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5253.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue5255.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier w4860` |
 | `haxe issues/Issue5255.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue5260.test` | hl-bytecode | `answers fails at 0: null for true [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue5274.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: pattern matching in switch` |
 | `haxe issues/Issue5274.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5288.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5289.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
@@ -2082,53 +3093,37 @@ something wrong in it.
 | `haxe issues/Issue5303.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5309.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5323.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue5340.test` | hxcpp-cppia | `answers fails at 0: "Vec(-0.22)" for "null"` |
-| `haxe issues/Issue5340.test` | hxcpp-cppia-jit | `ends the process` |
 | `haxe issues/Issue5340.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5351.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5358.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5362.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5384.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue5385.test` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe issues/Issue5385.test` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
 | `haxe issues/Issue5385.test` | hl-bytecode | `answers fails at 0: "threw Cannot call hasNext" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue5389.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue5392.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: pattern matching in switch` |
 | `haxe issues/Issue5392.test` | hl-bytecode | `answers fails at 0: "threw Cannot call size" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue5425.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5432.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue5449.test` | eval-interp, hxcpp-interp | `a structure is not made an object of a class marked @:structInit` |
-| `haxe issues/Issue5449.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: 20 for 0` |
-| `haxe issues/Issue5449.test` | hl-interp, hlvm-interp | `a structure is not made an object of a class marked @:structInit` |
 | `haxe issues/Issue5449.test` | hl-bytecode | `answers fails at 0: "threw Can't cast dynobj to world.unit.issues.Struct" for "an answer" [extends Test, which is not...` |
 | `haxe issues/Issue5455.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue5466.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe issues/Issue5466.test` | hl-bytecode | `answers fails at 0: false for true [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue5469.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5470.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue5477.testArray` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: extends Test, whose constructor shape is unknown` |
 | `haxe issues/Issue5477.testArray` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue5477.testField` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: extends Test, whose constructor shape is unknown` |
 | `haxe issues/Issue5477.testField` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue5477.testStringBuf` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: extends Test, whose constructor shape is unknown` |
 | `haxe issues/Issue5477.testStringBuf` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue5477.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: extends Test, whose constructor shape is unknown` |
 | `haxe issues/Issue5477.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5481.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue5486.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: pattern matching in switch` |
 | `haxe issues/Issue5486.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5493.test` | eval-interp | `answers fails at 7-10: false for true` |
 | `haxe issues/Issue5493.test` | hl-interp, hlvm-interp | `an Int64 a function of the host answers is a plain number for a script` |
 | `haxe issues/Issue5493.test` | hl-bytecode | `answers fails at 0: false for true [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue5508.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5520.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue5540.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: extends Test, whose constructor shape is unknown` |
 | `haxe issues/Issue5540.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5543.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5555.testStateWrite` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5555.testVarWrite` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5555.testFieldWrite` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue5556.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.issues.Issue5556, which is compiled elsewhere` |
 | `haxe issues/Issue5556.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5557.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5558.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
@@ -2137,32 +3132,25 @@ something wrong in it.
 | `haxe issues/Issue5599.test` | hl-bytecode | `answers fails at 0: false for true [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue5608.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5691.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue5693.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved type BytesOutput` |
 | `haxe issues/Issue5693.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5742.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5757.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue5764.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue5783.test` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe issues/Issue5783.test` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
 | `haxe issues/Issue5783.test` | hl-bytecode | `answers fails at 0: "threw Cannot call bind" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue5793.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5816.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5848.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5851.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5859.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue5873.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: 2 for 4` |
 | `haxe issues/Issue5873.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5890.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5894.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5911.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5945.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue5957.test` | eval-interp | `answers fails at 6: "threw Null Access" for "an answer" [Issue5957.foo: Unexpected value [null,null], expected Array]` |
-| `haxe issues/Issue5957.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new haxe.ds.Vector, an abstract with no class at runtime` |
 | `haxe issues/Issue5957.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue5973.test` | hl-bytecode | `answers fails at 0: false for true [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue6007.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue6016.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue6017.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "threw Arg count error" for "an answer"` |
 | `haxe issues/Issue6017.test` | hl-bytecode | `answers fails at 0: "threw Can't cast i32 to hl.types.ArrayDyn" for "an answer" [extends Test, which is not a class t...` |
 | `haxe issues/Issue6043.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue6062.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
@@ -2177,11 +3165,9 @@ something wrong in it.
 | `haxe issues/Issue6145.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue6147.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue6158.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue6159.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: A for null` |
 | `haxe issues/Issue6159.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue6169.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue6175.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue6177.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: pattern matching in switch` |
 | `haxe issues/Issue6177.test` | hl-bytecode | `answers fails at 0: "threw Can't cast String to hl.types.ArrayDyn" for "an answer" [extends Test, which is not a clas...` |
 | `haxe issues/Issue6195.test` | hl-bytecode | `ends the process` |
 | `haxe issues/Issue6208.test` | hl-bytecode | `answers fails at 0: false for true [extends Test, which is not a class this can extend]` |
@@ -2193,12 +3179,9 @@ something wrong in it.
 | `haxe issues/Issue6259.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue6266.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue6267.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue6276.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier hxscript.proxy.ReflectProxy` |
 | `haxe issues/Issue6276.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue6281.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: extends Test, whose constructor shape is unknown` |
-| `haxe issues/Issue6281.test` | hl-bytecode | `answers fails at 0: "threw This expression cannot be accessed for writing" for "an answer" [extends Test, which is no...` |
+| `haxe issues/Issue6281.test` | hl-bytecode | `ends the process` |
 | `haxe issues/Issue6285.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue6291.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.issues.Issue6291, which is compiled elsewhere` |
 | `haxe issues/Issue6291.test` | hl-bytecode | `answers fails at 0: null for 1 [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue6294.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue6298.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
@@ -2208,11 +3191,8 @@ something wrong in it.
 | `haxe issues/Issue6342.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue6349.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue6369.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue6375.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "threw Stack Overflow" for "an answer"` |
 | `haxe issues/Issue6375.test` | hl-bytecode | `ends the process` |
 | `haxe issues/Issue6376.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue6379.test` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe issues/Issue6379.test` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
 | `haxe issues/Issue6379.test` | hl-bytecode | `answers fails at 0: "threw Cannot call bind" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue6406.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue6413.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
@@ -2229,16 +3209,13 @@ something wrong in it.
 | `haxe issues/Issue6520.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue6532.test` | hl-bytecode | `answers fails at 0: "foo" for null [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue6533.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue6548.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: pattern matching in switch` |
 | `haxe issues/Issue6548.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue6549.test` | hxcpp-cppia | `answers fails at 0: null for "dynamic"` |
 | `haxe issues/Issue6549.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue6551.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue6555.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue6559.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue6560.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue6561.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue6562.test` | hxcpp-cppia-jit | `answers fails at 0: "threw Bad String conversion type" for "an answer"` |
 | `haxe issues/Issue6562.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue6587.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue6609.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
@@ -2258,20 +3235,13 @@ something wrong in it.
 | `haxe issues/Issue6717.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue6720.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue6722.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue6724.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: pattern matching in switch` |
 | `haxe issues/Issue6724.test` | hl-bytecode | `answers fails at 0: "threw world.unit.issues.Issue6724 does not have field v" for "an answer" [extends Test, which is...` |
-| `haxe issues/Issue6752.test` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe issues/Issue6752.test` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
 | `haxe issues/Issue6752.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue6776.test1` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue6776.test2` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue6784.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue6801.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue6807.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue6822.test` | eval-interp, hxcpp-interp | `a structure is not made an object of a class marked @:structInit` |
-| `haxe issues/Issue6822.test` | hxcpp-cppia | `answers fails at 0: 8.53672674237535e-109 for 2` |
-| `haxe issues/Issue6822.test` | hxcpp-cppia-jit | `answers fails at 0: 4.627764437371943e-128 for 2` |
-| `haxe issues/Issue6822.test` | hl-interp, hlvm-interp | `a structure is not made an object of a class marked @:structInit` |
 | `haxe issues/Issue6822.test` | hl-bytecode | `answers fails at 0: "threw Can't cast dynobj to world.unit.issues.BiggerThing" for "an answer" [extends Test, which i...` |
 | `haxe issues/Issue6833.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue6845.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
@@ -2279,34 +3249,19 @@ something wrong in it.
 | `haxe issues/Issue6880.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue6942.test` | hl-bytecode | `answers fails at 0: 1 for -0 [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue6948.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue6952.test` | eval-interp, hl-interp, hlvm-interp | `a @:const type parameter has no value in a script` |
-| `haxe issues/Issue6952.test` | hxcpp-interp | `a @:const type parameter has no value in a script` |
-| `haxe issues/Issue6952.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 6,14: "hello world" for ScriptedTypedef [unresolved identifier T]` |
-| `haxe issues/Issue6952.test` | hl-bytecode | `answers fails at 0,14: "hello world" for hxscript.types.ScriptedTypedef [extends Test, which is not a class this can ...` |
+| `haxe issues/Issue6952.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: world.unit.spec.T as a value` |
+| `haxe issues/Issue6952.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue7032.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue7106.testClosure` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue7106.testStatic` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue7115.testIs` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue7115.testCast` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: 0 for null` |
 | `haxe issues/Issue7115.testCast` | hl-bytecode | `answers fails at 0: 0 for null [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue7115.testCatch` | hxcpp-cppia | `answers fails at 0: 1 for null` |
-| `haxe issues/Issue7115.testCatch` | hxcpp-cppia-jit | `answers fails at 0: 1 for 2` |
 | `haxe issues/Issue7115.testCatch` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue7120.test1` | hxcpp-cppia | `answers fails at 0: 1 for 0 [unresolved identifier super]` |
-| `haxe issues/Issue7120.test1` | hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe issues/Issue7120.test1` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue7120.test2` | hxcpp-cppia | `ends the process` |
-| `haxe issues/Issue7120.test2` | hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe issues/Issue7120.test2` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue7139.test` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `constants of an enum abstract over another abstract get no numbers of their own` |
-| `haxe issues/Issue7139.test` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe issues/Issue7142.test` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe issues/Issue7142.test` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
+| `haxe issues/Issue7139.test` | hl-bytecode | `ends the process` |
 | `haxe issues/Issue7142.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue7179.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue7182.test` | eval-interp, hxcpp-interp | `a structure is not made an object of a class marked @:structInit` |
-| `haxe issues/Issue7182.test` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
-| `haxe issues/Issue7182.test` | hl-interp, hlvm-interp | `a structure is not made an object of a class marked @:structInit` |
 | `haxe issues/Issue7182.test` | hl-bytecode | `answers fails at 0: "threw Can't cast dynobj to world.unit.issues.Person" for "an answer" [extends Test, which is not...` |
 | `haxe issues/Issue7187.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue7207.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
@@ -2319,7 +3274,6 @@ something wrong in it.
 | `haxe issues/Issue7298.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue7334.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue7335.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue7367.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: pattern matching in switch` |
 | `haxe issues/Issue7367.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue7376.testTryCatch` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue7376.testSwitch` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
@@ -2329,12 +3283,10 @@ something wrong in it.
 | `haxe issues/Issue7428.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue7443.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue7476.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue7492.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.issues.Issue7492, which is compiled elsewhere` |
-| `haxe issues/Issue7492.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
+| `haxe issues/Issue7492.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue7499.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue7531.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue7536.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue7540.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved type Error` |
 | `haxe issues/Issue7540.test` | hl-bytecode | `answers fails at 0: "threw Can't cast hxscript.types.ScriptedTypedef to hl.Class" for "an answer" [extends Test, whic...` |
 | `haxe issues/Issue7546.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue7579.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
@@ -2343,45 +3295,35 @@ something wrong in it.
 | `haxe issues/Issue7642.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue7653.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue7659.test` | hl-bytecode | `answers fails at 0: ["hello"] for [1,2,3] [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue7661.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.issues.Issue7661, which is compiled elsewhere` |
 | `haxe issues/Issue7661.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue7671.test` | hl-bytecode | `answers fails at 0: "getter" for null [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue7674.test` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
+| `haxe issues/Issue7674.test` | hl-bytecode | `ends the process` |
 | `haxe issues/Issue7716.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue7727.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue7728.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue7743.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue7827.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
 | `haxe issues/Issue7827.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue7869.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue7883.test` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `haxe issues/Issue7883.test` | hl-bytecode | `answers fails at 0: "threw Cannot call f" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue7890.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue7903.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue7922.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue7942.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue7981.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: 13 for null` |
 | `haxe issues/Issue7981.test` | hl-bytecode | `answers fails at 0: 12 for "10ab" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue7985.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue8032.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue8050.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "yes" for "no"` |
-| `haxe issues/Issue8050.test` | hl-bytecode | `answers fails at 0: "yes" for "no" [extends Test, which is not a class this can extend]` |
+| `haxe issues/Issue8050.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue8053.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue8075.test` | hxcpp-interp, hl-interp, hlvm-interp | `the element type of an array is not known from what is put in later` |
-| `haxe issues/Issue8075.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: 0 for null` |
+| `haxe issues/Issue8075.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 10: 0 for null` |
 | `haxe issues/Issue8075.test` | hl-bytecode | `answers fails at 0: 0 for null [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue8079.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue8101.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue8118.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue8145.test` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe issues/Issue8145.test` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
 | `haxe issues/Issue8145.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue8185.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue8187.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue8188.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.issues.Issue8188, which is compiled elsewhere` |
 | `haxe issues/Issue8188.test` | hl-bytecode | `answers fails at 0: "threw Cannot call checkClass" for "an answer" [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue8200.test` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe issues/Issue8200.test` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
 | `haxe issues/Issue8200.test` | hl-bytecode | `answers fails at 0: "threw Cannot call bind" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue8203.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue8211.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
@@ -2394,19 +3336,13 @@ something wrong in it.
 | `haxe issues/Issue8243.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue8257.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue8286.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue8296.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: operator =>` |
 | `haxe issues/Issue8296.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue8299.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue8337.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue8341.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: null for [10]` |
 | `haxe issues/Issue8341.test` | hl-bytecode | `answers fails at 0: "threw Can't cast hl.types.ArrayDyn to f64" for "an answer" [extends Test, which is not a class t...` |
-| `haxe issues/Issue8343.test` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `haxe issues/Issue8343.test` | hl-bytecode | `answers checked nothing [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue8376.test` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe issues/Issue8376.test` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
 | `haxe issues/Issue8376.test` | hl-bytecode | `answers fails at 0: "threw Cannot call foo" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue8425.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue8427.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: 20 for 30` |
 | `haxe issues/Issue8427.test` | hl-bytecode | `answers fails at 0: 20 for 30 [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue8435.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue8489.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
@@ -2419,11 +3355,7 @@ something wrong in it.
 | `haxe issues/Issue8560.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue8702.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue8717.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue8740.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: 42 for ""` |
 | `haxe issues/Issue8740.test` | hl-bytecode | `answers fails at 0: 42 for "" [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue8760.test` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `what a type parameter stands for is not known` |
-| `haxe issues/Issue8760.test` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe issues/Issue8760.test` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
 | `haxe issues/Issue8760.test` | hl-bytecode | `answers fails at 0: "sorted<T:Float>()" for "sorted<T:String>()" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue8779.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue8781.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
@@ -2433,15 +3365,9 @@ something wrong in it.
 | `haxe issues/Issue8861.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue8869.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue8872.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue8876.test` | eval-interp, hxcpp-interp | `a structure is not made an object of a class marked @:structInit` |
-| `haxe issues/Issue8876.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "John" for null` |
-| `haxe issues/Issue8876.test` | hl-interp, hlvm-interp | `a structure is not made an object of a class marked @:structInit` |
 | `haxe issues/Issue8876.test` | hl-bytecode | `answers fails at 0: "threw Can't cast dynobj to world.unit.issues.Person" for "an answer" [extends Test, which is not...` |
 | `haxe issues/Issue8912.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue8928.test` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe issues/Issue8928.test` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
 | `haxe issues/Issue8928.test` | hl-bytecode | `answers fails at 0: "threw Cannot call getSpeed" for "an answer" [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue8930.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: extends Test, whose constructor shape is unknown` |
 | `haxe issues/Issue8930.test` | hl-bytecode | `answers fails at 0: 2 for 4 [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue8944.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue8959.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
@@ -2453,22 +3379,15 @@ something wrong in it.
 | `haxe issues/Issue9026.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9037.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9040.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue9057.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "reached" for "not reached"` |
 | `haxe issues/Issue9057.test` | hl-bytecode | `answers fails at 0: "reached" for "not reached" [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue9060.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: extends Test, whose constructor shape is unknown` |
 | `haxe issues/Issue9060.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue9102.test` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `haxe issues/Issue9102.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9123.test` | hl-bytecode | `answers fails at 0: "threw Cannot call test" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue9144.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue9149.test` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `a @:const type parameter has no value in a script` |
-| `haxe issues/Issue9149.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 6: "threw Unknown identifier: Root" for "an answer" [unresolved identifier Root]` |
-| `haxe issues/Issue9149.test` | hl-bytecode | `answers fails at 0: "threw Unknown identifier: Root" for "an answer" [extends Test, which is not a class this can ext...` |
+| `haxe issues/Issue9149.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: Unknown identifier: Root` |
+| `haxe issues/Issue9149.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9174.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9174.test2` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue9177.test` | eval-interp, hxcpp-interp | `a structure is not made an object of a class marked @:structInit` |
-| `haxe issues/Issue9177.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: 123 for null` |
-| `haxe issues/Issue9177.test` | hl-interp, hlvm-interp | `a structure is not made an object of a class marked @:structInit` |
 | `haxe issues/Issue9177.test` | hl-bytecode | `answers fails at 0: "threw Can't cast dynobj to world.unit.issues.C" for "an answer" [extends Test, which is not a cl...` |
 | `haxe issues/Issue9198.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9200.test` | hl-bytecode | `answers checked nothing [extends Test, which is not a class this can extend]` |
@@ -2478,12 +3397,9 @@ something wrong in it.
 | `haxe issues/Issue9219.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9232.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9281.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue9290.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: extends Test, whose constructor shape is unknown` |
-| `haxe issues/Issue9290.test` | hl-bytecode | `answers fails at 0: "threw hxscript.types.ScriptedAbstractValue does not have field x" for "an answer" [extends Test,...` |
+| `haxe issues/Issue9290.test` | hl-bytecode | `answers fails at 0: "threw Invalid field access" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue9305.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue9316.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "ok" for "fail"` |
 | `haxe issues/Issue9316.test` | hl-bytecode | `answers fails at 0: "ok" for "fail" [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue9321.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "threw Arg count error" for "an answer" [unresolved identifier super]` |
 | `haxe issues/Issue9321.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9333.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9355.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
@@ -2493,19 +3409,13 @@ something wrong in it.
 | `haxe issues/Issue9382.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9394.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9413.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue9418.test` | eval-interp, hxcpp-interp | `a structure is not made an object of a class marked @:structInit` |
-| `haxe issues/Issue9418.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: unresolved identifier super` |
-| `haxe issues/Issue9418.test` | hl-interp, hlvm-interp | `a structure is not made an object of a class marked @:structInit` |
 | `haxe issues/Issue9418.test` | hl-bytecode | `answers fails at 0: "threw Can't cast dynobj to world.unit.issues.GrandChild" for "an answer" [extends Test, which is...` |
-| `haxe issues/Issue9491.test` | hxcpp-cppia | `answers fails at 0: "" for null` |
 | `haxe issues/Issue9491.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9533.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9548.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue9554.test` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `haxe issues/Issue9554.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9560.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9563.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue9577.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.issues.Issue9577, which is compiled elsewhere` |
 | `haxe issues/Issue9577.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue9590.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue9591.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
@@ -2515,93 +3425,58 @@ something wrong in it.
 | `haxe issues/Issue9597.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9603.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue9624.test` | hl-bytecode | `answers fails at 0: "threw Can't cast hl.types.ArrayDyn to f64" for "an answer" [extends Test, which is not a class t...` |
-| `haxe issues/Issue9627.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: false for true` |
 | `haxe issues/Issue9627.test` | hl-bytecode | `answers fails at 0: false for true [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue9641.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue9652.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.issues.Issue9652, which is compiled elsewhere` |
 | `haxe issues/Issue9652.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9667.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9678.test` | hl-interp, hl-bytecode | `gives no answer` |
-| `haxe issues/Issue9680.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.issues.Issue9680, which is compiled elsewhere` |
 | `haxe issues/Issue9680.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue9681.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.issues.Issue9681, which is compiled elsewhere` |
 | `haxe issues/Issue9681.test` | hl-bytecode | `answers fails at 0: 0 for 2 [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue9688.test` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `a structure goes to the @:from function first, not to the type it is written as` |
-| `haxe issues/Issue9688.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: 1 for 0` |
 | `haxe issues/Issue9688.test` | hl-bytecode | `answers fails at 0: 1 for 0 [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue9710.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue9719.test` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe issues/Issue9735.test` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `@:forward.new over a type parameter does not know what to make` |
-| `haxe issues/Issue9735.test` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe issues/Issue9735.test` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
+| `haxe issues/Issue9719.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9735.test` | hl-bytecode | `answers fails at 0: "threw Dynamic has no constructor" for "an answer" [extends Test, which is not a class this can e...` |
 | `haxe issues/Issue9736.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue9737.test` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `a class has one function of a name, overload is not known` |
-| `haxe issues/Issue9737.test` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer" [type Extension of module world.unit.issues.Issue97...` |
-| `haxe issues/Issue9737.test` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer" [type Extension of module world.unit.issues.Issue9737: Dupl...` |
-| `haxe issues/Issue9737.test` | hl-bytecode | `answers fails at 0: "Int: 1" for "String: 1" [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue9744.testAbstractOverAbstractSelf` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new haxe.ds.Vector, an abstract with no class at runtime` |
-| `haxe issues/Issue9744.testAbstractOverAbstractSelf` | hl-bytecode | `answers fails at 0: "threw Can't cast i32 to hl.types.ArrayDyn" for "an answer" [extends Test, which is not a class t...` |
-| `haxe issues/Issue9744.testUnopProperties` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new haxe.ds.Vector, an abstract with no class at runtime` |
-| `haxe issues/Issue9744.testUnopProperties` | hl-bytecode | `ends the process` |
+| `haxe issues/Issue9737.test` | hl-bytecode | `answers fails at 0: "threw No overload of extend takes these arguments" for "an answer" [extends Test, which is not a...` |
+| `haxe issues/Issue9744.testAbstractOverAbstractSelf` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
+| `haxe issues/Issue9744.testUnopProperties` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9744.testExternProperty` | eval-interp | `answers fails at 6: "threw Extern function world.unit.issues.NativeVirtualArray.new is not implemented" for "an answer"` |
-| `haxe issues/Issue9744.testUnopResolve` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new haxe.ds.Vector, an abstract with no class at runtime` |
 | `haxe issues/Issue9744.testUnopResolve` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue9745.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.issues.Issue9745, which is compiled elsewhere` |
 | `haxe issues/Issue9745.test` | hl-bytecode | `answers fails at 0: "threw Cannot call field" for "an answer" [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue9746.testClass` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: extends Test, whose constructor shape is unknown` |
 | `haxe issues/Issue9746.testClass` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue9746.testClassPrefix` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: extends Test, whose constructor shape is unknown` |
 | `haxe issues/Issue9746.testClassPrefix` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue9746.testClassPostfix` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: extends Test, whose constructor shape is unknown` |
 | `haxe issues/Issue9746.testClassPostfix` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue9746.testAbstract` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: extends Test, whose constructor shape is unknown` |
 | `haxe issues/Issue9746.testAbstract` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue9746.testAbstractPrefix` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: extends Test, whose constructor shape is unknown` |
 | `haxe issues/Issue9746.testAbstractPrefix` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue9746.testAbstractPostfix` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: extends Test, whose constructor shape is unknown` |
 | `haxe issues/Issue9746.testAbstractPostfix` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue9746.testValueAbstract` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: extends Test, whose constructor shape is unknown` |
 | `haxe issues/Issue9746.testValueAbstract` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue9749.test` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `@:using on a typedef of a structure is not known` |
-| `haxe issues/Issue9749.test` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe issues/Issue9749.test` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
-| `haxe issues/Issue9749.test` | hl-bytecode | `answers fails at 14-17: "A" for "X" [extends Test, which is not a class this can extend]` |
+| `haxe issues/Issue9749.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9755.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue9757.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: false for true` |
 | `haxe issues/Issue9757.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue9758.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "resolver.readme" for null` |
 | `haxe issues/Issue9758.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9761.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue9764.test` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer" [unresolved identifier super]` |
-| `haxe issues/Issue9764.test` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer" [unresolved identifier super]` |
 | `haxe issues/Issue9764.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue9770.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue9771.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "bar" for "foo"` |
 | `haxe issues/Issue9771.test` | hl-bytecode | `answers fails at 0: "bar" for "foobar" [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue9771.testMutableLocal` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: "bar" for "foo"` |
 | `haxe issues/Issue9771.testMutableLocal` | hl-bytecode | `answers fails at 0: "notbar" for "foonotbar" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue9777.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue9784.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue9795.test` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
-| `haxe issues/Issue9797.test` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
+| `haxe issues/Issue9795.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
+| `haxe issues/Issue9797.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9813.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue9836.test` | hl-bytecode | `answers fails at 0: 1 for 6.03055167645168e-315 [extends Test, which is not a class this can extend]` |
-| `haxe issues/Issue9870.test` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
+| `haxe issues/Issue9836.test` | hl-bytecode | `answers fails at 0: 1 for 6.14710176724629e-315 [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue9870.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue9874.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9883.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9894.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9897.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9904.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue9905.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: pattern matching in switch` |
 | `haxe issues/Issue9905.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9938.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9957.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9974.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe library/AnonFieldAccess` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe library/Array` | hxcpp-cppia | `answers fails at 0: "null_null_null" for "ClassWithToString.toString()_ClassWithToString.toString()_ClassWithToString...` |
-| `haxe library/Array` | hxcpp-cppia-jit, hl-bytecode | `ends the process` |
+| `haxe library/Array` | hl-bytecode | `ends the process` |
 | `haxe library/Date` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe library/DateTools` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe library/EReg` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
@@ -2610,103 +3485,68 @@ something wrong in it.
 | `haxe library/IntIterator` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe library/Lambda` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe library/List` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe library/Map` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `ends the process` |
+| `haxe library/Map` | hl-bytecode | `ends the process` |
 | `haxe library/Math` | hl-bytecode | `answers fails at 0: true for false [extends Test, which is not a class this can extend]` |
-| `haxe library/Reflect` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: false for true` |
 | `haxe library/Reflect` | hl-bytecode | `answers fails at 0: null for "foo" [extends Test, which is not a class this can extend]` |
-| `haxe library/Std` | hxcpp-cppia | `answers fails at 54-56: null for "ClassWithToString.toString()" [unresolved identifier super]` |
-| `haxe library/Std` | hxcpp-cppia-jit | `ends the process` |
 | `haxe library/Std` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe library/String` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe library/StringBuf` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe library/StringTools` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe library/StringTools` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
 | `haxe library/StringTools` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe library/Type` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: Dynamic for null` |
 | `haxe library/Type` | hl-bytecode | `answers fails at 0: $String for null [extends Test, which is not a class this can extend]` |
-| `haxe library/Unicode` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `a constructor is named bare where only the function of the host says which enum is wanted` |
-| `haxe library/Unicode` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 6: "threw Unknown identifier: RawNative" for "an answer" [unresolved identifier RawNative]` |
+| `haxe library/Unicode` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hlvm-interp | `a constructor is named bare where only the function of the host says which enum is wanted` |
 | `haxe library/Unicode` | hl-bytecode | `answers fails at 0: "threw Unknown identifier: RawNative" for "an answer" [extends Test, which is not a class this ca...` |
-| `haxe library/UnicodeString` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `a constructor is named bare where only the function of the host says which enum is wanted` |
-| `haxe library/UnicodeString` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 152-160: "threw Unknown identifier: UTF8" for "an answer" [new UnicodeString, an abstract with no cl...` |
-| `haxe library/UnicodeString` | hl-bytecode | `answers fails at 152-160: "threw Unknown identifier: UTF8" for "an answer" [extends Test, which is not a class this c...` |
-| `haxe library/haxe.CallStack` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.spec.TestCallStack, which is compiled elsewhere` |
-| `haxe library/haxe.CallStack` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
-| `haxe library/haxe.DynamicAccess` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new haxe.DynamicAccess, an abstract with no class at runtime` |
-| `haxe library/haxe.DynamicAccess` | hl-bytecode | `answers fails at 0: "threw Can't cast dynobj to hl.types.ArrayDyn" for "an answer" [extends Test, which is not a clas...` |
-| `haxe library/haxe.EnumFlags` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new haxe.EnumFlags, an abstract with no class at runtime` |
-| `haxe library/haxe.EnumFlags` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
-| `haxe library/haxe.Int32` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: 4294967295 for -1` |
-| `haxe library/haxe.Int32` | hl-bytecode | `ends the process` |
-| `haxe library/haxe.Template` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.spec.TestTemplate, which is compiled elsewhere` |
+| `haxe library/UnicodeString` | hxcpp-interp, hl-interp, hlvm-interp | `a constructor is named bare where only the function of the host says which enum is wanted` |
+| `haxe library/UnicodeString` | hl-bytecode | `answers fails at 138: 7 for 6 [extends Test, which is not a class this can extend]` |
+| `haxe library/haxe.CallStack` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
+| `haxe library/haxe.DynamicAccess` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
+| `haxe library/haxe.EnumFlags` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
+| `haxe library/haxe.Int32` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe library/haxe.Template` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe library/haxe.Utf8` | eval-interp | `ends the process` |
 | `haxe library/haxe.Utf8` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe library/haxe.crypto.Base64` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe library/haxe.crypto.Crc32` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe library/haxe.crypto.Hmac` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `a constructor is named bare where only the function of the host says which enum is wanted` |
-| `haxe library/haxe.crypto.Hmac` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 6: "threw Unknown identifier: MD5" for "an answer" [unresolved identifier MD5]` |
+| `haxe library/haxe.crypto.Hmac` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hlvm-interp | `a constructor is named bare where only the function of the host says which enum is wanted` |
 | `haxe library/haxe.crypto.Hmac` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe library/haxe.crypto.Md5` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe library/haxe.crypto.Sha1` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe library/haxe.crypto.Sha224` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe library/haxe.crypto.Sha256` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe library/haxe.ds.BalancedTree` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe library/haxe.ds.EnumValueMap` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `a constructor is named bare where only the function of the host says which enum is wanted` |
-| `haxe library/haxe.ds.EnumValueMap` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 6: "threw Unknown identifier: EContinue" for "an answer" [unresolved identifier EContinue]` |
+| `haxe library/haxe.ds.EnumValueMap` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hlvm-interp | `a constructor is named bare where only the function of the host says which enum is wanted` |
 | `haxe library/haxe.ds.EnumValueMap` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe library/haxe.ds.GenericStack` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe library/haxe.ds.IntMap` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe library/haxe.ds.ObjectMap` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `haxe library/haxe.ds.ObjectMap` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe library/haxe.ds.StringMap` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe library/haxe.ds.Vector` | hxcpp-interp, hl-interp, hlvm-interp | `the element type of a Vector is not known from a later use` |
-| `haxe library/haxe.ds.Vector` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 6-8,11,13,42,44,76-77: null for 0 [new haxe.ds.Vector, an abstract with no class at runtime]` |
-| `haxe library/haxe.ds.Vector` | hl-bytecode | `answers fails at 0: null for 0 [extends Test, which is not a class this can extend]` |
+| `haxe library/haxe.ds.Vector` | hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hlvm-interp | `the element type of a Vector is not known from a later use` |
+| `haxe library/haxe.ds.Vector` | hl-bytecode | `answers fails at 6-8,11,13,42,44,76-77: null for 0 [extends Test, which is not a class this can extend]` |
 | `haxe library/haxe.ds.WeakMap` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe library/haxe.extern.EitherType` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe library/haxe.io.ArrayBufferView` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new haxe.io.UInt8Array, an abstract with no class at runtime` |
-| `haxe library/haxe.io.ArrayBufferView` | hl-bytecode | `answers fails at 0: "threw Can't cast haxe.io.ArrayBufferViewImpl to hl.types.ArrayDyn" for "an answer" [extends Test...` |
+| `haxe library/haxe.io.ArrayBufferView` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe library/haxe.io.BytesBuffer` | eval-interp | `answers fails at 39: false for true` |
-| `haxe library/haxe.io.BytesBuffer` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: uses world.unit.spec.TestBytesBuffer, which is compiled elsewhere` |
-| `haxe library/haxe.io.BytesBuffer` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
+| `haxe library/haxe.io.BytesBuffer` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe library/haxe.io.FPHelper` | hl-bytecode | `answers fails at 0: 16 for 16 [extends Test, which is not a class this can extend]` |
-| `haxe library/haxe.io.Float32Array` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new haxe.io.Float32Array, an abstract with no class at runtime` |
-| `haxe library/haxe.io.Float32Array` | hl-bytecode | `answers fails at 0: "threw Can't cast haxe.io.ArrayBufferViewImpl to hl.types.ArrayDyn" for "an answer" [extends Test...` |
-| `haxe library/haxe.io.Float64Array` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new haxe.io.Float64Array, an abstract with no class at runtime` |
-| `haxe library/haxe.io.Float64Array` | hl-bytecode | `answers fails at 0: "threw Can't cast haxe.io.ArrayBufferViewImpl to hl.types.ArrayDyn" for "an answer" [extends Test...` |
-| `haxe library/haxe.io.Int32Array` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new haxe.io.Int32Array, an abstract with no class at runtime` |
-| `haxe library/haxe.io.Int32Array` | hl-bytecode | `answers fails at 0: "threw Can't cast haxe.io.ArrayBufferViewImpl to hl.types.ArrayDyn" for "an answer" [extends Test...` |
+| `haxe library/haxe.io.Float32Array` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
+| `haxe library/haxe.io.Float64Array` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
+| `haxe library/haxe.io.Int32Array` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe library/haxe.io.Path` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe library/haxe.io.UInt16Array` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new haxe.io.UInt16Array, an abstract with no class at runtime` |
-| `haxe library/haxe.io.UInt16Array` | hl-bytecode | `answers fails at 0: "threw Can't cast haxe.io.ArrayBufferViewImpl to hl.types.ArrayDyn" for "an answer" [extends Test...` |
-| `haxe library/haxe.io.UInt32Array` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new haxe.io.UInt32Array, an abstract with no class at runtime` |
-| `haxe library/haxe.io.UInt32Array` | hl-bytecode | `answers fails at 0: "threw Can't cast haxe.io.ArrayBufferViewImpl to hl.types.ArrayDyn" for "an answer" [extends Test...` |
-| `haxe library/haxe.io.UInt8Array` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new haxe.io.UInt8Array, an abstract with no class at runtime` |
-| `haxe library/haxe.io.UInt8Array` | hl-bytecode | `answers fails at 0: "threw Can't cast haxe.io.ArrayBufferViewImpl to hl.types.ArrayDyn" for "an answer" [extends Test...` |
+| `haxe library/haxe.io.UInt16Array` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
+| `haxe library/haxe.io.UInt32Array` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
+| `haxe library/haxe.io.UInt8Array` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe library/haxe.iterators.StringIteratorUnicode` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe library/haxe.iterators.StringKeyValueIteratorUnicode` | hxcpp-cppia | `answers fails at 0: "threw Null Function Pointer" for "an answer"` |
-| `haxe library/haxe.iterators.StringKeyValueIteratorUnicode` | hxcpp-cppia-jit | `answers fails at 0: "threw Null Function" for "an answer"` |
 | `haxe library/haxe.iterators.StringKeyValueIteratorUnicode` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe library/haxe.zip.Compress` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe library/haxe.zip.Uncompress` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe library/sys.io.File` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue11743.test` | hxcpp-cppia, hxcpp-cppia-jit | `ends the process` |
 | `haxe issues/Issue2861.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue8764.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 0: 0 for null` |
 | `haxe issues/Issue8764.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe library/haxe.atomic.AtomicBool` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new haxe.atomic.AtomicBool, an abstract with no class at runtime` |
 | `haxe library/haxe.atomic.AtomicBool` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe library/haxe.atomic.AtomicBool` | hlvm-interp | `gives no answer` |
-| `haxe library/haxe.atomic.AtomicInt` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: new haxe.atomic.AtomicInt, an abstract with no class at runtime` |
 | `haxe library/haxe.atomic.AtomicInt` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe library/haxe.atomic.AtomicInt` | hlvm-interp | `gives no answer` |
-| `haxe library/haxe.atomic.AtomicObject` | hl-interp | `two equal texts written in a script are two objects` |
 | `haxe library/haxe.atomic.AtomicObject` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe library/haxe.atomic.AtomicObject` | hlvm-interp | `two equal texts written in a script are two objects` |
-| `enums/structure patterns with a field that may be missing` | hxcpp-cppia, hxcpp-cppia-jit | `answers nullnullkx` |
-| `enums/structure patterns with a field that may be missing` | hl-bytecode | `answers 0none` |
-| `enums/nested structure patterns with a field that may be missing` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers other,two a,other,other` |
 
 ## Where a script is not what Haxe is, on purpose
 
@@ -2728,6 +3568,7 @@ The same in every column. Haxe's own answer is on the right.
 | `nulls/field of a field read` | `a field of null reads null` | `threw field access on null on eval, ended the process on hxcpp` |
 | `nulls/property of an object read` | `a field of null reads null` | `threw Null Access on eval, ended the process on hxcpp` |
 | `nulls/field of a structure read` | `a field of null reads null` | `threw field access on null on eval, ended the process on hxcpp` |
+| `nulls/length of an array read` | `a field of null reads null` | `threw Null Access on eval, false on hxcpp` |
 | `host arrays/ints as Array<Float>*` | `an array is taken for one of another number type, which Haxe wants a cast for` | `does not compile` |
 | `host arrays/floats as Array<Int>*` | `an array is taken for one of another number type, which Haxe wants a cast for` | `does not compile` |
 | `host arrays/dynInts as Array<Int>*` | `an array is taken for one of another number type, which Haxe wants a cast for` | `does not compile` |
@@ -2813,3 +3654,23 @@ The same in every column. Haxe's own answer is on the right.
 | `refusals/mixed array and map literal` | `the error Haxe gives when it compiles, given when it is reached` | `does not compile` |
 | `refusals/super as a value, not a call` | `super can be read as a value` | `does not compile` |
 | `refusals/a static extension on an unknown receiver` | `an extension is found whatever the type of the value is` | `threw Cannot call null on eval, threw Null Function Pointer on hxcpp` |
+| `overrides/open, parameter without a type*` | `an override that leaves a type out has the one the base wrote` | `does not compile` |
+| `overrides/maybeWhole, parameter Null<Int>, result without a type` | `an override that leaves a type out has the one the base wrote` | `does not compile` |
+| `overrides/maybeWhole, parameter without a type, result without a type` | `an override that leaves a type out has the one the base wrote` | `does not compile` |
+| `overrides/maybeWhole, parameter Dynamic*` | `a parameter declared Dynamic takes what the base hands over` | `does not compile` |
+| `overrides/maybeBroken, parameter Null<Float>, result without a type` | `an override that leaves a type out has the one the base wrote` | `does not compile` |
+| `overrides/maybeBroken, parameter without a type*` | `an override that leaves a type out has the one the base wrote` | `does not compile` |
+| `overrides/maybeBroken, parameter Dynamic*` | `a parameter declared Dynamic takes what the base hands over` | `does not compile` |
+| `overrides/maybeFlag, parameter Null<Bool>, result without a type` | `an override that leaves a type out has the one the base wrote` | `does not compile` |
+| `overrides/maybeFlag, parameter without a type, result without a type` | `an override that leaves a type out has the one the base wrote` | `does not compile` |
+| `overrides/maybeFlag, parameter Dynamic*` | `a parameter declared Dynamic takes what the base hands over` | `does not compile` |
+| `overrides/table, parameter without a type*` | `an override that leaves a type out has the one the base wrote` | `does not compile` |
+| `overrides/nothing given back` | `an override that leaves a type out has the one the base wrote` | `does not compile` |
+| `overrides/parameters of every kind, none typed` | `an override that leaves a type out has the one the base wrote` | `does not compile` |
+| `overrides/parameters of every kind, every other one typed` | `an override that leaves a type out has the one the base wrote` | `does not compile` |
+| `overrides/parameters of every kind, the others typed` | `an override that leaves a type out has the one the base wrote` | `does not compile` |
+| `overrides/a base with a type parameter, without types` | `an override that leaves a type out has the one the base wrote` | `does not compile` |
+| `statics/first values of two classes that need each other in turn` | `first values that need each other are given as soon as they can be` | `does not compile` |
+| `host classes/a safe class, *` | `@:safe is of this library, Haxe throws what a method throws` | `threw x` |
+| `host classes/a safe class over one that is not, and one that is not over a safe one` | `@:safe is of this library, Haxe throws what a method throws` | `xxx` |
+| `properties/??= on a property that holds something` | `??= reads its place once and writes only where null is, Haxe 4.3 calls the setter every time` | `5:get,get,set:5` |

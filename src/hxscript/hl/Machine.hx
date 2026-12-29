@@ -9,9 +9,6 @@ class Machine {
 	/** Whether the module is here to ask how much of the stack is left. */
 	public static var measures(default, null):Bool = hl.Api.isPrimLoaded(left);
 
-	/** Whether the module can tell a function that was cast from any other. */
-	static var tells:Bool = hl.Api.isPrimLoaded(isCast);
-
 	/** The function types made so far, by signature. */
 	static var made:Map<String, hl.Type> = new Map();
 
@@ -45,21 +42,6 @@ class Machine {
 			made.set(signature, built(@:privateAccess signature.bytes, hl.Type.get('')));
 
 		return made.get(signature);
-	}
-
-	/**
-	 * HashLink casts a function by wrapping it, and calls one without knowing its type by what is wrapped, where it does
-	 * not hand over the value that is bound to that.
-	 *
-	 * @param f A function.
-	 * @return Whether it may be one that was cast and has a value bound to it.
-	 */
-	public static inline function isTurned(f:Dynamic):Bool {
-		return tells ? isCast(f) : hl.Api.getClosureValue(f) != null;
-	}
-
-	@:hlNative("?hxscript", "is_cast") static function isCast(f:Dynamic):Bool {
-		return false;
 	}
 
 	@:hlNative("?hxscript", "stack_room") static function left():Int {

@@ -813,9 +813,12 @@ class Access {
 		}
 	}
 
-	/** @return Whether a list with a written type keeps its elements as what they are, which the lists of scripts do on hxcpp alone. */
+	/** @return Whether a list with a written type keeps its elements as what they are. */
 	public static function isStoredAs(kind:Kind):Bool {
-		return #if hxscript_cppia Types.plain(kind).match(KInt | KFloat | KBool | KText) #else false #end;
+		return switch (Types.plain(kind)) {
+			case KInt | KFloat | KBool | KText: true;
+			case _: false;
+		}
 	}
 
 	/** @return Whether an expression has a `?.` in the line that leads to its value. */

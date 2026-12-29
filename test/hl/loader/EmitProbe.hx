@@ -1,6 +1,10 @@
 import hxscript.Environment;
 import hxscript.Module;
-import hxscript.compile.Compiler;
+import hxscript.compile.Unsupported;
+import hxscript.hl.Binding.BindingKind;
+import hxscript.hl.Emitter;
+import hxscript.hl.Loader;
+import hxscript.hl.Loader.Loaded;
 import hxscript.types.ScriptedClass;
 
 /**
@@ -59,27 +63,78 @@ class EmitProbe {
 		}
 	}
 
-	/** Compiles a case and runs it. */
+	/**
+	 * Compiles a case and runs it.
+	 *
+	 * **A world is built even though this reaches for the emitter directly.** A class of the batch is
+	 * no longer a type the module holds, so `new T()` asks the world for the class the same way a
+	 * script naming a host type does, and without one there is nothing for that binding to resolve
+	 * to. Everything else here still goes around the backend on purpose, which is what makes this a
+	 * probe of the emitter rather than a second corpus run.
+	 */
 	static function compiled(src:String):String {
-		Compiler.reset();
+		var emitter:Emitter = new Emitter();
+		emitter.pack = 'p';
+
 		var env:Environment = new Environment();
-		var module:Module = new Module('', 'T', ['p'], 'emit');
+		var unit:Module = new Module('', 'T', ['p'], 'emit');
 
 		try {
-			module.parse(src);
-			env.addModule(module);
-			env.start();
+			unit.parse(src);
+			env.addModule(unit);
+			unit.init(env);
+			unit.start(env);
+			unit.startTypes(env);
 		} catch (e:Dynamic) {
 			return 'threw while loading ' + Std.string(e);
 		}
 
-		Compiler.compile(env);
-		var made:Null<Class<Dynamic>> = env.compiled.get('p.T');
-		if (made == null)
-			return 'REFUSED ' + Compiler.reasonFor('T');
+		var decls = unit.decls;
 
 		try {
-			return Std.string(Reflect.callMethod(null, Reflect.field(made, 'run'), []));
+			emitter.declare(decls, 'T');
+			emitter.emit(decls, 'T');
+		} catch (e:Unsupported) {
+			return 'REFUSED ' + e.reason;
+		}
+
+		var entry:Null<Int> = emitter.expose('T.run');
+		if (entry == null)
+			return 'REFUSED no entry point';
+
+		var module = emitter.finish();
+		module.entry = entry;
+
+		var raw:haxe.io.Bytes = module.pack();
+		var loaded:Loaded = Loader.load(raw);
+		if (loaded == null) {
+			return 'REJECTED ' + (Loader.error() ?? 'no reason given');
+		}
+
+		for (binding in emitter.bindings) {
+			Loader.set(loaded, binding.index, switch (binding.kind) {
+				case BHost:
+					var holder:Dynamic = Type.resolveClass(binding.owner);
+					holder == null ? null : Reflect.field(holder, binding.field);
+				case BSupport:
+					hxscript.hl.Emitter.support(binding.field);
+				case BConst:
+					binding.value;
+				case BOwner:
+					env.resolve(binding.owner);
+				case BModule:
+					unit.moduleFields;
+				case BSite:
+					new hxscript.hl.Runtime.Slot();
+			});
+		}
+
+		var fn:Dynamic = Loader.bind(loaded, entry);
+		if (fn == null)
+			return 'no closure';
+
+		try {
+			return Std.string(Reflect.callMethod(null, fn, []));
 		} catch (e:Dynamic) {
 			return 'threw ' + Std.string(e);
 		}

@@ -215,7 +215,7 @@ hl-bytecode|abstracts/abstract property|answers threw hxscript.types.ScriptedAbs
 hl-bytecode|abstracts/abstract in an array|answers threw Cannot call dbl
 hl-bytecode|abstracts/abstract as an argument|answers threw Cannot call dbl
 hl-bytecode|abstracts/abstract field set through this|answers 1
-hl-bytecode|abstracts/callable abstract|answers threw Invalid function function#5926DD00
+hl-bytecode|abstracts/callable abstract|answers threw Invalid function function#6EE8A5C0
 hl-bytecode|abstracts/field access operator|answers threw hxscript.types.ScriptedAbstractValue does not have field name
 hl-bytecode|abstracts/call operator|answers threw Invalid function 3
 hl-bytecode|abstracts/statics forwarded|answers threw Cannot call make
@@ -227,7 +227,7 @@ hl-bytecode|abstracts/operand converted for a static operator|answers -3:3
 hl-bytecode|abstracts/operators without a body|answers threw Cannot call v
 hl-bytecode|abstracts/compound operator of its own|answers threw Cannot call v
 hl-bytecode|abstracts/own members named bare|answers 8:6
-hl-bytecode|abstracts/text of an abstract|answers 123;123
+hl-bytecode|abstracts/text of an abstract|answers 123;<1>23
 hl-bytecode|abstracts/argument converted once|answers threw Cannot call v
 hl-bytecode|abstracts/optional argument of an abstract|answers threw Cannot call dbl
 hl-bytecode|abstracts/abstract in a map|answers threw Cannot call dbl
@@ -461,10 +461,10 @@ hl-bytecode|host arrays/nested as Array<Array<Int>>, result, written at once|ans
 hl-bytecode|host arrays/fns as Array<Void->Int>, typed local, read and written|answers threw Can't cast (dynamic ()) to (i32 ())
 hl-bytecode|host arrays/fns as Array<Void->Int>, result, written at once|answers threw Can't cast (dynamic ()) to (i32 ())
 hl-bytecode|host arrays/host calls a function a script wrote into its array|answers threw Can't cast (dynamic ()) to (i32 ())
-hl-bytecode|host arrays/host calls a function a script pushed|answers 1487935905;5;6;1487935921;
-hl-bytecode|host arrays/host calls the functions of an array a script gave it|answers 1487969521;1487969537;1487969553;
-hl-bytecode|host arrays/function a script pushed is found and taken out again|answers true:2true5;6;1488006145;
-hl-bytecode|host arrays/host array of functions grown by the host and written by a script|answers 5;6;1;2;3;4;5;1488035633;
+hl-bytecode|host arrays/host calls a function a script pushed|answers 1846353953;5;6;1846353969;
+hl-bytecode|host arrays/host calls the functions of an array a script gave it|answers 1846381217;1846381233;1846381249;
+hl-bytecode|host arrays/function a script pushed is found and taken out again|answers true:2true5;6;1846414273;
+hl-bytecode|host arrays/host array of functions grown by the host and written by a script|answers 5;6;1;2;3;4;5;1846442497;
 hl-bytecode|host arrays/host calls a function with arguments a script pushed|ends the process
 js-interp|host arrays/host reads the structures a script put into its array|answers 0.25f;7q;4.5undefined;
 js-interp|loose host arrays/host reads the structures a script put into its array|answers 0.25f;7q;4.5undefined;
@@ -610,9 +610,9 @@ hl-bytecode|overrides/vec, parameter Dynamic, result without a type|is not compi
 js-interp|overrides/arguments the host leaves out, optional in the script|answers null/null/null/null/true 1/null/null/null/true 1/2.5/false/null/true null/null/true/d/false|undefined,undefined,null,undefined,truetrue 1,undefined,null,undefined,truetrue 1,2.5,false,undef...
 hl-interp,hlvm-interp|overrides/arguments the host leaves out, with default values of the script|which Bool a call leaves out cannot be told on HashLink
 hl-bytecode|overrides/arguments the host leaves out, with default values of the script|ends the process
-hl-bytecode|overrides/arguments the host leaves out, of other types in the topmost version|ends the process or raises: Access violation
+hl-bytecode|overrides/arguments the host leaves out, of other types in the topmost version|ends the process
 hl-interp,hlvm-interp|overrides/flags the host leaves out|which Bool a call leaves out cannot be told on HashLink
-hl-bytecode|overrides/flags the host leaves out|ends the process or raises: Access violation
+hl-bytecode|overrides/flags the host leaves out|ends the process
 js-interp|overrides/super with arguments left out at the end|answers undefined,undefined,null,undefined,true 1,undefined,null,undefined,true 1,2.5,null,undefined,true 3,1.5,true,d 9,1.5,true,d 9,0.5,false,d 8,1.5,true,d 3,1.5,true,d
 eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|overrides/a base with a type parameter|a class of the host with a type parameter gets no bridge
 hl-bytecode|overrides/a base with a type parameter|answers 4|host0 host1 host2|2|host0 host1|3|host0 host1 [type Wholes of module world.T: Class HostHolding can't be extended for scripting]
@@ -629,7 +629,12 @@ hl-bytecode|host statics/value of an assignment|answers 21
 hl-bytecode|host statics/Bool setter|answers true
 hl-bytecode|host statics/String getter and setter|answers lab3
 hl-bytecode|host statics/String compound|answers lab
-hxcpp-cppia,hxcpp-cppia-jit|host statics/function getter called|is not compiled: Could not link static HostAccessors.fn (:5)
+hl-bytecode|host statics/function variable the host changes|answers 4,4,4
+hl-bytecode|host statics/function variable set after the script was made|answers threw Null access
+hl-bytecode|host statics/function variable the script changes|answers 2,2
+hl-bytecode|host statics/function variable declared Dynamic|answers threw Null access
+hl-bytecode|host statics/function property whose getter counts|answers 30,30,1
+hl-bytecode|host statics/function variable imported by name|answers 4,4
 hl-bytecode|host statics/property with storage read|answers 3
 hl-bytecode|host statics/property with storage written|answers 4
 hl-bytecode|host statics/default getter with a setter|answers 2
@@ -658,7 +663,7 @@ hl-bytecode|statics/getInstanceFields of a resolved class (interpreted: a.Holder
 hl-bytecode|statics/getInstanceFields of a resolved class with an inherited member (interpreted: a.Base)|answers threw Null access [extends Base, which is not a class this can extend]
 hl-bytecode|statics/getInstanceFields of a resolved class with an inherited member (interpreted: a.Holder)|answers threw Null access
 hl-bytecode|statics/getInstanceFields of a resolved class with an inherited member (interpreted: a.Base, a.Holder)|answers threw Null access
-hl-bytecode|statics/is and isOfType against a resolved class|is not compiled: w4032, which is neither a local nor a field here
+hl-bytecode|statics/is and isOfType against a resolved class|is not compiled: w4041, which is neither a local nor a field here
 hl-bytecode|statics/resolved class by its name and in a text (interpreted: a.Holder)|answers threw Null access
 hl-bytecode|statics/meta of a resolved class|answers nullnull
 hl-bytecode|statics/meta of a resolved class (interpreted: a.Holder)|answers threw Null access
@@ -673,9 +678,9 @@ hl-bytecode|statics/interface resolved by name (interpreted: a.Shape, b.User)|an
 hl-bytecode|statics/function variable set from outside|answers threw Null access
 hl-bytecode|statics/function variable set from outside (interpreted: f.Faults)|answers threw Null access
 hl-bytecode|statics/static method rebound and called at once|answers m
-hl-bytecode|statics/class values compared|is not compiled: w4067, which is neither a local nor a field here
-hl-bytecode|statics/class values switched on|is not compiled: w4074, which is neither a local nor a field here
-hl-bytecode|statics/class value compared with the class of an object|is not compiled: w4081, which is neither a local nor a field here
+hl-bytecode|statics/class values compared|is not compiled: w4076, which is neither a local nor a field here
+hl-bytecode|statics/class values switched on|is not compiled: w4083, which is neither a local nor a field here
+hl-bytecode|statics/class value compared with the class of an object|is not compiled: w4090, which is neither a local nor a field here
 hl-bytecode|statics/static function variable of another class|is not compiled: names Hold, which nothing at runtime answers to
 hl-bytecode|statics/instance function variable set twice from outside|is not compiled: names Hold, which nothing at runtime answers to
 hl-bytecode|statics/dynamic method rebound|answers threw world.T does not have field hook
@@ -800,6 +805,9 @@ hl-bytecode|borders/parts of an enum value|answers threw Cannot call getName
 hl-bytecode|borders/parts of an enum value (interpreted: a.Trips)|answers threw Cannot call getName
 hl-bytecode|borders/enum asked by its own functions|answers threw Null access
 hl-bytecode|borders/enum asked by its own functions (interpreted: a.Trips)|answers threw Null access
+hl-bytecode|borders/values that go by their declared type|answers threw Cannot call tell
+hl-bytecode|borders/values that go by their declared type (interpreted: a.Till)|answers threw Cannot call tell
+hl-bytecode|borders/values that go by their declared type (interpreted: b.T)|answers threw Cannot call tell
 hl-bytecode|borders/object of a class written as a structure|answers threw Cannot call text [its static Spots.last holds an object made before its class was compiled]
 hl-bytecode|borders/object of a class written as a structure (interpreted: a.Spots)|answers threw Cannot call text
 hl-bytecode|borders/class given as a value|answers false false Kind User false
@@ -854,9 +862,9 @@ hl-bytecode|host/an enum abstract accessor on a value|is not compiled: uses Host
 hl-bytecode|host/an enum abstract constructor, through an import|is not compiled: uses HostFlag, an abstract of the host
 hl-bytecode|host/an enum abstract constructor, unimported|is not compiled: uses HostFlag, an abstract of the host
 js-interp|host/a host static that changes|answers threw Cannot call Float.getTime
-js-interp|loose host/a host static that changes|answers threw Cannot call Float.getTime [script loose4556: Cannot call Float.getTime]
+js-interp|loose host/a host static that changes|answers threw Cannot call Float.getTime [script loose4568: Cannot call Float.getTime]
 js-interp|host/haxe.Json round trip|answers threw Null access to field stringify
-js-interp|loose host/haxe.Json round trip|answers threw Null access to field stringify [script loose4573: Null access to field stringify]
+js-interp|loose host/haxe.Json round trip|answers threw Null access to field stringify [script loose4585: Null access to field stringify]
 hl-bytecode|twins/AbstractChoices.into|is not compiled: a FirstOf where a Int was declared
 hl-bytecode|twins/AbstractChoices of the host.into|is not compiled: uses TakenFloatFirst, an abstract of the host
 hl-bytecode|twins/AbstractChoices.outOf|is not compiled: a FirstOf where a Int was declared
@@ -1271,6 +1279,146 @@ hl-bytecode|twins/basics.Whole.insideElsewhere|is not compiled: the operator +=
 hl-bytecode|twins/basics.Whole.chained|is not compiled: the operator +=
 hl-bytecode|twins/basics.Whole.local|is not compiled: the operator +=
 hl-bytecode|twins/basics.Whole.captured|is not compiled: the operator +=
+hl-bytecode|twins/beside.Changed.assignWhole|answers differs at 33-34,36 of 40: "6" for "w" [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.Changed.assignWhole (interpreted: beside.Till)|answers differs at 33-34,36 of 40: "6" for "w"
+hl-bytecode|twins/beside.Changed.assignWholeMore|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Changed.textWhole|answers differs at 33,35-40 of 40: "s3" for "sw" [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.Changed.textWhole (interpreted: beside.Till)|answers differs at 33,35-40 of 40: "s3" for "sw"
+hl-bytecode|twins/beside.Changed.textWholeMore|answers differs at 9-12,17,19-20 of 32: "s3" for "sw" [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.Changed.textWholeMore (interpreted: beside.Till)|answers differs at 9-12,17,19-20 of 32: "s3" for "sw"
+hl-bytecode|twins/beside.Changed.turnWhole|ends the process
+hl-bytecode|twins/beside.Changed.turnWhole (interpreted: beside.Till)|ends the process
+hl-bytecode|twins/beside.Changed.stepWhole|answers differs at 5 of 10: "4" for "<4>" [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.Changed.stepWhole (interpreted: beside.Till)|answers differs at 5 of 10: "4" for "<4>"
+hl-bytecode|twins/beside.Changed.conditionWhole|answers differs at 1-2 of 2: "no" for "yes" [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.Changed.conditionWhole (interpreted: beside.Till)|answers differs at 1-2 of 2: "no" for "yes"
+hl-bytecode|twins/beside.Changed.assignFraction|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Changed.textFraction|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Changed.assignText|answers differs at 8,10,13 of 16: "<w>w" for "<<w>w>" [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.Changed.assignText (interpreted: beside.Till)|answers differs at 8,10,13 of 16: "<w>w" for "<<w>w>"
+hl-bytecode|twins/beside.Changed.textText|answers differs at 17-20,25-28,33,35-36 of 40: "sw" for "s<w>" [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.Changed.textText (interpreted: beside.Till)|answers differs at 17-20,25-28,33,35-36 of 40: "sw" for "s<w>"
+hl-bytecode|twins/beside.Changed.textTextMore|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Changed.conditionTruth|answers differs at 7-8 of 8: "yes" for "no" [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.Changed.conditionTruth (interpreted: beside.Till)|answers differs at 7-8 of 8: "yes" for "no"
+hl-bytecode|twins/beside.Changed.textTruth|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Equal.sameWhole|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Equal.sameWholeMore|answers differs at 27-32,35-36 of 40: true for false [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.Equal.sameWholeMore (interpreted: beside.Till)|answers differs at 27-32,35-36 of 40: true for false
+hl-bytecode|twins/beside.Equal.sameWholeRest2|answers differs at 1-2,10-17,23-25,27-28,31-32,36-37 of 40: true for false [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.Equal.sameWholeRest2 (interpreted: beside.Till)|answers differs at 1-2,10-17,23-25,27-28,31-32,36-37 of 40: true for false
+hl-bytecode|twins/beside.Equal.sameWholeRest3|answers differs at 5-10,18-19,22-23,31-40 of 40: false for true [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.Equal.sameWholeRest3 (interpreted: beside.Till)|answers differs at 5-10,18-19,22-23,31-40 of 40: false for true
+hl-bytecode|twins/beside.Equal.sameWholeRest4|answers differs at 1-4,7-8,11-12,35-36 of 40: false for true [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.Equal.sameWholeRest4 (interpreted: beside.Till)|answers differs at 1-4,7-8,11-12,35-36 of 40: false for true
+hl-bytecode|twins/beside.Equal.sameWholeRest5|answers differs at 2-3,6-7,10,12,16-17,20-21 of 40: false for true [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.Equal.sameWholeRest5 (interpreted: beside.Till)|answers differs at 2-3,6-7,10,12,16-17,20-21 of 40: false for true
+hl-bytecode|twins/beside.Equal.sameWholeRest6|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Equal.sameWholeRest7|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Equal.sameFraction|answers differs at 29-30,33-40 of 40: false for true [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.Equal.sameFraction (interpreted: beside.Till)|answers differs at 29-30,33-40 of 40: false for true
+hl-bytecode|twins/beside.Equal.sameFractionMore|answers differs at 3-4,12-13,16-19,25-26,29-30,37-38 of 40: false for true [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.Equal.sameFractionMore (interpreted: beside.Till)|answers differs at 3-4,12-13,16-19,25-26,29-30,37-38 of 40: false for true
+hl-bytecode|twins/beside.Equal.sameFractionRest2|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Equal.sameText|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Equal.sameTextMore|answers differs at 17-22,33-38 of 40: true for false [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.Equal.sameTextMore (interpreted: beside.Till)|answers differs at 17-22,33-38 of 40: true for false
+hl-bytecode|twins/beside.Equal.sameTextRest2|answers differs at 9-11,13-14,25-26,29-30,33-34,39-40 of 40: true for false [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.Equal.sameTextRest2 (interpreted: beside.Till)|answers differs at 9-11,13-14,25-26,29-30,33-34,39-40 of 40: true for false
+hl-bytecode|twins/beside.Equal.sameTextRest3|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Equal.sameTextRest4|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Equal.sameTextRest5|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Equal.sameTruth|answers differs at 10-11 of 18: true for false [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.Equal.sameTruth (interpreted: beside.Till)|answers differs at 10-11 of 18: true for false
+hl-bytecode|twins/beside.Equal.sameObject|answers differs at 21-22 of 32: false for true [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.Equal.sameObject (interpreted: beside.Till)|answers differs at 21-22 of 32: false for true
+hl-bytecode|twins/beside.EqualNull.sameWhole|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.EqualNull.sameWholeMore|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.EqualNull.sameWholeRest2|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.EqualNull.sameWholeRest3|answers differs at 9-10,19-20,23-26 of 40: true for false [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.EqualNull.sameWholeRest3 (interpreted: beside.Till)|answers differs at 9-10,19-20,23-26 of 40: true for false
+hl-bytecode|twins/beside.EqualNull.sameWholeRest4|answers differs at 21-22,25-28,31,33 of 40: false for true [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.EqualNull.sameWholeRest4 (interpreted: beside.Till)|answers differs at 21-22,25-28,31,33 of 40: false for true
+hl-bytecode|twins/beside.EqualNull.sameWholeRest5|answers differs at 3-4 of 40: true for false [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.EqualNull.sameWholeRest5 (interpreted: beside.Till)|answers differs at 3-4 of 40: true for false
+hl-bytecode|twins/beside.EqualNull.sameWholeRest6|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.EqualNull.sameWholeRest7|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.EqualNull.sameFraction|answers differs at 35-36,39-40 of 40: false for true [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.EqualNull.sameFraction (interpreted: beside.Till)|answers differs at 35-36,39-40 of 40: false for true
+hl-bytecode|twins/beside.EqualNull.sameFractionMore|answers differs at 3-4,7-12 of 40: false for true [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.EqualNull.sameFractionMore (interpreted: beside.Till)|answers differs at 3-4,7-12 of 40: false for true
+hl-bytecode|twins/beside.EqualNull.sameFractionRest2|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.EqualNull.sameText|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.EqualNull.sameTextMore|answers differs at 23-24,39-40 of 40: true for false [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.EqualNull.sameTextMore (interpreted: beside.Till)|answers differs at 23-24,39-40 of 40: true for false
+hl-bytecode|twins/beside.EqualNull.sameTextRest2|answers differs at 15-16,37-38 of 40: true for false [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.EqualNull.sameTextRest2 (interpreted: beside.Till)|answers differs at 15-16,37-38 of 40: true for false
+hl-bytecode|twins/beside.EqualNull.sameTextRest3|answers differs at 1-2 of 40: true for false [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.EqualNull.sameTextRest3 (interpreted: beside.Till)|answers differs at 1-2 of 40: true for false
+hl-bytecode|twins/beside.EqualNull.sameTextRest4|answers differs at 7-8,11-14,20,25-26 of 40: true for false [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.EqualNull.sameTextRest4 (interpreted: beside.Till)|answers differs at 7-8,11-14,20,25-26 of 40: true for false
+hl-bytecode|twins/beside.EqualNull.sameTextRest5|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.EqualNull.sameTruth|answers differs at 11-12 of 20: false for true [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.EqualNull.sameTruth (interpreted: beside.Till)|answers differs at 11-12 of 20: false for true
+hl-bytecode|twins/beside.EqualNull.sameObject|answers differs at 21-24 of 32: false for true [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.EqualNull.sameObject (interpreted: beside.Till)|answers differs at 21-24 of 32: false for true
+hl-bytecode|twins/beside.Ordered.otherWhole|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Ordered.otherWholeMore|answers differs at 3-4,12,14,21,23,32,38 of 40: false for true [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.Ordered.otherWholeMore (interpreted: beside.Till)|answers differs at 3-4,12,14,21,23,32,38 of 40: false for true
+hl-bytecode|twins/beside.Ordered.otherWholeRest2|answers differs at 5,9-13,20,36-37,40 of 40: false for true [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.Ordered.otherWholeRest2 (interpreted: beside.Till)|answers differs at 5,9-13,20,36-37,40 of 40: false for true
+hl-bytecode|twins/beside.Ordered.otherWholeRest3|answers differs at 3,7,14 of 40: false for true [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.Ordered.otherWholeRest3 (interpreted: beside.Till)|answers differs at 3,7,14 of 40: false for true
+hl-bytecode|twins/beside.Ordered.otherWholeRest4|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Ordered.sameWhole|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Ordered.sameWholeMore|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Ordered.otherFraction|answers differs at 19-20,23,28,32 of 40: true for false [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.Ordered.otherFraction (interpreted: beside.Till)|answers differs at 19-20,23,28,32 of 40: true for false
+hl-bytecode|twins/beside.Ordered.otherFractionMore|answers differs at 1 of 11: true for false [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.Ordered.otherFractionMore (interpreted: beside.Till)|answers differs at 1 of 11: true for false
+hl-bytecode|twins/beside.Ordered.sameFraction|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Ordered.otherText|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Ordered.otherTextMore|answers differs at 3,5,10,15,17,22,27,29,34,39 of 40: false for true [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.Ordered.otherTextMore (interpreted: beside.Till)|answers differs at 3,5,10,15,17,22,27,29,34,39 of 40: false for true
+hl-bytecode|twins/beside.Ordered.otherTextRest2|answers differs at 8,38,40 of 40: false for true [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.Ordered.otherTextRest2 (interpreted: beside.Till)|answers differs at 8,38,40 of 40: false for true
+hl-bytecode|twins/beside.Ordered.otherTextRest3|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Ordered.sameText|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Ordered.sameTextMore|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Ordered.otherTruth|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Ordered.sameTruth|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Ordered.otherObject|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Ordered.sameObject|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Reckoned.reckonWhole|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Reckoned.reckonWholeMore|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Reckoned.reckonWholeRest2|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Reckoned.reckonWholeRest3|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Sums.addWhole|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Sums.addWholeMore|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Sums.addWholeRest2|answers differs at 21-24,28-29,34-39 of 40: "3w" for "ww" [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.Sums.addWholeRest2 (interpreted: beside.Till)|answers differs at 21-24,28-29,34-39 of 40: "3w" for "ww"
+hl-bytecode|twins/beside.Sums.addWholeRest3|answers differs at 3-10,35-38 of 40: "3" for "wnull" [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.Sums.addWholeRest3 (interpreted: beside.Till)|answers differs at 3-10,35-38 of 40: "3" for "wnull"
+hl-bytecode|twins/beside.Sums.addWholeRest4|answers differs at 2-9,27-30,34-35,40 of 40: "3" for "wnull" [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.Sums.addWholeRest4 (interpreted: beside.Till)|answers differs at 2-9,27-30,34-35,40 of 40: "3" for "wnull"
+hl-bytecode|twins/beside.Sums.addWholeRest5|answers differs at 1 of 39: "0" for "nullnull" [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.Sums.addWholeRest5 (interpreted: beside.Till)|answers differs at 1 of 39: "0" for "nullnull"
+hl-bytecode|twins/beside.Sums.addWholeElsewhere|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Sums.addFraction|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Sums.addFractionMore|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Sums.addFractionElsewhere|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Sums.addText|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Sums.addTextMore|answers differs at 17-20,25-32 of 40: "ww" for "<w>w" [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.Sums.addTextMore (interpreted: beside.Till)|answers differs at 17-20,25-32 of 40: "ww" for "<w>w"
+hl-bytecode|twins/beside.Sums.addTextRest2|answers differs at 7-10,15-22,37-40 of 40: "ww" for "<w>w" [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.Sums.addTextRest2 (interpreted: beside.Till)|answers differs at 7-10,15-22,37-40 of 40: "ww" for "<w>w"
+hl-bytecode|twins/beside.Sums.addTextRest3|answers differs at 5-6,11-12 of 40: "wnull" for "(w)null" [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.Sums.addTextRest3 (interpreted: beside.Till)|answers differs at 5-6,11-12 of 40: "wnull" for "(w)null"
+hl-bytecode|twins/beside.Sums.addTruth|answers differs at 5-6,11-12,17-18,23-24 of 24: "1" for "truenull" [its static Till.p holds an object made before its class was compiled]
+hl-bytecode|twins/beside.Sums.addTruth (interpreted: beside.Till)|answers differs at 5-6,11-12,17-18,23-24 of 24: "1" for "truenull"
+hl-bytecode|twins/beside.Together.sameWhole|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Together.sameText|is not compiled: its static Till.p holds an object made before its class was compiled
+hl-bytecode|twins/beside.Together.sameTextMore|is not compiled: its static Till.p holds an object made before its class was compiled
 hl-bytecode|twins/calls.Arguments.constructors|answers differs at 5-7 of 7: "threw Cannot call toArray" for "11a1ab" [this expression as a value]
 hl-bytecode|twins/calls.Arguments.constructors (interpreted: calls.Arguments)|answers differs at 5-7 of 7: "threw Cannot call toArray" for "11a1ab"
 hl-bytecode|twins/calls.Arguments.methods|is not compiled: this expression as a value
@@ -1533,6 +1681,90 @@ hl-bytecode|twins/generics.Filled.nested (interpreted: generics.Till)|answers di
 hl-bytecode|twins/generics.Filled.grids|answers differs at 1-14 of 14: "threw Cannot call show" for "c150c150"
 hl-bytecode|twins/generics.Filled.grids (interpreted: generics.Till)|answers differs at 1-14 of 14: "threw Cannot call show" for "c150c150"
 hl-bytecode|twins/generics.Filled.grids (interpreted: generics.Filled)|answers differs at 7-14 of 14: "threw Cannot call raw" for 600
+hl-bytecode|twins/given.Absent.lists|is not compiled: _, which is neither a local nor a field here
+hl-bytecode|twins/given.Absent.maps|is not compiled: _, which is neither a local nor a field here
+hl-bytecode|twins/given.Absent.structures|is not compiled: _, which is neither a local nor a field here
+hl-bytecode|twins/given.Absent.handed|is not compiled: _, which is neither a local nor a field here
+hl-bytecode|twins/given.Absent.bound|is not compiled: _, which is neither a local nor a field here
+hl-bytecode|twins/given.Absent.opened|is not compiled: _, which is neither a local nor a field here
+hl-bytecode|twins/given.Absent.empty|is not compiled: _, which is neither a local nor a field here
+hl-bytecode|twins/given.Absent.chosen|is not compiled: _, which is neither a local nor a field here
+hl-bytecode|twins/given.Accessors.written|answers differs at 3 of 5: 3 for 6
+hl-bytecode|twins/given.Accessors.both|answers differs at 3 of 5: 7 for 14
+hl-bytecode|twins/given.Allowed.byAllow|is not compiled: the operator -=
+hl-bytecode|twins/given.Allowed.byAccess|is not compiled: the operator -=
+hl-bytecode|twins/given.Firsts.statics|answers differs at 1-11 of 11: "threw Cannot call tell" for "int3"
+hl-bytecode|twins/given.Firsts.fields|answers differs at 1-8 of 8: "threw Cannot call tell" for "int3"
+hl-bytecode|twins/given.Into.lists|answers differs at 1-11 of 11: "threw Cannot call show" for "c250;c150"
+hl-bytecode|twins/given.Into.lists (interpreted: given.Coins)|answers differs at 1-11 of 11: "threw Cannot call show" for "c250;c150"
+hl-bytecode|twins/given.Into.lists (interpreted: given.Hold)|answers differs at 1-11 of 11: "threw Float should be Int" for "c250;c150"
+hl-bytecode|twins/given.Into.lists (interpreted: given.Coins, given.Hold)|answers differs at 1-11 of 11: "threw Float should be Int" for "c250;c150"
+hl-bytecode|twins/given.Into.lists (interpreted: given.Into)|answers differs at 1-11 of 11: "threw Cannot call show" for "c250;c150"
+hl-bytecode|twins/given.Into.lists (interpreted: given.Coins, given.Into)|answers differs at 1-11 of 11: "threw Cannot call show" for "c250;c150"
+hl-bytecode|twins/given.Into.maps|answers differs at 1-2 of 2: "threw Cannot call set" for "ac250;bc150"
+hl-bytecode|twins/given.Into.maps (interpreted: given.Coins)|answers differs at 1-2 of 2: "threw Cannot call set" for "ac250;bc150"
+hl-bytecode|twins/given.Into.maps (interpreted: given.Hold)|answers differs at 1-2 of 2: "threw Float should be Int" for "ac250;bc150"
+hl-bytecode|twins/given.Into.maps (interpreted: given.Coins, given.Hold)|answers differs at 1-2 of 2: "threw Float should be Int" for "ac250;bc150"
+hl-bytecode|twins/given.Into.maps (interpreted: given.Into)|answers differs at 1-2 of 2: "threw Array has no field set" for "ac250;bc150"
+hl-bytecode|twins/given.Into.maps (interpreted: given.Coins, given.Into)|answers differs at 1-2 of 2: "threw Array has no field set" for "ac250;bc150"
+hl-bytecode|twins/given.Into.structures|answers differs at 1-4 of 4: "threw Cannot call show" for "c350c150"
+hl-bytecode|twins/given.Into.structures (interpreted: given.Coins)|answers differs at 1-4 of 4: "threw Cannot call show" for "c350c150"
+hl-bytecode|twins/given.Into.structures (interpreted: given.Hold)|answers differs at 1-4 of 4: "threw Float should be Int" for "c350c150"
+hl-bytecode|twins/given.Into.structures (interpreted: given.Coins, given.Hold)|answers differs at 1-4 of 4: "threw Float should be Int" for "c350c150"
+hl-bytecode|twins/given.Into.structures (interpreted: given.Into)|answers differs at 1-4 of 4: "threw Cannot call show" for "c350c150"
+hl-bytecode|twins/given.Into.structures (interpreted: given.Coins, given.Into)|answers differs at 1-4 of 4: "threw Cannot call show" for "c350c150"
+hl-bytecode|twins/given.Joined.lists|is not compiled: this expression as a value
+hl-bytecode|twins/given.Joined.branches|is not compiled: this expression as a value
+hl-bytecode|twins/given.Joined.handedOn|is not compiled: this expression as a value
+hl-bytecode|twins/given.Joined.others|is not compiled: this expression as a value
+hl-bytecode|twins/given.Keyed.amounts|is not compiled: Down, which is neither a local nor a field here
+hl-bytecode|twins/given.Keyed.names|is not compiled: Down, which is neither a local nor a field here
+hl-bytecode|twins/given.Keyed.kinds|is not compiled: Down, which is neither a local nor a field here
+hl-bytecode|twins/given.Keyed.undeclared|is not compiled: Down, which is neither a local nor a field here
+hl-bytecode|twins/given.Keyed.gathered|is not compiled: Down, which is neither a local nor a field here
+hl-bytecode|twins/given.Keyed.towards|is not compiled: Down, which is neither a local nor a field here
+hl-bytecode|twins/given.Keyed.own|is not compiled: Down, which is neither a local nor a field here
+hl-bytecode|twins/given.Keyed.held|is not compiled: Down, which is neither a local nor a field here
+hl-bytecode|twins/given.Keyed.places|is not compiled: Down, which is neither a local nor a field here
+hl-bytecode|twins/given.Keyed.helped|is not compiled: Down, which is neither a local nor a field here
+hl-bytecode|twins/given.Keyed.skipped|is not compiled: Down, which is neither a local nor a field here
+hl-bytecode|twins/given.Kinds.declared|is not compiled: a type that is not written as a name
+hl-bytecode|twins/given.Kinds.used|is not compiled: a type that is not written as a name
+hl-bytecode|twins/given.Kinds.fields|is not compiled: a type that is not written as a name
+hl-bytecode|twins/given.Mapped.ofObjects|answers differs at 1-9 of 9: "c5050225" for "c730"
+hl-bytecode|twins/given.Mapped.ofObjects (interpreted: given.Coins)|answers differs at 1-9 of 9: "c5050225" for "c730"
+hl-bytecode|twins/given.Mapped.ofLists|answers differs at 1-2 of 2: "c5050225" for "c730"
+hl-bytecode|twins/given.Mapped.ofLists (interpreted: given.Coins)|answers differs at 1-2 of 2: "c5050225" for "c730"
+hl-bytecode|twins/given.Mapped.added|answers differs at 1-9 of 9: "threw Cannot call show" for "c850"
+hl-bytecode|twins/given.Mapped.added (interpreted: given.Coins)|answers differs at 1-9 of 9: "threw Cannot call show" for "c850"
+hl-bytecode|twins/given.Mapped.asText|answers differs at 2,5,7,9-13 of 13: "1" for "p1"
+hl-bytecode|twins/given.Mapped.asText (interpreted: given.Coins)|answers differs at 12-13 of 13: "5" for "p5"
+hl-bytecode|twins/given.Mapped.asText (interpreted: given.Mapped)|answers differs at 2,5,7,9-11 of 13: "1" for "p1"
+hl-bytecode|twins/given.Nothings.asked|answers differs at 1-14 of 14: "threw Cannot call show" for "wordnull"
+hl-bytecode|twins/given.Nothings.elements|answers differs at 1-6 of 6: "threw Null access" for "at1"
+hl-bytecode|twins/given.Nothings.operators|answers differs at 1,3-5 of 7: "nullx" for "plusx"
+hl-bytecode|twins/given.Nothings.conditions|answers differs at 2-8 of 8: 2 for 1
+hl-bytecode|twins/given.Nothings.steps|answers differs at 1-7 of 7: "threw Cannot call tell" for "none"
+hl-bytecode|twins/given.Nothings.texts|answers differs at 1-9 of 14: false for true
+hl-bytecode|twins/given.Overloads.statics|is not compiled: this expression as a value
+hl-bytecode|twins/given.Overloads.leftOut|is not compiled: this expression as a value
+hl-bytecode|twins/given.Overloads.methods|is not compiled: this expression as a value
+hl-bytecode|twins/given.Overloads.ofModule|is not compiled: this expression as a value
+hl-bytecode|twins/given.Themselves.chains|answers differs at 4 of 4: "threw Cannot call tell" for "0"
+hl-bytecode|twins/given.Themselves.wrapping|answers differs at 1-7 of 7: "threw Cannot call tell" for "a"
+hl-bytecode|twins/given.Themselves.openTypes|answers differs at 1-4 of 4: "threw Cannot call held" for 1
+hl-bytecode|twins/given.Themselves.nested|answers differs at 7-8 of 8: "threw Cannot call show" for "h0.75"
+hl-bytecode|twins/given.Wide.called|is not compiled: uses Int64, an abstract of the host
+hl-bytecode|twins/given.Wide.large|is not compiled: uses Int64, an abstract of the host
+hl-bytecode|twins/given.Wide.captured|is not compiled: uses Int64, an abstract of the host
+hl-bytecode|twins/given.Zeros.variables|is not compiled: this expression as a value
+hl-bytecode|twins/given.Zeros.functions|is not compiled: this expression as a value
+hl-bytecode|twins/given.Zeros.values|is not compiled: this expression as a value
+hl-bytecode|twins/given.Zeros.reckoned|is not compiled: this expression as a value
+hl-bytecode|twins/given.Zeros.lists|is not compiled: this expression as a value
+hl-bytecode|twins/given.Zeros.keys|is not compiled: this expression as a value
+hl-bytecode|twins/given.Zeros.fields|is not compiled: this expression as a value
+hl-bytecode|twins/given.Zeros.constructors|is not compiled: this expression as a value
 hl-bytecode|twins/inferred.Holders.structures|answers differs at 1-40 of 40: "threw Cannot call twice" for "c150" [m_str, which is neither a local nor a field here]
 hl-bytecode|twins/inferred.Holders.structures (interpreted: inferred.Holders)|answers differs at 1-40 of 40: "threw Cannot call twice" for "c150"
 hl-bytecode|twins/inferred.Holders.nested|answers differs at 1-27 of 27: "threw Cannot call twice" for "c150" [m_str, which is neither a local nor a field here]
@@ -1574,6 +1806,30 @@ hl-bytecode|twins/inferred.Values.constants|answers differs at 1-47 of 47: "thre
 hl-bytecode|twins/inferred.Values.constants (interpreted: inferred.Values)|answers differs at 1-47 of 47: "threw Cannot call twice" for "two"
 hl-bytecode|twins/inferred.Values.numbers|answers differs at 1-86 of 86: "threw Cannot call twice" for 2 [m_cents, which is neither a local nor a field here]
 hl-bytecode|twins/inferred.Values.numbers (interpreted: inferred.Values)|answers differs at 1-86 of 86: "threw Cannot call twice" for 2
+hl-bytecode|twins/left.Leaving.byFunction|answers differs at 1-3,6,9-11,14,22 of 23: "1" for "2"
+hl-bytecode|twins/left.Leaving.byFunction (interpreted: left.Till)|answers differs at 1-3,6,9-11,14,22 of 23: "1" for "2"
+eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hlvm-interp|twins/left.Leaving.asAny|a place declared Any is taken for one declared Dynamic
+hl-bytecode|twins/left.Leaving.asAny|answers differs at 1-7 of 7: "dynamic" for "1"
+hxcpp-cppia,hxcpp-cppia-jit|twins/left.Leaving.asAny (interpreted: left.Till)|a place declared Any is taken for one declared Dynamic
+hl-bytecode|twins/left.Leaving.asAny (interpreted: left.Till)|answers differs at 1-7 of 7: "dynamic" for "1"
+hxcpp-cppia,hxcpp-cppia-jit|twins/left.Leaving.asAny (interpreted: left.Leaving)|a place declared Any is taken for one declared Dynamic
+hl-bytecode|twins/left.Leaving.asAny (interpreted: left.Leaving)|answers differs at 1-7 of 7: "dynamic" for "1"
+hl-bytecode|twins/left.Leaving.intoInt|answers differs at 7,19,24,36 of 37: "1" for "2.5"
+hl-bytecode|twins/left.Leaving.intoInt (interpreted: left.Till)|answers differs at 7,19,24,36 of 37: "1" for "2.5"
+hl-bytecode|twins/left.Leaving.intoFloat|answers differs at 4,6,9,11,15,26 of 27: "1" for "2"
+hl-bytecode|twins/left.Leaving.intoFloat (interpreted: left.Till)|answers differs at 4,6,9,11,15,26 of 27: "1" for "2"
+hl-bytecode|twins/left.Leaving.intoNullInt|answers differs at 12,19,24,36 of 37: "1" for "2.5"
+hl-bytecode|twins/left.Leaving.intoNullInt (interpreted: left.Till)|answers differs at 12,19,24,36 of 37: "1" for "2.5"
+hl-bytecode|twins/left.Leaving.intoString|answers differs at 4-6,10,14-16,20,27 of 28: "1" for "2"
+hl-bytecode|twins/left.Leaving.intoString (interpreted: left.Till)|answers differs at 4-6,10,14-16,20,27 of 28: "1" for "2"
+hl-bytecode|twins/left.Leaving.intoDynamic|answers differs at 6,8,10,13,16,20,22,24,27,32,34 of 40: "null" for "1"
+hl-bytecode|twins/left.Leaving.intoDynamic (interpreted: left.Till)|answers differs at 6,8,10,13,16,20,22,24,27,32,34 of 40: "null" for "1"
+hl-bytecode|twins/left.Leaving.intoDynamicMore|answers differs at 1,8 of 9: "null" for "1"
+hl-bytecode|twins/left.Leaving.intoDynamicMore (interpreted: left.Till)|answers differs at 1,8 of 9: "null" for "1"
+hl-bytecode|twins/left.Leaving.intoEnumAbstract|answers differs at 3-5,8,11-13,16,22 of 23: "1" for "2"
+hl-bytecode|twins/left.Leaving.intoEnumAbstract (interpreted: left.Till)|answers differs at 3-5,8,11-13,16,22 of 23: "1" for "2"
+hl-bytecode|twins/left.Leaving.intoAbstract|answers differs at 2,4-6,8,10,12,14-16,18,20,22,26,28 of 29: "null" for "1"
+hl-bytecode|twins/left.Leaving.intoAbstract (interpreted: left.Till)|answers differs at 2,4-6,8,10,12,14-16,18,20,22,26,28 of 29: "null" for "1"
 hl-bytecode|twins/lists.Handed.fields|answers differs at 1-9 of 9: "threw Float should be Int" for "[100,250]" [its static Till.last holds an object made before its class was co...
 hl-bytecode|twins/lists.Handed.fields (interpreted: lists.Till)|answers differs at 1-9 of 9: "threw Float should be Int" for "[100,250]"
 hl-bytecode|twins/lists.Handed.calls|answers differs at 1-9 of 9: "threw Float should be Int" for "[100,250]" [its static Till.last holds an object made before its class was co...
@@ -1598,20 +1854,20 @@ hl-bytecode|twins/literals.Structures.generic|is not compiled: this expression a
 hl-bytecode|twins/literals.Structures.plain|is not compiled: this expression as a value
 hl-bytecode|twins/literals.Structures.converted|is not compiled: this expression as a value
 hl-bytecode|twins/members.Members.members|is not compiled: _, which is neither a local nor a field here
-hl-bytecode|twins/open.Held.variables|answers differs at 13,18-22,25-27,30,43,48-51,54-56,59-60 of 60: function#7E690220 for "1"
+hl-bytecode|twins/open.Held.variables|answers differs at 5,13,18-20,22,25-27,30,35,43,48-49,51,54-56,59-60 of 60: "c1" for "1"
 hl-bytecode|twins/open.Held.variables (interpreted: open.Till)|answers differs at 13-60 of 60: "threw Invalid number of parameters. Got 0, required 1 for function 'closed'" for "1"
 hl-bytecode|twins/open.Held.variablesBoxed|answers differs at 4-6,8-9,13-15,17-18,31,36-39,45-47,49-53,56 of 56: "1" for "c1"
 hl-bytecode|twins/open.Held.variablesBoxed (interpreted: open.Till)|answers differs at 4-6,8-9,13-15,17-18,31-56 of 56: "1" for "c1"
-hl-bytecode|twins/open.Held.lists|answers differs at 13,18-22,25-27,30,43,48-52,55-57,60 of 60: function#80204980 for "1"
+hl-bytecode|twins/open.Held.lists|answers differs at 5,13,18-20,22,25-27,30,35,43,48-50,52,55-57,60 of 60: "c1" for "1"
 hl-bytecode|twins/open.Held.lists (interpreted: open.Till)|answers differs at 13-60 of 60: "threw Invalid number of parameters. Got 0, required 1 for function 'closed'" for "1"
 hl-bytecode|twins/open.Held.listsBoxed|answers differs at 4-6,8-9,13-15,17-18 of 18: "1" for "c1"
 hl-bytecode|twins/open.Held.listsBoxed (interpreted: open.Till)|answers differs at 4-6,8-9,13-15,17-18 of 18: "1" for "c1"
-hl-bytecode|twins/open.Held.objects|answers differs at 13,18-22,25-27,30-32 of 32: function#80415DC0 for "1"
+hl-bytecode|twins/open.Held.objects|answers differs at 13,18-22,25-27,30-32 of 32: function#CD4E5820 for "1"
 hl-bytecode|twins/open.Held.objects (interpreted: open.Till)|answers differs at 13-32 of 32: "threw Invalid number of parameters. Got 0, required 1 for function 'closed'" for "1"
 hl-bytecode|twins/open.Held.objects (interpreted: open.Held)|answers differs at 31-32 of 32: "1" for "c1"
 hl-bytecode|twins/open.Held.objectsBoxed|answers differs at 4-6,8-9 of 9: "1" for "c1"
 hl-bytecode|twins/open.Held.objectsBoxed (interpreted: open.Till)|answers differs at 4-6,8-9 of 9: "1" for "c1"
-hl-bytecode|twins/open.Held.structures|answers differs at 13,18-22,25,28-29 of 29: function#77615E20 for "1"
+hl-bytecode|twins/open.Held.structures|answers differs at 5,13,18-20,22,25,28-29 of 29: "c1" for "1"
 hl-bytecode|twins/open.Held.structures (interpreted: open.Till)|answers differs at 13-29 of 29: "threw Invalid number of parameters. Got 0, required 1 for function 'closed'" for "1"
 hl-bytecode|twins/open.Held.structuresBoxed|answers differs at 4-6,8-9 of 9: "1" for "c1"
 hl-bytecode|twins/open.Held.structuresBoxed (interpreted: open.Till)|answers differs at 4-6,8-9 of 9: "1" for "c1"
@@ -1619,23 +1875,23 @@ hl-bytecode|twins/open.Held.others|answers differs at 1-2 of 2: "1" for "c1"
 hl-bytecode|twins/open.Held.others (interpreted: open.Till)|answers differs at 1-2 of 2: "1" for "c1"
 hl-bytecode|twins/open.Held.othersElsewhere|answers differs at 2 of 2: "11" for "1c1"
 hl-bytecode|twins/open.Held.othersElsewhere (interpreted: open.Till)|answers differs at 2 of 2: "11" for "1c1"
-hl-bytecode|twins/open.Told.cents|answers differs at 13,18-22,28-30,32-36,39-41,49,70-72,77-79,81-82,85 of 85: function#7D1F6060 for "1"
+hl-bytecode|twins/open.Told.cents|answers differs at 5,13,18-20,22,28-30,32-36,39-41,49,70,72,77-79,81-82,85 of 85: "c1" for "1"
 hl-bytecode|twins/open.Told.cents (interpreted: open.Till)|answers differs at 13-85 of 85: "threw Invalid number of parameters. Got 0, required 1 for function 'closed'" for "1"
 hl-bytecode|twins/open.Told.cents (interpreted: open.Told)|answers differs at 40,49,77-79,81-82 of 85: "1" for "c1"
 hl-bytecode|twins/open.Told.converted|answers differs at 1-39 of 39: "1.5" for "150"
 hl-bytecode|twins/open.Told.converted (interpreted: open.Till)|answers differs at 1-39 of 39: "1.5" for "150"
-hl-bytecode|twins/open.Told.plain|answers differs at 13,30,33,42,70 of 70: function#83FDA380 for "1"
+hl-bytecode|twins/open.Told.plain|answers differs at 13,30,33,42,70 of 70: function#CA11C080 for "1"
 hl-bytecode|twins/open.Told.plain (interpreted: open.Till)|answers differs at 13-70 of 70: "threw Invalid number of parameters. Got 0, required 1 for function 'closed'" for "1"
 hl-bytecode|twins/open.Told.plain (interpreted: open.Told)|answers differs at 42,70 of 70: "51" for "c51"
-hl-bytecode|twins/open.Told.opening|answers differs at 13,18-20,22,28-30,32-36,39,42,63,65,70 of 70: function#82681A60 for "1"
+hl-bytecode|twins/open.Told.opening|answers differs at 13,18-20,22,28-30,32-36,39,42,63,65,70 of 70: function#C2678E00 for "1"
 hl-bytecode|twins/open.Told.opening (interpreted: open.Till)|answers differs at 13-70 of 70: "threw Invalid number of parameters. Got 0, required 1 for function 'closed'" for "1"
 hl-bytecode|twins/open.Told.opening (interpreted: open.Told)|answers differs at 42,70 of 70: "51" for "c51"
 hl-bytecode|twins/open.Told.others|answers differs at 1 of 1: "1.5" for "c150"
 hl-bytecode|twins/open.Told.others (interpreted: open.Till)|answers differs at 1 of 1: "threw Float should be Int" for "c150"
 hl-bytecode|twins/open.Told.others (interpreted: open.Told)|answers differs at 1 of 1: "150" for "c150"
 hl-bytecode|twins/open.Told.compared|answers differs at 1-3,14 of 17: true for false
-hl-bytecode|twins/open.Told.comparing|answers differs at 2,4,7,28-30,35 of 35: false for true
-hl-bytecode|twins/open.Told.comparing (interpreted: open.Till)|answers differs at 2,4,19,28-30 of 35: false for true
+hl-bytecode|twins/open.Told.comparing|answers differs at 2,4,7,28,30,35 of 35: false for true
+hl-bytecode|twins/open.Told.comparing (interpreted: open.Till)|answers differs at 2,4,19,28,30 of 35: false for true
 hl-bytecode|twins/open.Told.comparing (interpreted: open.Told)|answers differs at 7,35 of 35: "51" for "c51"
 hl-bytecode|twins/open.Told.nested|answers differs at 3,31 of 31: "51" for "c51"
 hl-bytecode|twins/open.Told.nested (interpreted: open.Told)|answers differs at 3,31 of 31: "51" for "c51"
@@ -1704,6 +1960,171 @@ hl-bytecode|twins/overflow.Sums.fields|answers differs at 1-6 of 7: 2147483652 f
 hl-bytecode|twins/overflow.Sums.fields (interpreted: overflow.Till)|answers differs at 1-7 of 7: 2147483652 for -2147483644
 hl-bytecode|twins/overflow.Sums.functions|answers differs at 1-2 of 5: 2147483649 for -2147483647
 hl-bytecode|twins/overflow.Sums.functions (interpreted: overflow.Till)|answers differs at 1-2 of 5: 2147483649 for -2147483647
+hl-bytecode|twins/places.Abstracts.variables|is not compiled: the operator ??=
+hl-bytecode|twins/places.Abstracts.branches|is not compiled: the operator ??=
+hl-bytecode|twins/places.Abstracts.arguments|is not compiled: the operator ??=
+hl-bytecode|twins/places.Abstracts.argumentsMore|is not compiled: the operator ??=
+hl-bytecode|twins/places.Abstracts.results|is not compiled: the operator ??=
+hl-bytecode|twins/places.Abstracts.fields|is not compiled: the operator ??=
+hl-bytecode|twins/places.Abstracts.fieldsMore|is not compiled: the operator ??=
+hl-bytecode|twins/places.Abstracts.methods|is not compiled: the operator ??=
+hl-bytecode|twins/places.Abstracts.structures|is not compiled: the operator ??=
+hl-bytecode|twins/places.Abstracts.lists|is not compiled: the operator ??=
+hl-bytecode|twins/places.Abstracts.listsMore|is not compiled: the operator ??=
+hl-bytecode|twins/places.Abstracts.maps|is not compiled: the operator ??=
+hl-bytecode|twins/places.Abstracts.enums|is not compiled: the operator ??=
+hl-bytecode|twins/places.Abstracts.ofAbstracts|is not compiled: the operator ??=
+hl-bytecode|twins/places.Anything.variables|is not compiled: the operator ??=
+hl-bytecode|twins/places.Anything.branches|is not compiled: the operator ??=
+hl-bytecode|twins/places.Anything.arguments|is not compiled: the operator ??=
+hl-bytecode|twins/places.Anything.results|is not compiled: the operator ??=
+hl-bytecode|twins/places.Anything.fields|is not compiled: the operator ??=
+hl-bytecode|twins/places.Anything.methods|is not compiled: the operator ??=
+hl-bytecode|twins/places.Anything.structures|is not compiled: the operator ??=
+hl-bytecode|twins/places.Anything.lists|is not compiled: the operator ??=
+hl-bytecode|twins/places.Anything.maps|is not compiled: the operator ??=
+hl-bytecode|twins/places.Anything.enums|is not compiled: the operator ??=
+hl-bytecode|twins/places.Anything.ofAbstracts|is not compiled: the operator ??=
+hl-bytecode|twins/places.Choices.variables|is not compiled: the operator ??=
+hl-bytecode|twins/places.Choices.branches|is not compiled: the operator ??=
+hl-bytecode|twins/places.Choices.arguments|is not compiled: the operator ??=
+hl-bytecode|twins/places.Choices.results|is not compiled: the operator ??=
+hl-bytecode|twins/places.Choices.fields|is not compiled: the operator ??=
+hl-bytecode|twins/places.Choices.methods|is not compiled: the operator ??=
+hl-bytecode|twins/places.Choices.structures|is not compiled: the operator ??=
+hl-bytecode|twins/places.Choices.lists|is not compiled: the operator ??=
+hl-bytecode|twins/places.Choices.maps|is not compiled: the operator ??=
+hl-bytecode|twins/places.Choices.enums|is not compiled: the operator ??=
+hl-bytecode|twins/places.Choices.ofAbstracts|is not compiled: the operator ??=
+hl-bytecode|twins/places.Functions.variables|is not compiled: the operator ??=
+hl-bytecode|twins/places.Functions.branches|is not compiled: the operator ??=
+hl-bytecode|twins/places.Functions.arguments|is not compiled: the operator ??=
+hl-bytecode|twins/places.Functions.results|is not compiled: the operator ??=
+hl-bytecode|twins/places.Functions.fields|is not compiled: the operator ??=
+hl-bytecode|twins/places.Functions.methods|is not compiled: the operator ??=
+hl-bytecode|twins/places.Functions.structures|is not compiled: the operator ??=
+hl-bytecode|twins/places.Functions.lists|is not compiled: the operator ??=
+hl-bytecode|twins/places.Functions.maps|is not compiled: the operator ??=
+hl-bytecode|twins/places.Functions.enums|is not compiled: the operator ??=
+hl-bytecode|twins/places.Functions.ofAbstracts|is not compiled: the operator ??=
+eval-interp,hxcpp-interp,hl-interp,hlvm-interp|twins/places.Functions.besideFunction|a function without types tells what a type parameter stands for only by its first use
+hl-bytecode|twins/places.Functions.besideFunction|answers differs at 1-2 of 2: "threw Int is not a function" for "6" [the operator ??=]
+hxcpp-cppia,hxcpp-cppia-jit|twins/places.Functions.besideFunction (interpreted: places.Till)|a function without types tells what a type parameter stands for only by its first use
+hl-bytecode|twins/places.Functions.besideFunction (interpreted: places.Till)|answers differs at 1-2 of 2: "threw Int is not a function" for "6" [the operator ??=]
+hxcpp-cppia,hxcpp-cppia-jit|twins/places.Functions.besideFunction (interpreted: places.Functions)|a function without types tells what a type parameter stands for only by its first use
+hl-bytecode|twins/places.Functions.besideFunction (interpreted: places.Functions)|answers differs at 1-2 of 2: "threw Int is not a function" for "6"
+hl-bytecode|twins/places.Lists.variables|is not compiled: the operator ??=
+hl-bytecode|twins/places.Lists.branches|is not compiled: the operator ??=
+hl-bytecode|twins/places.Lists.arguments|is not compiled: the operator ??=
+hl-bytecode|twins/places.Lists.results|is not compiled: the operator ??=
+hl-bytecode|twins/places.Lists.fields|is not compiled: the operator ??=
+hl-bytecode|twins/places.Lists.methods|is not compiled: the operator ??=
+hl-bytecode|twins/places.Lists.structures|is not compiled: the operator ??=
+hl-bytecode|twins/places.Lists.lists|is not compiled: the operator ??=
+hl-bytecode|twins/places.Lists.maps|is not compiled: the operator ??=
+hl-bytecode|twins/places.Lists.enums|is not compiled: the operator ??=
+hl-bytecode|twins/places.Lists.ofAbstracts|is not compiled: the operator ??=
+hl-bytecode|twins/places.MaybeAbstracts.variables|is not compiled: the operator ??=
+hl-bytecode|twins/places.MaybeAbstracts.branches|is not compiled: the operator ??=
+hl-bytecode|twins/places.MaybeAbstracts.arguments|is not compiled: the operator ??=
+hl-bytecode|twins/places.MaybeAbstracts.argumentsMore|is not compiled: the operator ??=
+hl-bytecode|twins/places.MaybeAbstracts.results|is not compiled: the operator ??=
+hl-bytecode|twins/places.MaybeAbstracts.fields|is not compiled: the operator ??=
+hl-bytecode|twins/places.MaybeAbstracts.methods|is not compiled: the operator ??=
+hl-bytecode|twins/places.MaybeAbstracts.structures|is not compiled: the operator ??=
+hl-bytecode|twins/places.MaybeAbstracts.lists|is not compiled: the operator ??=
+hl-bytecode|twins/places.MaybeAbstracts.maps|is not compiled: the operator ??=
+hl-bytecode|twins/places.MaybeAbstracts.enums|is not compiled: the operator ??=
+hl-bytecode|twins/places.MaybeAbstracts.ofAbstracts|is not compiled: the operator ??=
+hl-bytecode|twins/places.MaybeNumbers.variables|is not compiled: the operator ??=
+hl-bytecode|twins/places.MaybeNumbers.branches|is not compiled: the operator ??=
+hl-bytecode|twins/places.MaybeNumbers.arguments|is not compiled: the operator ??=
+hl-bytecode|twins/places.MaybeNumbers.results|is not compiled: the operator ??=
+hl-bytecode|twins/places.MaybeNumbers.fields|is not compiled: the operator ??=
+hl-bytecode|twins/places.MaybeNumbers.methods|is not compiled: the operator ??=
+hl-bytecode|twins/places.MaybeNumbers.structures|is not compiled: the operator ??=
+hl-bytecode|twins/places.MaybeNumbers.lists|is not compiled: the operator ??=
+hl-bytecode|twins/places.MaybeNumbers.maps|is not compiled: the operator ??=
+hl-bytecode|twins/places.MaybeNumbers.enums|is not compiled: the operator ??=
+hl-bytecode|twins/places.MaybeNumbers.ofAbstracts|is not compiled: the operator ??=
+hl-bytecode|twins/places.MaybeTexts.variables|is not compiled: the operator ??=
+hl-bytecode|twins/places.MaybeTexts.branches|is not compiled: the operator ??=
+hl-bytecode|twins/places.MaybeTexts.arguments|is not compiled: the operator ??=
+hl-bytecode|twins/places.MaybeTexts.results|is not compiled: the operator ??=
+hl-bytecode|twins/places.MaybeTexts.fields|is not compiled: the operator ??=
+hl-bytecode|twins/places.MaybeTexts.methods|is not compiled: the operator ??=
+hl-bytecode|twins/places.MaybeTexts.structures|is not compiled: the operator ??=
+hl-bytecode|twins/places.MaybeTexts.lists|is not compiled: the operator ??=
+hl-bytecode|twins/places.MaybeTexts.maps|is not compiled: the operator ??=
+hl-bytecode|twins/places.MaybeTexts.enums|is not compiled: the operator ??=
+hl-bytecode|twins/places.MaybeTexts.ofAbstracts|is not compiled: the operator ??=
+hl-bytecode|twins/places.Numbers.variables|is not compiled: the operator ??=
+hl-bytecode|twins/places.Numbers.branches|is not compiled: the operator ??=
+hl-bytecode|twins/places.Numbers.arguments|is not compiled: the operator ??=
+hl-bytecode|twins/places.Numbers.results|is not compiled: the operator ??=
+hl-bytecode|twins/places.Numbers.fields|is not compiled: the operator ??=
+hl-bytecode|twins/places.Numbers.methods|is not compiled: the operator ??=
+hl-bytecode|twins/places.Numbers.structures|is not compiled: the operator ??=
+hl-bytecode|twins/places.Numbers.lists|is not compiled: the operator ??=
+hl-bytecode|twins/places.Numbers.maps|is not compiled: the operator ??=
+hl-bytecode|twins/places.Numbers.enums|is not compiled: the operator ??=
+hl-bytecode|twins/places.Numbers.ofAbstracts|is not compiled: the operator ??=
+hl-bytecode|twins/places.Objects.variables|is not compiled: the operator ??=
+hl-bytecode|twins/places.Objects.branches|is not compiled: the operator ??=
+hl-bytecode|twins/places.Objects.arguments|is not compiled: the operator ??=
+hl-bytecode|twins/places.Objects.results|is not compiled: the operator ??=
+hl-bytecode|twins/places.Objects.fields|is not compiled: the operator ??=
+hl-bytecode|twins/places.Objects.methods|is not compiled: the operator ??=
+hl-bytecode|twins/places.Objects.structures|is not compiled: the operator ??=
+hl-bytecode|twins/places.Objects.lists|is not compiled: the operator ??=
+hl-bytecode|twins/places.Objects.maps|is not compiled: the operator ??=
+hl-bytecode|twins/places.Objects.enums|is not compiled: the operator ??=
+hl-bytecode|twins/places.Objects.ofAbstracts|is not compiled: the operator ??=
+hl-bytecode|twins/places.Structures.variables|is not compiled: the operator ??=
+hl-bytecode|twins/places.Structures.branches|is not compiled: the operator ??=
+hl-bytecode|twins/places.Structures.arguments|is not compiled: the operator ??=
+hl-bytecode|twins/places.Structures.results|is not compiled: the operator ??=
+hl-bytecode|twins/places.Structures.fields|is not compiled: the operator ??=
+hl-bytecode|twins/places.Structures.methods|is not compiled: the operator ??=
+hl-bytecode|twins/places.Structures.structures|is not compiled: the operator ??=
+hl-bytecode|twins/places.Structures.lists|is not compiled: the operator ??=
+hl-bytecode|twins/places.Structures.maps|is not compiled: the operator ??=
+hl-bytecode|twins/places.Structures.enums|is not compiled: the operator ??=
+hl-bytecode|twins/places.Structures.ofAbstracts|is not compiled: the operator ??=
+hl-bytecode|twins/places.Texts.variables|is not compiled: the operator ??=
+hl-bytecode|twins/places.Texts.branches|is not compiled: the operator ??=
+hl-bytecode|twins/places.Texts.arguments|is not compiled: the operator ??=
+hl-bytecode|twins/places.Texts.argumentsMore|is not compiled: the operator ??=
+hl-bytecode|twins/places.Texts.results|is not compiled: the operator ??=
+hl-bytecode|twins/places.Texts.fields|is not compiled: the operator ??=
+hl-bytecode|twins/places.Texts.methods|is not compiled: the operator ??=
+hl-bytecode|twins/places.Texts.structures|is not compiled: the operator ??=
+hl-bytecode|twins/places.Texts.lists|is not compiled: the operator ??=
+hl-bytecode|twins/places.Texts.maps|is not compiled: the operator ??=
+hl-bytecode|twins/places.Texts.enums|is not compiled: the operator ??=
+hl-bytecode|twins/places.Texts.ofAbstracts|is not compiled: the operator ??=
+hl-bytecode|twins/places.Truths.variables|is not compiled: the operator ??=
+hl-bytecode|twins/places.Truths.branches|is not compiled: the operator ??=
+hl-bytecode|twins/places.Truths.arguments|is not compiled: the operator ??=
+hl-bytecode|twins/places.Truths.results|is not compiled: the operator ??=
+hl-bytecode|twins/places.Truths.fields|is not compiled: the operator ??=
+hl-bytecode|twins/places.Truths.methods|is not compiled: the operator ??=
+hl-bytecode|twins/places.Truths.structures|is not compiled: the operator ??=
+hl-bytecode|twins/places.Truths.lists|is not compiled: the operator ??=
+hl-bytecode|twins/places.Truths.maps|is not compiled: the operator ??=
+hl-bytecode|twins/places.Truths.enums|is not compiled: the operator ??=
+hl-bytecode|twins/places.Truths.ofAbstracts|is not compiled: the operator ??=
+hl-bytecode|twins/places.Wholes.variables|is not compiled: the operator ??=
+hl-bytecode|twins/places.Wholes.branches|is not compiled: the operator ??=
+hl-bytecode|twins/places.Wholes.arguments|is not compiled: the operator ??=
+hl-bytecode|twins/places.Wholes.results|is not compiled: the operator ??=
+hl-bytecode|twins/places.Wholes.fields|is not compiled: the operator ??=
+hl-bytecode|twins/places.Wholes.methods|is not compiled: the operator ??=
+hl-bytecode|twins/places.Wholes.structures|is not compiled: the operator ??=
+hl-bytecode|twins/places.Wholes.lists|is not compiled: the operator ??=
+hl-bytecode|twins/places.Wholes.maps|is not compiled: the operator ??=
+hl-bytecode|twins/places.Wholes.enums|is not compiled: the operator ??=
+hl-bytecode|twins/places.Wholes.ofAbstracts|is not compiled: the operator ??=
 hl-bytecode|twins/properties.Accessed.reading|is not compiled: super, which is neither a local nor a field here
 hl-bytecode|twins/properties.Accessed.writing|is not compiled: super, which is neither a local nor a field here
 hl-bytecode|twins/properties.Accessed.others|is not compiled: super, which is neither a local nor a field here
@@ -1784,6 +2205,155 @@ hl-bytecode|twins/thrown.Caught.nulls|is not compiled: this expression as a valu
 hl-bytecode|twins/thrown.Raised.objects|answers differs at 9-10,17,22,27,29,45-46,52,56,60,62 of 69: "in Err4" for "in ValueException:Err4"
 hl-bytecode|twins/thrown.Raised.objects (interpreted: thrown.Till)|answers differs at 9-10,17,22,27,29,45-46,52,56,60,62 of 69: "in Err4" for "in ValueException:Err4"
 hl-bytecode|twins/thrown.Raised.objects (interpreted: thrown.Raised)|answers differs at 8,44 of 69: "out Err4" for "in Err4"
+hl-bytecode|twins/ways.Enums.fromPlain|answers differs at 1-15 of 15: "threw Cannot call tell" for "as" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Enums.fromPlain (interpreted: ways.Till)|answers differs at 1-15 of 15: "threw Cannot call tell" for "as"
+hl-bytecode|twins/ways.Enums.fromInts|answers differs at 1-14 of 14: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Enums.fromInts (interpreted: ways.Till)|answers differs at 1-14 of 14: "threw Cannot call tell" for "via"
+hl-bytecode|twins/ways.Enums.fromFloats|answers differs at 1-15 of 15: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Enums.fromFloats (interpreted: ways.Till)|answers differs at 1-15 of 15: "threw Cannot call tell" for "via"
+hl-bytecode|twins/ways.Enums.fromAny|answers differs at 1-20 of 20: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Enums.fromAny (interpreted: ways.Till)|answers differs at 1-20 of 20: "threw Cannot call tell" for "via"
+hl-bytecode|twins/ways.Enums.byPlain|answers differs at 1-13 of 13: "threw Cannot call tell" for "one" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Enums.byPlain (interpreted: ways.Till)|answers differs at 1-13 of 13: "threw Cannot call tell" for "one"
+hl-bytecode|twins/ways.Enums.byInts|answers differs at 1-8 of 8: "threw Cannot call tell" for "one" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Enums.byInts (interpreted: ways.Till)|answers differs at 1-8 of 8: "threw Cannot call tell" for "one"
+hl-bytecode|twins/ways.Enums.byFloats|answers differs at 1-5 of 5: "threw Cannot call tell" for "two" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Enums.byFloats (interpreted: ways.Till)|answers differs at 1-5 of 5: "threw Cannot call tell" for "two"
+hl-bytecode|twins/ways.Functions.fromWhole|answers differs at 1-17 of 17: "threw Cannot call tell" for "as" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Functions.fromWhole (interpreted: ways.Till)|answers differs at 1-17 of 17: "threw Cannot call tell" for "as"
+hxcpp-cppia,hxcpp-cppia-jit|twins/ways.Functions.withoutTypes|a function written without types is not told apart where an abstract takes several types of functions
+hl-bytecode|twins/ways.Functions.withoutTypes|answers differs at 1-30 of 30: "threw Cannot call tell" for "as" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Functions.withoutTypes (interpreted: ways.Till)|answers differs at 1-30 of 30: "threw Cannot call tell" for "as"
+hl-bytecode|twins/ways.Functions.fromDynamic|answers differs at 1-20 of 20: "threw Cannot call tell" for "as" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Functions.fromDynamic (interpreted: ways.Till)|answers differs at 1-20 of 20: "threw Cannot call tell" for "as"
+hl-bytecode|twins/ways.Functions.fromWider|answers differs at 1-15 of 15: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Functions.fromWider (interpreted: ways.Till)|answers differs at 1-15 of 15: "threw Cannot call tell" for "via"
+hl-bytecode|twins/ways.Functions.fromVoid|answers differs at 1-20 of 20: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Functions.fromVoid (interpreted: ways.Till)|answers differs at 1-20 of 20: "threw Cannot call tell" for "via"
+hl-bytecode|twins/ways.Functions.fromFunction|answers differs at 1-20 of 20: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Functions.fromFunction (interpreted: ways.Till)|answers differs at 1-20 of 20: "threw Cannot call tell" for "via"
+hl-bytecode|twins/ways.Functions.byWhole|answers differs at 1-14 of 14: "threw Cannot call tell" for "one" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Functions.byWhole (interpreted: ways.Till)|answers differs at 1-14 of 14: "threw Cannot call tell" for "one"
+hl-bytecode|twins/ways.Functions.byDynamic|answers differs at 1-11 of 11: "threw Cannot call tell" for "one" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Functions.byDynamic (interpreted: ways.Till)|answers differs at 1-11 of 11: "threw Cannot call tell" for "one"
+hl-bytecode|twins/ways.Functions.byWider|answers differs at 1-8 of 8: "threw Cannot call tell" for "two" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Functions.byWider (interpreted: ways.Till)|answers differs at 1-8 of 8: "threw Cannot call tell" for "two"
+hl-bytecode|twins/ways.Functions.byVoid|answers differs at 1-4 of 4: "threw Cannot call tell" for "one" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Functions.byVoid (interpreted: ways.Till)|answers differs at 1-4 of 4: "threw Cannot call tell" for "one"
+hl-bytecode|twins/ways.Lists.fromInts|answers differs at 1-30 of 30: "threw Cannot call tell" for "as" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Lists.fromInts (interpreted: ways.Till)|answers differs at 1-30 of 30: "threw Cannot call tell" for "as"
+hl-bytecode|twins/ways.Lists.fromFloats|answers differs at 1-37 of 37: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Lists.fromFloats (interpreted: ways.Till)|answers differs at 1-37 of 37: "threw Cannot call tell" for "via"
+hl-bytecode|twins/ways.Lists.fromAnything|answers differs at 1-40 of 40: "threw Cannot call tell" for "as" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Lists.fromAnything (interpreted: ways.Till)|answers differs at 1-40 of 40: "threw Cannot call tell" for "as"
+hl-bytecode|twins/ways.Lists.fromAnythingMore|answers differs at 1-14 of 14: "threw Cannot call tell" for "as" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Lists.fromAnythingMore (interpreted: ways.Till)|answers differs at 1-14 of 14: "threw Cannot call tell" for "as"
+hl-bytecode|twins/ways.Lists.fromBases|answers differs at 1-29 of 29: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Lists.fromBases (interpreted: ways.Till)|answers differs at 1-29 of 29: "threw Cannot call tell" for "via"
+hl-bytecode|twins/ways.Lists.fromDeriveds|answers differs at 1-32 of 32: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Lists.fromDeriveds (interpreted: ways.Till)|answers differs at 1-32 of 32: "threw Cannot call tell" for "via"
+hl-bytecode|twins/ways.Lists.fromIterable|answers differs at 1-30 of 30: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Lists.fromIterable (interpreted: ways.Till)|answers differs at 1-30 of 30: "threw Cannot call tell" for "via"
+hl-bytecode|twins/ways.Lists.byInts|answers differs at 1-27 of 27: "threw Cannot call tell" for "one" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Lists.byInts (interpreted: ways.Till)|answers differs at 1-27 of 27: "threw Cannot call tell" for "one"
+hl-bytecode|twins/ways.Lists.byFloats|answers differs at 1-26 of 26: "threw Cannot call tell" for "two" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Lists.byFloats (interpreted: ways.Till)|answers differs at 1-26 of 26: "threw Cannot call tell" for "two"
+hl-bytecode|twins/ways.Lists.byAnything|answers differs at 1-27 of 27: "threw Cannot call tell" for "one" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Lists.byAnything (interpreted: ways.Till)|answers differs at 1-27 of 27: "threw Cannot call tell" for "one"
+hl-bytecode|twins/ways.Lists.byBases|answers differs at 1-8 of 8: "threw Cannot call tell" for "one" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Lists.byBases (interpreted: ways.Till)|answers differs at 1-8 of 8: "threw Cannot call tell" for "one"
+hl-bytecode|twins/ways.Lists.byDeriveds|answers differs at 1-5 of 5: "threw Cannot call tell" for "two" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Lists.byDeriveds (interpreted: ways.Till)|answers differs at 1-5 of 5: "threw Cannot call tell" for "two"
+hl-bytecode|twins/ways.Maps.fromInts|answers differs at 1-13 of 13: "threw Cannot call tell" for "as" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Maps.fromInts (interpreted: ways.Till)|answers differs at 1-13 of 13: "threw Cannot call tell" for "as"
+hl-bytecode|twins/ways.Maps.fromFloats|answers differs at 1-7 of 7: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Maps.fromFloats (interpreted: ways.Till)|answers differs at 1-7 of 7: "threw Cannot call tell" for "via"
+hl-bytecode|twins/ways.Maps.fromByNumber|answers differs at 1-10 of 10: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Maps.fromByNumber (interpreted: ways.Till)|answers differs at 1-10 of 10: "threw Cannot call tell" for "via"
+hxcpp-cppia,hxcpp-cppia-jit|twins/ways.Maps.besideInterface|IMap and Map are one kind in compiled scripts
+hl-bytecode|twins/ways.Maps.besideInterface|answers differs at 1-10 of 10: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Maps.besideInterface (interpreted: ways.Till)|answers differs at 1-10 of 10: "threw Cannot call tell" for "via"
+hl-bytecode|twins/ways.Maps.fromInterface|answers differs at 1-2 of 2: "threw Cannot call tell" for "as" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Maps.fromInterface (interpreted: ways.Till)|answers differs at 1-2 of 2: "threw Cannot call tell" for "as"
+hl-bytecode|twins/ways.Maps.byInts|answers differs at 1-10 of 10: "threw Cannot call tell" for "one" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Maps.byInts (interpreted: ways.Till)|answers differs at 1-10 of 10: "threw Cannot call tell" for "one"
+hl-bytecode|twins/ways.Maps.byFloats|answers differs at 1-3 of 3: "threw Cannot call tell" for "two" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Maps.byFloats (interpreted: ways.Till)|answers differs at 1-3 of 3: "threw Cannot call tell" for "two"
+hl-bytecode|twins/ways.Maps.byByNumber|answers differs at 1-2 of 2: "threw Cannot call tell" for "one" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Maps.byByNumber (interpreted: ways.Till)|answers differs at 1-2 of 2: "threw Cannot call tell" for "one"
+hl-bytecode|twins/ways.Numbers.fromInt|is not compiled: its static Till.b holds an object made before its class was compiled
+hl-bytecode|twins/ways.Numbers.fromIntMore|is not compiled: its static Till.b holds an object made before its class was compiled
+hl-bytecode|twins/ways.Numbers.fromFloat|is not compiled: its static Till.b holds an object made before its class was compiled
+hl-bytecode|twins/ways.Numbers.fromFloatMore|is not compiled: its static Till.b holds an object made before its class was compiled
+hl-bytecode|twins/ways.Numbers.fromNullInt|is not compiled: its static Till.b holds an object made before its class was compiled
+hl-bytecode|twins/ways.Numbers.fromNullIntMore|is not compiled: its static Till.b holds an object made before its class was compiled
+hl-bytecode|twins/ways.Numbers.fromUInt|is not compiled: its static Till.b holds an object made before its class was compiled
+hl-bytecode|twins/ways.Numbers.fromUIntMore|is not compiled: its static Till.b holds an object made before its class was compiled
+hl-bytecode|twins/ways.Numbers.fromEnumAbstract|is not compiled: its static Till.b holds an object made before its class was compiled
+hl-bytecode|twins/ways.Numbers.fromEnumAbstractMore|is not compiled: its static Till.b holds an object made before its class was compiled
+hl-bytecode|twins/ways.Numbers.fromAbstract|is not compiled: its static Till.b holds an object made before its class was compiled
+hl-bytecode|twins/ways.Numbers.fromAbstractMore|is not compiled: its static Till.b holds an object made before its class was compiled
+hl-bytecode|twins/ways.Numbers.fromDynamic|is not compiled: its static Till.b holds an object made before its class was compiled
+hl-bytecode|twins/ways.Numbers.fromDynamicMore|is not compiled: its static Till.b holds an object made before its class was compiled
+hl-bytecode|twins/ways.Numbers.byInt|is not compiled: its static Till.b holds an object made before its class was compiled
+hl-bytecode|twins/ways.Numbers.byFloat|is not compiled: its static Till.b holds an object made before its class was compiled
+hl-bytecode|twins/ways.Numbers.byNullInt|is not compiled: its static Till.b holds an object made before its class was compiled
+hl-bytecode|twins/ways.Numbers.byUInt|is not compiled: its static Till.b holds an object made before its class was compiled
+hl-bytecode|twins/ways.Numbers.byEnumAbstract|is not compiled: its static Till.b holds an object made before its class was compiled
+hl-bytecode|twins/ways.Numbers.byAbstract|is not compiled: its static Till.b holds an object made before its class was compiled
+hl-bytecode|twins/ways.Objects.fromBase|answers differs at 1-36 of 36: "threw Cannot call tell" for "as" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Objects.fromBase (interpreted: ways.Till)|answers differs at 1-36 of 36: "threw Cannot call tell" for "as"
+hl-bytecode|twins/ways.Objects.fromDerived|answers differs at 1-32 of 32: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Objects.fromDerived (interpreted: ways.Till)|answers differs at 1-32 of 32: "threw Cannot call tell" for "via"
+hl-bytecode|twins/ways.Objects.fromInterface|answers differs at 1-36 of 36: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Objects.fromInterface (interpreted: ways.Till)|answers differs at 1-36 of 36: "threw Cannot call tell" for "via"
+hl-bytecode|twins/ways.Objects.fromNullDerived|answers differs at 1-32 of 32: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Objects.fromNullDerived (interpreted: ways.Till)|answers differs at 1-32 of 32: "threw Cannot call tell" for "via"
+hl-bytecode|twins/ways.Objects.fromStructure|answers differs at 1-36 of 36: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Objects.fromStructure (interpreted: ways.Till)|answers differs at 1-36 of 36: "threw Cannot call tell" for "via"
+hl-bytecode|twins/ways.Objects.fromDynamic|answers differs at 1-36 of 36: "threw Cannot call tell" for "as" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Objects.fromDynamic (interpreted: ways.Till)|answers differs at 1-36 of 36: "threw Cannot call tell" for "as"
+hl-bytecode|twins/ways.Objects.byBase|answers differs at 1-30 of 30: "threw Cannot call tell" for "one" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Objects.byBase (interpreted: ways.Till)|answers differs at 1-30 of 30: "threw Cannot call tell" for "one"
+hl-bytecode|twins/ways.Objects.byDerived|answers differs at 1-22 of 22: "threw Cannot call tell" for "two" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Objects.byDerived (interpreted: ways.Till)|answers differs at 1-22 of 22: "threw Cannot call tell" for "two"
+hl-bytecode|twins/ways.Objects.byInterface|answers differs at 1-18 of 18: "threw Cannot call tell" for "one" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Objects.byInterface (interpreted: ways.Till)|answers differs at 1-18 of 18: "threw Cannot call tell" for "one"
+hl-bytecode|twins/ways.Objects.byNullDerived|answers differs at 1-12 of 12: "threw Cannot call tell" for "two" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Objects.byNullDerived (interpreted: ways.Till)|answers differs at 1-12 of 12: "threw Cannot call tell" for "two"
+hl-bytecode|twins/ways.Objects.byStructure|answers differs at 1-6 of 6: "threw Cannot call tell" for "one" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Objects.byStructure (interpreted: ways.Till)|answers differs at 1-6 of 6: "threw Cannot call tell" for "one"
+hl-bytecode|twins/ways.Structures.fromOne|answers differs at 1-37 of 37: "threw Cannot call tell" for "as" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Structures.fromOne (interpreted: ways.Till)|answers differs at 1-37 of 37: "threw Cannot call tell" for "as"
+hl-bytecode|twins/ways.Structures.fromFraction|answers differs at 1-34 of 34: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Structures.fromFraction (interpreted: ways.Till)|answers differs at 1-34 of 34: "threw Cannot call tell" for "via"
+hl-bytecode|twins/ways.Structures.fromOptional|answers differs at 1-37 of 37: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Structures.fromOptional (interpreted: ways.Till)|answers differs at 1-37 of 37: "threw Cannot call tell" for "via"
+hl-bytecode|twins/ways.Structures.fromTwo|answers differs at 1-31 of 31: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Structures.fromTwo (interpreted: ways.Till)|answers differs at 1-31 of 31: "threw Cannot call tell" for "via"
+hl-bytecode|twins/ways.Structures.fromTypedef|answers differs at 1-39 of 39: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Structures.fromTypedef (interpreted: ways.Till)|answers differs at 1-39 of 39: "threw Cannot call tell" for "via"
+hl-bytecode|twins/ways.Structures.fromDynamic|answers differs at 1-34 of 34: "threw Cannot call tell" for "as" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Structures.fromDynamic (interpreted: ways.Till)|answers differs at 1-34 of 34: "threw Cannot call tell" for "as"
+hl-bytecode|twins/ways.Structures.byOne|answers differs at 1-33 of 33: "threw Cannot call tell" for "one" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Structures.byOne (interpreted: ways.Till)|answers differs at 1-33 of 33: "threw Cannot call tell" for "one"
+hl-bytecode|twins/ways.Structures.byFraction|answers differs at 1-24 of 24: "threw Cannot call tell" for "two" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Structures.byFraction (interpreted: ways.Till)|answers differs at 1-24 of 24: "threw Cannot call tell" for "two"
+hl-bytecode|twins/ways.Structures.byOptional|answers differs at 1-18 of 18: "threw Cannot call tell" for "one" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Structures.byOptional (interpreted: ways.Till)|answers differs at 1-18 of 18: "threw Cannot call tell" for "one"
+hl-bytecode|twins/ways.Structures.byTwo|answers differs at 1-10 of 10: "threw Cannot call tell" for "two" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Structures.byTwo (interpreted: ways.Till)|answers differs at 1-10 of 10: "threw Cannot call tell" for "two"
+hl-bytecode|twins/ways.Structures.byTypedef|answers differs at 1-7 of 7: "threw Cannot call tell" for "one" [its static Till.b holds an object made before its class was compiled]
+hl-bytecode|twins/ways.Structures.byTypedef (interpreted: ways.Till)|answers differs at 1-7 of 7: "threw Cannot call tell" for "one"
+hl-bytecode|twins/ways.Texts.fromString|is not compiled: its static Till.b holds an object made before its class was compiled
+hl-bytecode|twins/ways.Texts.fromNullString|is not compiled: its static Till.b holds an object made before its class was compiled
+hl-bytecode|twins/ways.Texts.fromEnumAbstract|is not compiled: its static Till.b holds an object made before its class was compiled
+hl-bytecode|twins/ways.Texts.fromAny|is not compiled: its static Till.b holds an object made before its class was compiled
+hl-bytecode|twins/ways.Texts.fromDynamic|is not compiled: its static Till.b holds an object made before its class was compiled
+hl-bytecode|twins/ways.Texts.byString|is not compiled: its static Till.b holds an object made before its class was compiled
+hl-bytecode|twins/ways.Texts.byNullString|is not compiled: its static Till.b holds an object made before its class was compiled
+hl-bytecode|twins/ways.Texts.byEnumAbstract|is not compiled: its static Till.b holds an object made before its class was compiled
+hl-bytecode|twins/ways.Texts.byAny|is not compiled: its static Till.b holds an object made before its class was compiled
 hl-bytecode|haxe tests/TestArrowFunctions.testSyntax|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe tests/TestBasetypes.testArray|ends the process
 eval-interp,hl-bytecode|haxe tests/TestBasetypes.testString|ends the process
@@ -1811,8 +2381,7 @@ hl-bytecode|haxe tests/TestBytes.testBytesDataEquality|is not compiled: extends 
 hl-bytecode|haxe tests/TestBytes.testHex|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe tests/TestCasts.testCasts|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe tests/TestCasts.testInterfaces|is not compiled: extends Test, which is not a class this can extend
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp|haxe tests/TestEReg.test|escapes of a regular expression are read the way scripts always had them
-hxcpp-cppia,hxcpp-cppia-jit|haxe tests/TestEReg.test|escapes of a regular expression are read the way scripts always had them
+eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hlvm-interp|haxe tests/TestEReg.test|escapes of a regular expression are read the way scripts always had them
 hl-bytecode|haxe tests/TestEReg.test|answers fails at 0: true for false [extends Test, which is not a class this can extend]
 hl-bytecode|haxe tests/TestExceptions.testWildCardCatch|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe tests/TestExceptions.testWildCardCatch_rethrow|is not compiled: extends Test, which is not a class this can extend
@@ -1834,49 +2403,27 @@ hl-bytecode|haxe tests/TestHashMap.test|is not compiled: extends Test, which is 
 hl-bytecode|haxe tests/TestIO.test|answers fails at 0: OutsideBounds for null [extends Test, which is not a class this can extend]
 hl-bytecode|haxe tests/TestIO.testBytesBounds|answers fails at 0: OutsideBounds for null [extends Test, which is not a class this can extend]
 hl-bytecode|haxe tests/TestIO.testBytesInputSeek|is not compiled: extends Test, which is not a class this can extend
-hxcpp-cppia,hxcpp-cppia-jit|haxe tests/TestInt64.testMake|is not compiled: toInt, which a using brings for Dynamic
 hl-bytecode|haxe tests/TestInt64.testMake|is not compiled: extends Test, which is not a class this can extend
-hxcpp-cppia,hxcpp-cppia-jit|haxe tests/TestInt64.testNegateOverflow_Issue7485|is not compiled: toInt, which a using brings for Dynamic
 hl-bytecode|haxe tests/TestInt64.testNegateOverflow_Issue7485|is not compiled: extends Test, which is not a class this can extend
-hxcpp-cppia,hxcpp-cppia-jit|haxe tests/TestInt64.testGen|is not compiled: toInt, which a using brings for Dynamic
 hl-bytecode|haxe tests/TestInt64.testGen|is not compiled: extends Test, which is not a class this can extend
-hxcpp-cppia,hxcpp-cppia-jit|haxe tests/TestInt64.testIncrement|is not compiled: toInt, which a using brings for Dynamic
 hl-bytecode|haxe tests/TestInt64.testIncrement|is not compiled: extends Test, which is not a class this can extend
-hxcpp-cppia,hxcpp-cppia-jit|haxe tests/TestInt64.testToString|is not compiled: toInt, which a using brings for Dynamic
 hl-bytecode|haxe tests/TestInt64.testToString|is not compiled: extends Test, which is not a class this can extend
-hxcpp-cppia,hxcpp-cppia-jit|haxe tests/TestInt64.testComparison|is not compiled: toInt, which a using brings for Dynamic
 hl-bytecode|haxe tests/TestInt64.testComparison|is not compiled: extends Test, which is not a class this can extend
-hxcpp-cppia,hxcpp-cppia-jit|haxe tests/TestInt64.testAddition|is not compiled: toInt, which a using brings for Dynamic
 hl-bytecode|haxe tests/TestInt64.testAddition|is not compiled: extends Test, which is not a class this can extend
-hxcpp-cppia,hxcpp-cppia-jit|haxe tests/TestInt64.testSubtraction|is not compiled: toInt, which a using brings for Dynamic
 hl-bytecode|haxe tests/TestInt64.testSubtraction|is not compiled: extends Test, which is not a class this can extend
-hxcpp-cppia,hxcpp-cppia-jit|haxe tests/TestInt64.testMultiplication|is not compiled: toInt, which a using brings for Dynamic
 hl-bytecode|haxe tests/TestInt64.testMultiplication|is not compiled: extends Test, which is not a class this can extend
-hxcpp-cppia,hxcpp-cppia-jit|haxe tests/TestInt64.testDivision|is not compiled: toInt, which a using brings for Dynamic
 hl-bytecode|haxe tests/TestInt64.testDivision|is not compiled: extends Test, which is not a class this can extend
-hxcpp-cppia,hxcpp-cppia-jit|haxe tests/TestInt64.testBinaryOps|is not compiled: toInt, which a using brings for Dynamic
 hl-bytecode|haxe tests/TestInt64.testBinaryOps|is not compiled: extends Test, which is not a class this can extend
-hxcpp-cppia,hxcpp-cppia-jit|haxe tests/TestInt64.testShifts|is not compiled: toInt, which a using brings for Dynamic
 hl-bytecode|haxe tests/TestInt64.testShifts|is not compiled: extends Test, which is not a class this can extend
-hxcpp-cppia,hxcpp-cppia-jit|haxe tests/TestInt64.testBackwardsCompat|is not compiled: toInt, which a using brings for Dynamic
 hl-bytecode|haxe tests/TestInt64.testBackwardsCompat|is not compiled: extends Test, which is not a class this can extend
-hxcpp-cppia,hxcpp-cppia-jit|haxe tests/TestInt64.testCapture|is not compiled: toInt, which a using brings for Dynamic
 hl-bytecode|haxe tests/TestInt64.testCapture|is not compiled: extends Test, which is not a class this can extend
-hxcpp-cppia,hxcpp-cppia-jit|haxe tests/TestInt64.testMath|is not compiled: toInt, which a using brings for Dynamic
 hl-bytecode|haxe tests/TestInt64.testMath|is not compiled: extends Test, which is not a class this can extend
-hxcpp-cppia,hxcpp-cppia-jit|haxe tests/TestInt64.testCompare|is not compiled: toInt, which a using brings for Dynamic
 hl-bytecode|haxe tests/TestInt64.testCompare|is not compiled: extends Test, which is not a class this can extend
-hxcpp-cppia,hxcpp-cppia-jit|haxe tests/TestInt64.testBits|is not compiled: toInt, which a using brings for Dynamic
 hl-bytecode|haxe tests/TestInt64.testBits|is not compiled: extends Test, which is not a class this can extend
-hxcpp-cppia,hxcpp-cppia-jit|haxe tests/TestInt64.testAdd|is not compiled: toInt, which a using brings for Dynamic
 hl-bytecode|haxe tests/TestInt64.testAdd|is not compiled: extends Test, which is not a class this can extend
-hxcpp-cppia,hxcpp-cppia-jit|haxe tests/TestInt64.testNeg|is not compiled: toInt, which a using brings for Dynamic
 hl-bytecode|haxe tests/TestInt64.testNeg|is not compiled: extends Test, which is not a class this can extend
-hxcpp-cppia,hxcpp-cppia-jit|haxe tests/TestInt64.testParseString|is not compiled: toInt, which a using brings for Dynamic
 hl-bytecode|haxe tests/TestInt64.testParseString|is not compiled: extends Test, which is not a class this can extend
-hxcpp-cppia,hxcpp-cppia-jit|haxe tests/TestInt64.testFromFloat|is not compiled: toInt, which a using brings for Dynamic
 hl-bytecode|haxe tests/TestInt64.testFromFloat|is not compiled: extends Test, which is not a class this can extend
-hxcpp-cppia,hxcpp-cppia-jit|haxe tests/TestInt64.testNicolas|is not compiled: toInt, which a using brings for Dynamic
 hl-bytecode|haxe tests/TestInt64.testNicolas|is not compiled: extends Test, which is not a class this can extend
 hxcpp-cppia,hxcpp-cppia-jit|haxe tests/TestInterface.test|is not compiled: world.unit.TestInterface, which is interpreted, extends world.unit.Test
 hl-bytecode|haxe tests/TestInterface.test|ends the process
@@ -2020,7 +2567,6 @@ hl-bytecode|haxe tests/TestXML.testNicolas|is not compiled: extends Test, which 
 hl-bytecode|haxe issues/Issue173.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue189.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue192.test|is not compiled: extends Test, which is not a class this can extend
-hxcpp-cppia,hxcpp-cppia-jit|haxe issues/Issue225.test|is not compiled: toInt, which a using brings for Dynamic
 hl-bytecode|haxe issues/Issue225.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue9194.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/String.test|is not compiled: extends Test, which is not a class this can extend
@@ -2287,7 +2833,6 @@ hl-bytecode|haxe issues/Issue3486.test|is not compiled: extends Test, which is n
 hl-bytecode|haxe issues/Issue3504.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue3507.test|answers fails at 0: "not ok" for "ok" [extends Test, which is not a class this can extend]
 hl-bytecode|haxe issues/Issue3512.test|is not compiled: extends Test, which is not a class this can extend
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp|haxe issues/Issue3513.test|a value is converted to the type declared, not the values inside of it nor what a function answers
 hl-bytecode|haxe issues/Issue3513.test|answers fails at 0: "threw Cannot call next" for "an answer" [extends Test, which is not a class this can extend]
 hl-bytecode|haxe issues/Issue3516.test|answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]
 hl-bytecode|haxe issues/Issue3528.test|answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]
@@ -2322,8 +2867,7 @@ hl-bytecode|haxe issues/Issue3717.test|answers fails at 0: "threw Can't cast wor
 hl-bytecode|haxe issues/Issue3719.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue3732.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue3742.test|is not compiled: extends Test, which is not a class this can extend
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp|haxe issues/Issue3753.test|its second half is a macro
-hxcpp-cppia,hxcpp-cppia-jit|haxe issues/Issue3753.test|its second half is a macro
+eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hlvm-interp|haxe issues/Issue3753.test|its second half is a macro
 hl-bytecode|haxe issues/Issue3753.test|answers fails at 0: "bar" for null [extends Test, which is not a class this can extend]
 hl-bytecode|haxe issues/Issue3762.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue3777.test|is not compiled: extends Test, which is not a class this can extend
@@ -2382,7 +2926,7 @@ hl-bytecode|haxe issues/Issue4310.test|is not compiled: extends Test, which is n
 hl-bytecode|haxe issues/Issue4322.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue4323.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue4324.test|is not compiled: extends Test, which is not a class this can extend
-hl-bytecode|haxe issues/Issue4327.test|answers fails at 0: "threw Invalid function function#5B1489C0" for "an answer" [extends Test, which is not a class this can extend]
+hl-bytecode|haxe issues/Issue4327.test|answers fails at 0: "threw Invalid function function#709494A0" for "an answer" [extends Test, which is not a class this can extend]
 hl-bytecode|haxe issues/Issue4329.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue4337.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue4343.test|is not compiled: extends Test, which is not a class this can extend
@@ -2442,7 +2986,7 @@ hl-bytecode|haxe issues/Issue4751.testGama|is not compiled: extends Test, which 
 hl-bytecode|haxe issues/Issue4757.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue4757.test2|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue4777.test|is not compiled: extends Test, which is not a class this can extend
-hl-bytecode|haxe issues/Issue4798.test|answers fails at 0: "b" for function#5B30B7A0 [extends Test, which is not a class this can extend]
+hl-bytecode|haxe issues/Issue4798.test|answers fails at 0: "b" for function#705A22E0 [extends Test, which is not a class this can extend]
 hl-bytecode|haxe issues/Issue4809.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue4810.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue4819.test|answers fails at 0: 32 for null [extends Test, which is not a class this can extend]
@@ -2740,6 +3284,7 @@ hl-bytecode|haxe issues/Issue8032.test|is not compiled: extends Test, which is n
 hl-bytecode|haxe issues/Issue8050.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue8053.test|is not compiled: extends Test, which is not a class this can extend
 hxcpp-interp,hl-interp,hlvm-interp|haxe issues/Issue8075.test|the element type of an array is not known from what is put in later
+hxcpp-cppia,hxcpp-cppia-jit|haxe issues/Issue8075.test|the element type of an array is not known from what is put in later
 hl-bytecode|haxe issues/Issue8075.test|answers fails at 0: 0 for null [extends Test, which is not a class this can extend]
 hl-bytecode|haxe issues/Issue8079.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue8101.test|is not compiled: extends Test, which is not a class this can extend
@@ -2856,8 +3401,6 @@ hl-bytecode|haxe issues/Issue9667.test|is not compiled: extends Test, which is n
 hl-interp,hl-bytecode|haxe issues/Issue9678.test|gives no answer
 hl-bytecode|haxe issues/Issue9680.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue9681.test|answers fails at 0: 0 for 2 [extends Test, which is not a class this can extend]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp|haxe issues/Issue9688.test|a structure goes to the @:from function first, not to the type it is written as
-hxcpp-cppia,hxcpp-cppia-jit|haxe issues/Issue9688.test|answers fails at 9: 0 for 1
 hl-bytecode|haxe issues/Issue9688.test|answers fails at 0: 1 for 0 [extends Test, which is not a class this can extend]
 hl-bytecode|haxe issues/Issue9710.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue9719.test|is not compiled: extends Test, which is not a class this can extend
@@ -2890,7 +3433,7 @@ hl-bytecode|haxe issues/Issue9784.test|is not compiled: extends Test, which is n
 hl-bytecode|haxe issues/Issue9795.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue9797.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue9813.test|is not compiled: extends Test, which is not a class this can extend
-hl-bytecode|haxe issues/Issue9836.test|answers fails at 0: 1 for 0 [extends Test, which is not a class this can extend]
+hl-bytecode|haxe issues/Issue9836.test|answers fails at 0: 1 for 6.14710176724629e-315 [extends Test, which is not a class this can extend]
 hl-bytecode|haxe issues/Issue9870.test|answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]
 hl-bytecode|haxe issues/Issue9874.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue9883.test|is not compiled: extends Test, which is not a class this can extend
@@ -2919,8 +3462,7 @@ hl-bytecode|haxe library/String|is not compiled: extends Test, which is not a cl
 hl-bytecode|haxe library/StringBuf|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe library/StringTools|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe library/Type|answers fails at 0: $String for null [extends Test, which is not a class this can extend]
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp|haxe library/Unicode|a constructor is named bare where only the function of the host says which enum is wanted
-hxcpp-cppia,hxcpp-cppia-jit|haxe library/Unicode|a constructor is named bare where only the function of the host says which enum is wanted
+eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hlvm-interp|haxe library/Unicode|a constructor is named bare where only the function of the host says which enum is wanted
 hl-bytecode|haxe library/Unicode|answers fails at 0: "threw Unknown identifier: RawNative" for "an answer" [extends Test, which is not a class this can extend]
 hxcpp-interp,hl-interp,hlvm-interp|haxe library/UnicodeString|a constructor is named bare where only the function of the host says which enum is wanted
 hl-bytecode|haxe library/UnicodeString|answers fails at 138: 7 for 6 [extends Test, which is not a class this can extend]
@@ -2933,23 +3475,20 @@ eval-interp|haxe library/haxe.Utf8|ends the process
 hl-bytecode|haxe library/haxe.Utf8|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe library/haxe.crypto.Base64|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe library/haxe.crypto.Crc32|is not compiled: extends Test, which is not a class this can extend
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp|haxe library/haxe.crypto.Hmac|a constructor is named bare where only the function of the host says which enum is wanted
-hxcpp-cppia,hxcpp-cppia-jit|haxe library/haxe.crypto.Hmac|a constructor is named bare where only the function of the host says which enum is wanted
+eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hlvm-interp|haxe library/haxe.crypto.Hmac|a constructor is named bare where only the function of the host says which enum is wanted
 hl-bytecode|haxe library/haxe.crypto.Hmac|answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]
 hl-bytecode|haxe library/haxe.crypto.Md5|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe library/haxe.crypto.Sha1|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe library/haxe.crypto.Sha224|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe library/haxe.crypto.Sha256|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe library/haxe.ds.BalancedTree|is not compiled: extends Test, which is not a class this can extend
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp|haxe library/haxe.ds.EnumValueMap|a constructor is named bare where only the function of the host says which enum is wanted
-hxcpp-cppia,hxcpp-cppia-jit|haxe library/haxe.ds.EnumValueMap|a constructor is named bare where only the function of the host says which enum is wanted
+eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hlvm-interp|haxe library/haxe.ds.EnumValueMap|a constructor is named bare where only the function of the host says which enum is wanted
 hl-bytecode|haxe library/haxe.ds.EnumValueMap|answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]
 hl-bytecode|haxe library/haxe.ds.GenericStack|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe library/haxe.ds.IntMap|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe library/haxe.ds.ObjectMap|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe library/haxe.ds.StringMap|is not compiled: extends Test, which is not a class this can extend
-hxcpp-interp,hl-interp,hlvm-interp|haxe library/haxe.ds.Vector|the element type of a Vector is not known from a later use
-hxcpp-cppia,hxcpp-cppia-jit|haxe library/haxe.ds.Vector|the element type of a Vector is not known from a later use
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hlvm-interp|haxe library/haxe.ds.Vector|the element type of a Vector is not known from a later use
 hl-bytecode|haxe library/haxe.ds.Vector|answers fails at 6-8,11,13,42,44,76-77: null for 0 [extends Test, which is not a class this can extend]
 hl-bytecode|haxe library/haxe.ds.WeakMap|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe library/haxe.extern.EitherType|is not compiled: extends Test, which is not a class this can extend

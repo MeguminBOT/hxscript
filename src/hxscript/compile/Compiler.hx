@@ -121,6 +121,7 @@ class Compiler {
 		return Backend.globals = v;
 	}
 
+	#if hxscript_cppia
 	/**
 	 * Bare names the host binds, each written `name` or `name:Type`.
 	 *
@@ -128,6 +129,10 @@ class Compiler {
 	 * read. This is for the three cases that cannot decide themselves: a name bound afterwards, one
 	 * holding null, and one whose type the host means to change. It is also how `name:Dynamic` keeps a
 	 * name untyped on purpose. A pin here beats whatever the value says.
+	 *
+	 * hxcpp only for now. HashLink reads a bound name as the value it held when the module loaded,
+	 * which is decided by the value rather than by a type, so there is nothing here for it to honour
+	 * until it resolves them the same way.
 	 */
 	public static var globalNames(get, set):Array<String>;
 
@@ -138,6 +143,7 @@ class Compiler {
 	static function set_globalNames(v:Array<String>):Array<String> {
 		return Backend.globalNames = v;
 	}
+	#end
 
 	/**
 	 * Whether to turn the target's JIT on before the first module loads.
@@ -234,9 +240,13 @@ class Compiler {
 				offer(env, path);
 
 		var started:Float = haxe.Timer.stamp();
+		#if hxscript_cppia
 		var unbridged:Unbridged = new Unbridged(env, modules);
+		#end
 		Backend.run(env, modules, report);
+		#if hxscript_cppia
 		unbridged.finish();
+		#end
 		report.ms = (haxe.Timer.stamp() - started) * 1000;
 
 		report.substituting = Backend.substituting(env, report);

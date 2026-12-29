@@ -175,11 +175,8 @@ class Compiled {
 
 	/** @return The value as a `Float`, which it has to be. */
 	public static function float(v:Dynamic):Float {
-		var kind:Int = Numbers.kind(v);
-		if (kind == Numbers.INT)
+		if (Numbers.kind(v) == Numbers.INT)
 			return (v : Int);
-		if (kind == Numbers.FLOAT)
-			return v;
 		return v == null ? 0.0 : (Std.isOfType(v, Float) ? v : wrong(v, 'Float'));
 	}
 

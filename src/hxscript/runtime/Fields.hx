@@ -27,8 +27,7 @@ class Fields {
 			return null;
 		}
 
-		var v:Dynamic = ReflectProxy.getProperty(o, f);
-		return #if hl Elements.read(o, f, v) #else v #end;
+		return ReflectProxy.getProperty(o, f);
 	}
 
 	/**
@@ -85,8 +84,7 @@ class Fields {
 
 	/** @return What a field keeps, past the function that reads it. */
 	public static function stored(o:Dynamic, f:String):Dynamic {
-		var v:Dynamic = ReflectProxy.field(o, f);
-		return #if hl Elements.read(o, f, v) #else v #end;
+		return ReflectProxy.field(o, f);
 	}
 
 	/** Writes what a field keeps, past the function that writes it, and answers the value. */

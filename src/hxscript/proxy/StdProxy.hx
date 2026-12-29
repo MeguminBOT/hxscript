@@ -92,9 +92,7 @@ class StdProxy {
 			return false;
 
 		var native:Null<Class<Dynamic>> = environment.compiled.get((cast t : IScriptedType).path);
-		if (native != null)
-			return Std.isOfType(v, native);
-		return t is ScriptedInterface && !TypeTools.isClass(v) && environment.sourceOf(v)?.implementsInterface(cast t) == true;
+		return native != null && Std.isOfType(v, native);
 		#else
 		return false;
 		#end

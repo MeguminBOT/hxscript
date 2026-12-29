@@ -1,0 +1,62 @@
+name: bench
+
+# The speed of the three ways to run a script on hxcpp, of this tree against main, one after the other on one machine.
+on:
+  push:
+    branches: [testing]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bench-${{ contains(github.event.head_commit.message || '', '[bench]') && 'bench' || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  modes:
+    if: ${{ contains(github.event.head_commit.message || '', '[bench]') }}
+    name: Modes
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      HXCPP_CPP17: 1
+      HXCPP_COMPILE_THREADS: 4
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: this
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          path: main
+      - uses: krdlab/setup-haxe@18e4b483cfffca2fb8881530bf8a6cec39dac8fb # v2.1.1
+        with:
+          haxe-version: 4.3.7
+      - name: Install libhxcpp
+        run: |
+          haxelib install libhxcpp --quiet
+          haxelib run libhxcpp setup
+      - name: Build
+        run: |
+          for t in main this; do
+            (cd $t && haxe -cp src -cp test/bench/mbench -main MBench -cpp "$RUNNER_TEMP/bin_$t" -D scriptable -D hxscript_cppia -dce no -D HXCPP_STACK_LINE -D HXCPP_STACK_TRACE > "$RUNNER_TEMP/build_$t.txt" 2>&1) || { tail -40 "$RUNNER_TEMP/build_$t.txt"; exit 1; }
+          done
+      - name: Run
+        run: |
+          : > rows.txt
+          for mode in interp cppia jit; do
+            for t in main this main this main this; do
+              echo "$t $("$RUNNER_TEMP/bin_$t/MBench" $mode __prepare 2>/dev/null | grep '^P|')" >> rows.txt
+            done
+            for c in $("$RUNNER_TEMP/bin_this/MBench" interp __list | tr -d '\r'); do
+              for t in main this main this main this; do
+                echo "$t $(timeout 300 "$RUNNER_TEMP/bin_$t/MBench" $mode $c 100000 2>/dev/null | grep '^R|' || echo "R|$mode|$c|?|100000|crash|-|")" >> rows.txt
+              done
+            done
+          done
+          python3 this/.github/bench.py rows.txt
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: Modes
+          path: rows.txt
