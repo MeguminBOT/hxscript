@@ -229,7 +229,9 @@ class Lower {
 			case KFunction(over): takesRest(Types.parameters(over.args, above.scope));
 			case _: hasRest;
 		}
-		if (above != null && isGathered != hasRest || hasRest && !isStatic && above == null && shape.host != null && Calls.hasHosted(shape.host, field.name))
+		if (hasRest && !isStatic && above == null && shape.host != null && Calls.hasHosted(shape.host, field.name))
+			throw new Unsupported('${field.name}, which overrides a function of the host that takes any number of arguments', pos);
+		if (above != null && isGathered != hasRest)
 			throw new Unsupported('${field.name}, which takes any number of arguments and overrides a function that does not, or the other way round', pos);
 		fields.push({
 			name: hasRest ? field.name + REST : field.name,

@@ -182,7 +182,8 @@ class Index {
 	}
 
 	/**
-	 * Records the fields of a class holding an array of functions, for HashLink.
+	 * Records the fields of a class holding an array of functions, or one that is handed an optional number, and the
+	 * arguments that take one, for HashLink.
 	 *
 	 * @param info The entry being filled.
 	 * @param d The class being described.
@@ -191,16 +192,31 @@ class Index {
 		var cls:haxe.macro.Type.ClassType = d;
 
 		for (field in cls.fields.get().concat(cls.statics.get())) {
-			if (!field.kind.match(FVar(_, _)))
-				continue;
-
-			var signature:Null<String> = Closures.listed(field.type);
-			if (signature == null)
-				continue;
-
-			info.functionLists ??= new Map();
-			info.functionLists.set(field.name, signature);
+			if (field.kind.match(FVar(_, _)))
+				noteFunctionList(info, field.name, field.type);
+			else
+				noteFunctionArguments(info, field.name, field.type);
 		}
+
+		if (cls.constructor != null)
+			noteFunctionArguments(info, 'new', cls.constructor.get().type);
+	}
+
+	/** Records the arguments of a function that take one of those. */
+	static function noteFunctionArguments(info:TypeInfo, name:String, type:haxe.macro.Type):Void {
+		switch (Context.follow(type)) {
+			case TFun(args, _):
+				for (i => arg in args)
+					noteFunctionList(info, '$name($i', arg.t);
+			case _:
+		}
+	}
+
+	/** Records the signature of the functions in an array, when a type is one of those, or that a function is handed references. */
+	static function noteFunctionList(info:TypeInfo, name:String, type:haxe.macro.Type):Void {
+		var signature:Null<String> = Closures.isReferring(type) ? Closures.REFERRING : Closures.listed(type);
+		if (signature != null)
+			(info.functionLists ??= new Map()).set(name, signature);
 	}
 
 	/** The packages of this library whose static functions compiled scripts call. */
@@ -322,18 +338,37 @@ class Index {
 		var skippable:Bool = false;
 
 		for (i in 0...args.length)
-			if (args[i].opt && (i < args.length - 1 || testable(args[i].t) == '@'))
+			if (args[i].opt && (i < args.length - 1 || testable(args[i].t) == '@') || i == args.length - 1 && gathers(args[i].t) != null)
 				skippable = true;
 
 		if (!skippable)
 			return null;
 
 		var out:Array<String> = [];
-		for (arg in args)
-			out.push((arg.opt ? '?' : '') + testable(arg.t));
+		for (arg in args) {
+			var gathered:Null<haxe.macro.Type> = gathers(arg.t);
+			out.push(gathered == null ? (arg.opt ? '?' : '') + testable(arg.t) : '...' + testable(gathered));
+		}
 
 		return out.join('|');
 	}
+
+	/**
+	 * @param t What the last parameter of a function takes.
+	 * @return What each value of a rest argument is, or null when it is none, or the target hands such values on one by one.
+	 */
+	static function gathers(t:haxe.macro.Type):Null<haxe.macro.Type> {
+		if (!GATHERING.contains(Context.definedValue('target.name')))
+			return null;
+
+		return switch (Context.follow(t)) {
+			case TAbstract(_.get() => {name: 'Rest', pack: ['haxe']}, [of]): of;
+			case _: null;
+		}
+	}
+
+	/** The targets where a function with a rest argument takes a list there. */
+	static final GATHERING:Array<String> = ['cpp', 'hl', 'eval', 'neko'];
 
 	/**
 	 * What a value can be tested against to decide whether it is one of these.

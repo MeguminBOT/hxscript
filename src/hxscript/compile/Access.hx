@@ -6,6 +6,7 @@ import hxscript.compile.Kind;
 import hxscript.compile.Names.Named;
 import hxscript.syntax.Expr;
 import hxscript.syntax.ExprTools;
+import hxscript.types.ArgumentTools;
 import hxscript.types.Externs;
 import hxscript.types.ScriptedAbstract;
 import hxscript.types.ScriptedClass;
@@ -449,7 +450,8 @@ class Access {
 
 		var kind:Kind = known ?? Types.within(owner.kind);
 		var made:Place = null;
-		made = new Place(body, [owner], kind, parts -> straight(made, body.make(EField(parts[0].e, name, false), kind, false)),
+		made = new Place(body, [owner], kind, parts -> ArgumentTools.gathers(name) && !made.isBare ? body.helper('valueOf', [parts[0], body.text(name)], kind, false)
+			: straight(made, body.make(EField(parts[0].e, name, false), kind, false)),
 			(parts, v) -> made.isBare ? body.make(EBinop('=', straight(made, body.make(EField(parts[0].e, name, false), v.kind)).e, v.e), v.kind, v.isSure) : store(parts[0], name, v, KUnknown));
 		return made;
 	}
@@ -643,7 +645,8 @@ class Access {
 		var owner:Expr = body.mk(EIdent(path));
 		var kind:Kind = Known.staticOf(path.substr(1), name) ?? KUnknown;
 		var made:Place = null;
-		made = new Place(body, [], KUnknown, parts -> straight(made, body.make(EField(owner, name, false), kind, kind != KUnknown)),
+		made = new Place(body, [], KUnknown, parts -> ArgumentTools.gathers(name) && !made.isBare ? body.helper('valueOf', [typeTerm(type), body.text(name)], KUnknown, false)
+			: straight(made, body.make(EField(owner, name, false), kind, kind != KUnknown)),
 			(parts, v) -> body.make(EBinop('=', straight(made, body.make(EField(owner, name, false), v.kind)).e, v.e), v.kind, v.isSure));
 		return made;
 	}

@@ -7427,6 +7427,11 @@ class Interp {
 	 */
 	@:noinline function evalGlobal(e:Expr, id:String, t:Null<CType>):Dynamic {
 		var found:Dynamic = standing(t == null ? resolve(id) : constructorIn(t, id) ?? resolve(id));
+		if (Reflect.isFunction(found) && ArgumentTools.gathers(nameOf(id)))
+			switch (imported(id)) {
+				case RProperty(holder, f): found = ArgumentTools.asValue(holder, f, found);
+				case _:
+			}
 		if (Shapes.any && Reflect.isFunction(found))
 			noteFunction(found, openValue(e));
 		return found;
@@ -7945,7 +7950,7 @@ class Interp {
 			var shim = resolveCallShim(receiver, id);
 			if (shim != null)
 				return shim(receiver, unboxed(args));
-		} else if (Reflect.isFunction(fun) && ArgumentTools.isShort(fun, args)) {
+		} else if (Reflect.isFunction(fun) && (ArgumentTools.isLoose(fun, id, args) || ArgumentTools.gathers(nameOf(id)))) {
 			args = completed(id, args);
 		}
 
@@ -8224,6 +8229,14 @@ class Interp {
 		return (f == 'contains' || f == 'remove') ? isFound : isFound ? i : -1;
 	}
 
+	/** @return What a function is called where it is declared, which an import may have given another name. */
+	function nameOf(id:String):String {
+		return slot(id) != null ? id : switch (imported(id)) {
+			case RProperty(_, f): f;
+			case _: id;
+		}
+	}
+
 	/**
 	 * @param id The bare name a function of the host is called by.
 	 * @param args What it is called with, fewer than it takes.
@@ -8231,6 +8244,9 @@ class Interp {
 	 */
 	function completed(id:String, args:Array<Dynamic>):Array<Dynamic> {
 		var held:Null<Variable> = slot(id);
+		if (held != null && !(held is HostMethod) && ArgumentTools.gathers(id))
+			return args;
+
 		var receiver:Dynamic = (held is HostMethod) ? (cast held : HostMethod).owner : memberReceiver(id);
 		if (receiver != null)
 			return ArgumentTools.forMethod(receiver, id, unboxed(args), this);
@@ -10975,7 +10991,7 @@ class Interp {
 		var read:Dynamic = get(t, f, maybe);
 
 		if (read != null || t == null || (t is IScriptedType))
-			return read;
+			return Reflect.isFunction(read) && ArgumentTools.gathers(f) ? ArgumentTools.asValue(t, f, read) : read;
 
 		if (usings.length > 0 || outer != null) {
 			var extension:Dynamic = extensionValue(t, f);
@@ -11332,7 +11348,7 @@ class Interp {
 		if (o is Reference && parent is IScriptedInstance && (cast o : Reference).match(RSuper(_, _, _)))
 			return boolean(o, f, superCall(cast parent, f, fun, args));
 
-		if (ArgumentTools.isShort(fun, args))
+		if (ArgumentTools.isLoose(fun, f, args))
 			args = ArgumentTools.forMethod(o, f, args, this);
 
 		#if hl
@@ -11518,7 +11534,7 @@ class Interp {
 	 */
 	function callStatic(t:Dynamic, f:String, args:Array<Dynamic>, isCalled:Bool):Dynamic {
 		var fun:Dynamic = get(t, f);
-		var given:Array<Dynamic> = ArgumentTools.isShort(fun, args) ? ArgumentTools.forMethod(t, f, args, this) : args;
+		var given:Array<Dynamic> = ArgumentTools.isLoose(fun, f, args) ? ArgumentTools.forMethod(t, f, args, this) : args;
 		return t == Lambda && KEEPING.contains(f) ? askAll(t, fun, given) : handOn(t, fun, given, isCalled);
 	}
 
@@ -11543,7 +11559,7 @@ class Interp {
 		var running:String = @:privateAccess instance.__func;
 		@:privateAccess instance.__func = f;
 
-		if (ArgumentTools.isShort(fun, args))
+		if (ArgumentTools.isLoose(fun, f, args))
 			args = ArgumentTools.forMethod(instance, f, args, this);
 
 		var result:Dynamic = null;

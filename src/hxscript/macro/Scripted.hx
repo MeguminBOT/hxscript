@@ -389,7 +389,7 @@ class Scripted {
 			}
 		}
 
-		/** `haxe.Rest<T>` is varargs: it cannot be forwarded as a single super argument. */
+		/** @return Whether an argument takes all that is left. It is handed on with `...`. */
 		function isRest(t:Type):Bool {
 			return switch (t) {
 				case TAbstract(r, _):
@@ -2022,15 +2022,9 @@ class Scripted {
 											ret = rret;
 									}
 							}
-							if (args == null || args.exists(function(a) return isRest(a.t))) {
-								if (args != null) {
-									omittedFields.push(field.name);
-									if (traceBuild)
-										Context.info('Skipping ${field.name} of ${cls.name}: signature uses haxe.Rest',
-											pos);
-								}
+							if (args == null)
 								continue;
-							}
+							var gathers:Bool = args.length > 0 && isRest(args[args.length - 1].t);
 
 							var defaults:Array<Null<Expr>> = defaultsOf(field);
 							var top:Null<Array<Type>> = defaults.exists(value -> value != null) ? takenAtTop(type, field.name) : null;
@@ -2038,6 +2032,12 @@ class Scripted {
 
 							var argsArray:Array<Expr> = [for (i => arg in args) omissions[i] == null ? macro cast $i{arg.name} : macro cast ${omissions[i].value}];
 							var superArgs:Array<Expr> = [for (i => arg in args) omissions[i] == null ? macro $i{arg.name} : omissions[i].value];
+							var handed:Expr = macro $a{argsArray};
+							if (gathers) {
+								var last:String = args[args.length - 1].name;
+								handed = macro ($a{argsArray.slice(0, -1)} : Array<Dynamic>).concat(cast $i{last}.toArray());
+								superArgs[superArgs.length - 1] = {expr: EUnop(OpSpread, false, macro $i{last}), pos: pos};
+							}
 
 							var isVoid:Bool = switch (ret) {
 								case TAbstract(t, _): (t.get().name == 'Void');
@@ -2065,13 +2065,13 @@ class Scripted {
 							 * variable r used without being initialized`. A name a base cannot plausibly
 							 * use is the whole fix.
 							 */
-							var run:Expr = macro var __result:Dynamic = hxscript.types.Construction.callOverride(this, $receiver, __name, $a{argsArray});
+							var run:Expr = macro var __result:Dynamic = hxscript.types.Construction.callOverride(this, $receiver, __name, $handed);
 							var tests:Array<Expr> = [for (i => one in omissions) if (one != null && one.test != null && i < 32) macro if (${one.test}) __out |= $v{1 << i}];
 							if (tests.length > 0)
 								run = macro @:mergeBlock {
 									var __out:Int = 0;
 									$b{tests};
-									var __result:Dynamic = hxscript.types.Construction.callOverride(this, $receiver, __name, $a{argsArray}, __out);
+									var __result:Dynamic = hxscript.types.Construction.callOverride(this, $receiver, __name, $handed, __out);
 								};
 
 							expr = macro {

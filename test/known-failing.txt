@@ -26,6 +26,7 @@ suite-js,suite-js-full|a NaN of the host|got failed want false,true,false,false,
 suite-js,suite-js-full|an infinity of the host|got failed want true,true,false
 suite-js,suite-js-full|catch order|got i want s
 suite-js,suite-js-full|import field|got null want 3
+suite-js,suite-js-full|a call without end inside loops and catches is an error each time|the engine says so while a type is looked up, which hides it
 warm-server|warm|a host's abstract is not constructed
 warm-server|changed|a host's abstract is not constructed
 warm-server|some|a host's abstract is not constructed
@@ -88,9 +89,9 @@ js-interp|functions/bind a method|answers threw TypeError: Cannot convert undefi
 neko-interp|functions/bind a method|answers threw Invalid field access : length
 js-interp|loose functions/bind a method|answers threw Cannot convert undefined or null to object [script loose974: Cannot convert undefined or null to object]
 neko-interp|loose functions/bind a method|answers threw Invalid field access : length [script loose974: Invalid field access : length]
-hlvm-interp|functions/deep recursion|answers threw StackFrame overflow
+hlvm-interp@Windows|functions/deep recursion|the stack of the program ends before that
 js-interp|functions/deep recursion|answers threw RangeError: Maximum call stack size exceeded
-hlvm-interp|loose functions/deep recursion|answers threw StackFrame overflow [script loose1026: StackFrame overflow]
+hlvm-interp@Windows|loose functions/deep recursion|the stack of the program ends before that
 js-interp|loose functions/deep recursion|answers threw Maximum call stack size exceeded [script loose1026: Maximum call stack size exceeded]
 js-interp|enums/enum constructor as a function|answers threw Failed to construct enum of type world.E
 neko-interp|enums/values with an argument left out as keys|answers 2,null,3,4,0,1,1
@@ -121,21 +122,21 @@ js-interp|loose stdlib/Date from text|answers threw Date has no field fromString
 js-interp|stdlib/Json of an object|answers threw Null access to field stringify
 js-interp|stdlib/Json with the replacer left out|answers threw Null access to field stringify
 js-interp|loose stdlib/Json with the replacer left out|answers threw Null access to field stringify [script loose1444: Null access to field stringify]
-hlvm-interp|sizes/a static calling itself 1000 deep|answers threw StackFrame overflow
+hlvm-interp@Windows|sizes/a static calling itself 1000 deep|the stack of the program ends before that
 js-interp|sizes/a static calling itself 1000 deep|answers threw RangeError: Maximum call stack size exceeded
-hlvm-interp|sizes/a method calling itself 1000 deep|answers threw StackFrame overflow
+hlvm-interp@Windows|sizes/a method calling itself 1000 deep|the stack of the program ends before that
 js-interp|sizes/a method calling itself 1000 deep|answers threw RangeError: Maximum call stack size exceeded
-hlvm-interp|sizes/two methods calling each other 1000 deep|answers threw StackFrame overflow
+hlvm-interp@Windows|sizes/two methods calling each other 1000 deep|the stack of the program ends before that
 js-interp|sizes/two methods calling each other 1000 deep|answers threw RangeError: Maximum call stack size exceeded
-hlvm-interp|sizes/a named local function calling itself 1000 deep|answers threw StackFrame overflow
+hlvm-interp@Windows|sizes/a named local function calling itself 1000 deep|the stack of the program ends before that
 js-interp|sizes/a named local function calling itself 1000 deep|answers threw RangeError: Maximum call stack size exceeded
-hlvm-interp|loose sizes/a named local function calling itself 1000 deep|answers threw StackFrame overflow [script loose1521: StackFrame overflow]
+hlvm-interp@Windows|loose sizes/a named local function calling itself 1000 deep|the stack of the program ends before that
 js-interp|loose sizes/a named local function calling itself 1000 deep|answers threw Maximum call stack size exceeded [script loose1521: Maximum call stack size exceeded]
-hlvm-interp|sizes/a closure calling itself 1000 deep|answers threw StackFrame overflow
+hlvm-interp@Windows|sizes/a closure calling itself 1000 deep|the stack of the program ends before that
 js-interp|sizes/a closure calling itself 1000 deep|answers threw RangeError: Maximum call stack size exceeded
-hlvm-interp|loose sizes/a closure calling itself 1000 deep|answers threw StackFrame overflow [script loose1523: StackFrame overflow]
+hlvm-interp@Windows|loose sizes/a closure calling itself 1000 deep|the stack of the program ends before that
 js-interp|loose sizes/a closure calling itself 1000 deep|answers threw Maximum call stack size exceeded [script loose1523: Maximum call stack size exceeded]
-hlvm-interp|sizes/an error thrown 500 deep|answers threw StackFrame overflow
+hlvm-interp@Windows|sizes/an error thrown 500 deep|the stack of the program ends before that
 neko-interp|reach/UnicodeString|answers 5:195
 neko-interp|loose reach/UnicodeString|answers 5:195
 js-interp|reach/Std, parsing|answers threw Math has no field isNaN
@@ -204,29 +205,11 @@ hxcpp-interp|twins/Numbers.productsOfBoth|hxcpp keeps a whole Float from -1 to 2
 hxcpp-interp|twins/Numbers.remainders|hxcpp keeps a whole Float from -1 to 255 without a type as an Int, which has no -0
 eval-interp,hxcpp-interp,hl-interp,hlvm-interp|twins/handed.Methods.objectsAsStructures|an interpreted object has no fields for the host
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/handed.Methods.objectsAsStructures (interpreted: handed.Place)|an interpreted object has no fields for the host
-hl-interp,hl-bytecode,hlvm-interp|twins/handed.Methods.functions|on HashLink a host hands a reference to a function it declares with an optional number
-hl-bytecode|twins/handed.Methods.functions (interpreted: handed.Place)|on HashLink a host hands a reference to a function it declares with an optional number
-hl-bytecode|twins/handed.Methods.functions (interpreted: handed.Methods)|on HashLink a host hands a reference to a function it declares with an optional number
-hl-interp,hl-bytecode,hlvm-interp|twins/handed.Methods.functionsOfObjects|what a function of the host takes is not known, so a list of functions is not turned into one of the host
-hl-bytecode|twins/handed.Methods.functionsOfObjects (interpreted: handed.Place)|what a function of the host takes is not known, so a list of functions is not turned into one of the host
-hl-bytecode|twins/handed.Methods.functionsOfObjects (interpreted: handed.Methods)|what a function of the host takes is not known, so a list of functions is not turned into one of the host
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|twins/handed.Methods.counted|rest arguments of a function of the host are not put into a list
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/handed.Methods.counted (interpreted: handed.Place)|rest arguments of a function of the host are not put into a list
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/handed.Methods.counted (interpreted: handed.Methods)|rest arguments of a function of the host are not put into a list
 eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|twins/handed.Methods.convertedByFunctions|what a function of the host takes is not known, so an abstract is not converted by its functions
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/handed.Methods.convertedByFunctions (interpreted: handed.Place)|what a function of the host takes is not known, so an abstract is not converted by its functions
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/handed.Methods.convertedByFunctions (interpreted: handed.Methods)|what a function of the host takes is not known, so an abstract is not converted by its functions
 eval-interp,hxcpp-interp,hl-interp,hlvm-interp|twins/handed.Statics.objectsAsStructures|an interpreted object has no fields for the host
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/handed.Statics.objectsAsStructures (interpreted: handed.Place)|an interpreted object has no fields for the host
-hl-interp,hl-bytecode,hlvm-interp|twins/handed.Statics.functions|on HashLink a host hands a reference to a function it declares with an optional number
-hl-bytecode|twins/handed.Statics.functions (interpreted: handed.Place)|on HashLink a host hands a reference to a function it declares with an optional number
-hl-bytecode|twins/handed.Statics.functions (interpreted: handed.Statics)|on HashLink a host hands a reference to a function it declares with an optional number
-hl-interp,hl-bytecode,hlvm-interp|twins/handed.Statics.functionsOfObjects|what a function of the host takes is not known, so a list of functions is not turned into one of the host
-hl-bytecode|twins/handed.Statics.functionsOfObjects (interpreted: handed.Place)|what a function of the host takes is not known, so a list of functions is not turned into one of the host
-hl-bytecode|twins/handed.Statics.functionsOfObjects (interpreted: handed.Statics)|what a function of the host takes is not known, so a list of functions is not turned into one of the host
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|twins/handed.Statics.counted|rest arguments of a function of the host are not put into a list
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/handed.Statics.counted (interpreted: handed.Place)|rest arguments of a function of the host are not put into a list
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/handed.Statics.counted (interpreted: handed.Statics)|rest arguments of a function of the host are not put into a list
 eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|twins/handed.Statics.convertedByFunctions|what a function of the host takes is not known, so an abstract is not converted by its functions
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/handed.Statics.convertedByFunctions (interpreted: handed.Place)|what a function of the host takes is not known, so an abstract is not converted by its functions
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/handed.Statics.convertedByFunctions (interpreted: handed.Statics)|what a function of the host takes is not known, so an abstract is not converted by its functions

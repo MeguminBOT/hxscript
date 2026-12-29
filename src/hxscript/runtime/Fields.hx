@@ -70,6 +70,8 @@ class Fields {
 		#if hl
 		if (v is hl.types.ArrayDyn)
 			Elements.fitArray(v, o, f);
+		else if (Reflect.isFunction(v))
+			v = Elements.fitFunction(v, o, f);
 		#end
 
 		var isAccessed:Bool = #if cpp o is Class && HaxeType.getClassFields(o).contains('set_' + f) #else o is Class || HaxeType.getClass(o) != null #end;

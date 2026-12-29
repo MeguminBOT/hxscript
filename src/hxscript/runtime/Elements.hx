@@ -71,6 +71,14 @@ class Elements {
 	 * @return The element type when it was declared to hold an array of functions, or null.
 	 */
 	static function declared(o:Dynamic, f:String):Null<Type> {
+		var signature:Null<String> = signatureFor(o, f);
+		if (signature == null || signature == Closures.REFERRING)
+			return null;
+		return #if hxscript_hl hxscript.hl.Machine.functionType(signature) #else Closures.described(signature) #end;
+	}
+
+	/** @return What `TypeInfo.functionLists` has for a field of the host, or for an argument of a function, or null. */
+	static function signatureFor(o:Dynamic, f:String):Null<String> {
 		if (lists == null) {
 			lists = new Map();
 			for (info in TypeCollection.main.types.all)
@@ -87,7 +95,7 @@ class Elements {
 			var infos:Array<TypeInfo> = TypeCollection.main.fromCompilePath(std.Type.getClassName(c));
 			var known:Null<Map<String, String>> = infos == null ? null : infos[0].functionLists;
 			if (known != null && known.exists(f))
-				return #if hxscript_hl hxscript.hl.Machine.functionType(known.get(f)) #else Closures.described(known.get(f)) #end;
+				return known.get(f);
 			c = std.Type.getSuperClass(c);
 		}
 
@@ -219,13 +227,16 @@ class Elements {
 			return before;
 
 		var made:Dynamic = #if hxscript_hl hxscript.hl.Machine.castTo(v, type) #else Closures.typed(signature, v) #end;
-		if (made != null) {
-			turned[turn] = v;
-			turned[turn + 1] = made;
-			turn = (turn + 2) % (KEPT * 2);
-		}
-
+		if (made != null)
+			keep(v, made);
 		return made;
+	}
+
+	/** Remembers what a function was turned into. */
+	static function keep(v:Dynamic, made:Dynamic):Void {
+		turned[turn] = v;
+		turned[turn + 1] = made;
+		turn = (turn + 2) % (KEPT * 2);
 	}
 
 	/**
@@ -249,6 +260,83 @@ class Elements {
 
 		if (type != null && type.kind != HDyn)
 			retype(own, type);
+	}
+
+	/**
+	 * Gives the arrays of functions a script hands to a function of the host the element type that one declares, and lets
+	 * functions take the references that one hands them.
+	 *
+	 * @param o The object, or the class for a static function and the constructor.
+	 * @param f The function, `new` for the constructor.
+	 * @param args What it is called with.
+	 */
+	public static function fitLists(o:Dynamic, f:String, args:Array<Dynamic>):Void {
+		for (i => arg in args) {
+			if (Reflect.isFunction(arg)) {
+				args[i] = fitFunction(arg, o, '$f($i');
+				continue;
+			}
+
+			var own:Null<ArrayObj<Dynamic>> = (arg is ArrayDyn) ? objects(arg) : null;
+			if (own == null || own.array.getType().kind != HDyn || !isOfFunctions(own))
+				continue;
+
+			var type:Null<Type> = declared(o, '$f($i');
+			if (type != null)
+				retype(own, type);
+		}
+	}
+
+	/**
+	 * @param v A function of a script.
+	 * @param o The object or class it is given to.
+	 * @param f The field it is put in, or the argument, see `TypeInfo.functionLists`.
+	 * @return What to give: one that opens references where the host hands over some. The same function comes out the same.
+	 */
+	public static function fitFunction(v:Dynamic, o:Dynamic, f:String):Dynamic {
+		if (signatureFor(o, f) != Closures.REFERRING)
+			return v;
+
+		var before:Dynamic = lookedFor(v);
+		if (before != v && Type.getDynamic(before).getArgsCount() < 0)
+			return before;
+
+		var made:Dynamic = Reflect.makeVarArgs(function(args:Array<Dynamic>):Dynamic {
+			for (i => arg in args)
+				args[i] = opened(arg);
+			return Reflect.callMethod(null, v, args);
+		});
+		keep(v, made);
+		return made;
+	}
+
+	/** @return What a reference to a number leads to, and any other value as it is. */
+	static function opened(v:Dynamic):Dynamic {
+		var type:Type = Type.getDynamic(v);
+		if (v == null || type.kind != HRef)
+			return v;
+		if (type == Type.get((null : hl.Ref<Int>))) {
+			var whole:hl.Ref<Int> = v;
+			return whole.get();
+		}
+		if (type == Type.get((null : hl.Ref<Bool>))) {
+			var truth:hl.Ref<Bool> = v;
+			return truth.get();
+		}
+		if (type == Type.get((null : hl.Ref<Single>))) {
+			var short:hl.Ref<Single> = v;
+			return short.get();
+		}
+		var number:hl.Ref<Float> = v;
+		return number.get();
+	}
+
+	/** @return Whether nothing but functions is in an array. */
+	static function isOfFunctions(own:ArrayObj<Dynamic>):Bool {
+		for (i in 0...own.length)
+			if (own.array[i] != null && !Reflect.isFunction(own.array[i]))
+				return false;
+		return true;
 	}
 
 	@:hlNative("std", "alloc_array") static function allocate(type:Type, length:Int):NativeArray<Dynamic> {

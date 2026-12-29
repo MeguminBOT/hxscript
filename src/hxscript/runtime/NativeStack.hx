@@ -62,8 +62,8 @@ class NativeStack {
  * outermost of them was called.
  */
 class NativeStack {
-	/** How much scripts may use: most of the 1 MB a Windows program has, half of the 8 MB of any other. */
-	static var most:Int = Sys.systemName() == 'Windows' ? 983040 : 4194304;
+	/** How much scripts may use: most of the 1 MB a Windows program has, or of the 8 MB of any other. */
+	static var most:Int = Sys.systemName() == 'Windows' ? 983040 : 7340032;
 
 	/** Two places further apart than this are not on the same stack. */
 	static inline var FAR:Int = 67108864;
