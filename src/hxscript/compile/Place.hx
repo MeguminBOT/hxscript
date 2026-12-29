@@ -20,6 +20,9 @@ class Place {
 	/** The declaration of the field it is, when no type is written there. */
 	public var from:Null<{}> = null;
 
+	/** Whether only a type parameter is declared for it, so that it can hold null whatever that stands for. */
+	public var isOpen:Bool = false;
+
 	/** Whether it is read and written without its accessors, which `@:bypassAccessor` asks for. */
 	public var isBare:Bool = false;
 
@@ -68,7 +71,9 @@ class Place {
 			body.world.teach(from, v.kind);
 			kind = v.kind;
 		}
-		return local == null ? body.convert.to(v, kind) : body.fitted(local, v);
+		if (local != null)
+			return body.fitted(local, v);
+		return body.convert.to(v, isOpen && Types.isBasic(kind) ? KNull(kind) : kind);
 	}
 
 	/** Makes it possible to get there twice without working out anything twice. */

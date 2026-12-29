@@ -270,9 +270,10 @@ class ScriptedTypedef implements IScriptedType {
 	 * an anonymous-structure typedef (`structFields` non-null).
 	 *
 	 * @param value The value to test.
+	 * @param looked The structures it is in, or null.
 	 * @return True if `value` satisfies the structure.
 	 */
-	public function matchesStructure(value:Dynamic):Bool {
+	public function matchesStructure(value:Dynamic, ?looked:Looked):Bool {
 		if (value == null || structFields == null)
 			return false;
 
@@ -290,15 +291,21 @@ class ScriptedTypedef implements IScriptedType {
 			return true;
 		}
 
+		if (looked != null && !looked.enter(value, this))
+			return true;
 		for (f in structFieldTypes) {
 			if (!TypeTools.answers(value, f.name)) {
 				if (ExprTools.isOptionalField(f))
 					continue;
 				return false;
 			}
-			if (!checker.matchesType(ReflectProxy.field(value, f.name), f.t))
+			var held:Dynamic = ReflectProxy.field(value, f.name);
+			if (looked == null && Interp.isHolding(held))
+				looked = new Looked(value, this);
+			if (!checker.matchesType(held, f.t, looked))
 				return false;
 		}
+		looked?.leave();
 		return true;
 	}
 

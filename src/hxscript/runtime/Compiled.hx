@@ -103,22 +103,22 @@ class Compiled {
 
 	/** @return Whether `a` comes before `b`. */
 	public static function less(a:Dynamic, b:Dynamic):Bool {
-		return areNumbers(a, b) ? (a : Float) < (b : Float) : a < b;
+		return Numbers.areOrdered(a, b) ? (a : Float) < (b : Float) : a < b;
 	}
 
 	/** @return Whether `a` comes before `b` or is the same. */
 	public static function atMost(a:Dynamic, b:Dynamic):Bool {
-		return areNumbers(a, b) ? (a : Float) <= (b : Float) : a <= b;
+		return Numbers.areOrdered(a, b) ? (a : Float) <= (b : Float) : a <= b;
 	}
 
 	/** @return Whether `a` comes behind `b`. */
 	public static function more(a:Dynamic, b:Dynamic):Bool {
-		return areNumbers(a, b) ? (a : Float) > (b : Float) : a > b;
+		return Numbers.areOrdered(a, b) ? (a : Float) > (b : Float) : a > b;
 	}
 
 	/** @return Whether `a` comes behind `b` or is the same. */
 	public static function atLeast(a:Dynamic, b:Dynamic):Bool {
-		return areNumbers(a, b) ? (a : Float) >= (b : Float) : a >= b;
+		return Numbers.areOrdered(a, b) ? (a : Float) >= (b : Float) : a >= b;
 	}
 
 	/** @return Whether both are the same. */

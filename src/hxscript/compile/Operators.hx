@@ -167,19 +167,82 @@ class Operators {
 		return firmed.isSure && firmed.kind == KInt ? firmed : body.helper('whole', [firmed], KInt);
 	}
 
-	/** Tells whether one value comes before another. */
+	/** Tells whether one value comes before another. Beside null nothing does, except on HashLink, where that stands for 0. */
 	function order(op:String, a:Term, b:Term):Term {
-		var x:Term = body.convert.firm(body.convert.open(a));
-		var y:Term = body.convert.firm(body.convert.open(b));
+		a = body.convert.open(a);
+		b = body.convert.open(b);
+		#if !hl
+		var held:Null<Term> = behindGuards(op, a, b);
+		if (held != null)
+			return held;
+		#end
 
-		if (isFirmNumber(x) && isFirmNumber(y)) {
-			var isWhole:Bool = x.kind == KInt && y.kind == KInt;
-			return body.make(EBinop(op, isWhole ? x.e : broken(x).e, isWhole ? y.e : broken(y).e), KBool);
-		}
+		var x:Term = mayBeNothing(a) ? a : body.convert.firm(a);
+		var y:Term = mayBeNothing(b) ? b : body.convert.firm(b);
+		if (isFirmNumber(x) && isFirmNumber(y))
+			return ordered(op, x, y);
 		if (isText(x) && isText(y))
 			return body.make(EBinop(op, x.e, y.e), KBool);
 
 		return body.helper(ORDERS.get(op), [x, y], KBool);
+	}
+
+	/** Compares two numbers of known kinds. */
+	function ordered(op:String, a:Term, b:Term):Term {
+		var isWhole:Bool = a.kind == KInt && b.kind == KInt;
+		return body.make(EBinop(op, isWhole ? a.e : broken(a).e, isWhole ? b.e : broken(b).e), KBool);
+	}
+
+	/** @return Whether a value can be null and that counts, which it does not on HashLink. */
+	static function mayBeNothing(term:Term):Bool {
+		return #if hl false #else term.kind.match(KNull(_)) || term.e.e.match(ETernary(_, {e: EIdent('null')}, _)) #end;
+	}
+
+	/**
+	 * Compares numbers one or both of which are read of something that may be null, while nothing else may be: nothing
+	 * comes before or behind them then.
+	 *
+	 * @param op The operator.
+	 * @param a What stands before it.
+	 * @param b What stands behind it.
+	 * @return What comes out, or null when they are others.
+	 */
+	function behindGuards(op:String, a:Term, b:Term):Null<Term> {
+		var none:Expr = body.truth(false).e;
+		return switch ([a.e.e, b.e.e]) {
+			case [ETernary(test, {e: EIdent('null')}, inner), ETernary(other, {e: EIdent('null')}, with)]:
+				var x:Null<Term> = numberIn(inner), y:Null<Term> = numberIn(with);
+				if (x == null || y == null)
+					null;
+				else {
+					var both:Expr = body.make(ETernary(other, none, ordered(op, x, y).e), KBool).e;
+					body.make(ETernary(test, op.length == 2 ? other : none, both), KBool);
+				}
+			case [ETernary(test, {e: EIdent('null')}, inner), _] if (isFirmNumber(b) && isIdle(b.e)):
+				var x:Null<Term> = numberIn(inner);
+				x == null ? null : body.make(ETernary(test, none, ordered(op, x, b).e), KBool);
+			case [_, ETernary(test, {e: EIdent('null')}, inner)] if (isFirmNumber(a) && isIdle(a.e)):
+				var y:Null<Term> = numberIn(inner);
+				y == null ? null : body.make(ETernary(test, none, ordered(op, a, y).e), KBool);
+			case _: null;
+		}
+	}
+
+	/** @return Whether nothing happens when a number is read, so that it may as well be left out. */
+	static function isIdle(e:Expr):Bool {
+		return switch (e.e) {
+			case EConst(_) | EIdent(_) | EField({e: EIdent('this')}, _, _): true;
+			case _: false;
+		}
+	}
+
+	/** @return What is read behind a test for null, where that is a number in any case, or null. */
+	static function numberIn(inner:Expr):Null<Term> {
+		return switch (inner.t) {
+			case CTPath(['Int'], _): new Term(inner.e, inner.pos, KInt);
+			case CTPath(['Float'], _): new Term(inner.e, inner.pos, KFloat);
+			case _: null;
+		}
 	}
 
 	/**

@@ -23,6 +23,9 @@ class Ways {
 	/** How many values inside each other are looked at for that. */
 	static inline var DEPTH:Int = 4;
 
+	/** How many structures inside each other are compared. */
+	static inline var COMPARED:Int = 64;
+
 	static final NONE:Array<CType> = [];
 
 	static final INT:CType = CTPath(['Int'], null);
@@ -228,9 +231,12 @@ class Ways {
 	 * @param b What is declared.
 	 * @param takesAll Whether `Dynamic` in what is declared is the same as anything.
 	 * @param reader Who knows the names in them.
+	 * @param inside The structures both are in, or null.
 	 * @return Whether both are the same type. A null beside either makes no difference.
 	 */
-	public static function equal(a:Null<CType>, b:Null<CType>, takesAll:Bool, reader:Interp):Bool {
+	public static function equal(a:Null<CType>, b:Null<CType>, takesAll:Bool, reader:Interp, ?inside:Compared):Bool {
+		var one:Null<CType> = a;
+		var other:Null<CType> = b;
 		a = opened(a, reader);
 		b = opened(b, reader);
 		return switch ([a, b]) {
@@ -241,22 +247,58 @@ class Ways {
 			case [CTFun(p, x), CTFun(q, y)]:
 				var mine:Array<CType> = p.filter(isGiven);
 				var others:Array<CType> = q.filter(isGiven);
-				mine.length == others.length && equal(told(x, mine, others), y, takesAll, reader) && allEqual(mine, others, takesAll, reader);
+				mine.length == others.length && equal(told(x, mine, others), y, takesAll, reader, inside) && allEqual(mine, others, takesAll, reader, inside);
 			case [CTAnon(p), CTAnon(q)]:
-				p.length == q.length && Lambda.foreach(p, function(field:{name:String, t:CType, ?meta:Metadata}):Bool {
-					var other = Lambda.find(q, one -> one.name == field.name);
-					return other != null && equal(field.t, other.t, takesAll, reader);
+				if (p.length != q.length)
+					return false;
+				if (isCompared(one, other, inside))
+					return true;
+				var within:Compared = {a: one, b: other, above: inside, depth: inside == null ? 1 : inside.depth + 1};
+				Lambda.foreach(p, function(field:{name:String, t:CType, ?meta:Metadata}):Bool {
+					var held = Lambda.find(q, one -> one.name == field.name);
+					return held != null && equal(field.t, held.t, takesAll, reader, within);
 				});
-			case [CTPath(p, x), CTPath(q, y)]: p.join('.') == q.join('.') && (x == null || y == null || allEqual(x, y, takesAll, reader));
+			case [CTPath(p, x), CTPath(q, y)]: p.join('.') == q.join('.') && (x == null || y == null || allEqual(x, y, takesAll, reader, inside));
 			case _: false;
 		}
 	}
 
-	static function allEqual(a:Array<CType>, b:Array<CType>, takesAll:Bool, reader:Interp):Bool {
+	static function allEqual(a:Array<CType>, b:Array<CType>, takesAll:Bool, reader:Interp, inside:Null<Compared>):Bool {
 		for (i => one in a)
-			if (i < b.length && !equal(one, b[i], takesAll, reader))
+			if (i < b.length && !equal(one, b[i], takesAll, reader, inside))
 				return false;
 		return true;
+	}
+
+	/** @return Whether two structures are being compared already, as those that name themselves are inside themselves. */
+	static function isCompared(a:Null<CType>, b:Null<CType>, inside:Null<Compared>):Bool {
+		if (inside != null && inside.depth >= COMPARED)
+			return true;
+
+		var at:Null<Compared> = inside;
+		while (at != null) {
+			if (isAlike(at.a, a) && isAlike(at.b, b))
+				return true;
+			at = at.above;
+		}
+		return false;
+	}
+
+	/** @return Whether two types are written the same way. A null beside either makes no difference. */
+	static function isAlike(a:Null<CType>, b:Null<CType>):Bool {
+		return switch ([a, b]) {
+			case [CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner), _]: isAlike(inner, b);
+			case [_, CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner)]: isAlike(a, inner);
+			case [CTPath(p, x), CTPath(q, y)]:
+				if (p.join('.') != q.join('.') || (x == null ? 0 : x.length) != (y == null ? 0 : y.length))
+					return false;
+				if (x != null)
+					for (i => one in x)
+						if (!isAlike(one, y[i]))
+							return false;
+				true;
+			case _: a == b;
+		}
 	}
 
 	/** @return What a function gives, which is what it takes as one of its arguments where that has no type. */
@@ -281,10 +323,13 @@ class Ways {
 	 * @param b What is wanted.
 	 * @param reader Who knows the names in them.
 	 * @param isLiteral Whether the first is the type of a structure written there, which may lack an optional field.
+	 * @param inside The structures both are in, or null.
 	 * @return Whether Haxe takes one for the other without a function an abstract has for that. Of two abstracts only one
 	 *         that is `@:transitive` leads on to what it is declared `from` or `to`.
 	 */
-	public static function unifies(a:Null<CType>, b:Null<CType>, reader:Interp, isLiteral:Bool = false):Bool {
+	public static function unifies(a:Null<CType>, b:Null<CType>, reader:Interp, isLiteral:Bool = false, ?inside:Compared):Bool {
+		var one:Null<CType> = a;
+		var other:Null<CType> = b;
 		a = opened(a, reader);
 		b = opened(b, reader);
 		return switch ([a, b]) {
@@ -295,19 +340,22 @@ class Ways {
 			case [CTFun(p, x), CTFun(q, y)]:
 				var mine:Array<CType> = p.filter(isGiven);
 				var others:Array<CType> = q.filter(isGiven);
-				mine.length == others.length && (y.match(CTPath(['Void'], _)) || unifies(told(x, mine, others), y, reader))
-					&& Lambda.foreach([for (i => one in mine) unifies(others[i], one, reader)], isTaken -> isTaken);
+				mine.length == others.length && (y.match(CTPath(['Void'], _)) || unifies(told(x, mine, others), y, reader, false, inside))
+					&& Lambda.foreach([for (i => one in mine) unifies(others[i], one, reader, false, inside)], isTaken -> isTaken);
 			case [CTFun(_, _), CTPath(path, _)]: path[path.length - 1] == 'Function';
 			case [CTAnon(p), CTAnon(q)]:
-				Lambda.foreach(q, function(field:{name:String, t:CType, ?meta:Metadata}):Bool {
+				var within:Compared = {a: one, b: other, above: inside, depth: inside == null ? 1 : inside.depth + 1};
+				isCompared(one, other, inside) || Lambda.foreach(q, function(field:{name:String, t:CType, ?meta:Metadata}):Bool {
 					var held = Lambda.find(p, one -> one.name == field.name);
-					return held == null ? isLiteral && ExprTools.isOptionalField(field) : held.t == null || held.t.match(CTPath(['Dynamic'], _)) || equal(held.t, field.t, true, reader);
+					if (held == null)
+						return isLiteral && ExprTools.isOptionalField(field);
+					return held.t == null || held.t.match(CTPath(['Dynamic'], _)) || equal(held.t, field.t, true, reader, within);
 				});
 			case [CTPath(['Int'] | ['Float'] | ['Bool'], _), CTAnon(_)]: false;
 			case [CTPath(_, _), CTAnon(_)]: true;
-			case [CTPath(['Array'], x), CTPath(['Iterable'], y)]: x == null || y == null || equal(x[0], y[0], true, reader);
+			case [CTPath(['Array'], x), CTPath(['Iterable'], y)]: x == null || y == null || equal(x[0], y[0], true, reader, inside);
 			case [CTPath(p, x), CTPath(q, y)]:
-				p.join('.') == q.join('.') ? x == null || y == null || allEqual(x, y, true, reader) : leads(p, q, a, b, reader);
+				p.join('.') == q.join('.') ? x == null || y == null || allEqual(x, y, true, reader, inside) : leads(p, q, a, b, reader);
 			case _: false;
 		}
 	}
@@ -360,3 +408,6 @@ class Ways {
 		return false;
 	}
 }
+
+/** Two structures that are being compared, and those they are in. */
+private typedef Compared = {a:Null<CType>, b:Null<CType>, above:Null<Compared>, depth:Int};

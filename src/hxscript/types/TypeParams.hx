@@ -307,14 +307,15 @@ class TypeParams {
 
 	/**
 	 * @param open A type that may mention type parameters.
-	 * @param t The type of a value given for it.
+	 * @param t The type of a value given for it, in which null stands for what does not show.
 	 * @param names The type parameters.
 	 * @param given What is known to be given for each, which is added to.
 	 * @param isBare Whether a type parameter in the second type tells something as well.
 	 * @return Whether the second tells anything about them.
 	 */
-	public static function compare(open:CType, t:CType, names:Array<String>, given:Array<Null<CType>>, isBare:Bool = false):Bool {
+	public static function compare(open:Null<CType>, t:Null<CType>, names:Array<String>, given:Array<Null<CType>>, isBare:Bool = false):Bool {
 		return switch ([open, t]) {
+			case [null, _] | [_, null]: false;
 			case [CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner), _] if (!open.match(CTPath(['Dynamic'], _))): compare(inner, t, names, given, isBare);
 			case [_, CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner)]: compare(open, inner, names, given, isBare);
 			case [_, CTPath(['Dynamic'] | ['Any'], _)] if (!isBare || !mentions(t)): false;

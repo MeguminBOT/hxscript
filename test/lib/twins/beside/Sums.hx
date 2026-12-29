@@ -11,7 +11,6 @@ class Sums {
 		Say.that(Std.string("w" + Till.vIa));
 		Say.that(Std.string(Till.vIa + Till.di));
 		Say.that(Std.string(Till.di + Till.vIa));
-		Say.that(Std.string(Till.vIa + Till.ds));
 		Say.that(Std.string(Till.ds + Till.vIa));
 		Say.that(Std.string(Till.nvIa + Till.w));
 		Say.that(Std.string(Till.w + Till.nvIa));
@@ -29,7 +28,6 @@ class Sums {
 		Say.that(Std.string("w" + Till.vIb));
 		Say.that(Std.string(Till.vIb + Till.di));
 		Say.that(Std.string(Till.di + Till.vIb));
-		Say.that(Std.string(Till.vIb + Till.ds));
 		Say.that(Std.string(Till.ds + Till.vIb));
 		Say.that(Std.string(Till.nvIb + Till.w));
 		Say.that(Std.string(Till.w + Till.nvIb));
@@ -41,16 +39,15 @@ class Sums {
 		Say.that(Std.string("w" + Till.vIc));
 		Say.that(Std.string(Till.vIc + Till.di));
 		Say.that(Std.string(Till.di + Till.vIc));
-		Say.that(Std.string(Till.vIc + Till.ds));
 		Say.that(Std.string(Till.ds + Till.vIc));
 		Say.that(Std.string(Till.nvIc + Till.w));
 		Say.that(Std.string(Till.w + Till.nvIc));
-	}
-
-	public static function addWholeMore():Void {
 		Say.that(Std.string(Till.nvIc + "w"));
 		Say.that(Std.string("w" + Till.nvIc));
 		Say.that(Std.string(Till.vId + Till.three));
+	}
+
+	public static function addWholeMore():Void {
 		Say.that(Std.string(Till.three + Till.vId));
 		Say.that(Std.string(Till.vId + 3));
 		Say.that(Std.string(3 + Till.vId));
@@ -62,7 +59,6 @@ class Sums {
 		Say.that(Std.string("w" + Till.vId));
 		Say.that(Std.string(Till.vId + Till.di));
 		Say.that(Std.string(Till.di + Till.vId));
-		Say.that(Std.string(Till.vId + Till.ds));
 		Say.that(Std.string(Till.ds + Till.vId));
 		Say.that(Std.string(Till.nvId + Till.w));
 		Say.that(Std.string(Till.w + Till.nvId));
@@ -74,7 +70,6 @@ class Sums {
 		Say.that(Std.string("w" + Till.vIe));
 		Say.that(Std.string(Till.vIe + Till.di));
 		Say.that(Std.string(Till.di + Till.vIe));
-		Say.that(Std.string(Till.vIe + Till.ds));
 		Say.that(Std.string(Till.ds + Till.vIe));
 		Say.that(Std.string(Till.nvIe + Till.w));
 		Say.that(Std.string(Till.w + Till.nvIe));
@@ -86,22 +81,20 @@ class Sums {
 		Say.that(Std.string("w" + Till.vIf));
 		Say.that(Std.string(Till.vIf + Till.di));
 		Say.that(Std.string(Till.di + Till.vIf));
-		Say.that(Std.string(Till.vIf + Till.ds));
 		Say.that(Std.string(Till.ds + Till.vIf));
-	}
-
-	public static function addWholeRest2():Void {
 		Say.that(Std.string(Till.nvIf + Till.w));
 		Say.that(Std.string(Till.w + Till.nvIf));
 		Say.that(Std.string(Till.nvIf + "w"));
 		Say.that(Std.string("w" + Till.nvIf));
 		Say.that(Std.string(Till.vIg + Till.w));
 		Say.that(Std.string(Till.w + Till.vIg));
+	}
+
+	public static function addWholeRest2():Void {
 		Say.that(Std.string(Till.vIg + "w"));
 		Say.that(Std.string("w" + Till.vIg));
 		Say.that(Std.string(Till.vIg + Till.di));
 		Say.that(Std.string(Till.di + Till.vIg));
-		Say.that(Std.string(Till.vIg + Till.ds));
 		Say.that(Std.string(Till.ds + Till.vIg));
 		Say.that(Std.string(Till.nvIg + Till.w));
 		Say.that(Std.string(Till.w + Till.nvIg));
@@ -113,7 +106,6 @@ class Sums {
 		Say.that(Std.string("w" + Till.vIh));
 		Say.that(Std.string(Till.vIh + Till.di));
 		Say.that(Std.string(Till.di + Till.vIh));
-		Say.that(Std.string(Till.vIh + Till.ds));
 		Say.that(Std.string(Till.ds + Till.vIh));
 		Say.that(Std.string(Till.nvIh + Till.w));
 		Say.that(Std.string(Till.w + Till.nvIh));
@@ -125,15 +117,11 @@ class Sums {
 		Say.that(Std.string("w" + Till.vIi));
 		Say.that(Std.string(Till.vIi + Till.di));
 		Say.that(Std.string(Till.di + Till.vIi));
-		Say.that(Std.string(Till.vIi + Till.ds));
 		Say.that(Std.string(Till.ds + Till.vIi));
 		Say.that(Std.string(Till.vIi + Till.ns));
 		Say.that(Std.string(Till.ns + Till.vIi));
 		Say.that(Std.string(Till.nvIi + Till.w));
 		Say.that(Std.string(Till.w + Till.nvIi));
-	}
-
-	public static function addWholeRest3():Void {
 		Say.that(Std.string(Till.nvIi + "w"));
 		Say.that(Std.string("w" + Till.nvIi));
 		Say.that(Std.string(Till.nvIi + Till.ns));
@@ -143,8 +131,10 @@ class Sums {
 		Say.that(Std.string(Till.vIj + "w"));
 		Say.that(Std.string("w" + Till.vIj));
 		Say.that(Std.string(Till.vIj + Till.di));
+	}
+
+	public static function addWholeRest3():Void {
 		Say.that(Std.string(Till.di + Till.vIj));
-		Say.that(Std.string(Till.vIj + Till.ds));
 		Say.that(Std.string(Till.ds + Till.vIj));
 		Say.that(Std.string(Till.vIj + Till.ns));
 		Say.that(Std.string(Till.ns + Till.vIj));
@@ -162,7 +152,6 @@ class Sums {
 		Say.that(Std.string("w" + Till.vIk));
 		Say.that(Std.string(Till.vIk + Till.di));
 		Say.that(Std.string(Till.di + Till.vIk));
-		Say.that(Std.string(Till.vIk + Till.ds));
 		Say.that(Std.string(Till.ds + Till.vIk));
 		Say.that(Std.string(Till.nvIk + Till.w));
 		Say.that(Std.string(Till.w + Till.nvIk));
@@ -174,10 +163,6 @@ class Sums {
 		Say.that(Std.string("w" + Till.vIl));
 		Say.that(Std.string(Till.vIl + Till.di));
 		Say.that(Std.string(Till.di + Till.vIl));
-	}
-
-	public static function addWholeRest4():Void {
-		Say.that(Std.string(Till.vIl + Till.ds));
 		Say.that(Std.string(Till.ds + Till.vIl));
 		Say.that(Std.string(Till.nvIl + Till.w));
 		Say.that(Std.string(Till.w + Till.nvIl));
@@ -189,7 +174,9 @@ class Sums {
 		Say.that(Std.string("w" + Till.vIm));
 		Say.that(Std.string(Till.vIm + Till.di));
 		Say.that(Std.string(Till.di + Till.vIm));
-		Say.that(Std.string(Till.vIm + Till.ds));
+	}
+
+	public static function addWholeRest4():Void {
 		Say.that(Std.string(Till.ds + Till.vIm));
 		Say.that(Std.string(Till.vIm + Till.ns));
 		Say.that(Std.string(Till.ns + Till.vIm));
@@ -205,7 +192,6 @@ class Sums {
 		Say.that(Std.string("w" + Till.vIn));
 		Say.that(Std.string(Till.vIn + Till.di));
 		Say.that(Std.string(Till.di + Till.vIn));
-		Say.that(Std.string(Till.vIn + Till.ds));
 		Say.that(Std.string(Till.ds + Till.vIn));
 		Say.that(Std.string(Till.nvIn + Till.w));
 		Say.that(Std.string(Till.w + Till.nvIn));
@@ -217,16 +203,12 @@ class Sums {
 		Say.that(Std.string(3 + Till.vIo));
 		Say.that(Std.string(Till.vIo + Till.half));
 		Say.that(Std.string(Till.half + Till.vIo));
-	}
-
-	public static function addWholeRest5():Void {
 		Say.that(Std.string(Till.vIo + Till.w));
 		Say.that(Std.string(Till.w + Till.vIo));
 		Say.that(Std.string(Till.vIo + "w"));
 		Say.that(Std.string("w" + Till.vIo));
 		Say.that(Std.string(Till.vIo + Till.di));
 		Say.that(Std.string(Till.di + Till.vIo));
-		Say.that(Std.string(Till.vIo + Till.ds));
 		Say.that(Std.string(Till.ds + Till.vIo));
 		Say.that(Std.string(Till.vIo + Till.ns));
 		Say.that(Std.string(Till.ns + Till.vIo));
@@ -235,6 +217,9 @@ class Sums {
 		Say.that(Std.string(Till.nvIo + "w"));
 		Say.that(Std.string("w" + Till.nvIo));
 		Say.that(Std.string(Till.nvIo + Till.ns));
+	}
+
+	public static function addWholeRest5():Void {
 		Say.that(Std.string(Till.ns + Till.nvIo));
 		Say.that(Std.string(Till.vIp + Till.three));
 		Say.that(Std.string(Till.vIp + 3));
@@ -242,7 +227,6 @@ class Sums {
 		Say.that(Std.string(Till.vIp + Till.w));
 		Say.that(Std.string(Till.vIp + "w"));
 		Say.that(Std.string(Till.vIp + Till.di));
-		Say.that(Std.string(Till.vIp + Till.ds));
 		Say.that(Std.string(Till.nvIp + Till.w));
 		Say.that(Std.string(Till.w + Till.nvIp));
 		Say.that(Std.string(Till.nvIp + "w"));
@@ -253,16 +237,12 @@ class Sums {
 		Say.that(Std.string("w" + Till.level));
 		Say.that(Std.string(Till.level + Till.di));
 		Say.that(Std.string(Till.di + Till.level));
-		Say.that(Std.string(Till.level + Till.ds));
 		Say.that(Std.string(Till.ds + Till.level));
 		Say.that(Std.string(Till.nlevel + Till.w));
 		Say.that(Std.string(Till.w + Till.nlevel));
 		Say.that(Std.string(Till.nlevel + "w"));
 		Say.that(Std.string("w" + Till.nlevel));
 		Say.that(Std.string(Till.grade + Till.three));
-	}
-
-	public static function addWholeRest6():Void {
 		Say.that(Std.string(Till.three + Till.grade));
 		Say.that(Std.string(Till.grade + 3));
 		Say.that(Std.string(3 + Till.grade));
@@ -274,12 +254,33 @@ class Sums {
 		Say.that(Std.string("w" + Till.grade));
 		Say.that(Std.string(Till.grade + Till.di));
 		Say.that(Std.string(Till.di + Till.grade));
-		Say.that(Std.string(Till.grade + Till.ds));
 		Say.that(Std.string(Till.ds + Till.grade));
 		Say.that(Std.string(Till.ngrade + Till.w));
 		Say.that(Std.string(Till.w + Till.ngrade));
 		Say.that(Std.string(Till.ngrade + "w"));
 		Say.that(Std.string("w" + Till.ngrade));
+	}
+
+	@:judges(eval, hl)
+	public static function addWholeElsewhere():Void {
+		Say.that(Std.string(Till.vIa + Till.ds));
+		Say.that(Std.string(Till.vIb + Till.ds));
+		Say.that(Std.string(Till.vIc + Till.ds));
+		Say.that(Std.string(Till.vId + Till.ds));
+		Say.that(Std.string(Till.vIe + Till.ds));
+		Say.that(Std.string(Till.vIf + Till.ds));
+		Say.that(Std.string(Till.vIg + Till.ds));
+		Say.that(Std.string(Till.vIh + Till.ds));
+		Say.that(Std.string(Till.vIi + Till.ds));
+		Say.that(Std.string(Till.vIj + Till.ds));
+		Say.that(Std.string(Till.vIk + Till.ds));
+		Say.that(Std.string(Till.vIl + Till.ds));
+		Say.that(Std.string(Till.vIm + Till.ds));
+		Say.that(Std.string(Till.vIn + Till.ds));
+		Say.that(Std.string(Till.vIo + Till.ds));
+		Say.that(Std.string(Till.vIp + Till.ds));
+		Say.that(Std.string(Till.level + Till.ds));
+		Say.that(Std.string(Till.grade + Till.ds));
 	}
 
 	public static function addFraction():Void {
@@ -289,7 +290,6 @@ class Sums {
 		Say.that(Std.string("w" + Till.vFa));
 		Say.that(Std.string(Till.vFa + Till.di));
 		Say.that(Std.string(Till.di + Till.vFa));
-		Say.that(Std.string(Till.vFa + Till.ds));
 		Say.that(Std.string(Till.ds + Till.vFa));
 		Say.that(Std.string(Till.nvFa + Till.w));
 		Say.that(Std.string(Till.w + Till.nvFa));
@@ -303,7 +303,6 @@ class Sums {
 		Say.that(Std.string("w" + Till.vFb));
 		Say.that(Std.string(Till.vFb + Till.di));
 		Say.that(Std.string(Till.di + Till.vFb));
-		Say.that(Std.string(Till.vFb + Till.ds));
 		Say.that(Std.string(Till.ds + Till.vFb));
 		Say.that(Std.string(Till.nvFb + Till.w));
 		Say.that(Std.string(Till.w + Till.nvFb));
@@ -315,7 +314,6 @@ class Sums {
 		Say.that(Std.string("w" + Till.vFc));
 		Say.that(Std.string(Till.vFc + Till.di));
 		Say.that(Std.string(Till.di + Till.vFc));
-		Say.that(Std.string(Till.vFc + Till.ds));
 		Say.that(Std.string(Till.ds + Till.vFc));
 		Say.that(Std.string(Till.nvFc + Till.w));
 		Say.that(Std.string(Till.w + Till.nvFc));
@@ -323,14 +321,13 @@ class Sums {
 		Say.that(Std.string("w" + Till.nvFc));
 		Say.that(Std.string(Till.vFd + Till.w));
 		Say.that(Std.string(Till.w + Till.vFd));
-	}
-
-	public static function addFractionMore():Void {
 		Say.that(Std.string(Till.vFd + "w"));
 		Say.that(Std.string("w" + Till.vFd));
 		Say.that(Std.string(Till.vFd + Till.di));
+	}
+
+	public static function addFractionMore():Void {
 		Say.that(Std.string(Till.di + Till.vFd));
-		Say.that(Std.string(Till.vFd + Till.ds));
 		Say.that(Std.string(Till.ds + Till.vFd));
 		Say.that(Std.string(Till.nvFd + Till.w));
 		Say.that(Std.string(Till.w + Till.nvFd));
@@ -344,12 +341,20 @@ class Sums {
 		Say.that(Std.string("w" + Till.vFe));
 		Say.that(Std.string(Till.vFe + Till.di));
 		Say.that(Std.string(Till.di + Till.vFe));
-		Say.that(Std.string(Till.vFe + Till.ds));
 		Say.that(Std.string(Till.ds + Till.vFe));
 		Say.that(Std.string(Till.nvFe + Till.w));
 		Say.that(Std.string(Till.w + Till.nvFe));
 		Say.that(Std.string(Till.nvFe + "w"));
 		Say.that(Std.string("w" + Till.nvFe));
+	}
+
+	@:judges(eval, hl)
+	public static function addFractionElsewhere():Void {
+		Say.that(Std.string(Till.vFa + Till.ds));
+		Say.that(Std.string(Till.vFb + Till.ds));
+		Say.that(Std.string(Till.vFc + Till.ds));
+		Say.that(Std.string(Till.vFd + Till.ds));
+		Say.that(Std.string(Till.vFe + Till.ds));
 	}
 
 	public static function addText():Void {

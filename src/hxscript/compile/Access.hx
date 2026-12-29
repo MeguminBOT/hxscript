@@ -534,6 +534,7 @@ class Access {
 					return body.make(EBinop('=', at.e, given.e), kind, isSure);
 				});
 				made.from = v.type == null ? v : null;
+				made.isOpen = written.match(KParameter(_, _));
 				return made;
 		}
 	}
@@ -802,7 +803,11 @@ class Access {
 
 			case kind:
 				var of:Kind = Types.elementOf(kind);
-				return new Place(body, [owner, body.convert.open(index)], of,
+				var at:Term = switch (kind) {
+					case KMap(key, _) if (Types.isAbstract(key) || Types.isAbstract(index.kind)): body.convert.to(index, key);
+					case _: index;
+				}
+				return new Place(body, [owner, body.convert.open(at)], of,
 					parts -> body.make(ECall(body.mk(EField(body.mk(EIdent('@hxscript.runtime.Indexing')), 'get', false)), [parts[0].e, parts[1].e]), of, false),
 					(parts, v) -> body.make(ECall(body.mk(EField(body.mk(EIdent('@hxscript.runtime.Indexing')), 'set', false)), [parts[0].e, parts[1].e, v.e]), v.kind, false));
 		}

@@ -8,7 +8,8 @@ class Allowed {
 		Say.that(b.shown);
 		b.shown += 2;
 		Say.that(b.shown);
-		Say.that(b.shown++ + b.shown);
+		Say.that(b.shown++);
+		Say.that(b.shown);
 		Box.held = 5;
 		Say.that(Box.held);
 		Box.held *= 3;

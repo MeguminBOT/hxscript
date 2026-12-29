@@ -252,10 +252,14 @@ class Calls {
 
 				if (cls != null)
 					return extension(owner, name, args) ?? ofHosted(owner, cls, name, args);
-				if (Known.isWhole(kind) && owner.isSure)
-					return extension(owner, name, args) ?? ofRest(owner, kind, name, args)
-						?? throw new Unsupported('${Types.describe(kind)} has no field $name', body.at);
+				if (!Known.isWhole(kind))
+					return ofUnknown(owner, name, args);
 
+				var made:Null<Term> = extension(owner, name, args);
+				if (made != null)
+					return made;
+				if (owner.isSure)
+					return ofRest(owner, kind, name, args) ?? throw new Unsupported('${Types.describe(kind)} has no field $name', body.at);
 				return ofUnknown(owner, name, args);
 		}
 	}
@@ -850,12 +854,12 @@ class Calls {
 			throw new Unsupported('Invalid number of parameters. Got ${args.length}, required ${args.length - spare}', from);
 
 		for (param in params) {
-			var kind:Kind = Types.substitute(param.kind, known);
+			var kind:Kind = taken(param.kind, known);
 
 			if (param.rest == true) {
 				fixed = terms.length;
 				while (at < args.length) {
-					var of:Kind = Types.elementOf(Types.substitute(param.kind, known));
+					var of:Kind = taken(Types.elementOf(param.kind), known);
 					var mark:Int = body.out.length;
 					switch (args[at].e) {
 						case EUnop('...', true, inner):
@@ -920,7 +924,7 @@ class Calls {
 			throw new Unsupported('too many arguments', from);
 
 		for (one in late) {
-			var kind:Kind = Types.substitute(one.param.kind, known);
+			var kind:Kind = taken(one.param.kind, known);
 			var given:Term = body.value(one.arg, kind);
 			body.at = from;
 			if (read != null)
@@ -937,6 +941,12 @@ class Calls {
 			bound: known,
 			spread: spread?.e
 		};
+	}
+
+	/** @return What a function takes in a place, which can be null where only a type parameter is declared, whatever that stands for. */
+	static function taken(declared:Kind, known:Map<String, Kind>):Kind {
+		var kind:Kind = Types.substitute(declared, known);
+		return declared.match(KParameter(_, _)) && Types.isBasic(kind) ? KNull(kind) : kind;
 	}
 
 	/**

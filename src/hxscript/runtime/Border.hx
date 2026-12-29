@@ -438,12 +438,14 @@ class Crossing {
 	 * @param at Which parameter takes it.
 	 * @param from What it was written as, or null.
 	 * @param by The interpreter whose code wrote it.
-	 * @return It the way the parameter takes it.
+	 * @return It the way the parameter takes it. Null stays null where it may be left out.
 	 */
 	function taken(v:Dynamic, at:Int, from:Null<Expr>, by:Null<Interp>):Dynamic {
 		var t:Null<CType> = types[at];
 		if (t == null || v == null && from == null)
 			return v;
+		if (v == null && (params[at].opt || params[at].value != null))
+			t = CTPath(['Null'], [t]);
 		if (v != null && takes[at] == null)
 			return v is AbstractValue ? reader.leftFor(v, t) : v;
 		return from == null || by == null ? reader.tryCast(v, t) : by.placedAs(v, t, from, reader);
