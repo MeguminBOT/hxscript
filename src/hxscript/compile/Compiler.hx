@@ -179,8 +179,9 @@ class Compiler {
 	 *
 	 * A backend remembers what it has built, by scripted path, for as long as the process lives, and
 	 * that is right for a host that keeps one world: a module offered twice need not be compiled
-	 * twice. A new world of the same modules gets the same classes, with what their statics hold by
-	 * then, and a module that was not compiled last time is refused where it names one of them.
+	 * twice. A new world of the same modules gets the same classes and gives their statics first values
+	 * again, for the earlier world too, and a module that was not compiled last time is refused where it
+	 * names one of them.
 	 *
 	 * So a host that builds a new world calls this first. A compile does it by itself as soon as it is
 	 * offered a module whose source is another one than it was compiled from. Anything already running

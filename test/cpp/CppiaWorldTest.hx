@@ -155,6 +155,18 @@ class ShapeEntry {
 }
 ';
 
+	/** @return A world after it was started, so that all of it is interpreted. */
+	static function started(env:Environment):Environment {
+		env.start();
+		return env;
+	}
+
+	/** @return What the static `go` of each of some classes answers. */
+	static function asked(env:Environment, paths:Array<String>):String {
+		return [for (path in paths)
+			try Std.string(Reflect.callMethod(null, (cast env.resolve(path) : ScriptedClass).reflectGetField('go'), [])) catch (e:Dynamic) 'threw: ' + e].join(',');
+	}
+
 	/**
 	 * A bare type name is the module's own type, else an imported one, else one of its package, as in
 	 * Haxe.
@@ -165,32 +177,34 @@ class ShapeEntry {
 	 * `b.Panel`. Two mods that each have a `Panel` beside their `Main` are in that position.
 	 */
 	static function samePackage():Void {
-		var env:Environment = new Environment();
-		var add = (pack:String, name:String, code:String) -> env.addModule(new Module('package ' + pack + ';\n' + code, name,
-			pack.split('.'), pack.split('.').join('/') + '/' + name + '.hx'));
-		var panel = (tag:String) -> 'class Panel {\n\tpublic var tag:String;\n\tpublic function new() { tag = "' + tag + '"; }\n}\n';
-		var main = (imports:String) -> imports
-			+ 'class Main extends base.Mod {\n\tvar panel:Panel;\n\toverride public function init():Void {\n\t\tpanel = new Panel();\n\t}\n'
-			+ '\toverride public function tag():String {\n\t\treturn panel.tag;\n\t}\n'
-			+ '\tpublic static function go():String {\n\t\tvar main = new Main();\n\t\tmain.init();\n\t\treturn main.tag();\n\t}\n}\n';
-		add('base', 'Mod', 'class Mod {\n\tpublic function new() {}\n\tpublic function init():Void {}\n\tpublic function tag():String { return ""; }\n}\n');
-		// As a mod with its panel in a sub-package, then one with its panel beside its Main.
-		add('p.ui', 'Panel', panel('p'));
-		add('p', 'Main', main('import p.ui.Panel;\n'));
-		add('q', 'Panel', panel('q'));
-		add('q', 'Main', main(''));
-		// An import still wins over the package.
-		add('c', 'Panel', panel('c'));
-		add('c', 'Main', main('import p.ui.Panel;\n'));
-		env.start();
+		function made():Environment {
+			var env:Environment = new Environment();
+			var add = (pack:String, name:String, code:String) -> env.addModule(new Module('package ' + pack + ';\n' + code, name,
+				pack.split('.'), pack.split('.').join('/') + '/' + name + '.hx'));
+			var panel = (tag:String) -> 'class Panel {\n\tpublic var tag:String;\n\tpublic function new() { tag = "' + tag + '"; }\n}\n';
+			var main = (imports:String) -> imports
+				+ 'class Main extends base.Mod {\n\tvar panel:Panel;\n\toverride public function init():Void {\n\t\tpanel = new Panel();\n\t}\n'
+				+ '\toverride public function tag():String {\n\t\treturn panel.tag;\n\t}\n'
+				+ '\tpublic static function go():String {\n\t\tvar main = new Main();\n\t\tmain.init();\n\t\treturn main.tag();\n\t}\n}\n';
+			add('base', 'Mod', 'class Mod {\n\tpublic function new() {}\n\tpublic function init():Void {}\n\tpublic function tag():String { return ""; }\n}\n');
+			// As a mod with its panel in a sub-package, then one with its panel beside its Main.
+			add('p.ui', 'Panel', panel('p'));
+			add('p', 'Main', main('import p.ui.Panel;\n'));
+			add('q', 'Panel', panel('q'));
+			add('q', 'Main', main(''));
+			// An import still wins over the package.
+			add('c', 'Panel', panel('c'));
+			add('c', 'Main', main('import p.ui.Panel;\n'));
+			return env;
+		}
 
-		var answers = () -> [for (path in ['p.Main', 'q.Main', 'c.Main'])
-			try Reflect.callMethod(null, (cast env.resolve(path) : ScriptedClass).reflectGetField('go'), []) catch (e:Dynamic) 'threw: ' + e].join(',');
-		TestCase.eq('same package: interpreted', answers(), 'p,q,p');
+		var paths:Array<String> = ['p.Main', 'q.Main', 'c.Main'];
+		TestCase.eq('same package: interpreted', asked(started(made()), paths), 'p,q,p');
 
+		var env:Environment = made();
 		var report = hxscript.compile.Compiler.compile(env);
-		TestCase.ok('same package: every Main compiled', ['p.Main', 'q.Main', 'c.Main'].filter(path -> report.compiled.indexOf(path) < 0).length == 0);
-		TestCase.eq('same package: compiled', answers(), 'p,q,p');
+		TestCase.ok('same package: every Main compiled', paths.filter(path -> report.compiled.indexOf(path) < 0).length == 0);
+		TestCase.eq('same package: compiled', asked(env, paths), 'p,q,p');
 	}
 
 	/**
@@ -256,24 +270,24 @@ class ShapeEntry {
 	 * not the one reflection read.
 	 */
 	static function resolvedClassStatics():Void {
-		var env:Environment = new Environment();
-		var add = (pack:String, name:String, code:String) -> env.addModule(new Module('package ' + pack + ';\n' + code, name,
-			pack.split('.'), pack.split('.').join('/') + '/' + name + '.hx'));
-		add('a', 'Holder', 'class Holder {\n\tpublic static var hidden:Bool = false;\n\tpublic static var count:Int = 0;\n'
-			+ '\tpublic static function read():Bool { return hidden; }\n}\n');
-		add('b', 'Setter', 'class Setter {\n\tpublic static function go():String {\n\t\ta.Holder.hidden = false;\n\t\ta.Holder.count = 0;\n'
-			+ '\t\tvar holder:Dynamic = Type.resolveClass("a.Holder");\n\t\tReflect.setField(holder, "hidden", true);\n'
-			+ '\t\tvar written:Bool = a.Holder.read();\n\t\ta.Holder.count = 7;\n'
-			+ '\t\treturn written + "," + Reflect.field(holder, "count");\n\t}\n}\n');
-		env.start();
+		function made():Environment {
+			var env:Environment = new Environment();
+			var add = (pack:String, name:String, code:String) -> env.addModule(new Module('package ' + pack + ';\n' + code, name,
+				pack.split('.'), pack.split('.').join('/') + '/' + name + '.hx'));
+			add('a', 'Holder', 'class Holder {\n\tpublic static var hidden:Bool = false;\n\tpublic static var count:Int = 0;\n'
+				+ '\tpublic static function read():Bool { return hidden; }\n}\n');
+			add('b', 'Setter', 'class Setter {\n\tpublic static function go():String {\n\t\ta.Holder.hidden = false;\n\t\ta.Holder.count = 0;\n'
+				+ '\t\tvar holder:Dynamic = Type.resolveClass("a.Holder");\n\t\tReflect.setField(holder, "hidden", true);\n'
+				+ '\t\tvar written:Bool = a.Holder.read();\n\t\ta.Holder.count = 7;\n'
+				+ '\t\treturn written + "," + Reflect.field(holder, "count");\n\t}\n}\n');
+			return env;
+		}
 
-		var interpreted:String = try Std.string(Reflect.callMethod(null, (cast env.resolve('b.Setter') : ScriptedClass).reflectGetField('go'), []))
-			catch (e:Dynamic) 'threw: ' + e;
-		TestCase.eq('resolved class statics: interpreted', interpreted, 'true,7');
+		TestCase.eq('resolved class statics: interpreted', asked(started(made()), ['b.Setter']), 'true,7');
 
 		var go = (cls:Dynamic) -> try Std.string(Reflect.callMethod(cls, Reflect.field(cls, 'go'), [])) catch (e:Dynamic) 'threw: ' + e;
 
-		var report = Compiler.compile(env);
+		var report = Compiler.compile(made());
 		TestCase.ok('resolved class statics: both compiled', ['a.Holder', 'b.Setter'].filter(path -> report.compiled.indexOf(path) < 0).length == 0);
 		TestCase.eq('resolved class statics: compiled', go(Compiler.substitute('b.Setter')), 'true,7');
 	}
@@ -285,23 +299,24 @@ class ShapeEntry {
 	 * reaches by name, so `Type.resolveClass("m.Held") == m.Held` turned false there.
 	 */
 	static function resolvedClassNamed():Void {
-		var env:Environment = new Environment();
-		var add = (pack:String, name:String, code:String) -> env.addModule(new Module('package ' + pack + ';\n' + code, name,
-			pack.split('.'), pack.split('.').join('/') + '/' + name + '.hx'));
-		add('m', 'Held', 'class Held {\n\tpublic function new() {}\n}\n');
-		add('m', 'Other', 'class Other {\n\tpublic function new() {}\n}\n');
-		add('n', 'Asker', 'class Asker {\n\tpublic static function go():String {\n\t\tvar held:Dynamic = Type.resolveClass("m.Held");\n'
-			+ '\t\treturn (held == m.Held) + "," + (m.Held == held) + "," + (held != m.Held) + "," + (held == m.Other);\n\t}\n}\n');
-		env.start();
+		function made():Environment {
+			var env:Environment = new Environment();
+			var add = (pack:String, name:String, code:String) -> env.addModule(new Module('package ' + pack + ';\n' + code, name,
+				pack.split('.'), pack.split('.').join('/') + '/' + name + '.hx'));
+			add('m', 'Held', 'class Held {\n\tpublic function new() {}\n}\n');
+			add('m', 'Other', 'class Other {\n\tpublic function new() {}\n}\n');
+			add('n', 'Asker', 'class Asker {\n\tpublic static function go():String {\n\t\tvar held:Dynamic = Type.resolveClass("m.Held");\n'
+				+ '\t\treturn (held == m.Held) + "," + (m.Held == held) + "," + (held != m.Held) + "," + (held == m.Other);\n\t}\n}\n');
+			return env;
+		}
 
-		var ask = () -> try Std.string(Reflect.callMethod(null, (cast env.resolve('n.Asker') : ScriptedClass).reflectGetField('go'), []))
-			catch (e:Dynamic) 'threw: ' + e;
-		TestCase.eq('resolved class named: interpreted', ask(), 'true,true,false,false');
+		TestCase.eq('resolved class named: interpreted', asked(started(made()), ['n.Asker']), 'true,true,false,false');
 
+		var env:Environment = made();
 		var report = Compiler.compile(env, [for (module in env.modules) if (module.pack[0] == 'm') module]);
 		TestCase.ok('resolved class named: the class compiled, the asker not', report.compiled.indexOf('m.Held') >= 0
 			&& report.compiled.indexOf('n.Asker') < 0);
-		TestCase.eq('resolved class named: asked by an interpreted module', ask(), 'true,true,false,false');
+		TestCase.eq('resolved class named: asked by an interpreted module', asked(env, ['n.Asker']), 'true,true,false,false');
 	}
 
 	/**
@@ -312,27 +327,28 @@ class ShapeEntry {
 	 * was false, the one against its own class included.
 	 */
 	static function testedAgainstCompiled():Void {
-		var env:Environment = new Environment();
-		var add = (pack:String, name:String, code:String) -> env.addModule(new Module('package ' + pack + ';\n' + code, name,
-			pack.split('.'), pack.split('.').join('/') + '/' + name + '.hx'));
-		add('k', 'Marked', 'interface Marked {}\n');
-		add('k', 'Held', 'class Held implements k.Marked {\n\tpublic function new() {}\n}\n');
-		add('k', 'Kept', 'class Kept extends k.Held {\n\tpublic function new() {\n\t\tsuper();\n\t}\n}\n');
-		add('k', 'Other', 'class Other {\n\tpublic function new() {}\n}\n');
-		add('l', 'Tester', 'import k.Kept;\nimport k.Held;\nimport k.Marked;\nimport k.Other;\nclass Tester {\n'
-			+ '\tpublic static function go():String {\n\t\tvar kept:Dynamic = new Kept();\n\t\tvar held:Held = kept;\n\t\tvar marked:Marked = kept;\n'
-			+ '\t\tvar caught:String = try throw kept catch (o:Other) "other" catch (h:Held) "held";\n'
-			+ '\t\treturn [kept is Kept, kept is Held, Std.isOfType(kept, Marked), Std.downcast(kept, Held) == kept, kept is Other, "text" is Kept, held == kept, marked == kept].join(",") + "," + caught;\n\t}\n}\n');
-		env.start();
+		function made():Environment {
+			var env:Environment = new Environment();
+			var add = (pack:String, name:String, code:String) -> env.addModule(new Module('package ' + pack + ';\n' + code, name,
+				pack.split('.'), pack.split('.').join('/') + '/' + name + '.hx'));
+			add('k', 'Marked', 'interface Marked {}\n');
+			add('k', 'Held', 'class Held implements k.Marked {\n\tpublic function new() {}\n}\n');
+			add('k', 'Kept', 'class Kept extends k.Held {\n\tpublic function new() {\n\t\tsuper();\n\t}\n}\n');
+			add('k', 'Other', 'class Other {\n\tpublic function new() {}\n}\n');
+			add('l', 'Tester', 'import k.Kept;\nimport k.Held;\nimport k.Marked;\nimport k.Other;\nclass Tester {\n'
+				+ '\tpublic static function go():String {\n\t\tvar kept:Dynamic = new Kept();\n\t\tvar held:Held = kept;\n\t\tvar marked:Marked = kept;\n'
+				+ '\t\tvar caught:String = try throw kept catch (o:Other) "other" catch (h:Held) "held";\n'
+				+ '\t\treturn [kept is Kept, kept is Held, Std.isOfType(kept, Marked), Std.downcast(kept, Held) == kept, kept is Other, "text" is Kept, held == kept, marked == kept].join(",") + "," + caught;\n\t}\n}\n');
+			return env;
+		}
 
-		var ask = () -> try Std.string(Reflect.callMethod(null, (cast env.resolve('l.Tester') : ScriptedClass).reflectGetField('go'), []))
-			catch (e:Dynamic) 'threw: ' + e;
-		TestCase.eq('tested against compiled: interpreted', ask(), 'true,true,true,true,false,false,true,true,held');
+		TestCase.eq('tested against compiled: interpreted', asked(started(made()), ['l.Tester']), 'true,true,true,true,false,false,true,true,held');
 
+		var env:Environment = made();
 		var report = Compiler.compile(env, [for (module in env.modules) if (module.pack[0] == 'k') module]);
 		TestCase.ok('tested against compiled: the classes compiled, the tester not', report.compiled.indexOf('k.Kept') >= 0
 			&& report.compiled.indexOf('l.Tester') < 0);
-		TestCase.eq('tested against compiled: asked by an interpreted module', ask(), 'true,true,true,true,false,false,true,true,held');
+		TestCase.eq('tested against compiled: asked by an interpreted module', asked(env, ['l.Tester']), 'true,true,true,true,false,false,true,true,held');
 	}
 
 	public static function run():Void {
@@ -579,23 +595,24 @@ class ShapeEntry {
 			+ '\t\treturn seen.exists("a") ? seen.get("a") + local.get("b") : -1;\n\t}\n'
 			+ '\tpublic static function go():Int {\n\t\treturn new User().run();\n\t}\n}\n';
 
-		var env:Environment = new Environment();
-		// A user declared before the module with the import, and one after.
-		env.addModule(new Module(user('before'), 'User', ['before'], 'before/User.hx'));
-		env.addModule(new Module('package host;\nimport hostnames.Map;\nclass Holder {\n\tpublic function new() {}\n'
-			+ '\tpublic function run():Int {\n\t\tvar held = new Map();\n\t\theld.add("a");\n\t\theld.add("b");\n\t\treturn held.size();\n\t}\n'
-			+ '\tpublic static function go():Int {\n\t\treturn new Holder().run();\n\t}\n}\n', 'Holder', ['host'], 'host/Holder.hx'));
-		env.addModule(new Module(user('after'), 'User', ['after'], 'after/User.hx'));
-		env.start();
+		function made():Environment {
+			var env:Environment = new Environment();
+			// A user declared before the module with the import, and one after.
+			env.addModule(new Module(user('before'), 'User', ['before'], 'before/User.hx'));
+			env.addModule(new Module('package host;\nimport hostnames.Map;\nclass Holder {\n\tpublic function new() {}\n'
+				+ '\tpublic function run():Int {\n\t\tvar held = new Map();\n\t\theld.add("a");\n\t\theld.add("b");\n\t\treturn held.size();\n\t}\n'
+				+ '\tpublic static function go():Int {\n\t\treturn new Holder().run();\n\t}\n}\n', 'Holder', ['host'], 'host/Holder.hx'));
+			env.addModule(new Module(user('after'), 'User', ['after'], 'after/User.hx'));
+			return env;
+		}
 
 		var paths:Array<String> = ['before.User', 'host.Holder', 'after.User'];
-		var answers = () -> [for (path in paths)
-			try Reflect.callMethod(null, (cast env.resolve(path) : ScriptedClass).reflectGetField('go'), []) catch (e:Dynamic) 'threw: ' + e].join(',');
-		TestCase.eq('imports: interpreted', answers(), '3,2,3');
+		TestCase.eq('imports: interpreted', asked(started(made()), paths), '3,2,3');
 
+		var env:Environment = made();
 		var report = hxscript.compile.Compiler.compile(env);
 		TestCase.ok('imports: every module compiled', paths.filter(path -> report.compiled.indexOf(path) < 0).length == 0);
-		TestCase.eq('imports: compiled', answers(), '3,2,3');
+		TestCase.eq('imports: compiled', asked(env, paths), '3,2,3');
 	}
 
 	/**
@@ -644,29 +661,30 @@ class ShapeEntry {
 			+ '\tpublic function run():Int {\n\t\tvar held = new Map();\n\t\theld.add("a");\n\t\theld.add("b");\n\t\treturn held.size() + Rooted.one();\n\t}\n'
 			+ '\tpublic static function go():Int {\n\t\treturn new Holder().run();\n\t}\n}\n';
 
-		var env:Environment = new Environment();
-		var add = (pack:String, name:String, code:String) -> env.addModule(new Module(code, name, pack.length == 0 ? [] : pack.split('.'),
-			(pack.length == 0 ? '' : pack.split('.').join('/') + '/') + name + '.hx'));
-		// A user declared before the module with the class, and one after.
-		add('first', 'User', user('first'));
-		add('own', 'Map', 'package own;\nclass Map {\n\tvar keys:Array<String> = [];\n\tpublic function new() {}\n'
-			+ '\tpublic function add(key:String):Void { keys.push(key); }\n\tpublic function size():Int { return keys.length; }\n}\n');
-		// Its package names it bare, and a package under it, as a type of the root package is everywhere.
-		add('own', 'Holder', holder('own'));
-		add('own.deep', 'Holder', holder('own.deep'));
-		add('', 'Rooted', 'class Rooted {\n\tpublic static function one():Int { return 1; }\n}\n');
-		add('last', 'User', user('last'));
-		env.start();
+		function made():Environment {
+			var env:Environment = new Environment();
+			var add = (pack:String, name:String, code:String) -> env.addModule(new Module(code, name, pack.length == 0 ? [] : pack.split('.'),
+				(pack.length == 0 ? '' : pack.split('.').join('/') + '/') + name + '.hx'));
+			// A user declared before the module with the class, and one after.
+			add('first', 'User', user('first'));
+			add('own', 'Map', 'package own;\nclass Map {\n\tvar keys:Array<String> = [];\n\tpublic function new() {}\n'
+				+ '\tpublic function add(key:String):Void { keys.push(key); }\n\tpublic function size():Int { return keys.length; }\n}\n');
+			// Its package names it bare, and a package under it, as a type of the root package is everywhere.
+			add('own', 'Holder', holder('own'));
+			add('own.deep', 'Holder', holder('own.deep'));
+			add('', 'Rooted', 'class Rooted {\n\tpublic static function one():Int { return 1; }\n}\n');
+			add('last', 'User', user('last'));
+			return env;
+		}
 
-		var answers = (paths:Array<String>) -> [for (path in paths)
-			try Reflect.callMethod(null, (cast env.resolve(path) : ScriptedClass).reflectGetField('go'), []) catch (e:Dynamic) 'threw: ' + e].join(',');
 		// Interpreted, a module does not look in the packages above its own.
-		TestCase.eq('declared: interpreted', answers(['first.User', 'own.Holder', 'last.User']), '3,3,3');
+		TestCase.eq('declared: interpreted', asked(started(made()), ['first.User', 'own.Holder', 'last.User']), '3,3,3');
 
+		var env:Environment = made();
 		var paths:Array<String> = ['first.User', 'own.Holder', 'own.deep.Holder', 'last.User'];
 		var report = hxscript.compile.Compiler.compile(env);
 		TestCase.ok('declared: every module compiled', paths.concat(['own.Map', 'Rooted']).filter(path -> report.compiled.indexOf(path) < 0).length == 0);
-		TestCase.eq('declared: compiled', answers(paths), '3,3,3,3');
+		TestCase.eq('declared: compiled', asked(env, paths), '3,3,3,3');
 	}
 
 	/**

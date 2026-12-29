@@ -330,6 +330,34 @@ Static(Enum_obj__mClass) = hx::_hx_RegisterClass(HX_CSTRING("Enum"),TCanCast<Cla
    return c->CanCast(inValue.GetPtr());
 }""",
     },
+    {
+        'issue': 11,
+        'name': 'a member that holds an object is reached at its place, not by its name',
+        'file': 'src/hx/cppia/Cppia.cpp',
+        'before': """            case fsObject:
+            case fsByte:
+            case fsUnknown:
+                forceNamedAccess = true;
+                break;""",
+        'after': """            case fsObject:
+#if (HXCPP_API_LEVEL < 500)
+               replace = object ?
+                     (CppiaExpr*)new MemReference<hx::Object *,locObj>(this,offset,object):
+                     (CppiaExpr*)new MemReference<hx::Object *,locThis>(this,offset);
+                  break;
+#endif
+            case fsByte:
+            case fsUnknown:
+                forceNamedAccess = true;
+                break;""",
+        'own': ["""            case fsObject:
+#if (HXCPP_API_LEVEL<500)
+               replace = object ?
+                     (CppiaExpr*)new MemReference<hx::Object *,locObj>(this,offset,object):""",
+                """            case fsObject:
+               replace = object ?
+                     (CppiaExpr*)new MemReference<hx::Object *,locObj>(this,offset,object):"""],
+    },
 ]
 
 

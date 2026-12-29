@@ -209,9 +209,13 @@ HashLink a second backend emits HashLink bytecode into the running process, wher
 takes it.
 
 ```haxe
-var report = hxscript.compile.Compiler.compile(env);
+var report = hxscript.compile.Compiler.compile(world);
 trace('${report.compiled.length} compiled, ${report.skipped.length} interpreted');
 ```
+
+Call it in place of `world.start()`. It compiles the world before anything in it runs and starts it
+afterwards, so every `static var` gets its first value once. Without a compiler in the build it only
+starts the world.
 
 Needs `-D hxscript_cppia` and `-D scriptable` on hxcpp, or `-D hxscript_hl` on HashLink. It is decided
 per module, so compiling the hot ones and interpreting the rest is a normal thing to do.

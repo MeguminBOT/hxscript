@@ -55,6 +55,13 @@ each against the world it came from, and turn substitution on. Miss the recordin
 errors: the compile succeeded, the module loaded, the class is real, and every script still runs
 interpreted while the host reports otherwise. This does those steps.
 
+It starts the world as well, and in that order: the types are set up, everything is compiled and
+loaded, and only then does anything of a script run. The bytecode computes no first value while it is
+loaded. It holds one function per static, a `Step`, and the world's `Starter` calls each of them once,
+in the order Haxe gives first values: every `__init__` first, then the statics, those of a class after
+those its own first values need. When the bytecode computed them as it was loaded, a world that had
+been started before got all of them twice.
+
 It is also what makes there be one of these rather than one per target. `hxscript.cppia.Backend` and
 `hxscript.hl.Backend` are reached through the same `Backend` name, chosen by which define the build
 carries, so the shape of compiling a world is written once and what differs per target is one call in

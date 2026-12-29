@@ -615,7 +615,8 @@ on top:
    constructed. Global imports are applied on every interpreter reset. *(automatic for anything a
    preset or `@:scriptAmbient` covers; a host's own additions go here)*
 4. **Build the `Environment`**, add modules, set world variables.
-5. **`environment.start()`**.
+5. **`environment.start()`**, or `Compiler.compile(environment)` in a host that compiles, which starts
+   the world as well.
 
 Anything a host adds at step 2 or 3 has to be added before its first `Module`, for the same reason
 the ordering exists at all: a module builds its interpreter in its constructor. Calling

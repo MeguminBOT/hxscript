@@ -214,50 +214,16 @@ hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/ways.Functions.withoutTypes|a func
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/ways.Maps.besideInterface|IMap and Map are one kind in compiled scripts
 eval-interp|haxe tests/TestBasetypes.testString|ends the process
 eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|haxe tests/TestEReg.test|escapes of a regular expression are read the way scripts always had them
-hl-bytecode|haxe tests/TestExceptions.testWildCardCatch|is not compiled: haxe.Exception has no field thrown
-hl-bytecode|haxe tests/TestExceptions.testWildCardCatch_rethrow|is not compiled: haxe.Exception has no field thrown
-hl-bytecode|haxe tests/TestExceptions.testSpecificCatch_propagatesUnrelatedExceptions|is not compiled: haxe.Exception has no field thrown
-hl-bytecode|haxe tests/TestExceptions.testCatchAbstract|is not compiled: haxe.Exception has no field thrown
-hl-bytecode|haxe tests/TestExceptions.testValueException|is not compiled: haxe.Exception has no field thrown
-hl-bytecode|haxe tests/TestExceptions.testCustomNativeException|is not compiled: haxe.Exception has no field thrown
-hl-bytecode|haxe tests/TestExceptions.testCustomNativeException_thrownAsDynamic|is not compiled: haxe.Exception has no field thrown
-hl-bytecode|haxe tests/TestExceptions.testCustomHaxeException|is not compiled: haxe.Exception has no field thrown
-hl-bytecode|haxe tests/TestExceptions.testCustomHaxeException_thrownAsDynamic|is not compiled: haxe.Exception has no field thrown
-hl-bytecode|haxe tests/TestExceptions.testCatchValueException|is not compiled: haxe.Exception has no field thrown
-hl-bytecode|haxe tests/TestExceptions.testNotImplemented|is not compiled: haxe.Exception has no field thrown
-hl-bytecode|haxe tests/TestExceptions.testArgumentException|is not compiled: haxe.Exception has no field thrown
 hxcpp-cppia,hxcpp-cppia-jit|haxe tests/TestInterface.test|is not compiled: world.unit.TestInterface, which is interpreted, extends world.unit.Test
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|haxe tests/TestType.testFields|is not compiled: new A, whose type every use of it tells
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|haxe tests/TestType.testEnumEq|is not compiled: new A, whose type every use of it tells
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|haxe tests/TestType.testPossibleBug|is not compiled: new A, whose type every use of it tells
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|haxe tests/TestType.testAllField|is not compiled: new A, whose type every use of it tells
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|haxe tests/TestType.testWiderVisibility|is not compiled: new A, whose type every use of it tells
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|haxe tests/TestType.testInlineCast|is not compiled: new A, whose type every use of it tells
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|haxe tests/TestType.testInitFields|is not compiled: new A, whose type every use of it tells
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|haxe tests/TestType.testReturnFlow|is not compiled: new A, whose type every use of it tells
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|haxe tests/TestType.testParamConstraints|is not compiled: new A, whose type every use of it tells
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|haxe tests/TestType.testInlineInit|is not compiled: new A, whose type every use of it tells
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|haxe tests/TestType.testSuperPropAccess|is not compiled: new A, whose type every use of it tells
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|haxe tests/TestType.testVoidFunc|is not compiled: new A, whose type every use of it tells
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|haxe tests/TestType.testAbstractGeneric|is not compiled: new A, whose type every use of it tells
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|haxe tests/TestType.testMapComprehension|is not compiled: new A, whose type every use of it tells
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|haxe tests/TestType.testCustomArrayAccess|is not compiled: new A, whose type every use of it tells
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|haxe tests/TestType.testAbstractClosure|is not compiled: new A, whose type every use of it tells
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|haxe tests/TestType.testAbstractTypeParameterVariance|is not compiled: new A, whose type every use of it tells
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|haxe tests/TestType.testExposingAbstract|is not compiled: new A, whose type every use of it tells
 eval-interp|haxe issues/Issue10073.test|answers fails at 38-39: 39 for 72
 eval-interp,hxcpp-interp,hl-interp,hlvm-interp|haxe issues/Issue10336.testKevin|a value is converted to the type declared, not the values inside of it nor what a function answers
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|haxe issues/Issue3450.test|is not compiled: world.unit.spec.T as a value
 eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|haxe issues/Issue3753.test|its second half is a macro
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|haxe issues/Issue4668.test|is not compiled: new S, whose type every use of it tells
 eval-interp,hxcpp-interp,hl-interp,hlvm-interp|haxe issues/Issue5086.test|the host has no bridge for the class
 eval-interp|haxe issues/Issue6215.test|answers fails at 6: "threw Invalid operation: null + null" for "an answer"
 eval-interp,hxcpp-interp,hl-interp,hlvm-interp|haxe issues/Issue6446.test|the host has no bridge for the class
 eval-interp|haxe issues/Issue6674.test|answers fails at 6: "threw Unexpected value , expected Array" for "an answer"
 hl-interp,hl-bytecode,hlvm-interp|haxe issues/Issue6674.test|a text called with an index is no function
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|haxe issues/Issue6952.test|is not compiled: world.unit.spec.T as a value
 hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|haxe issues/Issue8075.test|the element type of an array is not known from what is put in later
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|haxe issues/Issue9149.test|is not compiled: Unknown identifier: Root
 hl-interp,hl-bytecode|haxe issues/Issue9678.test|gives no answer
 eval-interp|haxe issues/Issue9744.testExternProperty|answers fails at 6: "threw Extern function world.unit.issues.NativeVirtualArray.new is not implemented" for "an answer"
 eval-interp|haxe library/Unicode|a constructor is named bare where only the function of the host says which enum is wanted

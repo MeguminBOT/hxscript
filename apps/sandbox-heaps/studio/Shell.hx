@@ -475,12 +475,11 @@ class Shell {
 			return;
 		}
 
-		if (Sandbox.current != project) {
-			Sandbox.load(project);
+		if (Sandbox.current != project || !Sandbox.compiledWorld) {
+			Sandbox.load(project, true);
 			resolved = Launcher.resolve(project);
 		}
 
-		Sandbox.compile();
 		note(Sandbox.compiled);
 		note('running ${project.name} ...');
 
