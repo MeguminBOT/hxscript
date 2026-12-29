@@ -11152,6 +11152,17 @@ class Interp {
 				return callExtension(holders, o, f, args);
 		}
 
+		if (f == 'push' && args.length == 1 && #if hl o is hl.types.ArrayDyn #else o is Array #end && !(args[0] is AbstractValue)) {
+			if (hxscript.debug.Metrics.on)
+				hxscript.debug.Metrics.calls++;
+			#if hl
+			Elements.fitArguments(o, f, args);
+			#end
+			passing = null;
+			written = null;
+			return (o : Array<Dynamic>).push(args[0]);
+		}
+
 		#if (hxscript_cppia || hxscript_hl)
 		var crossing:Null<Crossing> = o == null ? null : crossingOf(o, f);
 		if (crossing != null && crossing.isFunction && (!crossing.isPlain || crossing.isMeeting(args))) {
