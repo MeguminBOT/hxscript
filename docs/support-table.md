@@ -24,7 +24,7 @@ something wrong in it.
 | part | eval-interp | hxcpp-interp | hxcpp-cppia | hxcpp-cppia-jit | hl-interp | hl-bytecode | hlvm-interp | js-interp | neko-interp |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | basics | 23/23 | 23/23 | 23/23 | 23/23 | 23/23 | 23/23 | 23/23 | 23/23 | 23/23 |
-| loose scripts | **800/801** | 813/813 | - | - | 807/807 | - | 807/807 | **753/801** | **796/801** |
+| loose scripts | **801/802** | 814/814 | - | - | 808/808 | - | **805/808** | **754/802** | **797/802** |
 | closures | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 |
 | enums | 59/59 | 59/59 | 59/59 | 59/59 | 59/59 | 59/59 | 59/59 | **58/59** | **58/59** |
 | abstracts | 60/60 | 60/60 | 60/60 | 60/60 | 60/60 | 60/60 | 60/60 | 60/60 | 60/60 |
@@ -36,7 +36,7 @@ something wrong in it.
 | matching | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | **11/13** | 13/13 |
 | controlflow | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 |
 | numbers | 75/75 | 75/75 | 75/75 | 75/75 | 75/75 | 75/75 | 75/75 | **56/75** | 75/75 |
-| syntax | 81/81 | 81/81 | 81/81 | 81/81 | 81/81 | 81/81 | 81/81 | **80/81** | 81/81 |
+| syntax | 82/82 | 82/82 | 82/82 | 82/82 | 82/82 | 82/82 | 82/82 | **81/82** | 82/82 |
 | inheritance | 114/114 | 114/114 | 446/446 | 446/446 | 114/114 | 446/446 | 114/114 | 114/114 | 114/114 |
 | shapes | 28/28 | 28/28 | 28/28 | 28/28 | 28/28 | 28/28 | 28/28 | 28/28 | 28/28 |
 | arguments | 48/48 | 48/48 | 48/48 | 48/48 | 48/48 | 48/48 | 48/48 | 48/48 | 48/48 |
@@ -45,7 +45,7 @@ something wrong in it.
 | arrays | **38/39** | 39/39 | 39/39 | 39/39 | 39/39 | 39/39 | 39/39 | **35/39** | 39/39 |
 | maps | 26/26 | 26/26 | 26/26 | 26/26 | 26/26 | 26/26 | 26/26 | 26/26 | 26/26 |
 | flow | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 |
-| functions | 55/55 | 55/55 | 55/55 | 55/55 | 55/55 | 55/55 | 55/55 | **53/55** | **54/55** |
+| functions | 55/55 | 55/55 | 55/55 | 55/55 | 55/55 | 55/55 | **54/55** | **53/55** | **54/55** |
 | classes | 47/47 | 47/47 | 47/47 | 47/47 | 47/47 | 47/47 | 47/47 | 47/47 | 47/47 |
 | properties | 18/18 | 18/18 | 18/18 | 18/18 | 18/18 | 18/18 | 18/18 | 18/18 | 18/18 |
 | structures | **49/50** | 50/50 | 50/50 | 50/50 | 50/50 | 50/50 | 50/50 | **49/50** | **49/50** |
@@ -53,9 +53,10 @@ something wrong in it.
 | exceptions | 40/40 | 40/40 | 40/40 | 40/40 | 40/40 | 40/40 | 40/40 | **31/40** | 40/40 |
 | extensions | 11/11 | 11/11 | 11/11 | 11/11 | 11/11 | 11/11 | 11/11 | 11/11 | 11/11 |
 | generics | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 |
-| sizes | 17/17 | 17/17 | 17/17 | 17/17 | 17/17 | 17/17 | 17/17 | **12/17** | 17/17 |
+| sizes | 17/17 | 17/17 | 17/17 | 17/17 | 17/17 | 17/17 | **11/17** | **12/17** | 17/17 |
 | places | 75/75 | 75/75 | 75/75 | 75/75 | 75/75 | 75/75 | 75/75 | 75/75 | 75/75 |
 | nulls | 41/41 | 41/41 | 41/41 | 41/41 | 41/41 | 41/41 | 41/41 | 41/41 | 41/41 |
+| loosened | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 |
 | reach | 66/66 | 66/66 | 66/66 | 66/66 | 66/66 | 66/66 | 66/66 | **58/66** | **65/66** |
 | host arrays | 504/504 | 572/572 | 572/572 | 572/572 | 538/538 | 538/538 | 538/538 | **502/504** | 504/504 |
 | script arrays | 353/353 | 363/363 | 363/363 | 363/363 | 363/363 | 363/363 | 363/363 | 353/353 | 353/353 |
@@ -66,7 +67,7 @@ something wrong in it.
 | statics | 82/82 | 82/82 | 184/184 | 184/184 | 82/82 | 184/184 | 82/82 | 82/82 | 82/82 |
 | borders | 88/88 | 88/88 | 264/264 | 264/264 | 88/88 | 264/264 | 88/88 | **85/88** | 88/88 |
 | refusals | 25/25 | 25/25 | 25/25 | 25/25 | 25/25 | 25/25 | 25/25 | 25/25 | 25/25 |
-| twins | **1305/1313** | **1298/1304** | **3489/3498** | **3489/3498** | **1306/1310** | **3510/3520** | **1317/1321** | - | - |
+| twins | **1418/1426** | **1411/1417** | **3827/3837** | **3827/3837** | **1419/1423** | **3848/3859** | **1430/1434** | - | - |
 | haxe tests | **188/190** | **189/190** | **170/190** | **170/190** | **189/190** | **159/190** | **189/190** | - | - |
 | haxe issues | **860/868** | **856/861** | **855/861** | **855/861** | **857/864** | **856/864** | **858/864** | - | - |
 | haxe library | **53/57** | **57/60** | **58/60** | **58/60** | **57/60** | **58/60** | **54/60** | - | - |
@@ -170,29 +171,29 @@ something wrong in it.
 | `sizes/a named local function calling itself 1000 deep` | hlvm-interp@Windows | `the stack of the program ends before that` |
 | `sizes/a named local function calling itself 1000 deep` | js-interp | `answers threw RangeError: Maximum call stack size exceeded` |
 | `loose sizes/a named local function calling itself 1000 deep` | hlvm-interp@Windows | `the stack of the program ends before that` |
-| `loose sizes/a named local function calling itself 1000 deep` | js-interp | `answers threw Maximum call stack size exceeded [script loose1521: Maximum call stack size exceeded]` |
+| `loose sizes/a named local function calling itself 1000 deep` | js-interp | `answers threw Maximum call stack size exceeded [script loose1523: Maximum call stack size exceeded]` |
 | `sizes/a closure calling itself 1000 deep` | hlvm-interp@Windows | `the stack of the program ends before that` |
 | `sizes/a closure calling itself 1000 deep` | js-interp | `answers threw RangeError: Maximum call stack size exceeded` |
 | `loose sizes/a closure calling itself 1000 deep` | hlvm-interp@Windows | `the stack of the program ends before that` |
-| `loose sizes/a closure calling itself 1000 deep` | js-interp | `answers threw Maximum call stack size exceeded [script loose1523: Maximum call stack size exceeded]` |
+| `loose sizes/a closure calling itself 1000 deep` | js-interp | `answers threw Maximum call stack size exceeded [script loose1525: Maximum call stack size exceeded]` |
 | `sizes/an error thrown 500 deep` | hlvm-interp@Windows | `the stack of the program ends before that` |
 | `reach/UnicodeString` | neko-interp | `answers 5:195` |
 | `loose reach/UnicodeString` | neko-interp | `answers 5:195` |
 | `reach/Std, parsing` | js-interp | `answers threw Math has no field isNaN` |
-| `loose reach/Std, parsing` | js-interp | `answers threw Math has no field isNaN [script loose1721: Math has no field isNaN]` |
+| `loose reach/Std, parsing` | js-interp | `answers threw Math has no field isNaN [script loose1731: Math has no field isNaN]` |
 | `reach/Math, rounding` | js-interp | `answers threw Math has no field ffloor` |
-| `loose reach/Math, rounding` | js-interp | `answers threw Math has no field ffloor [script loose1723: Math has no field ffloor]` |
+| `loose reach/Math, rounding` | js-interp | `answers threw Math has no field ffloor [script loose1733: Math has no field ffloor]` |
 | `reach/Math, constants` | js-interp | `answers threw Math has no field isNaN` |
-| `loose reach/Math, constants` | js-interp | `answers threw Math has no field isNaN [script loose1727: Math has no field isNaN]` |
+| `loose reach/Math, constants` | js-interp | `answers threw Math has no field isNaN [script loose1737: Math has no field isNaN]` |
 | `reach/Date, parts in UTC` | js-interp | `answers threw Date has no field fromTime` |
-| `loose reach/Date, parts in UTC` | js-interp | `answers threw Date has no field fromTime [script loose1751: Date has no field fromTime]` |
+| `loose reach/Date, parts in UTC` | js-interp | `answers threw Date has no field fromTime [script loose1761: Date has no field fromTime]` |
 | `reach/Date, now` | js-interp | `answers threw Cannot call Float.getTime` |
-| `loose reach/Date, now` | js-interp | `answers threw Cannot call Float.getTime [script loose1753: Cannot call Float.getTime]` |
+| `loose reach/Date, now` | js-interp | `answers threw Cannot call Float.getTime [script loose1763: Cannot call Float.getTime]` |
 | `reach/haxe.ds.Vector` | js-interp | `answers threw TypeError: data.copy is not a function` |
-| `loose reach/haxe.ds.Vector` | js-interp | `answers threw data.copy is not a function [script loose1774: data.copy is not a function]` |
+| `loose reach/haxe.ds.Vector` | js-interp | `answers threw data.copy is not a function [script loose1784: data.copy is not a function]` |
 | `reach/library types imported` | js-interp | `answers threw Module Json does not define type Json` |
 | `reach/haxe.Http, made` | js-interp | `answers threw Unknown identifier: haxe.Http` |
-| `loose reach/haxe.Http, made` | js-interp | `answers threw Unknown identifier: haxe.Http [script loose1825: Unknown identifier: haxe.Http]` |
+| `loose reach/haxe.Http, made` | js-interp | `answers threw Unknown identifier: haxe.Http [script loose1835: Unknown identifier: haxe.Http]` |
 | `host arrays/host reads the structures a script put into its array` | js-interp | `answers 0.25f;7q;4.5undefined;` |
 | `loose host arrays/host reads the structures a script put into its array` | js-interp | `answers 0.25f;7q;4.5undefined;` |
 | `host arrays/host reads the structures of an array a script gave it` | js-interp | `answers 8.5undefined;` |
@@ -224,9 +225,9 @@ something wrong in it.
 | `numbers/int multiply overflow` | js-interp | `answers 10000000000` |
 | `loose numbers/int multiply overflow` | js-interp | `answers 10000000000` |
 | `host/a host static that changes` | js-interp | `answers threw Cannot call Float.getTime` |
-| `loose host/a host static that changes` | js-interp | `answers threw Cannot call Float.getTime [script loose4574: Cannot call Float.getTime]` |
+| `loose host/a host static that changes` | js-interp | `answers threw Cannot call Float.getTime [script loose4584: Cannot call Float.getTime]` |
 | `host/haxe.Json round trip` | js-interp | `answers threw Null access to field stringify` |
-| `loose host/haxe.Json round trip` | js-interp | `answers threw Null access to field stringify [script loose4591: Null access to field stringify]` |
+| `loose host/haxe.Json round trip` | js-interp | `answers threw Null access to field stringify [script loose4601: Null access to field stringify]` |
 | `twins/Numbers.productsOfFloats` | hxcpp-interp | `hxcpp keeps a whole Float from -1 to 255 without a type as an Int, which has no -0` |
 | `twins/Numbers.productsOfBoth` | hxcpp-interp | `hxcpp keeps a whole Float from -1 to 255 without a type as an Int, which has no -0` |
 | `twins/Numbers.remainders` | hxcpp-interp | `hxcpp keeps a whole Float from -1 to 255 without a type as an Int, which has no -0` |
@@ -248,6 +249,7 @@ something wrong in it.
 | `twins/places.Functions.besideFunction` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `a function without types tells what a type parameter stands for only by its first use` |
 | `twins/places.Functions.besideFunction (interpreted: places.Till)` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `a function without types tells what a type parameter stands for only by its first use` |
 | `twins/places.Functions.besideFunction (interpreted: places.Functions)` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `a function without types tells what a type parameter stands for only by its first use` |
+| `twins/untold.Chosen.reckonedAdded` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `an empty list in a try behind a throw is not told by the list in its catch when a function of the library takes it` |
 | `twins/ways.Functions.withoutTypes` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `a function written without types is not told apart where an abstract takes several types of functions` |
 | `twins/ways.Maps.besideInterface` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `IMap and Map are one kind in compiled scripts` |
 | `haxe tests/TestBasetypes.testString` | eval-interp | `ends the process` |
@@ -434,3 +436,4 @@ The same in every column. Haxe's own answer is on the right.
 | `host classes/a safe class, *` | `@:safe is of this library, Haxe throws what a method throws` | `threw x` |
 | `host classes/a safe class over one that is not, and one that is not over a safe one` | `@:safe is of this library, Haxe throws what a method throws` | `xxx` |
 | `properties/??= on a property that holds something` | `??= reads its place once and writes only where null is, Haxe 4.3 calls the setter every time` | `5:get,get,set:5` |
+| `loosened/*` | `a type the first use of a place told refuses nothing in a script` | `does not compile` |

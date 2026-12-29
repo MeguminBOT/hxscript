@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: [release, master]
+        version: [release, master, fork]
         patched: [true]
     steps:
       - uses: actions/checkout@v7
@@ -35,6 +35,8 @@ jobs:
         run: |
           if [ "${{ matrix.version }}" = release ]; then
             haxelib install hxcpp 4.3.2 --quiet
+          elif [ "${{ matrix.version }}" = fork ]; then
+            sh .github/fork.sh
           else
             git clone -q --depth 1 https://github.com/HaxeFoundation/hxcpp "$RUNNER_TEMP/hxcpp"
             (cd "$RUNNER_TEMP/hxcpp/tools/run" && haxe compile.hxml)
@@ -44,7 +46,12 @@ jobs:
           haxelib path hxcpp
       - name: Patch
         if: matrix.patched
-        run: python3 patches/apply-hxcpp.py
+        run: |
+          if [ "${{ matrix.version }}" = fork ]; then
+            python3 patches/apply-hxcpp.py --check
+          else
+            python3 patches/apply-hxcpp.py
+          fi
       - name: Haxe's own tests
         run: sh test/lib/haxe-tests.sh
       - name: Suites

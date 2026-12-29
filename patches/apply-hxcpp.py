@@ -17,8 +17,8 @@ every fix here already, and this script says so and changes nothing when pointed
     haxelib install libhxcpp
     haxelib run libhxcpp setup
 
-On hxcpp, every fix it carries is already applied on MeguminBOT/hxcpp, branch patched-hxscript, and
-nothing else about that branch diverges from upstream:
+On hxcpp, the fixes for issues 1, 2, 3 and 7 are already applied on MeguminBOT/hxcpp, branch
+patched-hxscript, and nothing else about that branch diverges from upstream:
 
     haxelib git hxcpp https://github.com/MeguminBOT/hxcpp patched-hxscript
 
@@ -40,14 +40,14 @@ import os
 import subprocess
 import sys
 
-# The prepatched branch, which is the other way to get all of this and is less work.
+# The prepatched branch, which is the other way to get the fixes for issues 1, 2, 3 and 7.
 FORK = 'https://github.com/MeguminBOT/hxcpp'
 FORK_BRANCH = 'patched-hxscript'
-FORK_HINT = ('           or take them prepatched:\n'
+FORK_HINT = ('           or take those for issues 1, 2, 3 and 7 prepatched:\n'
              '             haxelib git hxcpp %s %s' % (FORK, FORK_BRANCH))
 
 # One entry per fix: the issue it closes, the file, and the text before and after. `others` holds the
-# same pair as other versions of hxcpp write it, and `upstream` the text of a version that needs no fix.
+# same pair as other versions of hxcpp write it, and `own` the texts of versions that have a fix of their own.
 FIXES = [
     {
         'issue': 1,
@@ -76,8 +76,8 @@ FIXES = [
          case fsUnknown:
             break;
       }""",
-        'upstream': """      storeType = typeId==0 ? fsObject : fieldStorageFromType(type);
-      ioOffset += sTypeSize[exprType];""",
+        'own': ["""      storeType = typeId==0 ? fsObject : fieldStorageFromType(type);
+      ioOffset += sTypeSize[exprType];"""],
     },
     {
         'issue': 2,
@@ -132,6 +132,8 @@ FIXES = [
         'after': """                  move(sJitArg0.as(jtPointer), inSrc.as(jtPointer));
                   makeAddress(sJitTemp1,inTarget);
                   callNative( (void *)objToFloat, sJitArg0.as(jtPointer), sJitTemp1.as(jtPointer));""",
+        'own': ["""                     move(sJitArg0.as(jtPointer), src);
+                     src = sJitArg0.as(jtPointer);"""],
     },
     {
         'issue': 7,
@@ -162,6 +164,8 @@ FIXES = [
       }
    }
    else""",
+        'own': ["""      if (ctx->exception)
+         raiseScriptException(ctx);"""],
     },
     {
         'issue': 7,
@@ -179,6 +183,8 @@ FIXES = [
 
          {
             switch(function->returnType)""",
+        'own': ["""         else
+            raiseScriptException(ctx);"""],
     },
     {
         'issue': 9,
@@ -258,9 +264,12 @@ inline bool IsInstanceOfType(hx::Object *inPtr, long)
         'issue': 10,
         'name': 'Enum is a type of its own',
         'file': 'include/Enum.h',
-        'before': """typedef hx::Class Enum;
+        'before': """// Enum (ie enum object class def)  is the same as Class.
+typedef hx::Class Enum;
 """,
-        'after': """struct Enum : public hx::Class
+        'after': """// Enum (ie enum object class def) holds a Class, and is a type of its own so that
+// classes and enums can be told apart.
+struct Enum : public hx::Class
 {
    Enum() { }
    template<typename T>
@@ -439,8 +448,8 @@ def main():
         text, newline = working[path]
         wanted = fix.get('count', 1)
 
-        if 'upstream' in fix and fix['upstream'] in text:
-            print('  upstream %s' % label)
+        if any(own in text for own in fix.get('own', [])):
+            print('  its own  %s' % label)
             already += 1
             continue
 
@@ -467,9 +476,6 @@ def main():
 
     if not changed:
         print('nothing to do: all %d already %s' % (already, 'reverted' if revert else 'applied'))
-
-        if not revert:
-            print('(a checkout of %s %s reads this way too)' % (FORK, FORK_BRANCH))
 
         return 0
 

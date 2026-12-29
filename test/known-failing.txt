@@ -131,29 +131,29 @@ js-interp|sizes/two methods calling each other 1000 deep|answers threw RangeErro
 hlvm-interp@Windows|sizes/a named local function calling itself 1000 deep|the stack of the program ends before that
 js-interp|sizes/a named local function calling itself 1000 deep|answers threw RangeError: Maximum call stack size exceeded
 hlvm-interp@Windows|loose sizes/a named local function calling itself 1000 deep|the stack of the program ends before that
-js-interp|loose sizes/a named local function calling itself 1000 deep|answers threw Maximum call stack size exceeded [script loose1521: Maximum call stack size exceeded]
+js-interp|loose sizes/a named local function calling itself 1000 deep|answers threw Maximum call stack size exceeded [script loose1523: Maximum call stack size exceeded]
 hlvm-interp@Windows|sizes/a closure calling itself 1000 deep|the stack of the program ends before that
 js-interp|sizes/a closure calling itself 1000 deep|answers threw RangeError: Maximum call stack size exceeded
 hlvm-interp@Windows|loose sizes/a closure calling itself 1000 deep|the stack of the program ends before that
-js-interp|loose sizes/a closure calling itself 1000 deep|answers threw Maximum call stack size exceeded [script loose1523: Maximum call stack size exceeded]
+js-interp|loose sizes/a closure calling itself 1000 deep|answers threw Maximum call stack size exceeded [script loose1525: Maximum call stack size exceeded]
 hlvm-interp@Windows|sizes/an error thrown 500 deep|the stack of the program ends before that
 neko-interp|reach/UnicodeString|answers 5:195
 neko-interp|loose reach/UnicodeString|answers 5:195
 js-interp|reach/Std, parsing|answers threw Math has no field isNaN
-js-interp|loose reach/Std, parsing|answers threw Math has no field isNaN [script loose1721: Math has no field isNaN]
+js-interp|loose reach/Std, parsing|answers threw Math has no field isNaN [script loose1731: Math has no field isNaN]
 js-interp|reach/Math, rounding|answers threw Math has no field ffloor
-js-interp|loose reach/Math, rounding|answers threw Math has no field ffloor [script loose1723: Math has no field ffloor]
+js-interp|loose reach/Math, rounding|answers threw Math has no field ffloor [script loose1733: Math has no field ffloor]
 js-interp|reach/Math, constants|answers threw Math has no field isNaN
-js-interp|loose reach/Math, constants|answers threw Math has no field isNaN [script loose1727: Math has no field isNaN]
+js-interp|loose reach/Math, constants|answers threw Math has no field isNaN [script loose1737: Math has no field isNaN]
 js-interp|reach/Date, parts in UTC|answers threw Date has no field fromTime
-js-interp|loose reach/Date, parts in UTC|answers threw Date has no field fromTime [script loose1751: Date has no field fromTime]
+js-interp|loose reach/Date, parts in UTC|answers threw Date has no field fromTime [script loose1761: Date has no field fromTime]
 js-interp|reach/Date, now|answers threw Cannot call Float.getTime
-js-interp|loose reach/Date, now|answers threw Cannot call Float.getTime [script loose1753: Cannot call Float.getTime]
+js-interp|loose reach/Date, now|answers threw Cannot call Float.getTime [script loose1763: Cannot call Float.getTime]
 js-interp|reach/haxe.ds.Vector|answers threw TypeError: data.copy is not a function
-js-interp|loose reach/haxe.ds.Vector|answers threw data.copy is not a function [script loose1774: data.copy is not a function]
+js-interp|loose reach/haxe.ds.Vector|answers threw data.copy is not a function [script loose1784: data.copy is not a function]
 js-interp|reach/library types imported|answers threw Module Json does not define type Json
 js-interp|reach/haxe.Http, made|answers threw Unknown identifier: haxe.Http
-js-interp|loose reach/haxe.Http, made|answers threw Unknown identifier: haxe.Http [script loose1825: Unknown identifier: haxe.Http]
+js-interp|loose reach/haxe.Http, made|answers threw Unknown identifier: haxe.Http [script loose1835: Unknown identifier: haxe.Http]
 js-interp|host arrays/host reads the structures a script put into its array|answers 0.25f;7q;4.5undefined;
 js-interp|loose host arrays/host reads the structures a script put into its array|answers 0.25f;7q;4.5undefined;
 js-interp|host arrays/host reads the structures of an array a script gave it|answers 8.5undefined;
@@ -185,9 +185,9 @@ js-interp|loose numbers/int underflow|answers -2147483649
 js-interp|numbers/int multiply overflow|answers 10000000000
 js-interp|loose numbers/int multiply overflow|answers 10000000000
 js-interp|host/a host static that changes|answers threw Cannot call Float.getTime
-js-interp|loose host/a host static that changes|answers threw Cannot call Float.getTime [script loose4574: Cannot call Float.getTime]
+js-interp|loose host/a host static that changes|answers threw Cannot call Float.getTime [script loose4584: Cannot call Float.getTime]
 js-interp|host/haxe.Json round trip|answers threw Null access to field stringify
-js-interp|loose host/haxe.Json round trip|answers threw Null access to field stringify [script loose4591: Null access to field stringify]
+js-interp|loose host/haxe.Json round trip|answers threw Null access to field stringify [script loose4601: Null access to field stringify]
 hxcpp-interp|twins/Numbers.productsOfFloats|hxcpp keeps a whole Float from -1 to 255 without a type as an Int, which has no -0
 hxcpp-interp|twins/Numbers.productsOfBoth|hxcpp keeps a whole Float from -1 to 255 without a type as an Int, which has no -0
 hxcpp-interp|twins/Numbers.remainders|hxcpp keeps a whole Float from -1 to 255 without a type as an Int, which has no -0
@@ -209,6 +209,7 @@ hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/left.Leaving.asAny (interpreted: l
 eval-interp,hxcpp-interp,hl-interp,hlvm-interp|twins/places.Functions.besideFunction|a function without types tells what a type parameter stands for only by its first use
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/places.Functions.besideFunction (interpreted: places.Till)|a function without types tells what a type parameter stands for only by its first use
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/places.Functions.besideFunction (interpreted: places.Functions)|a function without types tells what a type parameter stands for only by its first use
+hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/untold.Chosen.reckonedAdded|an empty list in a try behind a throw is not told by the list in its catch when a function of the library takes it
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/ways.Functions.withoutTypes|a function written without types is not told apart where an abstract takes several types of functions
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/ways.Maps.besideInterface|IMap and Map are one kind in compiled scripts
 eval-interp|haxe tests/TestBasetypes.testString|ends the process
