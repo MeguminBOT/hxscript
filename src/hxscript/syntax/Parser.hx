@@ -221,7 +221,7 @@ class Parser extends Lexer {
 						ident += String.fromCharCode(c);
 					}
 				}
-				e = mk(EIdent(ident.toString()));
+				e = mk(EIdent(meet(ident.toString())));
 			} else {
 				ensure(TBrOpen);
 				e = parseExpr();
@@ -243,6 +243,14 @@ class Parser extends Lexer {
 		return mk(EParent(se));
 	}
 
+	/** Takes note of a name a script reads something by, see `Members.meet`. */
+	static inline function meet(name:String):String {
+		#if !macro
+		hxscript.types.Members.meet(name);
+		#end
+		return name;
+	}
+
 	/**
 	 * Parses a single (possibly compound) expression, dispatching on the leading token.
 	 *
@@ -257,7 +265,7 @@ class Parser extends Lexer {
 			case TId(id):
 				var e = parseStructure(id, type);
 				if (e == null)
-					e = mk(EIdent(id));
+					e = mk(EIdent(meet(id)));
 				return parseExprNext(e);
 			case TConst(CString(s, true)):
 				return parseExprNext(interpolateString(s));
@@ -978,14 +986,14 @@ class Parser extends Lexer {
 			e = parseExpr();
 			ensure(TPClose);
 		} else
-			e = mk(EIdent(getIdent()));
+			e = mk(EIdent(meet(getIdent())));
 
 		while (true) {
 			var tk = token();
 
 			switch (tk) {
 				case TDot:
-					e = mkAt(EField(e, getIdent(), false), pmin(e), tokenMin);
+					e = mkAt(EField(e, meet(getIdent()), false), pmin(e), tokenMin);
 				case TPOpen:
 					e = mkAfter(ECall(e, parseExprList(TPClose)), e);
 				case TBkOpen:
@@ -1065,7 +1073,7 @@ class Parser extends Lexer {
 			case TId(op) if (opPriority.exists(op)):
 				return parseExprNext(makeBinop(op, e1, parseExpr()));
 			case TDot | TQuestionDot:
-				var field = getIdent();
+				var field = meet(getIdent());
 				var code:Null<Int> = (field == 'code') ? characterCode(e1) : null;
 				return parseExprNext(mkAt(code == null ? EField(e1, field, tk == TQuestionDot) : EConst(CInt(code)), pmin(e1), tokenMin));
 			case TPOpen:

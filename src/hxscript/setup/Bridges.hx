@@ -91,8 +91,15 @@ class Bridges {
 		{
 			for (base in every) {
 				var parts:Array<String> = base.split('.');
-				var superPath:TypePath = {name: parts[parts.length - 1], pack: parts.slice(0, parts.length - 1)};
-				var name:String = 'Scripted' + superPath.name;
+				var given:Array<TypeParamDecl> = paramsOf(base);
+				var isBeside:Bool = parts.length > 1 && ~/^_*[A-Z]/.match(parts[parts.length - 2]);
+				var superPath:TypePath = {
+					name: parts[parts.length - (isBeside ? 2 : 1)],
+					sub: isBeside ? parts[parts.length - 1] : null,
+					pack: parts.slice(0, parts.length - (isBeside ? 2 : 1)),
+					params: [for (param in given) TPType(TPath({pack: [], name: param.name}))]
+				};
+				var name:String = 'Scripted' + parts[parts.length - 1];
 
 				if (Autowire.resolve(base) == null) {
 					if (!Autowire.declared(base))
@@ -133,6 +140,7 @@ class Bridges {
 						name: name,
 						pos: pos,
 						meta: [{name: ':keep', pos: pos}],
+						params: given,
 						kind: TDClass(superPath, [{pack: ['hxscript'], name: 'IScripted'}], false, false, false),
 						fields: []
 					}
@@ -167,6 +175,27 @@ class Bridges {
 		}
 
 		return refs;
+	}
+
+	/**
+	 * @param path The path of a base.
+	 * @return The type parameters its bridge has: the same ones.
+	 */
+	static function paramsOf(path:String):Array<TypeParamDecl> {
+		return switch (Autowire.resolve(path)) {
+			case TInst(_.get() => cls, _):
+				[
+					for (param in cls.params)
+						{
+							name: param.name,
+							constraints: switch (param.t) {
+								case TInst(_.get() => {kind: KTypeParameter(bounds)}, _): [for (bound in bounds) haxe.macro.TypeTools.toComplexType(bound)];
+								case _: [];
+							}
+						}
+				];
+			case _: [];
+		}
 	}
 
 	/**
@@ -454,8 +483,8 @@ class Bridges {
 	 */
 	static function eligible(path:String):Bool {
 		/**
-		 * Same skip as `cls.params.length > 0` below, read from the module so we never
-		 * call `getType`. On a `@:generic` class (`lime.app.Promise`) that call is a
+		 * A `@:generic` class is another one for each type it is given, and read from the module
+		 * so we never call `getType`. On such a class (`lime.app.Promise`) that call is a
 		 * compiler error ("Could not determine type for parameter T"), not a thrown
 		 * miss `resolve` can catch, and the rest of the package is not scanned.
 		 *
@@ -468,8 +497,8 @@ class Bridges {
 		if (isModuleFile(path)) try {
 			for (t in Context.getModule(path))
 				switch (t) {
-					case TInst(ref, _) if (ref.get().name == main && ref.get().params.length > 0):
-						passed.set(path, 'has type parameters, which erase and cannot be substituted');
+					case TInst(ref, _) if (ref.get().name == main && ref.get().meta.has(':generic')):
+						passed.set(path, 'is a class of its own for every type it is given');
 						return false;
 					default:
 				}
@@ -506,8 +535,8 @@ class Bridges {
 					return false;
 				}
 
-				if (cls.params.length > 0) {
-					passed.set(path, 'has type parameters, which erase and cannot be substituted');
+				if (cls.meta.has(':generic')) {
+					passed.set(path, 'is a class of its own for every type it is given');
 					return false;
 				}
 

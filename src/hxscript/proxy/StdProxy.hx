@@ -135,15 +135,21 @@ class StdProxy {
 		#if (hxscript_cppia || hxscript_hl)
 		} else if (v is IScriptedInstance && TypeProxy.environment != null && TypeProxy.environment.substituting && TypeTools.isClass(t)) {
 			var of:Dynamic = TypeProxy.environment.declared(t);
-			return of == t ? Std.isOfType(v, t) : isOfType(v, of);
+			return of == t ? Std.isOfType(v, t) || isBehind(v, t) : isOfType(v, of);
 		#end
 		} else if (v is ScriptedEnumValue) {
 			return t == Dynamic || TypeProxy.inForce((cast v : ScriptedEnumValue).typeGetEnum()) == t;
 		} else if (v is IScriptedType) {
 			return t == Dynamic || (t == (v is ScriptedEnum ? Enum : Class) && !(v is ScriptedAbstract)) || Std.isOfType(v, t);
 		} else {
-			return Std.isOfType(v, t) || (v is AnyMap && (cast v : AnyMap).isOf(t));
+			return Std.isOfType(v, t) || (v is AnyMap && (cast v : AnyMap).isOf(t)) || (v is IScriptedInstance && isBehind(v, t));
 		}
+	}
+
+	/** @return Whether the class of a script that an object is of names an interface of the host. */
+	static function isBehind(v:IScriptedInstance, t:Dynamic):Bool {
+		var type:Null<ScriptedClass> = @:privateAccess v.__base;
+		return t is Class && type != null && type.implementsHost(Type.getClassName(t));
 	}
 
 	/**
@@ -161,7 +167,7 @@ class StdProxy {
 		} else if (c is ScriptedEnum || c is ScriptedTypedef) {
 			return (isOfType(value, c) ? value : null);
 		} else {
-			return Std.downcast(value, c);
+			return isOfType(value, c) ? value : null;
 		}
 	}
 

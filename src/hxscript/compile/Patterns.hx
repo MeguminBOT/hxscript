@@ -611,6 +611,10 @@ class Patterns {
 			takes = Known.takesOf(type, name, Types.bind(Externs.enumOf(type).params, given));
 			if (takes.length != params.length)
 				throw new Unsupported('$name takes ${takes.length} values', callee.pos);
+		} else if (type is Enum) {
+			takes = Known.constructed(cast type, name, body.shape.scope);
+			if (takes != null && takes.length != params.length)
+				takes = null;
 		}
 
 		for (i => param in params) {

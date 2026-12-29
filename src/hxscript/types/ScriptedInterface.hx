@@ -172,6 +172,26 @@ class ScriptedInterface implements IScriptedType implements ICustomReflection {
 		return false;
 	}
 
+	/** Adds the paths of the interfaces of the host that one, of a script or of the host, is or extends to a list. */
+	public static function gather(type:Dynamic, into:Array<String>):Void {
+		if (type is ScriptedInterface)
+			for (parent in (cast type : ScriptedInterface).parents)
+				gather(parent, into);
+		else if (type != null)
+			Members.gather(Type.getClassName(type), into);
+	}
+
+	/** @return Whether an interface, of a script or of the host, is the one of the host at a path or extends it. */
+	public static function leadsToHost(type:Dynamic, path:String):Bool {
+		if (!(type is ScriptedInterface))
+			return Members.leads(Type.getClassName(type), path);
+
+		for (parent in (cast type : ScriptedInterface).parents)
+			if (leadsToHost(parent, path))
+				return true;
+		return false;
+	}
+
 	/** @return A debug string identifying this interface. */
 	public function toString():String {
 		return 'ScriptedInterface<$path>';

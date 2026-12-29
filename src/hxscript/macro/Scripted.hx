@@ -429,8 +429,10 @@ class Scripted {
 						case TInst(t, p):
 							switch (t.get().kind) {
 								default:
-								case KTypeParameter(t):
-									generics.set(classParam.name, toCT(t[0].follow()));
+								case KTypeParameter(bounds):
+									var name:String = t.get().name;
+									generics.set(classParam.name, cls.params.exists(one -> one.name == name) ? TPath({pack: [], name: name})
+										: bounds.length == 0 ? macro :Dynamic : toCT(bounds[0].follow()));
 									continue;
 							}
 					}
@@ -2232,7 +2234,7 @@ class Scripted {
 			}
 
 			if (type.superClass != null)
-				setFields(type.superClass.t.get(), type.superClass.params);
+				setFields(type.superClass.t.get(), types == null ? type.superClass.params : [for (given in type.superClass.params) given.applyTypeParameters(type.params, types)]);
 		}
 		setFields(cls /*, [for (param in cls.params) param.t]*/);
 

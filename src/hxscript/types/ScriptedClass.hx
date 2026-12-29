@@ -1076,6 +1076,23 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	}
 
 	/**
+	 * Whether this class, or anything it extends, names an interface of the host, directly or through one that extends it.
+	 *
+	 * @param path The path of a class or an interface of the host.
+	 * @return True if it does.
+	 */
+	public function implementsHost(path:String):Bool {
+		var at:ScriptedClass = this;
+		while (at != null) {
+			for (one in at.interfaces)
+				if (ScriptedInterface.leadsToHost(one, path))
+					return true;
+			at = at.extending is ScriptedClass ? cast at.extending : null;
+		}
+		return false;
+	}
+
+	/**
 	 * Whether an expression tree contains a `super(...)` call.
 	 *
 	 * @param e The expression to scan.

@@ -111,6 +111,14 @@ class Lower {
 		return CTPath([World.nameOf(type)], null);
 	}
 
+	/** @return The interfaces a class names, and all of the host that come with them, as the platforms do not look for those. */
+	static function facing(interfaces:Array<Dynamic>):Array<CType> {
+		var hosted:Array<String> = [];
+		for (one in interfaces)
+			ScriptedInterface.gather(one, hosted);
+		return [for (one in interfaces) if (one is ScriptedInterface) named(one)].concat([for (path in hosted) if (Type.resolveClass(path) != null) named(Type.resolveClass(path))]);
+	}
+
 	/** Makes an abstract ready, which becomes the class of its functions. Its values are what lies underneath them. */
 	function abstractOf(type:ScriptedAbstract, name:String, isPrivate:Bool, pos:Position):Void {
 		var shape:Shape = world.rulesOf(type).shape;
@@ -182,7 +190,7 @@ class Lower {
 				meta: c.meta,
 				isPrivate: c.isPrivate,
 				extend: above,
-				implement: [for (parent in type.interfaces) named(parent)],
+				implement: facing(type.interfaces),
 				fields: fields,
 				isExtern: false,
 				isAbstract: c.isAbstract

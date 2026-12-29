@@ -324,7 +324,7 @@ class ArgumentTools {
 				continue;
 			}
 
-			if (accepts(shape.key[i], args[at])) {
+			if (accepts(shape.key[i], AbstractTools.underlying(args[at]))) {
 				out.push(args[at]);
 				at++;
 			} else if (shape.opt[i]) {

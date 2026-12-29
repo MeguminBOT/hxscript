@@ -730,7 +730,8 @@ class Types {
 			case [KClass(a, _), KInterface(b, _)]: a.implementsInterface(b) ? Yes : Maybe;
 			case [KInterface(a, _), KInterface(b, _)]: a == b || a.extendsInterface(b) ? Yes : No;
 			case [KInterface(_, _), KClass(_, _)]: No;
-			case [KClass(a, _), KHost(path, _)]: fitsHost(a.hostClass(), path);
+			case [KClass(a, _), KHost(path, _)]: a.implementsHost(path) ? Yes : fitsHost(a.hostClass(), path);
+			case [KInterface(a, _), KHost(path, _)]: ScriptedInterface.leadsToHost(a, path) ? Yes : No;
 			case [KEnum(a, _), KEnum(b, _)]: a == b ? Yes : No;
 			case [KEnum(_, _), KHost('EnumValue', _)]: Yes;
 			case [KAbstract(a, _), KAbstract(b, _)]: a == b ? Yes : No;

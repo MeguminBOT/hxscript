@@ -408,7 +408,10 @@ class Index {
 				switch (a.name) {
 					case 'Null': params.length == 1 ? testable(params[0]) : '';
 					case 'Int' | 'Float' | 'Single' | 'Bool': a.name;
-					case _: '';
+					case _ if (a.pack[0] == 'cpp' || a.pack[0] == 'hl' || a.meta.has(':coreType') || Lambda.exists(a.from, way -> way.field != null)): '';
+					case _:
+						var beneath:String = testable(a.type);
+						['Int', 'Float', 'Bool', 'String'].contains(beneath) ? beneath : '';
 				}
 			case _:
 				'';
@@ -506,6 +509,7 @@ class Index {
 				recordSignatures(types, findTypeInfo);
 
 			self.meta.add('typed', [macro $v{haxe.Serializer.run(map)}], self.pos);
+			self.meta.add('members', [macro $v{Members.write(types)}], self.pos);
 		});
 
 		return macro {
