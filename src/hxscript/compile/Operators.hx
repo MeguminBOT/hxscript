@@ -377,18 +377,21 @@ class Operators {
 		}
 	}
 
-	/** @return A number the other way around. */
+	/** @return A number the other way around, which is 0 and not -0 for one that may be null and is. */
 	function negative(term:Term):Term {
+		if (isFloat(term) && term.kind.match(KNull(_)))
+			return body.helper('negate', [term], KFloat, false);
+
 		var firmed:Term = body.convert.firm(term);
 		if (isFirmNumber(firmed))
 			return switch (firmed.e.e) {
 				case EConst(CInt(v)): body.whole(-v);
 				case _: body.make(EUnop('-', true, firmed.e), firmed.kind);
 			}
-		if (isFloat(term) && !term.kind.match(KNull(_)))
+		if (isFloat(term))
 			return body.make(EUnop('-', true, broken(term).e), KFloat);
 
-		return body.helper('negate', [term], isNumber(term.kind) ? KInt : (isFloat(term) ? KFloat : KUnknown), false);
+		return body.helper('negate', [term], isNumber(term.kind) ? KInt : KUnknown, false);
 	}
 }
 #end
