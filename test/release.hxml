@@ -1,0 +1,10 @@
+# Whether what is committed may be released. hxPush runs this before it changes anything, see
+# docs/releasing.md. Run from the repository root.
+#
+#   haxe test/release.hxml
+#
+# Exits non-zero, saying what is missing, when it may not.
+-cp test/lib
+-cp test/release
+-main Gate
+--interp

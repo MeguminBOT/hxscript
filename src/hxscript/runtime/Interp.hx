@@ -4101,6 +4101,16 @@ class Interp {
 			case ENew(path, _) if (v is IScriptedInstance):
 				var given:Null<Array<CType>> = @:privateAccess (cast v : IScriptedInstance).__interp?.typeArgs;
 				given != null && TypeParams.mentionsAny(given) ? CTPath(path.split('.'), given) : null;
+			case ENew(path, _) if (typeNamed(path) is ScriptedClass):
+				var of:ScriptedClass = cast typeNamed(path);
+				writtenIn = this;
+				if (!of.hasParams())
+					null;
+				else
+					switch (openAt(e, () -> CTPath(['Dynamic', ''], [for (_ in typeParams(of)) Shapes.unknown()]))) {
+						case CTPath(_, params): stillOpen(absolute(CTPath(path.split('.'), params)));
+						case _: null;
+					}
 			case ECall(callee, args):
 				openResult(e, callee, args) ?? stillOpen(valueType(e, v));
 			case _: stillOpen(declaredType(e));
@@ -4132,8 +4142,12 @@ class Interp {
 				var given:Array<Null<CType>> = [for (_ in called.own) null];
 				for (i => arg in args) {
 					var t:Null<CType> = i < takes.length ? declaredType(arg) : null;
-					if (t == null && i < takes.length)
+					if (t == null && i < takes.length) {
+						var written:Null<CType> = functionType(arg);
+						if (written != null)
+							TypeParams.compare(takes[i], writtenIn.absolute(written), called.own, given);
 						t = bareHanded(arg, takes[i]);
+					}
 					if (t != null)
 						TypeParams.compare(takes[i], writtenIn.absolute(t), called.own, given, true);
 				}
@@ -7822,13 +7836,18 @@ class Interp {
 		return made;
 	}
 
+	/** @return The names of the type parameters of a class of a script. */
+	static inline function typeParams(of:ScriptedClass):Array<String> {
+		return @:privateAccess of.decl.params;
+	}
+
 	/** Leaves open what is given for the type parameters of a new object when nothing tells, which its first use does. */
 	function leaveOpen(e:Expr, made:IScriptedInstance):Void {
 		var of:Dynamic = declaring(made);
 		var own:Null<Interp> = @:privateAccess made.__interp;
 		if (own == null || own.typeArgs != null || !(of is ScriptedClass) || !(cast of : ScriptedClass).hasParams())
 			return;
-		var names:Array<String> = @:privateAccess (cast of : ScriptedClass).decl.params;
+		var names:Array<String> = typeParams(cast of);
 		switch (openAt(e, () -> CTPath(['Dynamic', ''], [for (_ in names) Shapes.unknown()]))) {
 			case CTPath(_, params): own.typeArgs = params;
 			case _:

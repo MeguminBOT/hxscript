@@ -1,2 +1,11 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Text is LF everywhere, so that a package does not depend on the machine it is made on.
+* text=auto eol=lf
+
+# A haxelib package is made with `git archive`, by hxPush as by package.sh, and is the library alone. What is at
+# the root stays out unless it is named here, so a new folder cannot end up in one.
+/* export-ignore
+/src -export-ignore
+/extraParams.hxml -export-ignore
+/haxelib.json -export-ignore
+/README.md -export-ignore
+/LICENSE -export-ignore
