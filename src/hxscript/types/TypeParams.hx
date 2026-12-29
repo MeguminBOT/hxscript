@@ -26,6 +26,11 @@ class TypeParams {
 			any = true;
 	}
 
+	/** Takes note that a script has a literal whose type only its first use tells, see `Shapes.unknown`. */
+	public static inline function wait():Void {
+		any = true;
+	}
+
 	/** Takes note of a type of the library a script names, which may be an enum that has type parameters. */
 	public static function meet(type:Dynamic):Void {
 		if (!any && Externs.enumOf(type) != null)

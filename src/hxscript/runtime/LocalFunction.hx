@@ -1,6 +1,8 @@
 package hxscript.runtime;
 
 import hxscript.syntax.Expr;
+import hxscript.types.AbstractTools;
+import hxscript.types.AbstractValue;
 
 /** A local variable that holds a function of which it is known what it takes. */
 class LocalFunction extends Variable {
@@ -24,6 +26,30 @@ class LocalFunction extends Variable {
 		this.count = count;
 		this.takes = takes;
 		this.gives = gives;
+	}
+
+	/** The first value of an abstract each argument without a type was given, or null while there is none. */
+	var firsts:Null<Array<Null<AbstractValue>>> = null;
+
+	/**
+	 * Converts what it is called with where no type is written: such an argument is of the type its first value was of.
+	 *
+	 * @param args The arguments, which are changed.
+	 */
+	public function learn(args:Array<Dynamic>):Void {
+		for (at in 0...(args.length < count ? args.length : count)) {
+			var v:Dynamic = args[at];
+			var first:Null<AbstractValue> = firsts == null ? null : firsts[at];
+			if (v == null || first == null && !(v is AbstractValue) || takes(at) != null)
+				continue;
+
+			if (first == null) {
+				firsts ??= [for (_ in 0...count) null];
+				firsts[at] = v;
+			} else if (!(v is AbstractValue)) {
+				args[at] = AbstractTools.alike(first, v);
+			}
+		}
 	}
 
 	/** @return Its type. What it says nothing about is `Dynamic` in it. */

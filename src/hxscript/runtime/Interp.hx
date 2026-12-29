@@ -288,7 +288,11 @@ class Interp {
 	public var ownerClass:ScriptedClass = null;
 
 	/** What is given for the type parameters of the class of the instance this runs for, with full paths, or null. */
-	public var typeArgs:Null<Array<CType>> = null;
+	public var typeArgs(get, default):Null<Array<CType>> = null;
+
+	inline function get_typeArgs():Null<Array<CType>> {
+		return typeArgs != null && Shapes.waits && TypeParams.mentionsAny(typeArgs) ? typeArgs = [for (t in typeArgs) t == null ? null : Shapes.resolved(t)] : typeArgs;
+	}
 
 	/**
 	 * The scripted class whose names the running code sees, or null when they are this interpreter's own.
@@ -1838,6 +1842,14 @@ class Interp {
 			case ETry(body, _, _, _, _):
 				return declaredType(body);
 
+			case EArrayDecl([]) if (Shapes.any):
+				return openAt(e, () -> CTPath(['Array'], [Shapes.unknown()]));
+
+			case EArrayDecl([one]) if (Shapes.any && isComprehension(one) && yieldsOpen(one)):
+				var part:Expr = yielded(one);
+				var held:Null<CType> = part.e.match(EIdent('null')) ? openAt(part, Shapes.unknown) : declaredType(part);
+				return held == null ? null : CTPath(['Array'], [held]);
+
 			case EArrayDecl(parts):
 				return listType(parts);
 
@@ -1847,7 +1859,17 @@ class Interp {
 			case EFunction(params, _, _, ret, _) if (ret != null):
 				return CTFun([for (param in params) param.t ?? CTPath(['Dynamic'], null)], ret);
 
-			case ENew(path, _):
+			case ENew(path, args):
+				if (Shapes.any && args.length == 0)
+					switch (path) {
+						case 'Array' | 'List' | 'haxe.ds.List':
+							return openAt(e, () -> CTPath(path.split('.'), [Shapes.unknown()]));
+						case 'Map' | 'haxe.ds.Map' | 'ObjectMap' | 'haxe.ds.ObjectMap':
+							return openAt(e, () -> CTPath(path.split('.'), [Shapes.unknown(), Shapes.unknown()]));
+						case 'StringMap' | 'haxe.ds.StringMap' | 'IntMap' | 'haxe.ds.IntMap':
+							return openAt(e, () -> CTPath(path.split('.'), [Shapes.unknown()]));
+						case _:
+					}
 				return CTPath(path.split('.'), null);
 
 			case EIdent(id):
@@ -1907,7 +1929,7 @@ class Interp {
 	function structureType(fields:Array<{name:String, e:Expr}>):Null<CType> {
 		var known:Array<{name:String, t:CType, ?meta:Metadata}> = [];
 		for (field in fields) {
-			var t:Null<CType> = declaredType(field.e);
+			var t:Null<CType> = Shapes.any && field.e.e.match(EIdent('null')) ? openAt(field.e, Shapes.unknown) : declaredType(field.e);
 			if (t != null)
 				known.push({name: field.name, t: writtenIn.absolute(t)});
 		}
@@ -1937,6 +1959,11 @@ class Interp {
 		}
 
 		var noted:Null<CType> = Shapes.of(v) ?? (AbstractTools.nested && v is Array ? boxedIn(v) : null);
+		if (noted == null && Shapes.waits && isHolding(v))
+			switch (e.e) {
+				case ECall(callee, args): noted = openResult(e, callee, args);
+				case _:
+			}
 		if (t != null) {
 			if (noted == null)
 				return t;
@@ -2220,7 +2247,7 @@ class Interp {
 	 */
 	function fieldType(t:Null<CType>, f:String):Null<CType> {
 		switch (t) {
-			case CTPath(['Null'], [inner]) | CTParent(inner) | CTOpt(inner):
+			case CTPath(['Null'], [inner]) | CTParent(inner) | CTOpt(inner) | CTNamed(_, inner):
 				return fieldType(inner, f);
 
 			case CTAnon(fields):
@@ -2369,7 +2396,10 @@ class Interp {
 			&& Shapes.isOne(known.outer, outer))
 			return known;
 
-		return e.site = new Site(from, names, outer, stamp, revision);
+		var made:Site = new Site(from, names, outer, stamp, revision);
+		if (known != null)
+			made.open = known.open;
+		return e.site = made;
 	}
 
 	/** @return Whether a type with a full path is one of the host or of the library, whose members stay as they are. */
@@ -2663,8 +2693,8 @@ class Interp {
 			case [EFunction(args, body, _, ret, _), CTFun(takes, _)]:
 				var answer:Null<CType> = ret;
 				if (answer == null)
-					switch (body.e) {
-						case EReturn(given) | EBlock([{e: EReturn(given)}]) if (given != null):
+					switch (answeredBy(body).e) {
+						case EReturn(given) | EBlock(_[_.length - 1] => {e: EReturn(given)}) if (given != null):
 							var old:Int = declaredNames.length;
 							for (i => arg in args) {
 								var held:Variable = {ref: null};
@@ -2674,7 +2704,13 @@ class Interp {
 								});
 								declare(arg.name, held);
 							}
-							answer = bareType(given);
+							switch (answeredBy(body).e) {
+								case EBlock(parts):
+									for (part in parts)
+										declareTold(part);
+								case _:
+							}
+							answer = bareType(given) ?? madeThere(given);
 							restore(old);
 						case _:
 					}
@@ -2683,6 +2719,32 @@ class Interp {
 			case _:
 				bareType(e);
 		}
+	}
+
+	/** @return The body of a function, without the `return` an arrow puts in front of a block. */
+	static function answeredBy(body:Expr):Expr {
+		return switch (body.e) {
+			case EReturn(inner) if (inner != null && inner.e.match(EBlock(_))): inner;
+			case _: body;
+		}
+	}
+
+	/** Declares a variable without a value, for what is written behind it to be told by its type. */
+	function declareTold(e:Expr):Void {
+		switch (e.e) {
+			case EVar(name, t, init, _, _, _, _):
+				var held:Variable = {ref: null};
+				held.t = t ?? (init == null ? null : bareType(init) ?? madeThere(init));
+				writtenIn = this;
+				declare(name, held);
+			case _:
+		}
+	}
+
+	/** @return The type of an expression with full paths when it holds something of an abstract and no type parameter, else null. */
+	function madeThere(e:Expr):Null<CType> {
+		var t:Null<CType> = declaredType(e);
+		return t == null || TypeParams.mentions(t) || !(writtenIn.isAbstractType(t) || writtenIn.holdsAbstracts(t)) ? null : writtenIn.absolute(t);
 	}
 
 	/** @return The static function of another type a bare name is imported as, unless the class this runs for has a member of that name. */
@@ -2938,6 +3000,9 @@ class Interp {
 		return switch (t) {
 			case null | CTPath(['Int'] | ['Float'] | ['Bool'] | ['String'] | ['Dynamic'] | ['Array'] | ['Map'], _):
 				null;
+			case CTNamed(name, inner) if (Shapes.isUnknown(name)):
+				var made:Null<ScriptedAbstractValue> = madeOf(v, inner);
+				made == null || !made.owner.isOver(v) ? null : made;
 			case CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner):
 				madeOf(v, inner);
 			case CTPath(path, params) if (!(v is AbstractValue)):
@@ -3008,7 +3073,7 @@ class Interp {
 					return (cast named : ScriptedTypedef).checker.isAbstractType((cast named : ScriptedTypedef).stands);
 				return named is ScriptedAbstract;
 
-			case CTOpt(inner) | CTParent(inner) | CTNamed(_, inner):
+			case CTNamed(_, inner) | CTOpt(inner) | CTParent(inner):
 				return isAbstractType(inner);
 
 			case _:
@@ -3496,10 +3561,18 @@ class Interp {
 					writtenIn = this;
 					t = settled(asMine(t, id));
 					v = into(e2, t);
+					tellOpen(t, e2, v);
 				} else
 					v = expr(e2, t);
 				if (unwinding)
 					return null;
+				if (Shapes.waits && t != null)
+					tellPlace(e2, v, () -> absolute(t));
+				if (l != null && l.r == null && l.t == null && l.castState == -1 && Shapes.any && l.set == null && isHolding(v)) {
+					var state:Null<CType> = Shapes.of(v) == null ? openLiteral(e2, v) : null;
+					if (state != null)
+						Shapes.mark(l, state);
+				}
 				if (l == null && v != null && !(v is AbstractValue) && Members.isMaking(id))
 					v = madeForHost(v, e2, t);
 				converting = e2;
@@ -3509,14 +3582,18 @@ class Interp {
 			case EField(e, f, _):
 				var o:Dynamic = owning(expr(e)) ?? absentIn(e, f, '.=');
 				var from:Null<{index:Expr, owner:Dynamic, key:Dynamic}> = elementOf;
-				var open:Null<CType> = TypeParams.any ? openType(e, o, f) : null;
+				var asked:Null<CType> = TypeParams.any ? openType(e, o, f) : null;
+				var open:Null<CType> = asked == null ? null : settled(asked);
 				v = open != null ? into(e2, open) : expr(e2, wantsType(e2) ? targetType(o, f, e) : null);
 				if (unwinding)
 					return null;
 				if ((v != null || ScriptedAbstract.converting) && !(o is IScriptedInstance || o is AbstractValue && !isHanded(o, f))) {
-					var held:Null<CType> = fieldType(valueType(e, o), f) ?? (v is AbstractValue ? settled(Members.on(o, f)) : null);
+					var known:Null<CType> = fieldType(valueType(e, o), f);
+					var held:Null<CType> = tellOpen(known, e2, v) ?? (v is AbstractValue ? settled(Members.on(o, f)) : null);
 					v = handedInto(asDeclared(v, held, e2), held);
 				}
+				if (asked != null)
+					tellOpen(asked, e2, v);
 				if (v != null && !(v is AbstractValue) && Members.isMaking(f) && !(o is ScriptedClass) && slotOf(o, f) == null)
 					v = madeForHost(v, e2, settled(Members.on(o, f)));
 				var isBoxed:Bool = v is AbstractValue;
@@ -3540,7 +3617,12 @@ class Interp {
 				if (unwinding)
 					return null;
 				if ((v != null || ScriptedAbstract.converting) && (arr is Array || arr is IMap || arr is AbstractValue)) {
-					var held:Null<CType> = heldType(e, arr);
+					var held:Null<CType> = tellOpen(heldType(e, arr), e2, v);
+					if (Shapes.waits && arr is IMap) {
+						var reader:Interp = writtenIn;
+						tellOpen(keyBehind(valueType(e, arr)), index, at);
+						writtenIn = reader;
+					}
 					v = handedInto(asDeclared(v, held, e2), held);
 				}
 				reassigned = null;
@@ -3585,7 +3667,7 @@ class Interp {
 
 		writtenIn = this;
 		var t:Null<CType> = #if (hxscript_cppia || hxscript_hl) sourceOf(o) != null ? (cast from : ScriptedClass).border.typeOf(f) : #end memberType(o, f);
-		return TypeParams.isOpen(t) ? settled(through(owner, t, f, cast from, o)) : null;
+		return TypeParams.isOpen(t) ? through(owner, t, f, cast from, o) : null;
 	}
 
 	/**
@@ -3972,6 +4054,14 @@ class Interp {
 	 * @param init What was written for it.
 	 */
 	function noteFirst(l:Variable, v:Dynamic, init:Expr):Void {
+		if (Shapes.any && l.castState == -1 && isHolding(v) && Shapes.of(v) == null) {
+			var open:Null<CType> = openLiteral(init, v);
+			if (open != null) {
+				Shapes.mark(l, open);
+				return;
+			}
+		}
+
 		if (Shapes.any && !(v is AbstractValue || v is Float || v is String || v is Bool) && !init.e.match(ECast(_, null))) {
 			if (v == null || Shapes.of(v) == null) {
 				var known:Null<CType> = declaredType(init);
@@ -3995,6 +4085,182 @@ class Interp {
 		}
 		if (Numbers.VAGUE && v != null)
 			noteNumbers(l, init);
+	}
+
+	/**
+	 * @param e What a variable without a type is given first.
+	 * @param v Its value.
+	 * @return The type of an empty list or map, in which what it will hold is left open until its first use tells. Null
+	 *         for everything else.
+	 */
+	function openLiteral(e:Expr, v:Dynamic):Null<CType> {
+		return switch (e.e) {
+			case EParent(inner) | EMeta(_, _, inner): openLiteral(inner, v);
+			case ETernary(_, a, b) | EIf(_, a, b): openLiteral(a, v) ?? (b == null ? null : openLiteral(b, v));
+			case ESwitch(_, cases, _) if (cases.length > 0): openLiteral(cases[0].expr, v);
+			case ENew(path, _) if (v is IScriptedInstance):
+				var given:Null<Array<CType>> = @:privateAccess (cast v : IScriptedInstance).__interp?.typeArgs;
+				given != null && TypeParams.mentionsAny(given) ? CTPath(path.split('.'), given) : null;
+			case ENew(path, _) if (typeNamed(path) is ScriptedClass):
+				var of:ScriptedClass = cast typeNamed(path);
+				writtenIn = this;
+				if (!of.hasParams())
+					null;
+				else
+					switch (openAt(e, () -> CTPath(['Dynamic', ''], [for (_ in typeParams(of)) Shapes.unknown()]))) {
+						case CTPath(_, params): stillOpen(absolute(CTPath(path.split('.'), params)));
+						case _: null;
+					}
+			case ECall(callee, args):
+				openResult(e, callee, args) ?? stillOpen(valueType(e, v));
+			case _: stillOpen(declaredType(e));
+		}
+	}
+
+	/** @return A type, as `writtenIn` reads it, with full paths when something in it is not known yet and nothing else is a type parameter, else null. */
+	function stillOpen(t:Null<CType>):Null<CType> {
+		if (!Shapes.waits || t == null || !TypeParams.mentions(t) || TypeParams.isName(t))
+			return null;
+		for (name in namesIn(t))
+			if (!Shapes.isUnknown(name))
+				return null;
+		return writtenIn.absolute(t);
+	}
+
+	/**
+	 * @param e A call.
+	 * @param callee What is called.
+	 * @param args The arguments as written.
+	 * @return What it answers when that is of a type parameter of its own: one that no argument tells stays open. Null when
+	 *         nothing in it is of an abstract or open.
+	 */
+	function openResult(e:Expr, callee:Expr, args:Array<Expr>):Null<CType> {
+		var called:Null<{t:Null<CType>, own:Array<String>}> = bareCallee(callee);
+		var reader:Interp = writtenIn;
+		return switch (called?.t) {
+			case CTFun(takes, gives) if (called.own.length > 0 && TypeParams.mentions(gives)):
+				var given:Array<Null<CType>> = [for (_ in called.own) null];
+				for (i => arg in args) {
+					var t:Null<CType> = i < takes.length ? declaredType(arg) : null;
+					if (t == null && i < takes.length) {
+						var written:Null<CType> = functionType(arg);
+						if (written != null)
+							TypeParams.compare(takes[i], writtenIn.absolute(written), called.own, given);
+						t = bareHanded(arg, takes[i]);
+					}
+					if (t != null)
+						TypeParams.compare(takes[i], writtenIn.absolute(t), called.own, given, true);
+				}
+				var left:Array<CType> = switch (openAt(e, () -> CTPath(['Dynamic', ''], [for (_ in called.own) Shapes.unknown()]))) {
+					case CTPath(_, params): params;
+					case _: [];
+				}
+				writtenIn = reader;
+				var full:CType = TypeParams.filled(gives, called.own, [for (i => t in given) t ?? left[i]]);
+				!TypeParams.mentions(full) && holdsAbstracts(full) ? writtenIn.absolute(full) : stillOpen(full);
+			case _: null;
+		}
+	}
+
+	/** @return What a comprehension adds each time. */
+	static function yielded(e:Expr):Expr {
+		return switch (e.e) {
+			case EParent(inner) | EFor(_, _, inner) | EForGen(_, inner) | EWhile(_, inner) | EDoWhile(_, inner) | EIf(_, inner, null) | EBlock([inner]): yielded(inner);
+			case _: e;
+		}
+	}
+
+	/** @return Whether a comprehension adds things whose type their first use tells. */
+	static function yieldsOpen(e:Expr):Bool {
+		return switch (yielded(e).e) {
+			case EIdent('null') | EArrayDecl([]) | ENew(_, []): true;
+			case _: false;
+		}
+	}
+
+	/** @return The type left open at a literal, which is the same each time that is run. */
+	function openAt(e:Expr, make:Void->CType):CType {
+		var place:Site = e.site ?? (e.site = new Site(null, null, null, 0, 0));
+		return place.open = place.open == null ? make() : Shapes.resolved(place.open);
+	}
+
+	/**
+	 * Takes note of what a value tells about what was left open in the type of the place it goes to.
+	 *
+	 * @param t The type of the place, or null.
+	 * @param e The value as it is written.
+	 * @param v The value.
+	 * @return The type as it is known then, or null when nothing is known of it.
+	 */
+	function tellOpen(t:Null<CType>, e:Expr, v:Dynamic):Null<CType> {
+		if (!Shapes.waits || t == null || v == null || !TypeParams.mentions(t))
+			return t;
+
+		var learned:Told = {names: [], given: []};
+		TypeParams.name(t, learned.names);
+		learned.names = learned.names.filter(Shapes.isUnknown);
+		if (learned.names.length == 0)
+			return t;
+		var reader:Interp = writtenIn;
+		tell(learned, t, e, v);
+		keepOpen(learned);
+		writtenIn = reader;
+		return settled(Shapes.resolved(t));
+	}
+
+	/**
+	 * Takes note of what a typed place tells about what was left open in the type of the value it gets.
+	 *
+	 * @param e The value as it is written.
+	 * @param v The value.
+	 * @param wanted Tells the type of the place, with full paths, or null.
+	 */
+	function tellPlace(e:Expr, v:Dynamic, wanted:Void->Null<CType>):Void {
+		if (!Shapes.waits || !isHolding(v))
+			return;
+
+		var of:Null<CType> = valueType(e, v);
+		if (of == null || !TypeParams.mentions(of))
+			return;
+
+		var learned:Told = {names: [], given: []};
+		TypeParams.name(of, learned.names);
+		learned.names = learned.names.filter(Shapes.isUnknown);
+		if (learned.names.length == 0)
+			return;
+		of = writtenIn.absolute(of);
+		writtenIn = this;
+		TypeParams.compare(of, wanted(), learned.names, learned.given, true);
+		for (i => t in learned.given)
+			if (t != null && Lambda.exists(namesIn(t), name -> !Shapes.isUnknown(name)))
+				learned.given[i] = null;
+		keepOpen(learned);
+	}
+
+	/** @return Whether only a type parameter tells of what type an expression is, or something in a literal. */
+	function hasBare(e:Expr):Bool {
+		return switch (e.e) {
+			case EParent(inner) | EMeta(_, _, inner) | EBinop('=>', _, inner): hasBare(inner);
+			case EArrayDecl(parts): Lambda.exists(parts, hasBare);
+			case EObject(fields): Lambda.exists(fields, field -> hasBare(field.e));
+			case _: isBare(e);
+		}
+	}
+
+	/** @return The type parameters in a type. */
+	static function namesIn(t:CType):Array<String> {
+		var names:Array<String> = [];
+		TypeParams.name(t, names);
+		return names;
+	}
+
+	/** Takes note of what the arguments of a call told about types left open. */
+	function keepOpen(learned:Told):Void {
+		for (i => name in learned.names) {
+			var t:Null<CType> = learned.given[i];
+			if (t != null && Shapes.isUnknown(name))
+				Shapes.tell(name, isAbstractType(t) ? CTNamed(name, t) : TypeParams.mentions(t) || holdsAbstracts(t) ? t : CTPath(['Dynamic'], null));
+		}
 	}
 
 	/** The type of a variable of which only a type parameter tells what it holds, see `bareType`. */
@@ -4549,6 +4815,8 @@ class Interp {
 		if (t == null)
 			return v;
 
+		if (Shapes.waits)
+			tellPlace(e, v, () -> absolute(t));
 		converting = e;
 		convertingFrom = this;
 		v = tryCast(v, t);
@@ -7563,7 +7831,27 @@ class Interp {
 		#end
 		if (hosted != null)
 			Shapes.note(made, hosted);
+		if (Shapes.any && t == null && made is IScriptedInstance)
+			leaveOpen(e, cast made);
 		return made;
+	}
+
+	/** @return The names of the type parameters of a class of a script. */
+	static inline function typeParams(of:ScriptedClass):Array<String> {
+		return @:privateAccess of.decl.params;
+	}
+
+	/** Leaves open what is given for the type parameters of a new object when nothing tells, which its first use does. */
+	function leaveOpen(e:Expr, made:IScriptedInstance):Void {
+		var of:Dynamic = declaring(made);
+		var own:Null<Interp> = @:privateAccess made.__interp;
+		if (own == null || own.typeArgs != null || !(of is ScriptedClass) || !(cast of : ScriptedClass).hasParams())
+			return;
+		var names:Array<String> = typeParams(cast of);
+		switch (openAt(e, () -> CTPath(['Dynamic', ''], [for (_ in names) Shapes.unknown()]))) {
+			case CTPath(_, params): own.typeArgs = params;
+			case _:
+		}
 	}
 
 	/**
@@ -7786,8 +8074,12 @@ class Interp {
 		convertingFrom = this;
 		var l:Variable = t == null && init != null ? functionOf(v, init) ?? bindDeclared(v, t) : bindDeclared(v, t);
 		converting = null;
-		if (t == null && init != null)
-			noteFirst(l, v, init);
+		if (init != null) {
+			if (t == null)
+				noteFirst(l, v, init);
+			else if (Shapes.waits)
+				tellPlace(init, v, () -> absolute(t));
+		}
 
 		if (get != null) {
 			l.get = get;
@@ -8750,8 +9042,19 @@ class Interp {
 			}
 		}
 
-		if (callee != null)
+		if (callee != null) {
+			if (Shapes.waits && !unwinding && args.length == params.length)
+				for (i => p in params)
+					tellPlace(p, args[i], () -> argumentType(callee, i, on, t));
 			handOver(args, params, callee, on, t);
+			switch (callee.e) {
+				case EIdent(id) if (Shapes.any && args.length > 0):
+					var l:Null<Variable> = slot(id);
+					if (l is LocalFunction)
+						(cast l : LocalFunction).learn(args);
+				case _:
+			}
+		}
 		written = params;
 		writtenBy = this;
 		Shapes.absent = null;
@@ -9038,6 +9341,16 @@ class Interp {
 			listen(learned, one.t, v);
 		}
 
+		if (Shapes.waits && !unwinding) {
+			if (learned != null)
+				keepOpen(learned);
+			if (args.length == params.length)
+				for (i => p in params)
+					tellPlace(p, args[i], function():Null<CType> {
+						var t:Null<CType> = takes(i);
+						return t == null || learned == null ? t : TypeParams.filled(t, learned.names, learned.given);
+					});
+		}
 		told = learned;
 		written = params;
 		writtenBy = this;
@@ -9063,6 +9376,8 @@ class Interp {
 	 * @param v Its value.
 	 */
 	function tell(learned:Told, t:CType, e:Expr, v:Dynamic):Void {
+		if (Shapes.waits && Lambda.exists(namesIn(t), Shapes.isUnknown) && hasBare(e))
+			return;
 		var of:Null<CType> = v is AbstractValue ? Shapes.ofBox(v) : settled(valueType(e, v)) ?? (Reflect.isFunction(v) ? functionType(e) : null);
 		if (of == null && ScriptedAbstract.converting) {
 			writtenIn = this;
@@ -9388,6 +9703,7 @@ class Interp {
 			case CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner): takenAt(inner, at);
 			case CTFun(args, _) if (at < args.length):
 				switch (args[at]) {
+					case CTNamed(name, _) if (Shapes.isUnknown(name)): args[at];
 					case CTNamed(_, CTOpt(inner)) | CTNamed(_, inner) | CTOpt(inner): inner;
 					case inner: inner;
 				}
@@ -10292,6 +10608,20 @@ class Interp {
 		return AbstractTools.underlying(made == AbstractTools.NOWHERE ? e : made);
 	}
 
+	/**
+	 * @param e A value.
+	 * @param t A type that only the first use of its place told.
+	 * @return The value as that, or as it is where it is nothing of that, which Haxe would refuse.
+	 */
+	function asLearned(e:Dynamic, t:CType):Dynamic {
+		var made:Dynamic = try tryCast(e, t) catch (failure:InterpException) e;
+		if (!(made is ScriptedAbstractValue) || (e is ScriptedAbstractValue && (cast e : ScriptedAbstractValue).owner == (cast made : ScriptedAbstractValue).owner))
+			return made;
+
+		var box:ScriptedAbstractValue = cast made;
+		return box.owner.isOver(box.boxed) ? made : e;
+	}
+
 	function tryCast(e:Dynamic, ?type):Dynamic {
 		if (e == null && type != null && ScriptedAbstract.converting) {
 			var made:Dynamic = ofNothing(type);
@@ -10302,6 +10632,8 @@ class Interp {
 		switch (type) {
 			case null:
 				return e;
+			case CTNamed(name, inner) if (Shapes.isUnknown(name)):
+				return asLearned(e, inner);
 			case CTParent(inner) | CTNamed(_, inner):
 				return tryCast(e, inner);
 			case CTOpt(inner):

@@ -405,7 +405,7 @@ class Calls {
 
 	/** Takes note that something else is put into a local's list. */
 	public function put(held:Frame.Local, of:Kind, given:Kind, make:Kind->Kind):Void {
-		if (given == KNothing || given == KNever || Types.isAbstract(of))
+		if (given == KNothing || given == KNever || Types.isAbstract(of) || Types.isTold(of))
 			return;
 
 		var joined:Kind = Types.join(of, given);
@@ -435,7 +435,7 @@ class Calls {
 				var bound:Map<String, Kind> = Types.bind(holder.declaration().params, params);
 				var held:Array<Term> = [owner];
 				var given:Given = arrange(body.world.parameters(fn.args, holder.scope), args, held, false, null, bound);
-				return finish(held[0].e, field.name, given, body.world.gives(holder, field), body.world.isGiven(holder, field));
+				return finish(held[0].e, field.name, given, untold(fn, body.world.gives(holder, field), given), body.world.isGiven(holder, field));
 		}
 	}
 
@@ -452,8 +452,15 @@ class Calls {
 				body.access.ofClass(holder, field);
 				var given:Given = arrange(body.world.parameters(fn.args, holder.scope), args, []);
 				var owner:Expr = body.mk(EIdent(World.nameOf(holder.declared)));
-				return finish(owner, field.name, given, body.world.gives(holder, field), body.world.isGiven(holder, field));
+				return finish(owner, field.name, given, untold(fn, body.world.gives(holder, field), given), body.world.isGiven(holder, field));
 		}
+	}
+
+	/** @return What a function answers, in which a type parameter of its own that no argument tells is one its uses tell. */
+	static function untold(fn:FunctionDecl, gives:Kind, given:Given):Kind {
+		if (fn.params == null || fn.params.length == 0 || gives.match(KParameter(_) | KNull(KParameter(_))))
+			return gives;
+		return Types.substitute(gives, [for (name in fn.params) if (!given.bound.exists(name)) name => KNever]);
 	}
 
 	/**
@@ -779,6 +786,8 @@ class Calls {
 		finding = null;
 		var given:Term = kind == null || Types.isOpen(kind) ? body.value(arg) : body.value(arg, kind);
 		finding = into;
+		if (kind != null)
+			Types.meet(given.kind, kind);
 		if (into != null && kind != null)
 			Types.infer(kind, given.kind, into);
 		if (kind == null || Types.isOpen(kind))
@@ -1288,6 +1297,8 @@ class Calls {
 		var infos:Null<Array<TypeInfo>> = TypeCollection.main.fromCompilePath(Type.getClassName(type));
 		var written:Null<String> = infos == null || infos.length == 0 ? null : infos[0].ctorSkip;
 		var names:Array<String> = Members.params(name.substr(1));
+		if (names.length == 0)
+			names = Externs.find(name.substr(1))?.params ?? names;
 		var bound:Map<String, Kind> = switch (want == null ? KUnknown : Types.solid(want)) {
 			case KHost(path, params) if (path == name.substr(1) && params.length == names.length): Types.bind(names, params);
 			case _: [];
@@ -1315,7 +1326,7 @@ class Calls {
 					case KHost(path, params) if (path == name.substr(1)): KHost(path, params);
 					case _:
 						var isFound:Bool = Lambda.exists(found, Types.isAbstract);
-						KHost(name.substr(1), isFound ? [for (one in names) found.exists(one) && Types.isAbstract(found.get(one)) ? found.get(one) : KUnknown] : []);
+						KHost(name.substr(1), [for (one in names) isFound && found.exists(one) && Types.isAbstract(found.get(one)) ? found.get(one) : KUnknown]);
 				});
 		}
 	}

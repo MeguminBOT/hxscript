@@ -314,7 +314,7 @@ class Literals {
 			else if (term.kind == KVoid)
 				throw new Unsupported('a field is given the result of something that has none', body.at);
 
-		var held:Array<{name:String, kind:Kind}> = [for (i => field in fields) {name: field.name, kind: Types.kept(terms[i].kind)}];
+		var held:Array<{name:String, kind:Kind}> = [for (i => field in fields) {name: field.name, kind: terms[i].kind == KNothing ? body.world.opened(field.e, KNothing, body.frame, false) : Types.kept(terms[i].kind)}];
 		return body.make(EObject([for (i => field in fields) {name: field.name, e: body.convert.open(terms[i]).e}]), KStructure(Structure.of(held)));
 	}
 

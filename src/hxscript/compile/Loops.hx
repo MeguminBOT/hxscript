@@ -374,6 +374,8 @@ class Loops {
 			body.put(ECall(body.mk(EField(into.e, 'push', false)), [body.convert.open(given).e]));
 		});
 		body.at = from;
+		if (of == null && joined == KNothing)
+			return into.as(KArray(body.world.opened(e, KNothing, body.frame, false), false), true);
 		return into.as(KArray(of ?? (joined == KNever ? KNever : Types.kept(joined)), isFixed), true);
 	}
 

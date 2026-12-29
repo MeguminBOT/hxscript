@@ -24,6 +24,7 @@ class Term {
 	 * @param isSure Whether it is that in any case.
 	 */
 	public function new(def:ExprDef, pos:Position, kind:Kind, isSure:Bool = true) {
+		kind = Types.known(kind);
 		this.e = {e: def, pos: pos, t: isSure ? Types.written(kind) : null};
 		this.kind = kind;
 		this.isSure = isSure;

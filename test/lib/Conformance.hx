@@ -91,6 +91,8 @@ class Conformance {
 		Places.run(single);
 		section('nulls');
 		Nulls.run(single);
+		section('loosened');
+		Loosened.run(single);
 
 		section('reach');
 		Reach.run(single);

@@ -41,6 +41,9 @@ class Syntax {
 		check('object as the last expression', 'var f = function() return {a: 1}; return f().a;', '1');
 		check('if in an argument', 'function f(a:Int):Int return a; return f(if (true) 1 else 2);', '1');
 		check('regular expression after a parenthesis', 'return (~/a/.match("cat")) ? 1 : 0;', '1');
+		check('a bracket behind a closed statement begins another',
+			'var a = 1; var f = function() { switch (a) { case 1: a = 2; case _: } [for (i in 0...a) i * 2]; }; var g = function() { if (a > 0) { a++; } (a + 1); }; f(); g(); if (true) {} [a].push(1); return a;',
+			'3');
 		check('negative literal in a call', 'return Math.abs(-3) - -2;', '5');
 		check('module level function', 'return helper(4) + LEVEL;', '108', '', '
 			function helper(n:Int):Int return n * 2;

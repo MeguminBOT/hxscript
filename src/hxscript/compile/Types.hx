@@ -378,10 +378,137 @@ class Types {
 		}
 	}
 
+	/** @return What it is by what was told so far, where that is left open as a whole. */
+	public static function known(kind:Kind):Kind {
+		return switch (kind) {
+			case KOpen(slot): slot.kind == null ? KUnknown : known(slot.kind);
+			case KNull(KOpen(slot)): slot.kind == null ? KUnknown : nullable(known(slot.kind));
+			case _: kind;
+		}
+	}
+
+	/**
+	 * @param before What a list was said to hold.
+	 * @param now What is known of that by now.
+	 * @param isFixed Whether it was said to keep its elements as that.
+	 * @return The list, which was not stored the way the elements are if that was only told later.
+	 */
+	public static function listOf(before:Kind, now:Kind, isFixed:Bool):Kind {
+		return KArray(now, isFixed && (Access.isStoredAs(before) || !Access.isStoredAs(now)));
+	}
+
+	/** @return It with what was told of all that was left open in it. */
+	public static function settled(kind:Kind):Kind {
+		return switch (kind) {
+			case KOpen(slot): slot.kind == null ? kind : settled(slot.kind);
+			case KNull(of): nullable(settled(of));
+			case KArray(of, isFixed): listOf(of, settled(of), isFixed);
+			case KMap(key, of): KMap(settled(key), settled(of));
+			case KClass(type, params): KClass(type, params.map(settled));
+			case KHost(path, params): KHost(path, params.map(settled));
+			case _: kind;
+		}
+	}
+
+	/** @return Whether it was left open and something was told of it since. */
+	public static function isTold(kind:Kind):Bool {
+		return switch (kind) {
+			case KOpen(slot): slot.kind != null;
+			case _: false;
+		}
+	}
+
+	/** @return Whether it is a list or the like of which it is left open what that holds. */
+	public static function holdsOpen(kind:Kind):Bool {
+		return switch (kind) {
+			case KNull(of): holdsOpen(of);
+			case KArray(of, _): of.match(KOpen(_)) || holdsOpen(of);
+			case KMap(key, of): of.match(KOpen(_)) || holdsOpen(of);
+			case KClass(_, params) | KHost(_, params): Lambda.exists(params, one -> one.match(KOpen(_)) || holdsOpen(one));
+			case _: false;
+		}
+	}
+
+	/** @return Whether what is told of a kind so far leads back to something left open. */
+	public static function leadsTo(kind:Kind, to:Slot):Bool {
+		return switch (kind) {
+			case KOpen(slot): slot == to || slot.kind != null && leadsTo(slot.kind, to);
+			case KNull(of) | KArray(of, _): leadsTo(of, to);
+			case KMap(key, of): leadsTo(key, to) || leadsTo(of, to);
+			case KCallable(args, gives): leadsTo(gives, to) || Lambda.exists(args, arg -> leadsTo(arg.kind, to));
+			case KClass(_, params) | KInterface(_, params) | KEnum(_, params) | KHost(_, params) | KAbstract(_, params):
+				Lambda.exists(params, one -> leadsTo(one, to));
+			case KStructure(shape): comparison(shape, shape, false, () -> Lambda.exists(shape.fields, field -> leadsTo(shape.kindOf(field.name), to)));
+			case _: false;
+		}
+	}
+
+	/** @return Whether a value of it is of an abstract, or holds such values. */
+	public static function holdsAbstract(kind:Kind):Bool {
+		return switch (kind) {
+			case KAbstract(_, _): true;
+			case KOpen(slot): slot.kind != null && holdsAbstract(slot.kind);
+			case KNull(of) | KArray(of, _): holdsAbstract(of);
+			case KMap(key, of): holdsAbstract(key) || holdsAbstract(of);
+			case KCallable(args, gives): holdsAbstract(gives) || Lambda.exists(args, arg -> holdsAbstract(arg.kind));
+			case KClass(_, params) | KInterface(_, params) | KEnum(_, params) | KHost(_, params): Lambda.exists(params, holdsAbstract);
+			case KStructure(shape): comparison(shape, shape, false, () -> Lambda.exists(shape.fields, field -> holdsAbstract(shape.kindOf(field.name))));
+			case _: false;
+		}
+	}
+
+	/**
+	 * Takes note of what two kinds tell each other of what is left open in them, when a value of one goes where the other is.
+	 *
+	 * @param a One of them.
+	 * @param b The other.
+	 */
+	public static function meet(a:Kind, b:Kind):Void {
+		if (!Slot.any)
+			return;
+
+		switch ([a, b]) {
+			case [KOpen(_), KOpen(_)]:
+			case [KOpen(slot), _]: slot.tell(b);
+			case [_, KOpen(slot)]: slot.tell(a);
+			case [KNull(x), KNull(y)] | [KNull(x), y] | [x, KNull(y)]: meet(x, y);
+			case [KArray(x, _), KArray(y, _)]: meet(x, y);
+			case [KMap(k, x), KMap(l, y)]:
+				meet(k, l);
+				meet(x, y);
+			case [KClass(x, p), KClass(y, q)]:
+				var seen:Null<Array<Kind>> = asBase(x, p, y);
+				if (seen != null)
+					meetAll(seen, q);
+			case [KHost(x, p), KHost(y, q)] if (x == y): meetAll(p, q);
+			case [KCallable(p, x), KCallable(q, y)]:
+				for (i => one in p)
+					if (i < q.length)
+						meet(one.kind, q[i].kind);
+				meet(x, y);
+			case [KStructure(x), KStructure(y)] if (x != y):
+				comparison(x, y, true, function():Bool {
+					for (field in x.fields) {
+						var held:Null<Kind> = y.kindOf(field.name);
+						if (held != null)
+							meet(x.kindOf(field.name), held);
+					}
+					return true;
+				});
+			case _:
+		}
+	}
+
+	static function meetAll(a:Array<Kind>, b:Array<Kind>):Void {
+		for (i => one in a)
+			if (i < b.length)
+				meet(one, b[i]);
+	}
+
 	/** @return Whether something in it has never been given a value, as the elements of `[]`. */
 	public static function isBlank(kind:Kind):Bool {
 		return switch (kind) {
-			case KNever: true;
+			case KNever | KOpen(_): true;
 			case KNull(of) | KArray(of, _): isBlank(of);
 			case KMap(key, of): isBlank(key) || isBlank(of);
 			case KCallable(args, gives): isBlank(gives) || Lambda.exists(args, arg -> isBlank(arg.kind));
@@ -447,7 +574,7 @@ class Types {
 	/** @return Whether only the value itself tells what it is. */
 	public static function isOpen(kind:Kind):Bool {
 		return switch (solid(kind)) {
-			case KUnknown | KAny | KParameter(_) | KCaught(_) | KNothing: true;
+			case KUnknown | KAny | KParameter(_) | KCaught(_) | KNothing | KOpen(_): true;
 			case _: false;
 		}
 	}
@@ -517,7 +644,11 @@ class Types {
 				var known:Null<Kind> = into.get(name);
 				if (given == KNothing || given == KUnknown)
 					return;
-				if (known == null || known.match(KNever | KUnknown | KNothing | KParameter(_)))
+				if (known != null)
+					meet(known, given);
+				if (given.match(KOpen(_)) && known != null)
+					return;
+				if (known == null || known.match(KOpen(_)) || known.match(KNever | KUnknown | KNothing | KParameter(_)))
 					into.set(name, given);
 				else if (isOpen(known) || (isAbstract(known) ? isSameAbstract(known, given) : !isAbstract(given)))
 					into.set(name, join(known, given));
@@ -605,6 +736,7 @@ class Types {
 			case [KAbstract(x, p), KAbstract(y, q)]: x == y && sameAll(p, q);
 			case [KHost(x, p), KHost(y, q)]: x == y && sameAll(p, q);
 			case [KParameter(x, _), KParameter(y, _)]: x == y;
+			case [KOpen(x), KOpen(y)]: x == y;
 			case [KType(x), KType(y)]: x == y;
 			case [KCallable(p, x), KCallable(q, y)]:
 				var alike:Bool = p.length == q.length && same(x, y);
@@ -627,7 +759,7 @@ class Types {
 	 */
 	public static function equal(a:Kind, b:Kind, takesAll:Bool):Fit {
 		return switch ([solid(a), solid(b)]) {
-			case [KNever | KNothing, _] | [_, KParameter(_)] | [KAny, KAny]: Yes;
+			case [KNever | KNothing | KOpen(_), _] | [_, KParameter(_) | KOpen(_)] | [KAny, KAny]: Yes;
 			case [_, KAny]: takesAll ? Yes : No;
 			case [KUnknown | KParameter(_) | KCaught(_), _] | [_, KUnknown | KCaught(_)]: Maybe;
 			case [KArray(x, _), KArray(y, _)]: equal(x, y, takesAll);
@@ -663,7 +795,7 @@ class Types {
 		for (field in a.fields) {
 			var held:Kind = a.kindOf(field.name);
 			var other:Null<Kind> = b.kindOf(field.name);
-			found = found.and(other == null ? No : (held == KUnknown && a.isLiteral() ? Yes : equal(held, other, takesAll)));
+			found = found.and(other == null ? No : ((held == KUnknown || held.match(KNull(KOpen(_)))) && a.isLiteral() ? Yes : equal(held, other, takesAll)));
 		}
 		return found;
 	}
@@ -680,7 +812,7 @@ class Types {
 				var held:Null<Kind> = a.kindOf(field.name);
 				if (held == null ? !a.isLiteral() || !b.isOptional(field.name) : false)
 					return No;
-				if (held != null && solid(held) != KAny && !(held == KUnknown && a.isLiteral()))
+				if (held != null && solid(held) != KAny && !((held == KUnknown || held.match(KNull(KOpen(_)))) && a.isLiteral()))
 					found = found.and(equal(held, b.kindOf(field.name), true));
 			}
 			return found;
@@ -710,7 +842,7 @@ class Types {
 	 */
 	public static function fits(from:Kind, to:Kind):Fit {
 		return switch ([from, to]) {
-			case [_, KUnknown | KAny | KParameter(_)]: Yes;
+			case [_, KUnknown | KAny | KParameter(_) | KOpen(_)] | [KOpen(_), _]: Yes;
 			case [KUnknown | KAny | KParameter(_) | KCaught(_), _]: Maybe;
 			case [KNothing | KNever, _]: Yes;
 			case [KNull(a), _]: fits(a, solid(to));
@@ -745,7 +877,7 @@ class Types {
 
 	/** How surely what a list holds is what it should hold. */
 	static function alike(a:Kind, b:Kind):Fit {
-		if (a == KNever || same(a, b))
+		if (a == KNever || a.match(KOpen(_)) || same(a, b))
 			return Yes;
 		if (isOpen(b))
 			return Yes;
@@ -834,6 +966,12 @@ class Types {
 		return switch ([a, b]) {
 			case [KNever, _]: b;
 			case [_, KNever]: a;
+			case [KOpen(_), _]:
+				meet(a, b);
+				b;
+			case [_, KOpen(_)]:
+				meet(a, b);
+				a;
 			case [KNothing, KNothing]: KNothing;
 			case [KNothing, _]: nullable(b);
 			case [_, KNothing]: nullable(a);
@@ -846,7 +984,7 @@ class Types {
 			case [KAbstract(x, p), KAbstract(y, q)] if (x == y && p.length == q.length): KAbstract(x, [for (i => one in p) join(one, q[i])]);
 			case [KStructure(x), KStructure(y)]: x == y ? a : joinShape(a, b, x, y);
 			case [KMap(k, of), KMap(l, held)]: KMap(k == KUnknown ? l : (l == KUnknown ? k : join(k, l)), join(of, held));
-			case [KArray(x, p), KArray(y, q)]: KArray(same(x, y) ? x : (isOpen(x) || isOpen(y) ? KUnknown : join(x, y)), p && q && same(x, y));
+			case [KArray(x, p), KArray(y, q)]: KArray(same(x, y) ? x : (x.match(KOpen(_)) || y.match(KOpen(_)) ? join(x, y) : isOpen(x) || isOpen(y) ? KUnknown : join(x, y)), p && q && same(x, y));
 			case _: same(a, b) ? a : KUnknown;
 		}
 	}

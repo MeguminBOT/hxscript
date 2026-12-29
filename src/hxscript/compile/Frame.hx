@@ -77,6 +77,14 @@ class Frame {
 	/** Whether something was found out too late for what is written already, so that the function has to be done again. */
 	public var isOutdated(default, null):Bool = false;
 
+	/** Whether the function is ready. */
+	public var isOver:Bool = false;
+
+	/** Asks for the function to be done again. */
+	public function redo():Void {
+		isOutdated = true;
+	}
+
 	/** The statics that hold the static locals. */
 	public var statics(default, null):Array<FieldDecl> = [];
 
