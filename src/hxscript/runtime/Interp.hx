@@ -3350,10 +3350,8 @@ class Interp {
 		#if (hxscript_cppia || hxscript_hl)
 		var home:Dynamic = staticHost(o);
 		var crossing:Null<Crossing> = crossingOf(home, f);
-		if (crossing != null && !crossing.isFunction) {
-			var isTaken:Bool = !(v is AbstractValue) && converting != null && convertingFrom.isDynamic(converting);
-			return crossing.back(storeMember(home, f, isTaken ? crossing.putAsIs(v) : crossing.put(v)));
-		}
+		if (crossing != null && !crossing.isFunction)
+			return crossing.back(storeMember(home, f, crossing.put(v)));
 		#end
 		return storeMember(o, f, v);
 	}
@@ -3402,11 +3400,6 @@ class Interp {
 				v = open != null ? into(e2, open) : expr(e2, wantsType(e2) ? targetType(o, f, e) : null);
 				if (unwinding)
 					return null;
-				#if (hxscript_cppia || hxscript_hl)
-				var crossing:Null<Crossing> = crossingOf(staticHost(o), f);
-				if (crossing != null && !crossing.isFunction && !(v is AbstractValue) && isDynamic(e2))
-					v = crossing.putAsIs(v);
-				#end
 				if ((v != null || ScriptedAbstract.converting) && !(o is IScriptedInstance || o is AbstractValue && !isHanded(o, f))) {
 					var held:Null<CType> = fieldType(valueType(e, o), f);
 					v = handedInto(asDeclared(v, held, e2), held);
@@ -7672,7 +7665,13 @@ class Interp {
 					case Numbers.FLOAT:
 						return -(v : Float);
 					case _:
-						return (v is AbstractValue) ? abstractUnop("u-", v) : -(v : Float);
+						if (v is AbstractValue)
+							return abstractUnop("u-", v);
+						#if target.static
+						if (v == null)
+							return isFloat(e, false) ? (0.0 : Dynamic) : (0 : Dynamic);
+						#end
+						return -(v : Float);
 				}
 			case "++":
 				return increment(e, prefix, 1);

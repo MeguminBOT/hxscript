@@ -833,6 +833,8 @@ class Types {
 			case [KNull(x), KNull(y)] | [KNull(x), y] | [x, KNull(y)]: nullable(join(x, y));
 			case [KClass(x, p), KClass(y, q)]:
 				x.isOrExtends(y) ? b : (y.isOrExtends(x) ? a : KUnknown);
+			case [KClass(_, _), KInterface(_, _)] | [KInterface(_, _), KClass(_, _)] | [KInterface(_, _), KInterface(_, _)]:
+				fits(a, b) == Yes ? b : (fits(b, a) == Yes ? a : KUnknown);
 			case [KAbstract(x, p), KAbstract(y, q)] if (x == y && p.length == q.length): KAbstract(x, [for (i => one in p) join(one, q[i])]);
 			case [KStructure(x), KStructure(y)]: x == y ? a : joinShape(a, b, x, y);
 			case [KMap(k, of), KMap(l, held)]: KMap(k == KUnknown ? l : (l == KUnknown ? k : join(k, l)), join(of, held));

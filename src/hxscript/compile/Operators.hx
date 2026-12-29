@@ -385,10 +385,10 @@ class Operators {
 				case EConst(CInt(v)): body.whole(-v);
 				case _: body.make(EUnop('-', true, firmed.e), firmed.kind);
 			}
-		if (isFloat(term))
+		if (isFloat(term) && !term.kind.match(KNull(_)))
 			return body.make(EUnop('-', true, broken(term).e), KFloat);
 
-		return body.helper('negate', [term], isNumber(term.kind) ? KInt : KUnknown, false);
+		return body.helper('negate', [term], isNumber(term.kind) ? KInt : (isFloat(term) ? KFloat : KUnknown), false);
 	}
 }
 #end

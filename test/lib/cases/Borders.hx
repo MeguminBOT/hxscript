@@ -232,6 +232,47 @@ class Borders {
 		trips('enum values in lists and statics', 'var p = Trips.trip(1); var l:Array<Trip> = [p, Walk(1), Rest, Trips.trip(0)]; Trips.last = Walk(3); var r = Trips.last; Trips.last = Rest; return l.indexOf(Rest) + " " + l.contains(p) + " " + r + " " + l + " " + Trips.tell(Many(l));', '2 true Walk(3) [Walk(1),Walk(1),Rest,Rest] many4');
 		trips('enum values written out and read again', 'var u:Array<Trip> = haxe.Unserializer.run(haxe.Serializer.run([Walk(1), Trips.trip(1), Rest, Trips.trip(0)])); return u + " " + Type.enumEq(u[0], u[1]) + " " + (u[2] == u[3]) + " " + (u[2] == Rest) + " " + Trips.tell(u[0]) + " " + Trips.tell(u[2]);', '[Walk(1),Walk(1),Rest,Rest] true true true walk1 rest');
 
+		world('values that go by their declared type', [
+			'package world.a;
+				class Till {
+					public var own:Mark = new Mark("-");
+					public var kept(default, set):Mark = new Mark("-");
+					public var maybe:Null<Mark> = null;
+					public var log:String = "";
+					public static var shared:Mark = new Mark("-");
+					public static var any:Dynamic = 8;
+					public static var part:Float = 2.0;
+					public static var whole:Int = 3;
+					public function new() {}
+					function set_kept(m:Mark):Mark { log += "[" + m.tell() + "]"; return kept = m; }
+					public function take(m:Mark):String return m.tell();
+					public static function takes(m:Mark, ?n:Mark):String return m.tell() + (n == null ? "" : "&" + n.tell());
+				}
+				abstract Mark(String) {
+					public inline function new(s:String) this = s;
+					@:from static function ofWhole(n:Int):Mark return new Mark("whole" + n);
+					@:from static function ofPart(n:Float):Mark return new Mark("part" + n);
+					@:from static function ofAny(n:Dynamic):Mark return new Mark("any" + n);
+					public function tell():String return this;
+				}',
+			'package world.b;
+				import world.a.Till;
+				class T { public static function answer():Dynamic {
+					var out:Array<String> = [];
+					var o = new Till();
+					o.own = Till.any; out.push(o.own.tell());
+					o.own = Till.part; out.push(o.own.tell());
+					o.own = Till.whole; out.push(o.own.tell());
+					o.maybe = Till.any; out.push(o.maybe.tell());
+					o.maybe = Till.part; out.push(o.maybe.tell());
+					o.kept = Till.any; o.kept = Till.part; o.kept = Till.whole; out.push(o.log);
+					Till.shared = Till.any; out.push(Till.shared.tell());
+					Till.shared = Till.part; out.push(Till.shared.tell());
+					out.push(o.take(Till.any)); out.push(o.take(Till.part));
+					out.push(Till.takes(Till.any, Till.part)); out.push(Till.takes(Till.part, Till.any));
+					return out.join(" ");
+				} }'
+		], 'any8 part2 whole3 any8 part2 [any8][part2][whole3] any8 part2 any8 part2 any8&part2 part2&any8');
 		world('object of a class written as a structure', [
 			'package world.a; class Spots { public static var last:Spot = {x: 1, y: 2}; public static function sum(s:Spot):Int return s.x + s.y; public static function make(n:Int):Spot return {y: n, x: n * 2}; } @:structInit class Spot { public var x:Int; public var y:Int = 5; public function text():String return x + "/" + y; } @:structInit class Named extends Spot { public var name:String; override public function text():String return name + super.text(); }',
 			user('Spots', 'var s:Spot = {y: 3, x: 4}; Spots.last = {x: 7}; var n:Named = {name: "n", x: 1}; return s.text() + " " + Spots.sum({x: 1}) + " " + Spots.make(2).text() + " " + Spots.last.text() + " " + n.text() + " " + Std.isOfType(n, Spot) + " " + Own.kept.text() + " " + [for (o in Own.all) o.text()].join(",");',

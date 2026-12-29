@@ -451,14 +451,6 @@ class Crossing {
 		return from == null || by == null ? reader.tryCast(v, t) : by.placedAs(v, t, from, reader);
 	}
 
-	/**
-	 * @param v What an interpreted script puts into the variable, written so that Haxe takes it for a value of any type.
-	 * @return It, for one of the abstract without a conversion.
-	 */
-	public function putAsIs(v:Dynamic):Dynamic {
-		return v == null || gives == null ? checked(v, holds) : (reader.madeOf(v, gives) : Dynamic) ?? v;
-	}
-
 	/** @return What the host puts into the variable, which has what lies underneath a value of an abstract. */
 	public function given(v:Dynamic):Dynamic {
 		return checked(AbstractTools.underlying(v), holds);

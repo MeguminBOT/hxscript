@@ -88,8 +88,10 @@ class Compiled {
 		return areWhole(a, b) ? ((a : Int) % (b : Int) : Dynamic) : ((a : Float) % (b : Float) : Dynamic);
 	}
 
-	/** @return The number the other way around. */
+	/** @return The number the other way around, and 0 for null. */
 	public static function negate(v:Dynamic):Dynamic {
+		if (v == null)
+			return 0;
 		return Numbers.kind(v) == Numbers.INT ? (-(v : Int) : Dynamic) : (-(v : Float) : Dynamic);
 	}
 

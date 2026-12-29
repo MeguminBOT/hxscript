@@ -55,10 +55,16 @@ typedef Finding = {
 
 	/** Whether it holds that in any case. */
 	var isSure:Bool;
+
+	/** How often that was found out. */
+	var ?count:Int;
 }
 
 /** What the outermost function being made ready shares with the functions inside it. */
 class Frame {
+	/** How often it is found out what a local holds before nothing is said about it anymore. */
+	static inline var CHANGES:Int = 8;
+
 	/** How often each name was handed out. */
 	var used:Map<String, Int> = [];
 
@@ -121,14 +127,16 @@ class Frame {
 	}
 
 	/**
-	 * Takes note of what a local holds, for the next time the function is done.
+	 * Takes note of what a local holds, for the next time the function is done. One about which something else is found out
+	 * again and again holds anything.
 	 *
 	 * @param from What declares it.
 	 * @param kind What it holds.
 	 * @param isSure Whether it holds that in any case.
 	 */
 	public function decide(from:{}, kind:Kind, isSure:Bool):Void {
-		findings.set(from, {kind: kind, isSure: isSure});
+		var count:Int = (findings.get(from)?.count ?? 0) + 1;
+		findings.set(from, count > CHANGES ? {kind: KUnknown, isSure: false, count: count} : {kind: kind, isSure: isSure, count: count});
 		isOutdated = true;
 	}
 

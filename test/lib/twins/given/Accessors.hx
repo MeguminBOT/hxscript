@@ -8,6 +8,8 @@ class Accessors {
 		Say.that(Counted.n);
 		Say.that(Counted.n);
 		Say.that({ Made.m["b"] = 2; [Made.m["a"], Made.m["b"]]; });
+		Counted.start(4);
+		Made.m = null;
 	}
 
 	public static function written():Void {
@@ -24,6 +26,7 @@ class Accessors {
 		Say.that(Both.n = 7);
 		Say.that(Both.n);
 		Say.that({ Both.n -= 3; Both.n; });
+		Both.n = 2;
 	}
 }
 
@@ -40,6 +43,8 @@ class Counted {
 		n++;
 		return n;
 	}
+
+	public static function start(v:Int):Void n = v;
 }
 
 class Made {

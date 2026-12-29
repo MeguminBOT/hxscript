@@ -675,6 +675,7 @@ class Body {
 			case [KInt, KFloat] | [KFloat, KInt]: KUnknown;
 			case [KUnknown, _] | [_, KUnknown]: KUnknown;
 			case [KAny, _] | [_, KAny]: KAny;
+			case [KMap(KUnknown, x), KMap(_, y)]: KMap(KUnknown, Types.join(x, y));
 			case [x, y] if (!isNullable(a) && isNullable(b) && !Types.isBasic(y)): Types.join(a, y);
 			case _: Types.join(a, b);
 		}
