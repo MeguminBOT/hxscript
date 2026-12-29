@@ -5,7 +5,7 @@
 #   sh test/run.sh cpp js       just those
 #   sh test/run.sh variants     the same suite built other ways: see VARIANTS
 #
-# Python, java, lua and php are built and run only when they are named.
+# Eval, python, java, lua and php are built and run only when they are named.
 #
 # `cpp` also builds and runs the suite for compiled scripts, which is reported as `cppia`, and `hlc` is the
 # same for HashLink.
@@ -21,7 +21,7 @@ BIN="$ROOT/bin_test"
 HL=${HLPATH:-/c/hashlink/hashlink-1.16.0-win}
 export HXCPP_COMPILE_THREADS="${HXCPP_COMPILE_THREADS:-8}"
 
-ALL="eval cpp js neko hl hlc"
+ALL="cpp js neko hl hlc"
 
 # What a host may add to its build: full dead code elimination, a build that checks every null, modern js.
 VARIANTS="cpp-full cpp-checked js-full js-es6"

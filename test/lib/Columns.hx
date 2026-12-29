@@ -30,7 +30,8 @@ class Columns {
 			target: 'Haxe eval',
 			haxe: 'eval',
 			how: 'interpreter',
-			compiled: false
+			compiled: false,
+			named: true
 		},
 		{
 			name: 'hxcpp-interp',

@@ -56,7 +56,7 @@ hl_vm() {
 
 # Every supported column whose runtime is installed.
 present() {
-	echo "eval-interp hxcpp-interp hxcpp-cppia hxcpp-cppia-jit"
+	echo "hxcpp-interp hxcpp-cppia hxcpp-cppia-jit"
 	[ -d "$HL" ] && echo "hl-interp hl-bytecode"
 	[ -x "$HL/hl.exe" ] || have hl && echo "hlvm-interp"
 	have node && echo "js-interp"

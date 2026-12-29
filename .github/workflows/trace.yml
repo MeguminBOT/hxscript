@@ -51,7 +51,7 @@ jobs:
         run: haxe test/lib/host.hxml -main ConformanceProbe -D scriptable -D HXCPP_GC_BIG_BLOCKS -D HXCPP_DEBUG_LINK -dce no -D hxscript_cppia -cpp bin_test/trace > build.log 2>&1 || { tail -40 build.log; exit 1; }
       - name: Stacks
         run: |
-          command -v gdb > /dev/null || sudo apt-get install -y -qq gdb > /dev/null
+          command -v gdb > /dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq gdb > /dev/null; }
           cd bin_test/trace
           while read -r q; do
             echo "######## $q"

@@ -34,9 +34,9 @@ typedef Runs = {
  * Says whether what is committed may be released, and what is missing when it may not.
  *
  * hxPush runs this as the `beforeCommand` of `.hxpush.json`, after its own checks and before it changes
- * anything, and stops when it fails. It asks three things: whether the workflow `tests` has passed on GitHub for
- * exactly this commit, whether the package holds the library alone and works, and whether the changelog names the
- * version.
+ * anything, and stops when it fails. It asks four things: whether the workflow `tests` has passed on GitHub for
+ * exactly this commit, whether `test/known-failing.txt` names nothing on hxcpp, HashLink/C or JavaScript, whether
+ * the package holds the library alone and works, and whether the changelog names the version.
  *
  *     haxe test/release.hxml
  *     HXS_RELEASE_WITHOUT="heaps sandbox" haxe test/release.hxml    leaves a job out by name, which it then says
@@ -51,6 +51,11 @@ class Gate {
 
 	static inline final WORKFLOW:String = 'tests.yml';
 
+	static inline final KNOWN:String = 'test/known-failing.txt';
+
+	/** What the library does not promise anything for. Every other name in the list stops a release. */
+	static final UNSUPPORTED:Array<String> = ['eval', 'hlvm', 'neko', 'python', 'java', 'lua', 'php'];
+
 	/** What the person releasing left out, by name. */
 	static final without:Array<String> = [for (name in (Sys.getEnv('HXS_RELEASE_WITHOUT') ?? '').split(',')) if (name.trim() != '') name.trim()];
 
@@ -61,6 +66,7 @@ class Gate {
 
 	public static function main():Void {
 		tested();
+		known();
 		packaged();
 		var version:Null<String> = changelog();
 
@@ -108,6 +114,45 @@ class Gate {
 		for (job in jobs)
 			if (job.conclusion != 'success' && !leftOut(job.name))
 				problems.push('on GitHub, ${job.name} ' + (job.conclusion == null ? 'has not ended yet' : 'ended with ${job.conclusion}') + ': ${job.html_url}');
+	}
+
+	/** Nothing is known to be wrong on a supported platform. This cannot be left out. */
+	static function known():Void {
+		var counts:Map<String, Int> = [];
+		var columns:Array<String> = [];
+		var total:Int = 0;
+
+		for (line in File.getContent(KNOWN).split('\n')) {
+			var text:String = line.trim();
+			if (text == '' || text.startsWith('#'))
+				continue;
+
+			var parts:Array<String> = text.split('|');
+			var left:Array<String> = [for (name in parts[0].split(',')) if (isSupported(name.trim(), parts[1])) name.trim()];
+			if (left.length > 0)
+				total++;
+
+			for (name in left) {
+				if (!counts.exists(name)) {
+					counts[name] = 0;
+					columns.push(name);
+				}
+				counts[name]++;
+			}
+		}
+
+		if (total > 0)
+			problems.push('$KNOWN still names $total wrong answers on supported platforms: ' + [for (name in columns) '$name ${counts[name]}'].join(', '));
+	}
+
+	/**
+	 * @param name A column, a suite or a step, as the list names it.
+	 * @param what The case, which for the step `closed-output` starts with the platform.
+	 * @return Whether the library supports the platform it is about.
+	 */
+	static function isSupported(name:String, what:String):Bool {
+		var platform:String = name == 'closed-output' ? what.split(',')[0] : name.replace('suite-', '').split('-')[0];
+		return !UNSUPPORTED.contains(platform);
 	}
 
 	/** Asks GitHub about the repository. */
