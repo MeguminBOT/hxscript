@@ -113,8 +113,8 @@ class Backend {
 	public static function run(env:Environment, modules:Array<Module>, report:Report):Void {
 		#if (hl && hxscript_hl)
 		var left:Array<Module> = Built.fresh(modules, env, report);
-		while (left.length > 0)
-			left = together(left, env, report);
+		if (left.length > 0)
+			together(left, env, report);
 		#end
 	}
 
@@ -166,9 +166,8 @@ class Backend {
 	 * @param modules The modules.
 	 * @param env Their world.
 	 * @param report The report being filled.
-	 * @return Those that are to be compiled again, without one that has failed while the first values were worked out.
 	 */
-	static function together(modules:Array<Module>, env:Environment, report:Report):Array<Module> {
+	static function together(modules:Array<Module>, env:Environment, report:Report):Void {
 		var layout:Layout = null;
 		var emitter:Emitter = null;
 		var settled:Settled = Assembly.settle(Assembly.units(modules), Built.outside(modules, env),
@@ -180,7 +179,7 @@ class Backend {
 
 		if (settled.ready.length == 0) {
 			Built.collect({bytes: null, compiled: [], skipped: settled.skipped}, report);
-			return [];
+			return;
 		}
 
 		var written:Array<Module> = [for (input in settled.ready) if (!Assembly.isLibrary(input)) input.module];
@@ -190,7 +189,7 @@ class Backend {
 			var fault:String = Loader.error() ?? 'the loader gave no reason';
 			for (module in written)
 				Built.reject(module.name, fault, 'The modules are left interpreted and everything else still runs.', report);
-			return [];
+			return;
 		}
 
 		retained.push(loaded);
@@ -198,32 +197,18 @@ class Backend {
 			Loader.set(loaded, fill.at, fill.value);
 		var types:Map<String, Class<Dynamic>> = [for (form in emitter.order) form.plan.path => cast typeOf(form, layout, loaded)];
 
-		var running:Null<Emitter.First> = null;
 		var firsts:Array<Emitter.First> = emitter.firsts;
 		firsts.sort((a, b) -> a.rank != b.rank ? a.rank - b.rank : a.at - b.at);
-		var fault:Null<String> = Built.install(written, env, path -> types.get(path), () -> {
-			for (first in firsts) {
-				running = first;
-				Loader.bind(loaded, first.findex)();
-			}
+		Built.install(written, env, path -> types.get(path), () -> [for (first in firsts) {path: first.path, name: first.name, run: Loader.bind(loaded, first.findex)}],
+			report);
+
+		report.bytes += bytes.length;
+		Built.collect({
+			bytes: bytes,
+			compiled: [for (input in settled.ready) Assembly.idOf(input)],
+			skipped: settled.skipped,
+			globals: emitter.globalUses
 		}, report);
-
-		if (fault == null) {
-			report.bytes += bytes.length;
-			Built.collect({
-				bytes: bytes,
-				compiled: [for (input in settled.ready) Assembly.idOf(input)],
-				skipped: settled.skipped,
-				globals: emitter.globalUses
-			}, report);
-			return [];
-		}
-
-		var culprit:Null<Module> = Lambda.find(written, module -> running != null && module.path == running.module);
-		for (module in (culprit == null ? written : [culprit]))
-			Built.reject(module.name, running == null ? fault : '${running.name} failed to start: $fault',
-				'The module is left interpreted with those that name its types, and everything else still runs.', report);
-		return culprit == null ? [] : [for (module in modules) if (module != culprit) module];
 	}
 
 	/**

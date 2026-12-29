@@ -41,7 +41,9 @@ class Unbridged {
 	public function finish():Void {
 		for (entry in started)
 			if (!world.compiled.exists(entry.type.path)) {
+				entry.type.starter.drop(entry.type);
 				entry.type.isForCompiler = false;
+				entry.type.initializing = false;
 				entry.type.initialized = false;
 				entry.type.failed = true;
 				entry.type.failure = entry.failure;

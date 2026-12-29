@@ -59,6 +59,9 @@ class Body {
 	/** Works with abstracts. */
 	public var abstracts(default, null):Abstracts;
 
+	/** Works with what is given for type parameters. */
+	public var given(default, null):Params;
+
 	/** Where statements go. */
 	public var out:Array<Expr> = [];
 
@@ -72,7 +75,10 @@ class Body {
 	public var isAdmitted:Bool = false;
 
 	/** The names of the type parameters of the function, which stand for no type. */
-	public var params:Array<String> = [];
+	public var params(default, null):Array<String> = [];
+
+	/** What the function has to know of them while it runs, or null for nothing. */
+	public var asks(default, null):Null<Asks> = null;
 
 	/** The locals in reach. */
 	var locals:Map<String, Local> = [];
@@ -107,14 +113,6 @@ class Body {
 	/** The parameters that have to be given a packed list, when `isLoose` is not set. */
 	public var packed:Array<{id:String, of:Kind}> = [];
 
-	/** @return Whether the class or the function is written once for every type that is given for its type parameters. */
-	public function isGeneric():Bool {
-		inline function isMarked(meta:Null<Metadata>):Bool
-			return Lambda.exists(meta ?? [], entry -> entry.name == ':generic');
-
-		return isMarked(shape.declaration().meta) || isMarked((isStatic ? shape.statics : shape.members).get(name)?.meta);
-	}
-
 	/**
 	 * @param world The classes of the batch.
 	 * @param shape The class the function is declared in.
@@ -135,7 +133,15 @@ class Body {
 		loops = new Loops(this);
 		patterns = new Patterns(this);
 		abstracts = new Abstracts(this);
+		given = new Params(this);
 		at = {origin: shape.scope.position?.origin ?? shape.path, line: 0};
+	}
+
+	/** Brings the type parameters of the function it reads into reach. */
+	public function open(fn:FunctionDecl):Void {
+		params = fn.params ?? [];
+		asks = fn.asks;
+		given.isAsking = Params.areAsked(asks);
 	}
 
 	/**
@@ -381,6 +387,14 @@ class Body {
 	 */
 	public inline function hold(term:Term):Term {
 		return isSteady(term) ? term : heldAt(term, out.length);
+	}
+
+	/** @return An expression that gives later what one that is ready for a compiler gives now. */
+	public function keepLater(e:Expr):Expr {
+		var id:String = frame.temporary();
+		steady.set(id, true);
+		out.push({e: EVar(id, e.t, e), pos: e.pos});
+		return {e: EIdent(id), pos: e.pos, t: e.t};
 	}
 
 	/** Puts a value into a local of its own, in front of what was written from `index` on. */
@@ -840,6 +854,8 @@ class Body {
 				return expected;
 		}
 
+		if (own == null && given.has(name) && !shape.scope.imports.exists(name) && !shape.scope.variables.exists(name))
+			return given.constant(name);
 		return access.named(name, own ?? names.value(name)).read();
 	}
 

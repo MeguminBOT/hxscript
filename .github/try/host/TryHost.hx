@@ -66,7 +66,8 @@ class TryHost {
 			}
 		}
 
-		env.start();
+		if (Sys.getEnv('START') != 'no' || mode == 'interp')
+			env.start();
 
 		var fn:Null<Dynamic> = null;
 		var via:String = 'interpreted';

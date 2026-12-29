@@ -22,7 +22,8 @@ class StaticLocals {
 	}
 
 	/**
-	 * Lifts every static local of a class.
+	 * Lifts every static local of a class. Haxe goes through the members of objects first, then through the statics and
+	 * through `__init__` last, and puts each one it finds before all statics there are by then.
 	 *
 	 * @param fields The fields of the class, which those made are added to.
 	 */
@@ -30,10 +31,17 @@ class StaticLocals {
 		var self:StaticLocals = new StaticLocals([for (f in fields) f.name]);
 
 		for (f in fields)
-			self.member(f.name, f.kind);
+			if (!f.access.contains(AStatic))
+				self.member(f.name, f.kind);
+		for (f in fields)
+			if (f.access.contains(AStatic) && f.name != '__init__')
+				self.member(f.name, f.kind);
+		for (f in fields)
+			if (f.access.contains(AStatic) && f.name == '__init__')
+				self.member(f.name, f.kind);
 
 		for (f in self.made)
-			fields.push(f);
+			fields.unshift(f);
 	}
 
 	/**

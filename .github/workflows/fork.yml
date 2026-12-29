@@ -29,7 +29,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { os: ubuntu-latest, haxe: 4.3.7, before: true }
           - { os: ubuntu-latest, haxe: 2026-07-10_development_5f83789 }
+          - { os: windows-latest, haxe: 4.3.7 }
+          - { os: macos-latest, haxe: 4.3.7 }
     steps:
       - uses: actions/checkout@v7
       - uses: krdlab/setup-haxe@18e4b483cfffca2fb8881530bf8a6cec39dac8fb # v2.1.1
@@ -37,11 +40,64 @@ jobs:
           haxe-version: ${{ matrix.haxe }}
       - name: Get the commits
         run: sh .github/fork.sh
-      - name: without the commits
-        run: cd "$FORK" && git checkout -q "$BASE" && git log --oneline -1
+      - name: Public headers
+        if: matrix.before
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq pcre2-utils > /dev/null
+          cd "$FORK"
+          ! pcre2grep --buffer-size=1M --recursive --multiline --line-number --include='.*\.h$' \
+            '#define\s+(?:.*\\\r?\n)*.*?\K(?<!:)\b(Enum|String|StringOffset|Array|ArrayClassID|Math|Math_obj|Void|null|Dynamic|hx::|cpp::)\b' \
+            include
+      - name: The new tests fail without the fix
+        if: matrix.before
+        run: |
+          cd "$FORK"
+          git checkout -q "$BASE" -- include src
+          cd test/haxe && haxe compile.hxml > build.log 2>&1 || { tail -30 build.log; exit 1; }
+          code=0; ./bin/TestMain > before.txt 2>&1 || code=$?
+          grep -aE "TestEnum|expected|FAILURE|failures|results|ALL TESTS" before.txt | head -40
+          echo "ended with $code"
+          rm -rf bin build.log before.txt
+          cd "$FORK" && git checkout -q HEAD -- include src && git status --short
+          [ "$code" -ne 0 ]
+      - name: haxe
+        run: |
+          cd "$FORK/test/haxe" && haxe compile.hxml > build.log 2>&1 || { tail -30 build.log; exit 1; }
+          ./bin/TestMain > after.txt 2>&1 || { tail -40 after.txt; exit 1; }
+          grep -aE "TestEnum|results|assertions|successes|failures|ALL TESTS" after.txt | head
       - name: native
         if: ${{ !cancelled() }}
         run: |
           cd "$FORK/test/native" && haxe compile.hxml > build.log 2>&1 || { tail -30 build.log; exit 1; }
           ./bin/Native > out.txt 2>&1 || { tail -40 out.txt; exit 1; }
           grep -aE "results|assertions|successes|failures|ALL TESTS" out.txt | head
+      - name: cppia
+        if: ${{ !cancelled() }}
+        run: |
+          cd "$FORK/test/cppia" && haxe compile-host.hxml > build.log 2>&1 && haxe compile-client.hxml >> build.log 2>&1 || { tail -30 build.log; exit 1; }
+          for how in "" -jit; do
+            ./bin/CppiaHost bin/client.cppia $how > out.txt 2>&1 || { echo "failed: $how"; tail -40 out.txt; exit 1; }
+            echo "cppia $how:"; tail -4 out.txt
+          done
+
+  suite:
+    if: ${{ contains(github.event.head_commit.message || '', '[fork]') }}
+    name: Haxe's unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: krdlab/setup-haxe@18e4b483cfffca2fb8881530bf8a6cec39dac8fb # v2.1.1
+        with:
+          haxe-version: 4.3.7
+      - name: Get the commits
+        run: sh .github/fork.sh
+      - name: Unit tests
+        run: |
+          git clone -q --depth 1 --branch 4.3.7 https://github.com/HaxeFoundation/haxe "$RUNNER_TEMP/haxe"
+          cd "$RUNNER_TEMP/haxe/tests/unit"
+          haxelib install compile-cpp.hxml --always > libs.log 2>&1 || { tail -20 libs.log; exit 1; }
+          haxelib dev hxcpp "$FORK"
+          haxe compile-cpp.hxml -D HXCPP_M64 -D no_http > build.log 2>&1 || { tail -40 build.log; exit 1; }
+          ./bin/cpp/TestMain-debug > out.txt 2>&1 || { tail -40 out.txt; exit 1; }
+          tail -6 out.txt

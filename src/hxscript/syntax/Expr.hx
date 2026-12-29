@@ -305,6 +305,9 @@ typedef ClassDecl = {
 
 	/** Whether the class is `abstract`, and so may not be instantiated directly. */
 	var ?isAbstract:Bool;
+
+	/** What it has to know of its type parameters while it runs, or null for nothing. */
+	var ?asks:Asks;
 }
 
 /** A `typedef` declaration and its target type. */
@@ -400,6 +403,18 @@ enum FieldKind {
 	KVar(v:VarDecl);
 }
 
+/** What a class or a function has to know of its type parameters while it runs. */
+typedef Asks = {
+	/**
+	 * Whether it names one of them where only a running script can answer: as a value or behind `new`. When it does not, it
+	 * is marked `@:generic` and may hand them on to something that does.
+	 */
+	var isNamed:Bool;
+
+	/** What each of them is constrained to, or null. */
+	var bounds:Array<Null<CType>>;
+}
+
 /** A function field's signature and body. */
 typedef FunctionDecl = {
 	/** The arguments. */
@@ -421,6 +436,9 @@ typedef FunctionDecl = {
 	 * rather than unknown.
 	 */
 	var ?params:Array<String>;
+
+	/** What it has to know of them while it runs, or null for nothing. */
+	var ?asks:Asks;
 }
 
 /** A variable/property field's accessors, type, initializer, and finality. */
@@ -445,6 +463,9 @@ typedef VarDecl = {
 	 * or null when it does not need any other.
 	 */
 	var ?rank:Int;
+
+	/** For one of those: what it held before its class was compiled, when it goes on with that. */
+	var ?kept:Expr;
 }
 
 /** How an `import` brings names into scope. */

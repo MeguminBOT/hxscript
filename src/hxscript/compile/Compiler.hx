@@ -204,29 +204,8 @@ class Compiler {
 		}
 	}
 
-	/**
-	 * Compiles what it can of a world and binds the results into it.
-	 *
-	 * @param env The world. Its `compiled` map and `substituting` flag are set by the backend.
-	 * @param modules Which of its modules to offer, or null for all of them. Offering them together
-	 *        matters: they are declared before any is emitted, so they may refer to each other.
-	 * @return What compiled, what did not and why, and how long it took.
-	 */
-	public static function compile(env:Environment, ?modules:Array<Module>):Report {
-		var report:Report = Report.empty();
-
-		if (env == null || !Backend.available)
-			return report;
-
-		if (!Lambda.exists(env.modules, module -> module.started || module.starting))
-			env.start();
-
-		if (modules == null) {
-			modules = [];
-			for (module in env.modules)
-				modules.push(module);
-		}
-
+	/** Compiles what it can of modules whose types are set up. */
+	static function build(env:Environment, modules:Array<Module>, report:Report):Void {
 		for (path in ambient)
 			if (!hxscript.Config.globalImports.exists(path))
 				offer(env, path);
@@ -235,30 +214,63 @@ class Compiler {
 			reset();
 
 		var started:Float = haxe.Timer.stamp();
+		env.starter.settle();
 		var unbridged:Unbridged = new Unbridged(env, modules);
 		Backend.run(env, modules, report);
 		unbridged.finish();
 		report.ms = (haxe.Timer.stamp() - started) * 1000;
-
 		report.substituting = Backend.substituting(env, report);
-		if (report.compiled.length > 0)
-			hxscript.types.Renewal.run(env);
-		return report;
 	}
 	#else
-
-	/**
-	 * Does nothing: this build has no compiler. Present so a host need not guard its own call.
-	 *
-	 * @param env Unused.
-	 * @param modules Unused.
-	 * @return An empty report.
-	 */
-	public static function compile(env:Environment, ?modules:Array<Module>):Report {
-		return Report.empty();
-	}
-
 	/** Does nothing: this build has no compiler, so nothing has been built to forget. */
 	public static function reset():Void {}
 	#end
+
+	/**
+	 * Starts what has not started yet, compiles what it can of it and binds the results into the world.
+	 *
+	 * Nothing of a script runs before that is done: the statics get their first values afterwards, each of them once,
+	 * compiled where its class is. So this takes the place of `Environment.start` for a new world, and of `init`, `start`
+	 * and `startTypes` for modules that were added to one. In a build without a compiler it does that part alone.
+	 *
+	 * What was started before stays as it is: its statics keep what they hold, and a class of which there is an object
+	 * already stays interpreted, with the modules that name it.
+	 *
+	 * @param env The world. Its `compiled` map and `substituting` flag are set by the backend.
+	 * @param modules Which of its modules to offer, or null for all of them. Offering them together
+	 *        matters: they are declared before any is emitted, so they may refer to each other.
+	 * @return What compiled, what did not and why, and how long it took.
+	 */
+	public static function compile(env:Environment, ?modules:Array<Module>):Report {
+		var report:Report = Report.empty();
+		if (env == null)
+			return report;
+
+		var starter:hxscript.types.Starter = env.starter;
+		starter.begin();
+		try {
+			if (!Lambda.exists(env.modules, module -> module.started || module.starting))
+				env.start();
+
+			modules ??= [for (module in env.modules) module];
+			var fresh:Array<Module> = [for (module in modules) if (module != null && !module.started && !module.starting) module];
+			for (module in fresh)
+				module.init(env);
+			for (module in fresh)
+				module.start(env);
+			for (module in fresh)
+				module.startTypes(env);
+
+			#if (hxscript_cppia || hxscript_hl)
+			if (Backend.available)
+				build(env, modules, report);
+			#end
+		} catch (e:haxe.Exception) {
+			starter.end();
+			throw e;
+		}
+
+		starter.end();
+		return report;
+	}
 }

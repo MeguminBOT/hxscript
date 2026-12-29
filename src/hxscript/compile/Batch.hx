@@ -23,6 +23,9 @@ typedef Offered = {
 
 	/** Whether a name that holds a value may be asked for while the script runs. Where it may not, its module is left out. */
 	var isAsked:Bool;
+
+	/** Whether the host loads the bytecode by itself, which then has to give the statics their first values itself. */
+	var ?isApart:Bool;
 }
 
 /**

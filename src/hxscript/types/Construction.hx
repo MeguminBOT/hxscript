@@ -120,6 +120,7 @@ class Construction {
 			fields:Array<String>, hostConstructor:Dynamic, filled:Bool):Dynamic {
 		var own:Null<Opening> = opening;
 		opening = null;
+		base.hasObjects = true;
 
 		var lineage:Array<ScriptedClass> = [];
 		var above:Dynamic = base;
@@ -315,7 +316,8 @@ class Construction {
 
 					/** A backend that compiled this method hands back a closure bound to this instance. */
 					var slot:Variable = {
-						ref: t.boundMember(f, instance) ?? interp.buildFunction(f, fun.args, fun.expr ?? unimplemented(t, f, interp), fun.ret, table)
+						ref: t.boundMember(f, instance) ?? interp.buildFunction(f, fun.args, fun.expr ?? unimplemented(t, f, interp), fun.ret, table,
+							fun.asks == null ? null : fun.params)
 					};
 					names.set(f, slot);
 					table.set(f, slot);

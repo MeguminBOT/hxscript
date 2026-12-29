@@ -65,12 +65,16 @@ class World {
 	/** Whether a name that holds a value may be asked for while the script runs. */
 	public var isAsked(default, null):Bool = true;
 
+	/** Whether the host loads the bytecode by itself. */
+	public var isApart(default, null):Bool = false;
+
 	/** @param offered What the host has told about names. */
 	public function new(?offered:Offered) {
 		if (offered == null)
 			return;
 
 		isAsked = offered.isAsked;
+		isApart = offered.isApart == true;
 		for (entry in offered.names)
 			promised.set(entry.split(':')[0], true);
 		for (entry in offered.statics) {
@@ -218,6 +222,24 @@ class World {
 		var names:Array<String> = shape.above != null ? [] : [for (at in rebound.keys()) if (StringTools.startsWith(at, start)) at.substr(start.length)];
 		names.sort(Reflect.compare);
 		return names;
+	}
+
+	/** @return Whether the objects of a class keep what is given for type parameters, as the class or one of its bases asks for that. */
+	public function keepsGiven(shape:Shape):Bool {
+		return asksGiven(shape) || shape.above != null && keepsGiven(shape.above);
+	}
+
+	/** @return Whether a class is the one that declares where its objects keep that. */
+	public function declaresGiven(shape:Shape):Bool {
+		return keepsGiven(shape) && (shape.above == null || !keepsGiven(shape.above));
+	}
+
+	function asksGiven(shape:Shape):Bool {
+		if (together.get(shape.type.path) == shape.type)
+			return Params.areAsked(shape.declaration().asks);
+
+		var made:Null<Class<Dynamic>> = shape.scope.environment?.compiled.get(shape.type.path);
+		return made != null && Type.getInstanceFields(made).indexOf(Params.HELD) >= 0;
 	}
 
 	/** @return Whether some objects a class is part of report what a method throws that the host calls. */
@@ -411,8 +433,8 @@ class World {
 			case KFunction(fn):
 				written(holder, field) ?? (fn.expr == null ? KUnknown : ask(holder, field, function():Kind {
 					var body:Body = new Body(this, holder, field.access.contains(AStatic), field.name);
-				body.params = fn.params ?? [];
-				return body.answerOf(fn);
+					body.open(fn);
+					return body.answerOf(fn);
 				}));
 		}
 	}

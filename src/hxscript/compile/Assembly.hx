@@ -111,7 +111,7 @@ class Assembly {
 					scope: module.interp,
 					key: module.path,
 					module: module,
-					skip: startFailure(module)
+					skip: stranger(module)
 				}
 		];
 	}
@@ -154,23 +154,16 @@ class Assembly {
 	}
 
 	/**
-	 * Why a module is not worth writing: one of its statics threw when it started. Compiled, it would
-	 * run that initialiser again as it boots, and the throw would be the loader refusing its whole
-	 * batch, which is then split until the module is alone, leaving the halves unable to name each
-	 * other's classes.
+	 * Why a module has to stay interpreted: there is an object of one of its classes already, which would be a stranger to
+	 * the class compiled from it.
 	 *
 	 * @param module The module.
 	 * @return The reason, or null.
 	 */
-	public static function startFailure(module:Module):Null<String> {
-		for (type in module.types) {
-			if (!(type is ScriptedClass))
-				continue;
-
-			var failure:Null<String> = (cast type : ScriptedClass).staticFailure;
-			if (failure != null)
-				return 'a static initialiser threw when the module started (' + failure + ')';
-		}
+	static function stranger(module:Module):Null<String> {
+		for (type in module.types)
+			if (type is ScriptedClass && (cast type : ScriptedClass).hasObjects)
+				return 'an object of ${type.path} was made before it could be compiled. Compiler.compile starts a world by itself, and compiles it before anything in it runs';
 
 		return null;
 	}

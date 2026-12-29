@@ -26,6 +26,44 @@ class TypeParams {
 			any = true;
 	}
 
+	/** Whether a script has a class or a function that asks what its type parameters stand for while it runs. */
+	public static var asks(default, null):Bool = false;
+
+	/** Takes note of a declaration that may do so, see `FunctionDecl.asks`. */
+	public static inline function ask(by:Null<Asks>):Void {
+		if (by != null && by.isNamed)
+			asks = true;
+	}
+
+	/** What is given for the type parameters of the function called next, until it takes that. */
+	static var handed:Null<Array<Null<CType>>> = null;
+
+	/** The name of that function. */
+	static var handedTo:Null<String> = null;
+
+	/**
+	 * Hands what is given for the type parameters of a function to it, right before it is called.
+	 *
+	 * @param f The name of the function.
+	 * @param given That, null for each nothing is known of.
+	 */
+	public static function hand(f:String, given:Array<Null<CType>>):Void {
+		handed = given;
+		handedTo = f;
+	}
+
+	/**
+	 * @param f The name of a function that begins to run.
+	 * @param count How many type parameters it has.
+	 * @return What it was handed for them, or null when that was nothing.
+	 */
+	public static function received(f:String, count:Int):Null<Array<Null<CType>>> {
+		var given:Null<Array<Null<CType>>> = handedTo == f && handed?.length == count ? handed : null;
+		handed = null;
+		handedTo = null;
+		return given;
+	}
+
 	/** Takes note that a script has a literal whose type only its first use tells, see `Shapes.unknown`. */
 	public static inline function wait():Void {
 		any = true;
@@ -255,11 +293,16 @@ class TypeParams {
 	}
 
 	/** The class an instance is being made of, and what is given for its type parameters, until the instance takes that. */
-	public static var made:Null<{of:ScriptedClass, given:Null<Array<CType>>}> = null;
+	public static var made:Null<{of:String, given:Null<Array<CType>>}> = null;
 
 	/** @return What is given for the type parameters of a class whose instance is being made, or null when nothing is. */
-	public static function taken(of:ScriptedClass):Null<Array<CType>> {
-		if (made == null || made.of != of)
+	public static inline function taken(of:ScriptedClass):Null<Array<CType>> {
+		return made == null ? null : takenBy(of.path);
+	}
+
+	/** @return The same for the class at a path. */
+	public static function takenBy(path:String):Null<Array<CType>> {
+		if (made == null || made.of != path)
 			return null;
 
 		var given:Null<Array<CType>> = made.given;

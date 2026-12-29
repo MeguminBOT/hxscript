@@ -11,10 +11,12 @@ import hxscript.proxy.TypeProxy;
 import hxscript.types.AbstractTools;
 import hxscript.types.ArgumentTools;
 import hxscript.types.IScriptedType;
+import hxscript.types.Needs;
 import hxscript.types.ScriptedClass;
 import hxscript.types.ScriptedEnum;
 import hxscript.types.ScriptedInterface;
 import hxscript.types.Snapshot;
+import hxscript.types.TypeParams;
 import hxscript.types.TypeTools;
 
 /**
@@ -676,6 +678,43 @@ class Compiled {
 		return Reflect.makeVarArgs(args -> TypeProxy.createInstance(type, args));
 	}
 
+	/** See `Givens.received`. */
+	public static function received(f:String, home:String, text:String, of:Dynamic, args:Array<Dynamic>):Dynamic {
+		return Givens.received(f, home, text, of, args);
+	}
+
+	/** See `Givens.begun`. */
+	public static function begun(held:Dynamic, home:String, text:String, args:Array<Dynamic>):Dynamic {
+		return Givens.begun(held, home, text, args);
+	}
+
+	/**
+	 * Hands what is given for the type parameters of a function to it, right before it is called.
+	 *
+	 * @param f The function.
+	 * @param text That, as bytecode writes it down.
+	 * @param by What is given for the type parameters in it, or null.
+	 * @param from The class this is written in.
+	 */
+	public static function hand(f:String, text:String, by:Dynamic, from:String):Void {
+		TypeParams.hand(f, Givens.types(text, by, from));
+	}
+
+	/** Hands what is given for the type parameters of a class to the object that is made of it next, see `hand`. */
+	public static function making(path:String, text:String, by:Dynamic, from:String):Void {
+		TypeParams.made = {of: path, given: Givens.types(text, by, from)};
+	}
+
+	/** See `Givens.make`. */
+	public static function make(by:Dynamic, from:String, name:String, args:Array<Dynamic>):Dynamic {
+		return Givens.make(by, from, name, args);
+	}
+
+	/** See `Givens.constant`. */
+	public static function constant(by:Dynamic, from:String, name:String):Dynamic {
+		return Givens.constant(by, from, name);
+	}
+
 	/**
 	 * Stands where a script names something that does not exist when it runs.
 	 *
@@ -695,9 +734,10 @@ class Compiled {
 		}
 	}
 
-	/** @return What a static marked `@:snapshot` held in the world before, by the path of its class and its name. */
+	/** @return What a static held before its class was compiled, by the path of that and its name, see `Snapshot.before`. */
 	public static function kept(path:String, name:String):Dynamic {
-		return AbstractTools.underlying(new Snapshot(TypeProxy.environment).of(path, name));
+		var world:hxscript.Environment = TypeProxy.environment;
+		return AbstractTools.underlying(new Snapshot(world, true).before(Needs.classOf(world.resolve(path)), name));
 	}
 
 	/**

@@ -40,6 +40,9 @@ class Conformance {
 
 	static var targets:Array<String> = [];
 
+	/** Whether the worlds that are added are started before they are compiled. */
+	static var isStarted:Bool = false;
+
 	/** @return Every question. The order is part of the interface: rows are matched to it by index. */
 	public static function questions():Array<Question> {
 		if (list.length > 0)
@@ -123,6 +126,12 @@ class Conformance {
 		HostStatics.run(world);
 		section('statics');
 		Statics.run(world);
+		section('first values');
+		FirstValues.run(world);
+		section('started first');
+		isStarted = true;
+		FirstValues.run(world);
+		isStarted = false;
 		section('arguments');
 		Arguments.run(world);
 		section('borders');
@@ -236,8 +245,9 @@ class Conformance {
 			entry: entry,
 			method: ANSWER,
 			interpreted: left,
-			asked: left.length == 0 ? Everywhere : Compiled,
-			targets: targets
+			asked: left.length == 0 && !isStarted ? Everywhere : Compiled,
+			targets: targets,
+			isStarted: isStarted
 		}));
 	}
 

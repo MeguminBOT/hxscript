@@ -3,11 +3,13 @@ package hxscript.compile;
 #if (hxscript_cppia || hxscript_hl)
 import hxscript.error.Sink;
 import hxscript.error.Sources;
+import hxscript.types.Needs;
 import hxscript.types.ScriptedClass;
 import hxscript.types.ScriptedEnum;
 import hxscript.types.ScriptedInterface;
 
 /** The classes compiled so far, which live as long as the process, and what stayed interpreted. */
+@:access(hxscript.types.ScriptedClass)
 class Built {
 	/** The classes, by the path of the type a script declares. */
 	static var classes:Map<String, Class<Dynamic>> = [];
@@ -22,6 +24,9 @@ class Built {
 
 	/** What each module was compiled from, by its path. */
 	static var texts:Map<String, Null<String>> = [];
+
+	/** What gives the statics of each module their first values, by its path, in the order they were worked out or are to be. */
+	static var steps:Map<String, Array<Step>> = [];
 
 	/** @return The class compiled from a type of a script, or null when that is interpreted. */
 	public static inline function of(path:String):Null<Class<Dynamic>> {
@@ -46,11 +51,66 @@ class Built {
 		#end
 		refused = [];
 		texts = [];
+		steps = [];
 	}
 
-	/** @return Whether one of some modules was compiled from another source before, so that no class of that time can serve them. */
+	/**
+	 * @return Whether one of some modules was compiled before in a way that cannot serve them: from another source, or
+	 *         without a way for its statics to go on with what they hold by now.
+	 */
 	public static function isOutdated(modules:Array<Module>):Bool {
-		return Lambda.exists(modules, module -> module != null && texts.exists(module.path) && texts.get(module.path) != module.text);
+		return Lambda.exists(modules, module -> module != null && texts.exists(module.path) && (texts.get(module.path) != module.text || isStranded(module)));
+	}
+
+	/** @return Whether a module was started in a world that has no classes for it, and those compiled before cannot take over what its statics hold. */
+	static function isStranded(module:Module):Bool {
+		for (type in owners(module))
+			if (type.standIn() == null)
+				for (name in type.carried())
+					if (!Lambda.exists(steps.get(module.path) ?? [], step -> step.name == name + Step.KEPT))
+						return true;
+		return false;
+	}
+
+	/** @return The classes of a module that have statics, those that hold the functions of its abstracts included, by what they are called in the bytecode. */
+	static function owners(module:Module):Map<String, ScriptedClass> {
+		var found:Map<String, ScriptedClass> = [];
+		for (type in module.types) {
+			var of:Null<ScriptedClass> = Needs.classOf(type);
+			if (of != null)
+				found.set(World.pathOf(of), of);
+		}
+		return found;
+	}
+
+	/**
+	 * Hands the classes of some modules what gives their statics their first values. Where that is up to nobody's turn, it
+	 * runs at once: the constants, those behind the ones they are made of, and what is no static of the script. A class
+	 * whose turn was before it was compiled goes on with what its statics hold.
+	 *
+	 * @param list The steps.
+	 * @param modules The modules.
+	 */
+	static function hand(list:Array<Step>, modules:Array<Module>):Void {
+		var types:Map<String, ScriptedClass> = [];
+		var taken:Map<String, Map<String, Void->Void>> = [];
+		for (module in modules)
+			for (path => type in owners(module)) {
+				types.set(path, type);
+				taken.set(path, []);
+			}
+
+		for (step in list) {
+			var type:Null<ScriptedClass> = types.get(step.path);
+			if (type != null && type.awaits(step.name))
+				taken.get(step.path).set(step.name, step.run);
+			else if (type != null)
+				type.attempt(step.name, null, step.run, true);
+			else
+				step.run();
+		}
+		for (path => type in types)
+			type.take(taken.get(path));
 	}
 
 	/**
@@ -67,8 +127,10 @@ class Built {
 			if (module != null && module.decls != null) {
 				if (bind(module, env))
 					Lambda.iter(Assembly.declaredPaths(module.decls), path -> report.compiled.push(path));
-				else
+				else {
+					Lambda.iter(owners(module), type -> type.recall());
 					left.push(module);
+				}
 			}
 		return left;
 	}
@@ -81,6 +143,11 @@ class Built {
 
 		if (module.moduleFields != null && classes.exists(module.moduleFields.path))
 			paths.push(module.moduleFields.path);
+
+		Assembly.bindGlobals(module, env);
+		if (Lambda.foreach(paths, path -> !classes.exists(path) || env.compiled.get(path) == classes.get(path)))
+			return true;
+
 		for (path in paths)
 			if (classes.exists(path))
 				env.compiled.set(path, classes.get(path));
@@ -89,7 +156,10 @@ class Built {
 				env.shared.set(path, shared.get(path));
 			#end
 
-		Assembly.bindGlobals(module, env);
+		env.substituting = true;
+		for (type in owners(module))
+			type.clear();
+		hand(steps.get(module.path) ?? [], [module]);
 		return true;
 	}
 
@@ -118,17 +188,16 @@ class Built {
 	}
 
 	/**
-	 * Gives a world the classes made for its modules, and has the first values of their statics worked out, for which the
-	 * world has to have the classes already.
+	 * Gives a world the classes made for its modules, and their statics what works out their first values.
 	 *
 	 * @param modules The modules.
 	 * @param env Their world.
 	 * @param find Finds a class by the path the bytecode has for it.
-	 * @param start Works out the first values.
+	 * @param start Makes the classes ready, for which the world has to have them already, and gives those steps.
 	 * @param report Gets the paths of the types.
 	 * @return Null, or what was thrown, in which case the world is what it was before.
 	 */
-	public static function install(modules:Array<Module>, env:Environment, find:String->Null<Class<Dynamic>>, start:Void->Void,
+	public static function install(modules:Array<Module>, env:Environment, find:String->Null<Class<Dynamic>>, start:Void->Array<Step>,
 			report:Report):Null<String> {
 		var made:Map<String, Class<Dynamic>> = [];
 		var named:Array<String> = [];
@@ -172,8 +241,9 @@ class Built {
 		env.substituting = true;
 
 		var fault:Null<String> = null;
+		var list:Array<Step> = [];
 		try {
-			start();
+			list = start();
 		} catch (e:haxe.Exception) {
 			fault = e.message;
 		}
@@ -196,6 +266,12 @@ class Built {
 		#end
 		for (path in named)
 			report.compiled.push(path);
+
+		for (module in modules) {
+			var own:Map<String, ScriptedClass> = owners(module);
+			steps.set(module.path, [for (step in list) if (own.exists(step.path)) step]);
+		}
+		hand(list, modules);
 		return null;
 	}
 
