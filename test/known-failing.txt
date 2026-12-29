@@ -215,7 +215,7 @@ hl-bytecode|abstracts/abstract property|answers threw hxscript.types.ScriptedAbs
 hl-bytecode|abstracts/abstract in an array|answers threw Cannot call dbl
 hl-bytecode|abstracts/abstract as an argument|answers threw Cannot call dbl
 hl-bytecode|abstracts/abstract field set through this|answers 1
-hl-bytecode|abstracts/callable abstract|answers threw Invalid function function#6EE8A5C0
+hl-bytecode|abstracts/callable abstract|answers threw Invalid function function#6F2C93A0
 hl-bytecode|abstracts/field access operator|answers threw hxscript.types.ScriptedAbstractValue does not have field name
 hl-bytecode|abstracts/call operator|answers threw Invalid function 3
 hl-bytecode|abstracts/statics forwarded|answers threw Cannot call make
@@ -461,10 +461,10 @@ hl-bytecode|host arrays/nested as Array<Array<Int>>, result, written at once|ans
 hl-bytecode|host arrays/fns as Array<Void->Int>, typed local, read and written|answers threw Can't cast (dynamic ()) to (i32 ())
 hl-bytecode|host arrays/fns as Array<Void->Int>, result, written at once|answers threw Can't cast (dynamic ()) to (i32 ())
 hl-bytecode|host arrays/host calls a function a script wrote into its array|answers threw Can't cast (dynamic ()) to (i32 ())
-hl-bytecode|host arrays/host calls a function a script pushed|answers 1846353953;5;6;1846353969;
-hl-bytecode|host arrays/host calls the functions of an array a script gave it|answers 1846381217;1846381233;1846381249;
-hl-bytecode|host arrays/function a script pushed is found and taken out again|answers true:2true5;6;1846414273;
-hl-bytecode|host arrays/host array of functions grown by the host and written by a script|answers 5;6;1;2;3;4;5;1846442497;
+hl-bytecode|host arrays/host calls a function a script pushed|answers 1849492977;5;6;1849492993;
+hl-bytecode|host arrays/host calls the functions of an array a script gave it|answers 1849521585;1849521729;1849521761;
+hl-bytecode|host arrays/function a script pushed is found and taken out again|answers true:2true5;6;1849551089;
+hl-bytecode|host arrays/host array of functions grown by the host and written by a script|answers 5;6;1;2;3;4;5;1849578033;
 hl-bytecode|host arrays/host calls a function with arguments a script pushed|ends the process
 js-interp|host arrays/host reads the structures a script put into its array|answers 0.25f;7q;4.5undefined;
 js-interp|loose host arrays/host reads the structures a script put into its array|answers 0.25f;7q;4.5undefined;
@@ -757,6 +757,9 @@ hl-bytecode|borders/enum value that carries an abstract (interpreted: a.Till)|an
 hl-bytecode|borders/enum value that carries an abstract (interpreted: b.User)|answers threw Cannot call show
 hl-bytecode|borders/enum value that carries an abstract, kept|answers threw Cannot call show [_, which is neither a local nor a field here]
 hl-bytecode|borders/enum value that carries an abstract, kept (interpreted: b.User)|answers threw Cannot call show
+hl-bytecode|borders/enum values that carry abstracts, compared|answers threw Cannot call equals
+hl-bytecode|borders/enum values that carry abstracts, compared (interpreted: a.Till)|answers threw Cannot call equals
+hl-bytecode|borders/enum values that carry abstracts, compared (interpreted: b.User)|answers true false true false false
 hl-bytecode|borders/subclass overrides a method that takes an abstract|answers threw Cannot call show
 hl-bytecode|borders/subclass with a constructor that takes an abstract|answers threw Cannot call show
 hl-bytecode|borders/variables of an object of another module changed one after the other|answers threw Cannot call show
@@ -862,9 +865,9 @@ hl-bytecode|host/an enum abstract accessor on a value|is not compiled: uses Host
 hl-bytecode|host/an enum abstract constructor, through an import|is not compiled: uses HostFlag, an abstract of the host
 hl-bytecode|host/an enum abstract constructor, unimported|is not compiled: uses HostFlag, an abstract of the host
 js-interp|host/a host static that changes|answers threw Cannot call Float.getTime
-js-interp|loose host/a host static that changes|answers threw Cannot call Float.getTime [script loose4568: Cannot call Float.getTime]
+js-interp|loose host/a host static that changes|answers threw Cannot call Float.getTime [script loose4571: Cannot call Float.getTime]
 js-interp|host/haxe.Json round trip|answers threw Null access to field stringify
-js-interp|loose host/haxe.Json round trip|answers threw Null access to field stringify [script loose4585: Null access to field stringify]
+js-interp|loose host/haxe.Json round trip|answers threw Null access to field stringify [script loose4588: Null access to field stringify]
 hl-bytecode|twins/AbstractChoices.into|is not compiled: a FirstOf where a Int was declared
 hl-bytecode|twins/AbstractChoices of the host.into|is not compiled: uses TakenFloatFirst, an abstract of the host
 hl-bytecode|twins/AbstractChoices.outOf|is not compiled: a FirstOf where a Int was declared
@@ -1862,7 +1865,7 @@ hl-bytecode|twins/open.Held.lists|answers differs at 5,13,18-20,22,25-27,30,35,4
 hl-bytecode|twins/open.Held.lists (interpreted: open.Till)|answers differs at 13-60 of 60: "threw Invalid number of parameters. Got 0, required 1 for function 'closed'" for "1"
 hl-bytecode|twins/open.Held.listsBoxed|answers differs at 4-6,8-9,13-15,17-18 of 18: "1" for "c1"
 hl-bytecode|twins/open.Held.listsBoxed (interpreted: open.Till)|answers differs at 4-6,8-9,13-15,17-18 of 18: "1" for "c1"
-hl-bytecode|twins/open.Held.objects|answers differs at 13,18-22,25-27,30-32 of 32: function#CD4E5820 for "1"
+hl-bytecode|twins/open.Held.objects|answers differs at 13,18-22,25-27,30-32 of 32: function#CD81F3C0 for "1"
 hl-bytecode|twins/open.Held.objects (interpreted: open.Till)|answers differs at 13-32 of 32: "threw Invalid number of parameters. Got 0, required 1 for function 'closed'" for "1"
 hl-bytecode|twins/open.Held.objects (interpreted: open.Held)|answers differs at 31-32 of 32: "1" for "c1"
 hl-bytecode|twins/open.Held.objectsBoxed|answers differs at 4-6,8-9 of 9: "1" for "c1"
@@ -1880,10 +1883,10 @@ hl-bytecode|twins/open.Told.cents (interpreted: open.Till)|answers differs at 13
 hl-bytecode|twins/open.Told.cents (interpreted: open.Told)|answers differs at 40,49,77-79,81-82 of 85: "1" for "c1"
 hl-bytecode|twins/open.Told.converted|answers differs at 1-39 of 39: "1.5" for "150"
 hl-bytecode|twins/open.Told.converted (interpreted: open.Till)|answers differs at 1-39 of 39: "1.5" for "150"
-hl-bytecode|twins/open.Told.plain|answers differs at 13,30,33,42,70 of 70: function#CA11C080 for "1"
+hl-bytecode|twins/open.Told.plain|answers differs at 13,30,33,42,70 of 70: function#BED6CEA0 for "1"
 hl-bytecode|twins/open.Told.plain (interpreted: open.Till)|answers differs at 13-70 of 70: "threw Invalid number of parameters. Got 0, required 1 for function 'closed'" for "1"
 hl-bytecode|twins/open.Told.plain (interpreted: open.Told)|answers differs at 42,70 of 70: "51" for "c51"
-hl-bytecode|twins/open.Told.opening|answers differs at 13,18-20,22,28-30,32-36,39,42,63,65,70 of 70: function#C2678E00 for "1"
+hl-bytecode|twins/open.Told.opening|answers differs at 13,18-20,22,28-30,32-36,39,42,63,65,70 of 70: function#850C18A0 for "1"
 hl-bytecode|twins/open.Told.opening (interpreted: open.Till)|answers differs at 13-70 of 70: "threw Invalid number of parameters. Got 0, required 1 for function 'closed'" for "1"
 hl-bytecode|twins/open.Told.opening (interpreted: open.Told)|answers differs at 42,70 of 70: "51" for "c51"
 hl-bytecode|twins/open.Told.others|answers differs at 1 of 1: "1.5" for "c150"
@@ -2926,7 +2929,7 @@ hl-bytecode|haxe issues/Issue4310.test|is not compiled: extends Test, which is n
 hl-bytecode|haxe issues/Issue4322.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue4323.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue4324.test|is not compiled: extends Test, which is not a class this can extend
-hl-bytecode|haxe issues/Issue4327.test|answers fails at 0: "threw Invalid function function#709494A0" for "an answer" [extends Test, which is not a class this can extend]
+hl-bytecode|haxe issues/Issue4327.test|answers fails at 0: "threw Invalid function function#70B9A900" for "an answer" [extends Test, which is not a class this can extend]
 hl-bytecode|haxe issues/Issue4329.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue4337.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue4343.test|is not compiled: extends Test, which is not a class this can extend
@@ -2986,7 +2989,7 @@ hl-bytecode|haxe issues/Issue4751.testGama|is not compiled: extends Test, which 
 hl-bytecode|haxe issues/Issue4757.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue4757.test2|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue4777.test|is not compiled: extends Test, which is not a class this can extend
-hl-bytecode|haxe issues/Issue4798.test|answers fails at 0: "b" for function#705A22E0 [extends Test, which is not a class this can extend]
+hl-bytecode|haxe issues/Issue4798.test|answers fails at 0: "b" for function#708CD7E0 [extends Test, which is not a class this can extend]
 hl-bytecode|haxe issues/Issue4809.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue4810.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue4819.test|answers fails at 0: 32 for null [extends Test, which is not a class this can extend]
@@ -3283,8 +3286,7 @@ hl-bytecode|haxe issues/Issue7985.test|is not compiled: extends Test, which is n
 hl-bytecode|haxe issues/Issue8032.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue8050.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue8053.test|is not compiled: extends Test, which is not a class this can extend
-hxcpp-interp,hl-interp,hlvm-interp|haxe issues/Issue8075.test|the element type of an array is not known from what is put in later
-hxcpp-cppia,hxcpp-cppia-jit|haxe issues/Issue8075.test|the element type of an array is not known from what is put in later
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hlvm-interp|haxe issues/Issue8075.test|the element type of an array is not known from what is put in later
 hl-bytecode|haxe issues/Issue8075.test|answers fails at 0: 0 for null [extends Test, which is not a class this can extend]
 hl-bytecode|haxe issues/Issue8079.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue8101.test|is not compiled: extends Test, which is not a class this can extend
@@ -3433,7 +3435,7 @@ hl-bytecode|haxe issues/Issue9784.test|is not compiled: extends Test, which is n
 hl-bytecode|haxe issues/Issue9795.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue9797.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue9813.test|is not compiled: extends Test, which is not a class this can extend
-hl-bytecode|haxe issues/Issue9836.test|answers fails at 0: 1 for 6.14710176724629e-315 [extends Test, which is not a class this can extend]
+hl-bytecode|haxe issues/Issue9836.test|answers fails at 0: 1 for 6.14747416428618e-315 [extends Test, which is not a class this can extend]
 hl-bytecode|haxe issues/Issue9870.test|answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]
 hl-bytecode|haxe issues/Issue9874.test|is not compiled: extends Test, which is not a class this can extend
 hl-bytecode|haxe issues/Issue9883.test|is not compiled: extends Test, which is not a class this can extend

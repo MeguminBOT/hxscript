@@ -64,7 +64,7 @@ something wrong in it.
 | overrides | **100/102** | **100/102** | 104/104 | 104/104 | **98/102** | **75/104** | **98/102** | **98/102** | **100/102** |
 | host statics | 94/94 | 94/94 | 94/94 | 94/94 | 94/94 | **65/94** | 94/94 | 94/94 | 94/94 |
 | statics | 82/82 | 82/82 | 184/184 | 184/184 | 82/82 | **130/184** | 82/82 | 82/82 | 82/82 |
-| borders | 87/87 | 87/87 | 261/261 | 261/261 | 87/87 | **130/261** | 87/87 | **84/87** | 87/87 |
+| borders | 88/88 | 88/88 | 264/264 | 264/264 | 88/88 | **130/264** | 88/88 | **85/88** | 88/88 |
 | refusals | 25/25 | 25/25 | 25/25 | 25/25 | 25/25 | **23/25** | 25/25 | 25/25 | 25/25 |
 | twins | **1213/1219** | **1201/1210** | **3293/3304** | **3293/3304** | **1210/1216** | **1852/3326** | **1221/1227** | - | - |
 | haxe tests | **188/190** | **189/190** | **170/190** | **170/190** | **189/190** | **0/190** | **189/190** | - | - |
@@ -250,7 +250,7 @@ something wrong in it.
 | `abstracts/abstract in an array` | hl-bytecode | `answers threw Cannot call dbl` |
 | `abstracts/abstract as an argument` | hl-bytecode | `answers threw Cannot call dbl` |
 | `abstracts/abstract field set through this` | hl-bytecode | `answers 1` |
-| `abstracts/callable abstract` | hl-bytecode | `answers threw Invalid function function#6EE8A5C0` |
+| `abstracts/callable abstract` | hl-bytecode | `answers threw Invalid function function#6F2C93A0` |
 | `abstracts/field access operator` | hl-bytecode | `answers threw hxscript.types.ScriptedAbstractValue does not have field name` |
 | `abstracts/call operator` | hl-bytecode | `answers threw Invalid function 3` |
 | `abstracts/statics forwarded` | hl-bytecode | `answers threw Cannot call make` |
@@ -496,10 +496,10 @@ something wrong in it.
 | `host arrays/fns as Array<Void->Int>, typed local, read and written` | hl-bytecode | `answers threw Can't cast (dynamic ()) to (i32 ())` |
 | `host arrays/fns as Array<Void->Int>, result, written at once` | hl-bytecode | `answers threw Can't cast (dynamic ()) to (i32 ())` |
 | `host arrays/host calls a function a script wrote into its array` | hl-bytecode | `answers threw Can't cast (dynamic ()) to (i32 ())` |
-| `host arrays/host calls a function a script pushed` | hl-bytecode | `answers 1846353953;5;6;1846353969;` |
-| `host arrays/host calls the functions of an array a script gave it` | hl-bytecode | `answers 1846381217;1846381233;1846381249;` |
-| `host arrays/function a script pushed is found and taken out again` | hl-bytecode | `answers true:2true5;6;1846414273;` |
-| `host arrays/host array of functions grown by the host and written by a script` | hl-bytecode | `answers 5;6;1;2;3;4;5;1846442497;` |
+| `host arrays/host calls a function a script pushed` | hl-bytecode | `answers 1849492977;5;6;1849492993;` |
+| `host arrays/host calls the functions of an array a script gave it` | hl-bytecode | `answers 1849521585;1849521729;1849521761;` |
+| `host arrays/function a script pushed is found and taken out again` | hl-bytecode | `answers true:2true5;6;1849551089;` |
+| `host arrays/host array of functions grown by the host and written by a script` | hl-bytecode | `answers 5;6;1;2;3;4;5;1849578033;` |
 | `host arrays/host calls a function with arguments a script pushed` | hl-bytecode | `ends the process` |
 | `host arrays/host reads the structures a script put into its array` | js-interp | `answers 0.25f;7q;4.5undefined;` |
 | `loose host arrays/host reads the structures a script put into its array` | js-interp | `answers 0.25f;7q;4.5undefined;` |
@@ -792,6 +792,9 @@ something wrong in it.
 | `borders/enum value that carries an abstract (interpreted: b.User)` | hl-bytecode | `answers threw Cannot call show` |
 | `borders/enum value that carries an abstract, kept` | hl-bytecode | `answers threw Cannot call show [_, which is neither a local nor a field here]` |
 | `borders/enum value that carries an abstract, kept (interpreted: b.User)` | hl-bytecode | `answers threw Cannot call show` |
+| `borders/enum values that carry abstracts, compared` | hl-bytecode | `answers threw Cannot call equals` |
+| `borders/enum values that carry abstracts, compared (interpreted: a.Till)` | hl-bytecode | `answers threw Cannot call equals` |
+| `borders/enum values that carry abstracts, compared (interpreted: b.User)` | hl-bytecode | `answers true false true false false` |
 | `borders/subclass overrides a method that takes an abstract` | hl-bytecode | `answers threw Cannot call show` |
 | `borders/subclass with a constructor that takes an abstract` | hl-bytecode | `answers threw Cannot call show` |
 | `borders/variables of an object of another module changed one after the other` | hl-bytecode | `answers threw Cannot call show` |
@@ -897,9 +900,9 @@ something wrong in it.
 | `host/an enum abstract constructor, through an import` | hl-bytecode | `is not compiled: uses HostFlag, an abstract of the host` |
 | `host/an enum abstract constructor, unimported` | hl-bytecode | `is not compiled: uses HostFlag, an abstract of the host` |
 | `host/a host static that changes` | js-interp | `answers threw Cannot call Float.getTime` |
-| `loose host/a host static that changes` | js-interp | `answers threw Cannot call Float.getTime [script loose4568: Cannot call Float.getTime]` |
+| `loose host/a host static that changes` | js-interp | `answers threw Cannot call Float.getTime [script loose4571: Cannot call Float.getTime]` |
 | `host/haxe.Json round trip` | js-interp | `answers threw Null access to field stringify` |
-| `loose host/haxe.Json round trip` | js-interp | `answers threw Null access to field stringify [script loose4585: Null access to field stringify]` |
+| `loose host/haxe.Json round trip` | js-interp | `answers threw Null access to field stringify [script loose4588: Null access to field stringify]` |
 | `twins/AbstractChoices.into` | hl-bytecode | `is not compiled: a FirstOf where a Int was declared` |
 | `twins/AbstractChoices of the host.into` | hl-bytecode | `is not compiled: uses TakenFloatFirst, an abstract of the host` |
 | `twins/AbstractChoices.outOf` | hl-bytecode | `is not compiled: a FirstOf where a Int was declared` |
@@ -1843,10 +1846,12 @@ something wrong in it.
 | `twins/inferred.Values.numbers (interpreted: inferred.Values)` | hl-bytecode | `answers differs at 1-86 of 86: "threw Cannot call twice" for 2` |
 | `twins/left.Leaving.byFunction` | hl-bytecode | `answers differs at 1-3,6,9-11,14,22 of 23: "1" for "2"` |
 | `twins/left.Leaving.byFunction (interpreted: left.Till)` | hl-bytecode | `answers differs at 1-3,6,9-11,14,22 of 23: "1" for "2"` |
-| `twins/left.Leaving.asAny` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp | `answers differs at 1-7 of 7: "dynamic" for "1"` |
-| `twins/left.Leaving.asAny (interpreted: left.Till)` | hxcpp-cppia, hxcpp-cppia-jit | `answers differs at 1-7 of 7: "dynamic" for "1" [uses world.left.Cents, which is interpreted]` |
+| `twins/left.Leaving.asAny` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hlvm-interp | `a place declared Any is taken for one declared Dynamic` |
+| `twins/left.Leaving.asAny` | hl-bytecode | `answers differs at 1-7 of 7: "dynamic" for "1"` |
+| `twins/left.Leaving.asAny (interpreted: left.Till)` | hxcpp-cppia, hxcpp-cppia-jit | `a place declared Any is taken for one declared Dynamic` |
 | `twins/left.Leaving.asAny (interpreted: left.Till)` | hl-bytecode | `answers differs at 1-7 of 7: "dynamic" for "1"` |
-| `twins/left.Leaving.asAny (interpreted: left.Leaving)` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers differs at 1-7 of 7: "dynamic" for "1"` |
+| `twins/left.Leaving.asAny (interpreted: left.Leaving)` | hxcpp-cppia, hxcpp-cppia-jit | `a place declared Any is taken for one declared Dynamic` |
+| `twins/left.Leaving.asAny (interpreted: left.Leaving)` | hl-bytecode | `answers differs at 1-7 of 7: "dynamic" for "1"` |
 | `twins/left.Leaving.intoInt` | hl-bytecode | `answers differs at 7,19,24,36 of 37: "1" for "2.5"` |
 | `twins/left.Leaving.intoInt (interpreted: left.Till)` | hl-bytecode | `answers differs at 7,19,24,36 of 37: "1" for "2.5"` |
 | `twins/left.Leaving.intoFloat` | hl-bytecode | `answers differs at 4,6,9,11,15,26 of 27: "1" for "2"` |
@@ -1895,7 +1900,7 @@ something wrong in it.
 | `twins/open.Held.lists (interpreted: open.Till)` | hl-bytecode | `answers differs at 13-60 of 60: "threw Invalid number of parameters. Got 0, required 1 for function 'closed'" for "1"` |
 | `twins/open.Held.listsBoxed` | hl-bytecode | `answers differs at 4-6,8-9,13-15,17-18 of 18: "1" for "c1"` |
 | `twins/open.Held.listsBoxed (interpreted: open.Till)` | hl-bytecode | `answers differs at 4-6,8-9,13-15,17-18 of 18: "1" for "c1"` |
-| `twins/open.Held.objects` | hl-bytecode | `answers differs at 13,18-22,25-27,30-32 of 32: function#CD4E5820 for "1"` |
+| `twins/open.Held.objects` | hl-bytecode | `answers differs at 13,18-22,25-27,30-32 of 32: function#CD81F3C0 for "1"` |
 | `twins/open.Held.objects (interpreted: open.Till)` | hl-bytecode | `answers differs at 13-32 of 32: "threw Invalid number of parameters. Got 0, required 1 for function 'closed'" for "1"` |
 | `twins/open.Held.objects (interpreted: open.Held)` | hl-bytecode | `answers differs at 31-32 of 32: "1" for "c1"` |
 | `twins/open.Held.objectsBoxed` | hl-bytecode | `answers differs at 4-6,8-9 of 9: "1" for "c1"` |
@@ -1913,10 +1918,10 @@ something wrong in it.
 | `twins/open.Told.cents (interpreted: open.Told)` | hl-bytecode | `answers differs at 40,49,77-79,81-82 of 85: "1" for "c1"` |
 | `twins/open.Told.converted` | hl-bytecode | `answers differs at 1-39 of 39: "1.5" for "150"` |
 | `twins/open.Told.converted (interpreted: open.Till)` | hl-bytecode | `answers differs at 1-39 of 39: "1.5" for "150"` |
-| `twins/open.Told.plain` | hl-bytecode | `answers differs at 13,30,33,42,70 of 70: function#CA11C080 for "1"` |
+| `twins/open.Told.plain` | hl-bytecode | `answers differs at 13,30,33,42,70 of 70: function#BED6CEA0 for "1"` |
 | `twins/open.Told.plain (interpreted: open.Till)` | hl-bytecode | `answers differs at 13-70 of 70: "threw Invalid number of parameters. Got 0, required 1 for function 'closed'" for "1"` |
 | `twins/open.Told.plain (interpreted: open.Told)` | hl-bytecode | `answers differs at 42,70 of 70: "51" for "c51"` |
-| `twins/open.Told.opening` | hl-bytecode | `answers differs at 13,18-20,22,28-30,32-36,39,42,63,65,70 of 70: function#C2678E00 for "1"` |
+| `twins/open.Told.opening` | hl-bytecode | `answers differs at 13,18-20,22,28-30,32-36,39,42,63,65,70 of 70: function#850C18A0 for "1"` |
 | `twins/open.Told.opening (interpreted: open.Till)` | hl-bytecode | `answers differs at 13-70 of 70: "threw Invalid number of parameters. Got 0, required 1 for function 'closed'" for "1"` |
 | `twins/open.Told.opening (interpreted: open.Told)` | hl-bytecode | `answers differs at 42,70 of 70: "51" for "c51"` |
 | `twins/open.Told.others` | hl-bytecode | `answers differs at 1 of 1: "1.5" for "c150"` |
@@ -2040,11 +2045,12 @@ something wrong in it.
 | `twins/places.Functions.maps` | hl-bytecode | `is not compiled: the operator ??=` |
 | `twins/places.Functions.enums` | hl-bytecode | `is not compiled: the operator ??=` |
 | `twins/places.Functions.ofAbstracts` | hl-bytecode | `is not compiled: the operator ??=` |
-| `twins/places.Functions.besideFunction` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `answers differs at 1-2 of 2: "threw Int is not a function" for "6"` |
+| `twins/places.Functions.besideFunction` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `a function without types tells what a type parameter stands for only by its first use` |
 | `twins/places.Functions.besideFunction` | hl-bytecode | `answers differs at 1-2 of 2: "threw Int is not a function" for "6" [the operator ??=]` |
-| `twins/places.Functions.besideFunction (interpreted: places.Till)` | hxcpp-cppia, hxcpp-cppia-jit | `answers differs at 1-2 of 2: "threw Int is not a function" for "6" [uses world.places.Till, which is interpreted]` |
+| `twins/places.Functions.besideFunction (interpreted: places.Till)` | hxcpp-cppia, hxcpp-cppia-jit | `a function without types tells what a type parameter stands for only by its first use` |
 | `twins/places.Functions.besideFunction (interpreted: places.Till)` | hl-bytecode | `answers differs at 1-2 of 2: "threw Int is not a function" for "6" [the operator ??=]` |
-| `twins/places.Functions.besideFunction (interpreted: places.Functions)` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `answers differs at 1-2 of 2: "threw Int is not a function" for "6"` |
+| `twins/places.Functions.besideFunction (interpreted: places.Functions)` | hxcpp-cppia, hxcpp-cppia-jit | `a function without types tells what a type parameter stands for only by its first use` |
+| `twins/places.Functions.besideFunction (interpreted: places.Functions)` | hl-bytecode | `answers differs at 1-2 of 2: "threw Int is not a function" for "6"` |
 | `twins/places.Lists.variables` | hl-bytecode | `is not compiled: the operator ??=` |
 | `twins/places.Lists.branches` | hl-bytecode | `is not compiled: the operator ??=` |
 | `twins/places.Lists.arguments` | hl-bytecode | `is not compiled: the operator ??=` |
@@ -2253,7 +2259,7 @@ something wrong in it.
 | `twins/ways.Enums.byFloats (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-5 of 5: "threw Cannot call tell" for "two"` |
 | `twins/ways.Functions.fromWhole` | hl-bytecode | `answers differs at 1-17 of 17: "threw Cannot call tell" for "as" [its static Till.b holds an object made before its c...` |
 | `twins/ways.Functions.fromWhole (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-17 of 17: "threw Cannot call tell" for "as"` |
-| `twins/ways.Functions.withoutTypes` | hxcpp-cppia, hxcpp-cppia-jit | `answers differs at 11-13,26,29 of 30: "as" for "via"` |
+| `twins/ways.Functions.withoutTypes` | hxcpp-cppia, hxcpp-cppia-jit | `a function written without types is not told apart where an abstract takes several types of functions` |
 | `twins/ways.Functions.withoutTypes` | hl-bytecode | `answers differs at 1-30 of 30: "threw Cannot call tell" for "as" [its static Till.b holds an object made before its c...` |
 | `twins/ways.Functions.withoutTypes (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-30 of 30: "threw Cannot call tell" for "as"` |
 | `twins/ways.Functions.fromDynamic` | hl-bytecode | `answers differs at 1-20 of 20: "threw Cannot call tell" for "as" [its static Till.b holds an object made before its c...` |
@@ -2302,7 +2308,7 @@ something wrong in it.
 | `twins/ways.Maps.fromFloats (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-7 of 7: "threw Cannot call tell" for "via"` |
 | `twins/ways.Maps.fromByNumber` | hl-bytecode | `answers differs at 1-10 of 10: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its ...` |
 | `twins/ways.Maps.fromByNumber (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-10 of 10: "threw Cannot call tell" for "via"` |
-| `twins/ways.Maps.besideInterface` | hxcpp-cppia, hxcpp-cppia-jit | `answers differs at 1-3,6,10 of 10: "as" for "via"` |
+| `twins/ways.Maps.besideInterface` | hxcpp-cppia, hxcpp-cppia-jit | `IMap and Map are one kind in compiled scripts` |
 | `twins/ways.Maps.besideInterface` | hl-bytecode | `answers differs at 1-10 of 10: "threw Cannot call tell" for "via" [its static Till.b holds an object made before its ...` |
 | `twins/ways.Maps.besideInterface (interpreted: ways.Till)` | hl-bytecode | `answers differs at 1-10 of 10: "threw Cannot call tell" for "via"` |
 | `twins/ways.Maps.fromInterface` | hl-bytecode | `answers differs at 1-2 of 2: "threw Cannot call tell" for "as" [its static Till.b holds an object made before its cla...` |
@@ -2958,7 +2964,7 @@ something wrong in it.
 | `haxe issues/Issue4322.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4323.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4324.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue4327.test` | hl-bytecode | `answers fails at 0: "threw Invalid function function#709494A0" for "an answer" [extends Test, which is not a class th...` |
+| `haxe issues/Issue4327.test` | hl-bytecode | `answers fails at 0: "threw Invalid function function#70B9A900" for "an answer" [extends Test, which is not a class th...` |
 | `haxe issues/Issue4329.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4337.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4343.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
@@ -3018,7 +3024,7 @@ something wrong in it.
 | `haxe issues/Issue4757.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4757.test2` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4777.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue4798.test` | hl-bytecode | `answers fails at 0: "b" for function#705A22E0 [extends Test, which is not a class this can extend]` |
+| `haxe issues/Issue4798.test` | hl-bytecode | `answers fails at 0: "b" for function#708CD7E0 [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue4809.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4810.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue4819.test` | hl-bytecode | `answers fails at 0: 32 for null [extends Test, which is not a class this can extend]` |
@@ -3314,8 +3320,7 @@ something wrong in it.
 | `haxe issues/Issue8032.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue8050.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue8053.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue8075.test` | hxcpp-interp, hl-interp, hlvm-interp | `the element type of an array is not known from what is put in later` |
-| `haxe issues/Issue8075.test` | hxcpp-cppia, hxcpp-cppia-jit | `answers fails at 10: 0 for null` |
+| `haxe issues/Issue8075.test` | hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hlvm-interp | `the element type of an array is not known from what is put in later` |
 | `haxe issues/Issue8075.test` | hl-bytecode | `answers fails at 0: 0 for null [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue8079.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue8101.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
@@ -3464,7 +3469,7 @@ something wrong in it.
 | `haxe issues/Issue9795.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9797.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9813.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
-| `haxe issues/Issue9836.test` | hl-bytecode | `answers fails at 0: 1 for 6.14710176724629e-315 [extends Test, which is not a class this can extend]` |
+| `haxe issues/Issue9836.test` | hl-bytecode | `answers fails at 0: 1 for 6.14747416428618e-315 [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue9870.test` | hl-bytecode | `answers fails at 0: "threw Null access" for "an answer" [extends Test, which is not a class this can extend]` |
 | `haxe issues/Issue9874.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |
 | `haxe issues/Issue9883.test` | hl-bytecode | `is not compiled: extends Test, which is not a class this can extend` |

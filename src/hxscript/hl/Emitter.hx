@@ -1608,7 +1608,11 @@ class Emitter {
 	function invokeLoosely(owner:Expr, name:String, args:Array<Expr>, wish:Int):Int {
 		var regs:Array<Int> = operands([owner].concat(args), [for (_ in 0...args.length + 1) 'Dynamic']);
 		var self:Int = regs.shift();
-		return singly('invoke', [self, text(name)], regs, wish);
+		var at:Int = number(Loader.hash(name));
+		var reader:Int = number(Loader.hash('get_' + name));
+		if (name == 'push' && regs.length == 1)
+			return foreign(SUPPORT, 'push', [self, regs[0], at, reader], wish);
+		return singly('invoke', [self, text(name), at, reader], regs, wish);
 	}
 
 	/** @return What a method gives that is called by its seat. */

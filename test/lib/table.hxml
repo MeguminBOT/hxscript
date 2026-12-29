@@ -5,6 +5,8 @@
 #   HXS_RECORD=1 haxe test/lib/table.hxml     also write what fails into test/known-failing.txt
 #
 # Exits non-zero when an answer is wrong that the list does not name, or a listed one is right.
+-cp src
+-cp test/common/fixtures
 -cp test/lib
 -main Table
 --interp

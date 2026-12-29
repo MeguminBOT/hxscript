@@ -139,34 +139,55 @@ class Support {
 		return o is hl.types.ArrayBase || o is hl.types.ArrayDyn;
 	}
 
-	/** @return What a method gives that is called by its name. */
-	public static function invoke0(o:Dynamic, name:String):Dynamic {
-		return call0(Compiled.method(o, name));
+	/**
+	 * @param o What a method is called on.
+	 * @param name The method.
+	 * @param at Its name as HashLink has it.
+	 * @param reader The name of the function that reads a property of that name, as HashLink has it.
+	 * @return It, or what stands in for it.
+	 */
+	static function method(o:Dynamic, name:String, at:Int, reader:Int):Dynamic {
+		if (o == null || o is ICustomReflection)
+			return Compiled.method(o, name);
+
+		var read:Dynamic = hl.Api.getField(o, reader);
+		var f:Dynamic = read == null ? hl.Api.getField(o, at) : read();
+		return Reflect.isFunction(f) ? f : @:privateAccess Compiled.standIn(o, name);
 	}
 
-	/** @return What a method gives that is called by its name. */
-	public static function invoke1(o:Dynamic, name:String, a:Dynamic):Dynamic {
-		return isList(o) ? invokeAll(o, name, [a]) : call1(Compiled.method(o, name), a);
+	/** @return What a method gives that is called by its name. See `method`. */
+	public static function invoke0(o:Dynamic, name:String, at:Int, reader:Int):Dynamic {
+		return call0(method(o, name, at, reader));
 	}
 
-	/** @return What a method gives that is called by its name. */
-	public static function invoke2(o:Dynamic, name:String, a:Dynamic, b:Dynamic):Dynamic {
-		return isList(o) ? invokeAll(o, name, [a, b]) : call2(Compiled.method(o, name), a, b);
+	/** @return What a method gives that is called by its name. See `method`. */
+	public static function invoke1(o:Dynamic, name:String, at:Int, reader:Int, a:Dynamic):Dynamic {
+		return isList(o) ? invokeAll(o, name, at, reader, [a]) : call1(method(o, name, at, reader), a);
 	}
 
-	/** @return What a method gives that is called by its name. */
-	public static function invoke3(o:Dynamic, name:String, a:Dynamic, b:Dynamic, c:Dynamic):Dynamic {
-		return isList(o) ? invokeAll(o, name, [a, b, c]) : call3(Compiled.method(o, name), a, b, c);
+	/** @return What a method gives that is called by its name. See `method`. */
+	public static function invoke2(o:Dynamic, name:String, at:Int, reader:Int, a:Dynamic, b:Dynamic):Dynamic {
+		return isList(o) ? invokeAll(o, name, at, reader, [a, b]) : call2(method(o, name, at, reader), a, b);
 	}
 
-	/** @return What a method gives that is called by its name. */
-	public static function invoke4(o:Dynamic, name:String, a:Dynamic, b:Dynamic, c:Dynamic, d:Dynamic):Dynamic {
-		return isList(o) ? invokeAll(o, name, [a, b, c, d]) : call4(Compiled.method(o, name), a, b, c, d);
+	/** @return What a method gives that is called by its name. See `method`. */
+	public static function invoke3(o:Dynamic, name:String, at:Int, reader:Int, a:Dynamic, b:Dynamic, c:Dynamic):Dynamic {
+		return isList(o) ? invokeAll(o, name, at, reader, [a, b, c]) : call3(method(o, name, at, reader), a, b, c);
 	}
 
-	/** @return What a method gives that is called by its name. */
-	public static function invokeAll(o:Dynamic, name:String, args:Array<Dynamic>):Dynamic {
-		var f:Dynamic = Compiled.method(o, name);
+	/** @return What a method gives that is called by its name. See `method`. */
+	public static function invoke4(o:Dynamic, name:String, at:Int, reader:Int, a:Dynamic, b:Dynamic, c:Dynamic, d:Dynamic):Dynamic {
+		return isList(o) ? invokeAll(o, name, at, reader, [a, b, c, d]) : call4(method(o, name, at, reader), a, b, c, d);
+	}
+
+	/** @return What the method `push` gives, which most often is the one of a list. See `method`. */
+	public static function push(o:Dynamic, v:Dynamic, at:Int, reader:Int):Dynamic {
+		return o is hl.types.ArrayDyn ? Elements.push(o, v) : invoke1(o, 'push', at, reader, v);
+	}
+
+	/** @return What a method gives that is called by its name. See `method`. */
+	public static function invokeAll(o:Dynamic, name:String, at:Int, reader:Int, args:Array<Dynamic>):Dynamic {
+		var f:Dynamic = method(o, name, at, reader);
 		if (isList(o))
 			Elements.fitArguments(o, name, args);
 		return callAll(f, args);
