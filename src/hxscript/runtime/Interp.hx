@@ -4780,6 +4780,18 @@ class Interp {
 		return createEnum(t, i);
 	}
 
+	/** @return Arguments for a constructor of an enum of the host, with null for the optional ones that were left out. */
+	static function wholeArguments(t:Dynamic, i:Int, args:Array<Dynamic>):Array<Dynamic> {
+		switch (Members.member(HaxeType.getEnumName(t), HaxeType.getEnumConstructs(t)[i], true)) {
+			case CTFun(takes, _) if (takes.length > args.length && takes[args.length].match(CTOpt(_))):
+				args = args.copy();
+				while (args.length < takes.length && takes[args.length].match(CTOpt(_)))
+					args.push(null);
+			case _:
+		}
+		return args;
+	}
+
 	/**
 	 * Makes a value of an enum of the host. For one of the library it is noted what is given for its type parameters.
 	 *
@@ -4791,7 +4803,7 @@ class Interp {
 	function createLent(t:Dynamic, i:Int, args:Array<Dynamic>):Dynamic {
 		var of:Null<EnumDecl> = Shapes.any ? Externs.enumOf(t) : null;
 		if (of == null)
-			return createEnum(t, i, unboxed(args));
+			return createEnum(t, i, wholeArguments(t, i, unboxed(args)));
 
 		var given:Null<Array<Null<CType>>> = TypeParams.toldBy(of.params, [for (at in 0...args.length) Externs.takenBy(of, of.names[i], at)], args);
 		var made:Dynamic = createEnum(t, i, args.map(given == null ? AbstractTools.underlying : AbstractTools.opened));
@@ -11541,7 +11553,7 @@ class Interp {
 				return fcall(under, f, args);
 		}
 
-		if (Shapes.any && TypeParams.any && f.isTypeIdentifier() && Externs.enumOf(o) != null) {
+		if (f.isTypeIdentifier() && TypeTools.isEnumType(o)) {
 			var at:Int = Type.getEnumConstructs(o).indexOf(f);
 			if (at >= 0)
 				return createLent(o, at, args);

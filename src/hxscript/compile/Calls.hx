@@ -1140,7 +1140,11 @@ class Calls {
 				return body.make(ECall(callee, given.args), KHost(Type.getEnumName(type), [for (param in names) given.bound.get(param) ?? KUnknown]));
 			}
 
-			var given:Given = open(args, [], Known.constructed(type, name, body.shape.scope));
+			var takes:Null<Array<Parameter>> = Known.constructed(type, name, body.shape.scope);
+			var given:Given = open(args, [], takes);
+			if (takes != null && given.spread == null)
+				while (given.args.length < takes.length && takes[given.args.length].opt)
+					given.args.push(body.nothing().e);
 			var kind:Kind = KHost(Type.getEnumName(type), params ?? []);
 			if (type != Type.ValueType)
 				return body.make(ECall(callee, given.args), kind);

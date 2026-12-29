@@ -23,6 +23,10 @@ class Contained {
 		Say.that(shown(Pair(["red"], Flat)));
 		Say.that(shown(Pair(["red", 5], Both)));
 		Say.that(shown(Pair([])));
+		var by:Array<Tint>->?Axes->Stroke = Pair;
+		Say.that(shown(by([Tint.RED])));
+		Say.that(shown(Stroke.Pair([Tint.RED, Tint.RED])));
+		Say.that(Type.enumParameters(Pair([])).length);
 		var stroke = Stroke.Colored("red", 2);
 		Say.that(shown(stroke));
 		Say.that(stroke.match(Colored(_, 2)));
