@@ -29,6 +29,7 @@ class CompiledTest {
 		reloaded();
 		homes();
 		apart();
+		unbridged();
 		unstarted();
 		once();
 		added();
@@ -194,6 +195,22 @@ class CompiledTest {
 				TestCase.eq('"$name" read by a base, ${isCompiled ? 'compiled' : 'interpreted'}', call(env, 'p.Next'), want);
 			}
 		}
+	}
+
+	/** A class over one of the host that no bridge was made for: interpreted it says so, compiled it needs none. */
+	static function unbridged():Void {
+		var source:String = 'class Twice extends HostItem {\n\tpublic function new(n:Int) {\n\t\tsuper(n + 1);\n\t\ttag = "own";\n\t}\n'
+			+ '\toverride public function twice():Int return super.twice() * 10;\n'
+			+ '\tpublic static function go():String {\n\t\tvar one:HostItem = new Twice(1);\n\t\treturn one.twice() + one.tag;\n\t}\n}\n';
+
+		Compiler.reset();
+		var said:String = try Std.string(call(world([source]), 'p.Twice')) catch (e:Dynamic) Std.string(e);
+		TestCase.ok('a base without a bridge says so, interpreted', said.indexOf('HostItem can\'t be extended for scripting') >= 0);
+
+		Compiler.reset();
+		var env:Environment = unborn([source]);
+		TestCase.eq('a class over it is compiled', compiledOf(Compiler.compile(env), ['Twice']), 'Twice');
+		TestCase.eq('and answers', call(env, 'p.Twice'), '40own');
 	}
 
 	/** A world that is compiled before the host starts it. */

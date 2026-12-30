@@ -1478,6 +1478,8 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 			return _extending;
 
 		var type:Dynamic = ScriptedTools.resolveType(decl.extend, module, interp);
+		if (type == haxe.ds.EnumValueMap)
+			type = hxscript.runtime.ScriptedEnumMap;
 		unbridged = type == null || type is ScriptedClass || ScriptedTools.isBridged(type) ? null : type;
 		_extending = type == null || (unbridged != null && isForCompiler) ? null : ScriptedTools.resolve(type);
 		_extendingResolved = true;

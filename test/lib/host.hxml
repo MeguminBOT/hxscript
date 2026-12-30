@@ -9,13 +9,14 @@
 -cp test/common/fixtures
 -cp test/lib
 -D hxs_host
+# What `-lib hxscript` defines, which has the library set itself up as in any host.
+-D hxscript
 --macro HostFiles.add()
 --macro hxscript.macro.Keep.run()
 --macro hxscript.setup.Autowire.run()
 --macro hxscript.macro.Stack.deepen()
 
-# The host classes a script may extend. Fixtures rather than classes of the standard library, most of
-# which no bridge can be generated for.
+# The host classes a script may extend, beside those of the standard library every build has.
 -D hxscript_bridge_types=HostBase,HostSilent,HostSilent.HostStill,HostSilent.HostPlacing,HostQuirk,HostShaped,HostOpenReturn,HostFinalField,app.HostShadow,HostPrivateInit,HostEnumSwitch,HostNamedType,HostNamedReflect,HostPrivateType,HostIndexOf,HostMarked,HostKinded,HostKeptNull,HostOptionalBool,HostUIntString,hostalias.Input,HostBagUser,HostTwinNew,HostPrivateStatic,HostStaticRead,HostImportStatic,HostSwitchField,HostSwitchMethod,HostSwitchStatic,HostSwitchRoot,HostCatchName,HostSwitchPattern,HostInlinedReceiver,HostShimmed,HostActor,HostTold,HostSealed,HostPlaced,HostLoader,HostCalling,HostHolding,HostRetyped,HostRetypedLow,HostGathering,hostaim.Aim,hostaim.Aims,hostaim.Aims.AimGroup,hostaim.Tints
 
 # The host types a script names without extending them.

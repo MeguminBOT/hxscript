@@ -161,10 +161,6 @@ js-interp|loose host arrays/host reads the structures of an array a script gave 
 js-interp|imports/Math|answers threw Unknown identifier: floor
 js-interp|host classes/host method, arguments left out in the middle|answers a:undefined:null:undefined a:null:null:t a:null:true:null a:3:null:t a:3:true:t
 js-interp|host classes/host static function imported, arguments left out|answers 1xfalse world.T.answer:true anullt a2undefined a2z
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|host classes/no bridge, an output of the library|the host has no bridge for the class
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|host classes/no bridge, an input of the library|the host has no bridge for the class
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|host classes/no bridge, two classes over a class of the library|the host has no bridge for the class
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp,js-interp,neko-interp|host classes/no bridge, a map of the library|the host has no bridge for the class
 js-interp|host classes/abstract with a class for every type, by the type of the values|answers wholes3,fractions2,flags1,functions0,objects2,0,7,0.5,true,a,,3
 js-interp|overrides/arguments the host leaves out, optional in the script|answers null/null/null/null/true 1/null/null/null/true 1/2.5/false/null/true null/null/true/d/false|undefined,undefined,null,undefined,truetrue 1,undefined,null,undefined,truetrue 1,2.5,false,undef...
 hl-interp,hlvm-interp|overrides/arguments the host leaves out, with default values of the script|which Bool a call leaves out cannot be told on HashLink
@@ -215,9 +211,7 @@ eval-interp|haxe tests/TestBasetypes.testString|ends the process
 eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|haxe tests/TestEReg.test|escapes of a regular expression are read the way scripts always had them
 eval-interp|haxe issues/Issue10073.test|answers fails at 38-39: 39 for 72
 eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|haxe issues/Issue3753.test|its second half is a macro
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp|haxe issues/Issue5086.test|the host has no bridge for the class
 eval-interp|haxe issues/Issue6215.test|answers fails at 6: "threw Invalid operation: null + null" for "an answer"
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp|haxe issues/Issue6446.test|the host has no bridge for the class
 eval-interp|haxe issues/Issue6674.test|answers fails at 6: "threw Unexpected value , expected Array" for "an answer"
 hl-interp,hl-bytecode,hlvm-interp|haxe issues/Issue6674.test|a text called with an index is no function
 eval-interp|haxe issues/Issue9744.testExternProperty|answers fails at 6: "threw Extern function world.unit.issues.NativeVirtualArray.new is not implemented" for "an answer"

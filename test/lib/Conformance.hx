@@ -122,6 +122,9 @@ class Conformance {
 		Inheritance.run(world);
 		section('host classes');
 		HostClasses.run(world);
+		targets = ['cpp', 'hl'];
+		HostClasses.overLibrary(world);
+		targets = [];
 		section('overrides');
 		Overrides.run(world);
 		section('host statics');

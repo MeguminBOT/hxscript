@@ -105,13 +105,13 @@ class Banner {
 			return;
 
 		/**
-		 * The library's own preset is not a detection. It is in every build by definition, and a line
-		 * saying hxscript wired hxscript is a line nobody learns anything from.
+		 * What is in every build by definition is not a detection, and a line saying hxscript wired
+		 * hxscript is a line nobody learns anything from.
 		 */
 		var detected:Array<String> = [];
 
 		for (title in libraries)
-			if (title != 'hxscript')
+			if (title != hxscript.setup.Presets.CORE.title && title != hxscript.setup.Presets.LIBRARY.title)
 				detected.push(title);
 
 		line('wired', detected.length == 0 ? 'no game library detected, the interpreter alone' : detected.join(', '));
