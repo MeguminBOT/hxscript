@@ -465,7 +465,8 @@ world.variables.set("roll", function(sides:Int) return 1 + Std.random(sides));
 world.start();
 ```
 
-Every module and script in that world sees the same `world.variables`.
+Every module and script in that world sees the same `world.variables`. A host that compiles its scripts
+calls [`Compiler.compile(world)`](#compile-in-place-of-starting) in place of the last line.
 
 The `[]` is the module's package, and it has to be the package the script itself declares. Walk
 subdirectories and the segments below the source root are that package, so a script in `scripts/ai/`
@@ -649,8 +650,8 @@ import hxscript.macro.Expose;
 Compiler.ambient = Expose.ambient();
 Compiler.statics = Expose.statics();
 
-// once per world, whenever you want it compiled
-var report = Compiler.compile(env);
+// once per world, in place of world.start()
+var report = Compiler.compile(world);
 
 for (skip in report.skipped)
     trace('interpreting ${skip.name}: ${skip.reason}');
@@ -661,6 +662,28 @@ against the world and turns substitution on. A module it cannot take is reported
 interpreter, so the call is safe on any world and safe to repeat. Calling it again after a reload
 binds what it built last time rather than compiling twice. Both paths produce the same class, so
 nothing downstream needs to know which one it got.
+
+### Compile in place of starting
+
+`Compiler.compile` starts the world as well. It sets the types up, compiles them, and only then lets
+anything of a script run. So `static var boss = spawnBoss()` spawns one boss, and it does so in the
+compiled class. In a build without a compiler the same call only starts the world, so a host needs no
+second path for that.
+
+Modules that are added to a world later are offered by themselves. The call stands for `init`, `start`
+and `startTypes`:
+
+```haxe
+world.addModule(added);
+Compiler.compile(world, [added]);
+```
+
+A world that was started before can be compiled too. Nothing runs a second time: what a static holds by
+then is what the compiled class goes on with. What cannot be taken over is an object, because it cannot
+become one of another class. So a class of which an object was made before stays interpreted, and with it
+every module that names the class. `report.skipped` says so: `an object of mods.Boss was made before it
+could be compiled`. One static holding a `new Boss()` is enough for that, and it makes no difference
+whether the object is still in use.
 
 > **The two `Compiler` lines are the trap.** Anything you give scripts through `Config` or through
 > `@:scriptAmbient` is injected into an *interpreter*, and compiled code does not have one. A bare

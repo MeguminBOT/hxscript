@@ -6,6 +6,7 @@ import hxscript.compile.Literals.Composed;
 import hxscript.lib.stdlib.Abstracts;
 import hxscript.syntax.Expr;
 import hxscript.types.IScriptedType;
+import hxscript.types.Needs;
 import hxscript.types.ScriptedAbstract;
 import hxscript.types.ScriptedClass;
 import hxscript.types.ScriptedEnum;
@@ -101,7 +102,8 @@ class Lower {
 		var type:Null<IScriptedType> = module.types.get(TypeTools.pathToString(name, module.pack));
 		if (type == null)
 			throw new Unsupported('$name, which the module does not know');
-		if (type.failed || !type.initialized)
+		var holder:Null<ScriptedClass> = Needs.classOf(type);
+		if (type.failed || !(holder == null ? type.initialized : holder.usable))
 			throw new Unsupported('$name, which did not start');
 		return type;
 	}
@@ -252,6 +254,8 @@ class Lower {
 			access: hasRest ? field.access.filter(one -> one != APrivate && one != APublic).concat([APublic]) : field.access,
 			kind: KFunction({args: composed.args, expr: composed.e, ret: ret})
 		});
+		if (isStatic && !world.isApart && shape.type.isRebound(field.name))
+			fields.push(replaced(shape, field, pos));
 
 		if (!hasRest || above != null)
 			return;
@@ -366,50 +370,76 @@ class Lower {
 	function kept(shape:Shape, field:FieldDecl, v:VarDecl, fields:Array<FieldDecl>, pos:Position):Void {
 		check(field, v, pos);
 		var type:Null<CType> = v.type == null ? null : Types.written(world.held(shape, field));
-		var expr:Null<Expr> = null;
-		var goesOn:Bool = shape.type.restored.exists(field.name);
-
-		if (v.expr != null || goesOn) {
-			var body:Body = new Body(world, shape, true, field.name);
-			var kind:Null<Kind> = v.type == null && !goesOn ? null : world.held(shape, field);
-			var given:Term = body.settled(goesOn ? null : v.expr, function():Term {
-				var term:Term = goesOn ? before(body, shape.type.path, field.name, pos) : body.value(v.expr, kind);
-				term = kind == null ? body.convert.open(term) : body.convert.to(term, kind);
-				if (kind != null && Types.isLoose(term.kind, kind))
-					world.loosen(shape, field);
-				return term;
-			});
-			append(fields, body.frame.statics);
-
-			expr = given.e;
-			if (body.out.length > 0 || given.kind == KNever) {
-				var name:String = field.name + '@first';
-				fields.push({
-					name: name,
-					meta: [],
-					access: [AStatic, APrivate],
-					kind: KFunction({args: [], expr: {e: EBlock(body.out.concat([{e: EReturn(given.e), pos: pos}])), pos: pos}, ret: type})
-				});
-				expr = {e: ECall({e: EField({e: EIdent(World.nameOf(shape.declared)), pos: pos}, name, false), pos: pos}, []), pos: v.expr?.pos ?? pos, t: given.e.t};
-			}
-		}
-
 		fields.push({
 			name: field.name,
 			meta: field.meta,
 			access: field.access,
-			kind: KVar({get: v.get, set: v.set, expr: expr, type: type, isFinal: null, rank: shape.type.ranks.get(field.name)})
+			kind: KVar({
+				get: v.get,
+				set: v.set,
+				expr: v.expr == null ? null : worked(shape, field, v, v.expr, type, fields, pos),
+				type: type,
+				isFinal: null,
+				rank: shape.type.ranks.get(field.name),
+				kept: world.isApart || !shape.type.takesOver(field, v) ? null : worked(shape, field, v, null, type, fields, pos)
+			})
 		});
 	}
 
-	/** @return What a static held in the world before, with which it goes on. */
-	function before(body:Body, path:String, name:String, pos:Position):Term {
+	/**
+	 * @param shape The class.
+	 * @param field The static.
+	 * @param v Its declaration.
+	 * @param written What it is to hold, or null for what it held before its class was compiled.
+	 * @param type The type it has in what comes out.
+	 * @param fields Gets the functions made for that.
+	 * @param pos Where the class stands.
+	 * @return What works that out.
+	 */
+	function worked(shape:Shape, field:FieldDecl, v:VarDecl, written:Null<Expr>, type:Null<CType>, fields:Array<FieldDecl>, pos:Position):Expr {
+		var body:Body = new Body(world, shape, true, field.name);
+		var kind:Null<Kind> = v.type == null && written != null ? null : world.held(shape, field);
+		var given:Term = body.settled(written, function():Term {
+			var term:Term = written == null ? before(body, shape.type, field.name, pos) : body.value(written, kind);
+			term = kind == null ? body.convert.open(term) : written == null && Types.isAbstract(kind) ? body.abstracts.asItIs(term, kind) : body.convert.to(term, kind);
+			if (kind != null && Types.isLoose(term.kind, kind))
+				world.loosen(shape, field);
+			return term;
+		});
+		append(fields, body.frame.statics);
+		if (body.out.length == 0 && given.kind != KNever)
+			return given.e;
+
+		var name:String = field.name + (written == null ? '@before' : '@first');
+		fields.push({
+			name: name,
+			meta: [],
+			access: [AStatic, APrivate],
+			kind: KFunction({args: [], expr: {e: EBlock(body.out.concat([{e: EReturn(given.e), pos: pos}])), pos: pos}, ret: type})
+		});
+		return {e: ECall({e: EField({e: EIdent(World.nameOf(shape.declared)), pos: pos}, name, false), pos: pos}, []), pos: written?.pos ?? pos, t: given.e.t};
+	}
+
+	/** @return What puts the function that took the place of a `dynamic` one there again once that is compiled. */
+	function replaced(shape:Shape, field:FieldDecl, pos:Position):FieldDecl {
+		var held:Term = before(new Body(world, shape, true, field.name), shape.type, field.name, pos);
+		var into:Expr = {e: EField({e: EIdent(World.nameOf(shape.declared)), pos: pos}, field.name, false), pos: pos};
+		return {
+			name: field.name + Step.KEPT,
+			meta: [],
+			access: [AStatic, APrivate],
+			kind: KVar({get: null, set: null, expr: {e: EBinop('=', into, held.e), pos: pos}, type: null, isFinal: null})
+		};
+	}
+
+	/** @return What a static held before its class was compiled, with which it goes on. */
+	function before(body:Body, type:ScriptedClass, name:String, pos:Position):Term {
 		body.at = pos;
 		var held:Snapshot = new Snapshot(module.interp.environment);
-		held.of(path, name);
+		held.before(type, name);
 		if (held.isForeign)
 			throw new Unsupported('$name, which goes on with an object of a script as it was before', pos);
-		return body.helper('kept', [body.text(path), body.text(name)], KAny, false);
+		return body.helper('kept', [body.text(type.path), body.text(name)], KAny, false);
 	}
 
 	/** Lets `static function __init__` run when the statics get their first values, as a loader may run it in another order. */

@@ -3,6 +3,7 @@ import hxscript.Module;
 import hxscript.Script;
 import hxscript.compile.Compiler;
 import hxscript.compile.Report;
+import hxscript.compile.Skip;
 import hxscript.error.Diagnostic;
 import hxscript.error.Sink;
 import hxscript.types.ScriptedClass;
@@ -44,6 +45,9 @@ class ConformanceProbe {
 
 	/** Whether nothing is compiled, which is what makes a column an interpreted one. */
 	static var interpretOnly:Bool = !Compiler.available;
+
+	/** Whether every world is started before it is compiled, as a host may do. */
+	static var isStarting:Bool = false;
 
 	/** The index to start at, so that a run can be resumed past a case that ended the process. */
 	static var from:Int = 0;
@@ -92,6 +96,8 @@ class ConformanceProbe {
 					rows = true;
 				case '--interp':
 					interpretOnly = true;
+				case '--started':
+					isStarting = true;
 				case '--nojit':
 					#if (hxscript_cppia || hxscript_hl)
 					Compiler.jit = false;
@@ -152,7 +158,9 @@ class ConformanceProbe {
 				offered.push(module);
 		}
 
-		env.start();
+		var isFirst:Bool = isStarting || question.isStarted == true;
+		if (interpretOnly || isFirst)
+			env.start();
 
 		var path:String = Conformance.named(question.entry, index);
 		var status:String = 'ok';
@@ -161,10 +169,12 @@ class ConformanceProbe {
 
 		if (!interpretOnly) {
 			var report:Report = Compiler.compile(env, offered);
+			var left:Array<Skip> = report.skipped.concat(report.failed);
+			var isLeft:Bool = isFirst && left.length > 0 && !Lambda.exists(left, skip -> skip.reason.indexOf(' was made before it could be compiled') < 0);
 
-			if (report.skipped.length + report.failed.length > 0) {
+			if (left.length > 0 && !isLeft) {
 				status = 'refused';
-				said.insert(0, {phase: PEmit, message: (report.skipped.concat(report.failed))[0].reason, fatal: false});
+				said.insert(0, {phase: PEmit, message: left[0].reason, fatal: false});
 			}
 
 			#if (hxscript_cppia || hxscript_hl)
@@ -177,7 +187,7 @@ class ConformanceProbe {
 				via = 'class';
 			else if (report.compiled.indexOf(path + '.' + question.method) >= 0)
 				via = 'method';
-			else if (status == 'ok' && question.interpreted.indexOf(question.entry) < 0)
+			else if (status == 'ok' && !isLeft && question.interpreted.indexOf(question.entry) < 0)
 				status = 'refused';
 		}
 

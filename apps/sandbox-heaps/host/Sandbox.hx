@@ -152,7 +152,10 @@ class Sandbox {
 		}
 
 		try {
-			world.start();
+			if (compileNow)
+				compile();
+			else
+				world.start();
 		} catch (e:Dynamic) {
 			if (Std.isOfType(e, haxe.Exception))
 				hxscript.error.Sink.caught(cast e, PType, 'starting ${project.name}');
@@ -161,9 +164,6 @@ class Sandbox {
 
 			typeErrors++;
 		}
-
-		if (compileNow)
-			compile();
 
 		guard();
 
@@ -198,17 +198,15 @@ class Sandbox {
 	}
 
 	/**
-	 * Compiles the world to bytecode where this build can.
+	 * Compiles the world to bytecode where this build can, and starts it.
 	 *
 	 * Both paths produce the same class, so nothing downstream needs to know which one it got. A
 	 * module the emitter refuses is reported and left interpreted, and a module the loader refuses
 	 * no longer takes the application with it.
 	 *
-	 * Deferred to whoever is about to run something, and idempotent, so the caller can ask without
-	 * knowing whether an earlier one already did. Safe to leave until then because a world sitting in
-	 * the list has run nothing: substituting a compiled class for a scripted one is only hazardous once
-	 * something holds an instance or has written to a static, and between being read and being run,
-	 * nothing has.
+	 * This is what a world that is about to run is started by. One that was only read, for the list,
+	 * was started interpreted: its statics have their first values already, and a class of which one of
+	 * those is an object stays as it is.
 	 */
 	public static function compile():Void {
 		if (world == null || compiledWorld)
@@ -221,12 +219,14 @@ class Sandbox {
 		#if hxscript_hl
 		if (!hxscript.compile.Compiler.available) {
 			compiled = 'interpreted: ' + hxscript.compile.Compiler.unavailable();
+			start();
 			guard();
 			return;
 		}
 
 		if (!studio.Settings.compiling()) {
 			compiled = 'interpreted (by choice)';
+			start();
 			guard();
 			return;
 		}
@@ -250,7 +250,14 @@ class Sandbox {
 		guard();
 		#else
 		compiled = 'interpreted (built without -D hxscript_hl)';
+		start();
 		#end
+	}
+
+	/** Starts the world, unless it was already. */
+	static function start():Void {
+		if (!Lambda.exists(world.modules, module -> module.started))
+			world.start();
 	}
 
 	/**

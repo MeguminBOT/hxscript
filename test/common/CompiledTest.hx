@@ -30,7 +30,9 @@ class CompiledTest {
 		homes();
 		apart();
 		unstarted();
-		renewed();
+		once();
+		added();
+		held();
 		made();
 		safe();
 		kept();
@@ -41,15 +43,28 @@ class CompiledTest {
 
 	/** Puts modules, each in package `p` and named after the class it starts with, into a world and starts it. */
 	static function world(sources:Array<String>):Environment {
-		var env:Environment = new Environment();
-
-		for (source in sources) {
-			var name:String = source.substr(source.indexOf('class ') + 6).split(' ')[0];
-			env.addModule(new Module('package p;\n' + source, name, ['p'], name + '.hx'));
-		}
-
+		var env:Environment = unborn(sources);
 		env.start();
 		return env;
+	}
+
+	/** Like `world`, without starting it. */
+	static function unborn(sources:Array<String>):Environment {
+		var env:Environment = new Environment();
+		for (source in sources)
+			env.addModule(module(source));
+		return env;
+	}
+
+	/** @return A module in package `p` with the name of the class it starts with. */
+	static function module(source:String):Module {
+		var name:String = source.substr(source.indexOf('class ') + 6).split(' ')[0];
+		return new Module('package p;\n' + source, name, ['p'], name + '.hx');
+	}
+
+	/** @return Which of some classes of package `p` are compiled. */
+	static function compiledOf(report:Report, names:Array<String>):String {
+		return names.filter(name -> report.compiled.indexOf('p.$name') >= 0).join(',');
 	}
 
 	/** Calls a static of a class of a world, through the class that stands in for it when there is one. */
@@ -81,32 +96,26 @@ class CompiledTest {
 		TestCase.eq('both answer', call(env, 'p.Good') + ',' + call(env, 'p.Bad'), '42,1');
 	}
 
-	/** A module whose static initialiser throws costs no other module, whenever it throws. */
+	/** A first value that throws leaves its static unset and is told, and costs neither its class nor another one. */
 	static function threw():Void {
 		var sources:Array<String> = [
-			'class Odd {\n\tstatic var v:Int = CompiledTest.armed ? throw "boot" : 1;\n\tpublic static function go():Int return v;\n}\n',
+			'class Odd {\n\tstatic var v:Int = CompiledTest.armed ? throw "boot" : 1;\n\tstatic var after:Int = 3;\n\tpublic static function go():String return v + "," + after;\n}\n',
 			'class Fine {\n\tpublic static function go():Int return 5;\n}\n'
 		];
 
-		Compiler.reset();
-		armed = true;
-		var env:Environment = world(sources);
-		var report:Report = Compiler.compile(env);
-		armed = false;
+		for (isStarted in [false, true]) {
+			var how:String = isStarted ? 'before the compile' : 'afterwards';
+			Compiler.reset();
+			armed = true;
+			var env:Environment = isStarted ? world(sources) : unborn(sources);
+			var report:Report = Compiler.compile(env);
+			armed = false;
 
-		TestCase.ok('thrown as the world starts, the one beside it is compiled',
-			report.compiled.indexOf('p.Fine') >= 0);
-		TestCase.eq('and answers', call(env, 'p.Fine'), 5);
-
-		Compiler.reset();
-		env = world(sources);
-		armed = true;
-		report = Compiler.compile(env);
-		armed = false;
-
-		TestCase.ok('thrown as the bytecode starts, the one beside it is compiled',
-			report.compiled.indexOf('p.Fine') >= 0);
-		TestCase.eq('and answers too', call(env, 'p.Fine'), 5);
+			TestCase.eq('both classes are compiled, a first value of one throws $how', compiledOf(report, ['Odd', 'Fine']), 'Odd,Fine');
+			TestCase.eq('it stays unset, $how', call(env, 'p.Odd'), '0,3');
+			TestCase.eq('its class says so, $how', (cast env.resolve('p.Odd') : ScriptedClass).staticFailure, 'v: boot');
+			TestCase.eq('the other one answers, $how', call(env, 'p.Fine'), 5);
+		}
 	}
 
 	/** The same names with other source: what was made before keeps its code, what is made now has the new. */
@@ -171,17 +180,19 @@ class CompiledTest {
 		for (name in ['module', 'who']) {
 			Compiler.reset();
 
-			var env:Environment = new Environment();
-			env.variables.set('who', {name: 'Who'});
-			env.addModule(new Module('package p;\nclass Base {\n\tpublic function new() {}\n\tpublic function tell():String return $name.name;\n}\n', 'Base', ['p'], 'Base.hx'));
-			env.addModule(new Module('package p;\nclass Next extends Base {\n\tpublic static function go():String return new Next().tell() + new Base().tell() + $name.name;\n}\n', 'Next', ['p'], 'Next.hx'));
-			env.start();
-
 			var want:String = name == 'who' ? 'WhoWhoWho' : 'BaseBaseNext';
-			TestCase.eq('"$name" read by a base, interpreted', call(env, 'p.Next'), want);
-			var report:Report = Compiler.compile(env);
-			TestCase.eq('"$name" read by a base, once compiled', call(env, 'p.Next'), want);
-			TestCase.ok('which it is', report.compiled.indexOf('p.Next') >= 0);
+			for (isCompiled in [false, true]) {
+				var env:Environment = unborn([
+					'class Base {\n\tpublic function new() {}\n\tpublic function tell():String return $name.name;\n}\n',
+					'class Next extends Base {\n\tpublic static function go():String return new Next().tell() + new Base().tell() + $name.name;\n}\n'
+				]);
+				env.variables.set('who', {name: 'Who'});
+				if (isCompiled)
+					TestCase.eq('which it is', compiledOf(Compiler.compile(env), ['Base', 'Next']), 'Base,Next');
+				else
+					env.start();
+				TestCase.eq('"$name" read by a base, ${isCompiled ? 'compiled' : 'interpreted'}', call(env, 'p.Next'), want);
+			}
 		}
 	}
 
@@ -197,58 +208,128 @@ class CompiledTest {
 		TestCase.eq('and answers', call(env, 'p.Early'), 42);
 	}
 
-	/** What a static of an interpreted class was given at the start is of the compiled class afterwards. */
-	static function renewed():Void {
+	/** Every first value is worked out once for a world, whoever starts it, and a static keeps what it holds when its class is compiled later. */
+	static function once():Void {
+		var sources:Array<String> = [
+			'class Owner {\n\tpublic static var n:Int = HostSeen.note("once", "n");\n\tstatic var list:Array<Int> = [HostSeen.note("once", "list")];\n\tstatic function __init__() HostSeen.note("once", "init");\n'
+			+ '\tpublic static var add:Int->Void = v -> {\n\t\tn += v;\n\t\tlist.push(v);\n\t};\n\tpublic static function go():String return n + ":" + list.join("-") + ":" + HostSeen.told("once");\n}\n',
+			'class Reader {\n\tstatic var seen:Int = Owner.n + 1;\n\tpublic static function go():String return seen + " " + Owner.go();\n}\n'
+		];
+		function told():String {
+			var said:String = HostSeen.told('once');
+			HostSeen.forget('once');
+			return said;
+		}
+
 		Compiler.reset();
+		told();
+		var env:Environment = unborn(sources);
+		TestCase.eq('compiled before anything runs', compiledOf(Compiler.compile(env), ['Owner', 'Reader']), 'Owner,Reader');
+		TestCase.eq('its first values are worked out once', call(env, 'p.Reader'), '3 2:3:init n list');
 
-		var env:Environment = world([
-			'class Kept {\n\tpublic static var all:Array<Kept> = [new Kept(1)];\n\tpublic var n:Int;\n\tpublic function new(n:Int) this.n = n;\n\tpublic static function has(k:Kept):Bool return all.indexOf(k) >= 0;\n\tpublic static function sum(k:Kept):Int return k.n + 1;\n}\n',
-			'class Keeper {\n\tstatic var v(nonesuch, never):Int = 1;\n\tstatic var one:Kept = new Kept(4);\n\tstatic var same:Array<Kept> = Kept.all;\n\tstatic var count:Int = CompiledTest.level++;\n'
-			+ '\tpublic static function go():String return Kept.sum(one) + "," + Kept.has(same[0]) + "," + (Type.getClass(one) == Kept) + "," + count;\n}\n'
-		]);
-		var report:Report = Compiler.compile(env);
+		TestCase.eq('compiled once more', compiledOf(Compiler.compile(env), ['Owner', 'Reader']), 'Owner,Reader');
+		TestCase.eq('nothing is worked out again', call(env, 'p.Reader'), '3 2:3:init n list');
 
-		TestCase.ok('one class is compiled', report.compiled.indexOf('p.Kept') >= 0);
-		TestCase.eq('and the other is not', report.skipped.length, 1);
-		TestCase.eq('whose statics hold what is of the compiled one', call(env, 'p.Keeper'), '5,true,true,1');
-		TestCase.eq('while the others keep what they were given', level, 2);
+		told();
+		var next:Environment = unborn(sources);
+		TestCase.eq('a second world gets the classes', compiledOf(Compiler.compile(next), ['Owner', 'Reader']), 'Owner,Reader');
+		TestCase.eq('and first values of its own, once', call(next, 'p.Reader'), '3 2:3:init n list');
+
+		Compiler.reset();
+		told();
+		var early:Environment = world(sources);
+		var owner:ScriptedClass = cast early.resolve('p.Owner');
+		var add:Dynamic = owner.reflectGetField('add');
+		Reflect.callMethod(null, add, [5]);
+		TestCase.eq('started by the host first', compiledOf(Compiler.compile(early), ['Owner', 'Reader']), 'Owner,Reader');
+		TestCase.eq('its statics go on with what they hold', call(early, 'p.Reader'), '3 7:3-5:init n list');
+		Reflect.callMethod(null, add, [6]);
+		TestCase.eq('a function from before changes them too', call(early, 'p.Reader'), '3 13:3-5-6:init n list');
+		Reflect.callMethod(null, owner.reflectGetField('add'), [7]);
+		TestCase.eq('as does the one they hold', call(early, 'p.Reader'), '3 20:3-5-6-7:init n list');
+
+		Compiler.reset();
+		TestCase.eq('compiled from its source again', compiledOf(Compiler.compile(early), ['Owner', 'Reader']), 'Owner,Reader');
+		TestCase.eq('they go on as well', call(early, 'p.Reader'), '3 20:3-5-6-7:init n list');
+		Reflect.callMethod(null, add, [8]);
+		TestCase.eq('also for the function from before', call(early, 'p.Reader'), '3 28:3-5-6-7-8:init n list');
+		told();
+	}
+
+	/** Modules that are added to a world that runs are started by the compile, once, with what is there already. */
+	static function added():Void {
+		Compiler.reset();
+		HostSeen.forget('added');
+
+		var env:Environment = unborn(['class First {\n\tpublic static var n:Int = HostSeen.note("added", "first");\n\tpublic static function go():Int return n;\n}\n']);
+		Compiler.compile(env);
+		var modules:Array<Module> = [
+			module('class Second {\n\tstatic var n:Int = HostSeen.note("added", "second") + First.n + Third.n;\n\tpublic static function go():String return n + " " + HostSeen.told("added");\n}\n'),
+			module('class Third {\n\tpublic static var n:Int = HostSeen.note("added", "third");\n}\n')
+		];
+		for (one in modules)
+			env.addModule(one);
+		var report:Report = Compiler.compile(env, modules);
+		TestCase.eq('one that names no class from before is compiled', compiledOf(report, ['Third']), 'Third');
+		TestCase.eq('and all of them get their first values once', call(env, 'p.Second'), '6 first third second');
+		HostSeen.forget('added');
+	}
+
+	/** What a static of an interpreted class holds is of the compiled class, and a class of which there is an object stays interpreted. */
+	static function held():Void {
+		for (isStarted in [false, true]) {
+			var how:String = isStarted ? 'started by the host' : 'started by the compile';
+			Compiler.reset();
+			level = 1;
+
+			var sources:Array<String> = [
+				'class Kept {\n\tpublic static var all:Array<Kept> = [new Kept(1)];\n\tpublic var n:Int;\n\tpublic function new(n:Int) this.n = n;\n\tpublic static function has(k:Kept):Bool return all.indexOf(k) >= 0;\n\tpublic static function sum(k:Kept):Int return k.n + 1;\n}\n',
+				'class Keeper {\n\tstatic var v(nonesuch, never):Int = 1;\n\tstatic var one:Kept = new Kept(4);\n\tstatic var same:Array<Kept> = Kept.all;\n\tstatic var count:Int = CompiledTest.level++;\n'
+				+ '\tpublic static function go():String return Kept.sum(one) + "," + Kept.has(same[0]) + "," + (Type.getClass(one) == Kept) + "," + count;\n}\n'
+			];
+			var env:Environment = isStarted ? world(sources) : unborn(sources);
+			var report:Report = Compiler.compile(env);
+
+			TestCase.eq('a class without an object is compiled, $how', compiledOf(report, ['Kept', 'Keeper']), isStarted ? '' : 'Kept');
+			TestCase.eq('one that has no compiled form holds objects of it, $how', call(env, 'p.Keeper'), '5,true,true,1');
+			TestCase.eq('and is started once, $how', level, 2);
+			if (isStarted)
+				TestCase.ok('it says why', Lambda.exists(report.skipped, skip -> skip.name == 'Kept' && skip.reason.indexOf('an object of p.Kept was made') == 0));
+		}
 		level = 1;
 	}
 
-	/** What the host makes, reads and calls through the class a script declares is of the compiled one. */
+	/** What the host makes, reads and calls through the class a script declares is of the compiled one, unless it made an object before. */
 	static function made():Void {
-		Compiler.reset();
+		for (isEarly in [false, true]) {
+			var how:String = isEarly ? 'with an object from before' : 'compiled';
+			Compiler.reset();
 
-		var env:Environment = world([
-			'class Unit extends HostBase {\n\tpublic static var all:Array<Unit> = [];\n\tpublic static var last:Unit = null;\n\tpublic static var isOn:Bool = true;\n\tpublic var n:Int;\n'
-			+ '\tpublic function new(n:Int = 3) {\n\t\tsuper();\n\t\tthis.n = n;\n\t\tall.push(this);\n\t\tlast = this;\n\t}\n'
-			+ '\toverride public function tell():Int return n * 10 + all.length;\n\tpublic static function named(?by:Int, tag:String):String return by + tag;\n}\n',
-			'class Census {\n\tpublic static function go(u:Unit):String return u.n + "," + (Unit.last == u) + "," + (u is Unit) + "," + (Type.getClass(u) == Unit) + "," + Unit.isOn;\n}\n'
-		]);
-		var type:ScriptedClass = cast env.resolve('p.Unit');
-		var early:Dynamic = type.typeCreateInstance([8]);
-		var report:Report = Compiler.compile(env);
+			var env:Environment = world([
+				'class Unit extends HostBase {\n\tpublic static var all:Array<Unit> = [];\n\tpublic static var last:Unit = null;\n\tpublic static var isOn:Bool = true;\n\tpublic var n:Int;\n'
+				+ '\tpublic function new(n:Int = 3) {\n\t\tsuper();\n\t\tthis.n = n;\n\t\tall.push(this);\n\t\tlast = this;\n\t}\n'
+				+ '\toverride public function tell():Int return n * 10 + all.length;\n\tpublic static function named(?by:Int, tag:String):String return by + tag;\n}\n',
+				'class Census {\n\tpublic static function go(u:Unit):String return u.n + "," + (Unit.last == u) + "," + (u is Unit) + "," + (Type.getClass(u) == Unit) + "," + Unit.isOn;\n}\n'
+			]);
+			var type:ScriptedClass = cast env.resolve('p.Unit');
+			var early:Null<HostBase> = isEarly ? type.typeCreateInstance([8]) : null;
+			var before:Int = isEarly ? 1 : 0;
+			var report:Report = Compiler.compile(env);
 
-		TestCase.eq('both classes are compiled', report.compiled.length, 2);
-		var one:HostBase = type.typeCreateInstance([]);
-		TestCase.eq('an object the host makes runs', one.tell(), 31);
-		TestCase.eq('it is one for compiled code', call(env, 'p.Census', [one]), '3,true,true,true,true');
-		TestCase.eq('the host gives an argument', (cast type.typeCreateInstance([5]) : HostBase).tell(), 52);
-		TestCase.eq('and reads what compiled code wrote', (type.reflectGetField('all') : Array<Dynamic>).length, 2);
-		TestCase.ok('a condition is one', type.reflectGetField('isOn') == true);
-		type.reflectSetField('isOn', false);
-		TestCase.eq('compiled code reads what the host wrote', call(env, 'p.Census', [one]), '3,false,true,true,false');
-		TestCase.eq('a function with an argument left out', Reflect.callMethod(null, type.reflectGetField('named'), ['a']), 'nulla');
-		TestCase.ok('an object made without its constructor', Std.isOfType(type.typeCreateEmptyInstance(), HostBase));
-
-		var census:ScriptedClass = cast env.resolve('p.Census');
-		var got:String = 'nothing';
-		try {
-			got = Std.string(Reflect.callMethod(null, census.reflectGetField('go'), [early]));
-		} catch (e:Dynamic) {
-			got = Std.string(e);
+			TestCase.eq('which classes are compiled, $how', compiledOf(report, ['Unit', 'Census']), isEarly ? '' : 'Unit,Census');
+			var one:HostBase = type.typeCreateInstance([]);
+			TestCase.eq('an object the host makes runs, $how', one.tell(), 31 + before);
+			TestCase.eq('it is one for a script, $how', call(env, 'p.Census', [one]), '3,true,true,true,true');
+			TestCase.eq('the host gives an argument, $how', (cast type.typeCreateInstance([5]) : HostBase).tell(), 52 + before);
+			TestCase.eq('and reads what the script wrote, $how', (type.reflectGetField('all') : Array<Dynamic>).length, 2 + before);
+			TestCase.ok('a condition is one, $how', type.reflectGetField('isOn') == true);
+			type.reflectSetField('isOn', false);
+			TestCase.eq('the script reads what the host wrote, $how', call(env, 'p.Census', [one]), '3,false,true,true,false');
+			TestCase.eq('a function with an argument left out, $how', Reflect.callMethod(null, type.reflectGetField('named'), ['a']), 'nulla');
+			TestCase.ok('an object made without its constructor, $how', Std.isOfType(type.typeCreateEmptyInstance(), HostBase));
+			if (isEarly)
+				TestCase.eq('the one from before is one of them', call(env, 'p.Census', [early]) + ' ' + early.tell(), '8,false,true,true,false 83');
 		}
-		TestCase.ok('an object from before the compile is refused, not misread : $got', got.indexOf('made before its class was compiled') >= 0);
 	}
 
 	/** What a class marked `@:safe` throws at the host is reported, compiled as interpreted. */

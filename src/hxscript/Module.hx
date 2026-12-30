@@ -47,8 +47,8 @@ class Module {
 	/** The same types in source order, which is the order they start in. */
 	var declared:Array<IScriptedType> = [];
 
-	/** First values of statics that wait for every type to have started, in a module that belongs to no world. */
-	public var postponed(default, null):Postponed = new Postponed();
+	/** What gives the statics of its types their first values when it belongs to no world. */
+	public var starter(default, null):Starter;
 
 	/** Synthetic host class holding the module's top-level fields, or null if it declares none. */
 	public var moduleFields:ScriptedClass = null;
@@ -90,6 +90,7 @@ class Module {
 	public function new(string:String, name:String = 'Module', pack:Array<String>, origin:String = 'hscript'):Void {
 		hxscript.setup.Boot.ensure();
 
+		starter = new Starter(null, this);
 		parser.allowTypes = parser.allowJSON = true;
 		interp = Type.createInstance(Config.interpClass, [null, this]);
 
@@ -310,7 +311,8 @@ class Module {
 	/**
 	 * Initializes one type, starting the module first if needed. Re-entrant and idempotent: a type
 	 * already initializing, initialized, or failed is returned untouched, and errors mark it failed
-	 * (routed to `onTypeError`) rather than propagating.
+	 * (routed to `onTypeError`) rather than propagating. Its statics get their first values when no other start is
+	 * going on around this one.
 	 *
 	 * @param environment The world the type initializes against; may be null.
 	 * @param type The type to initialize.
@@ -329,17 +331,19 @@ class Module {
 		if (type.initializing || type.initialized || type.failed)
 			return type;
 
-		var waiting:Postponed = environment == null ? postponed : environment.postponed;
-		waiting.begin();
+		var starter:Starter = environment == null ? this.starter : environment.starter;
+		starter.begin();
 
 		try {
 			type.initializing = true;
+			type.failure = null;
 
 			type.init(environment, interp);
 
-			type.initializing = false;
-			type.initialized = true;
-			type.failure = null;
+			if (!(type is ScriptedClass || type is ScriptedAbstract)) {
+				type.initializing = false;
+				type.initialized = true;
+			}
 		} catch (e:haxe.Exception) {
 			type.failed = true;
 			type.failure = e.message;
@@ -350,7 +354,7 @@ class Module {
 			onTypeError(e, type);
 		}
 
-		waiting.end();
+		starter.end();
 		return type;
 	}
 
@@ -371,15 +375,15 @@ class Module {
 	}
 
 	/**
-	 * Initializes the module-level fields (exposing them unqualified) and every declared type, then
-	 * fires the `onInitialized` callbacks.
+	 * Initializes the module-level fields (exposing them unqualified) and every declared type, and fires the
+	 * `onInitialized` callbacks when their statics have their first values.
 	 *
 	 * @param environment The world the types initialize against; may be null.
 	 * @return The module's type table.
 	 */
 	public function startTypes(?environment:Environment):Map<String, IScriptedType> {
-		var waiting:Postponed = environment == null ? postponed : environment.postponed;
-		waiting.begin();
+		var starter:Starter = environment == null ? this.starter : environment.starter;
+		starter.begin();
 
 		fieldsStarted = false;
 		startFields(environment);
@@ -389,13 +393,14 @@ class Module {
 		for (type in types)
 			startType(environment, type);
 
-		waiting.end();
-
-		var i:Int = onInitialized.length;
-		while (--i >= 0) {
-			if (!onInitialized[i](types))
-				onInitialized.remove(onInitialized[i]);
-		}
+		starter.then(function():Void {
+			var i:Int = onInitialized.length;
+			while (--i >= 0) {
+				if (!onInitialized[i](types))
+					onInitialized.remove(onInitialized[i]);
+			}
+		});
+		starter.end();
 
 		return types;
 	}

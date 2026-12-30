@@ -2,7 +2,6 @@ import hxscript.Environment;
 import hxscript.Module;
 import hxscript.compile.Compiler;
 import hxscript.cppia.Backend;
-import hxscript.compile.Unit;
 import hxscript.compile.Report;
 import hxscript.compile.Result;
 
@@ -14,43 +13,36 @@ import hxscript.compile.Result;
  * expected, is a defect below the script, and used to end the host process, throwing a bare string naming
  * the fault and nothing inside the module, with nothing catching it.
  *
- * The refusal path is reached from a script by a static whose first value throws when the bytecode
- * boots and did not when the world started. Otherwise it is tested where it can be: the guard is
- * proved against bytecode that is definitely bad, and the skip path is proved against a construct the
- * emitter definitely refuses.
+ * No script reaches the refusal path: nothing of one runs while its bytecode is loaded. So it is tested
+ * where it can be: the guard is proved against bytecode that is definitely bad, what is done with the
+ * loader's complaint against one that is made up, and the skip path against a construct the emitter
+ * definitely refuses.
  */
+@:access(hxscript.cppia.Backend)
+@:access(hxscript.Environment)
 class LoadFailureTest {
-	/** Read by a script's static initialiser, which throws once this is set. */
-	public static var armed:Bool = false;
+	/** @return A world of a library, some users of it, and modules of other names with a user of the first. */
+	static function world(pack:String, users:Int, others:Array<String>):Environment {
+		var env:Environment = new Environment();
+		function add(name:String, code:String):Void
+			env.addModule(new Module('package $pack;\nclass $name {\n\tpublic static function go():Int { return $code; }\n}\n', name, [pack], '$name.hx'));
 
-	/** The same for those that are to throw only after another one has. */
-	public static var late:Bool = false;
-
-	/** @return A module of class `name`, which refuses to boot and says its name, once `late` is set. */
-	static function refusing(pack:String, name:String):Module {
-		return new Module('package $pack;\nclass $name {\n\tstatic var v:Int = LoadFailureTest.late ? throw "$pack.$name does not boot" : 1;\n'
-			+ '\tpublic static function go():Int { return v; }\n}\n', name, [pack], '$name.hx');
-	}
-
-	/** @return What becomes of a world whose modules refuse to boot, compiled without the JIT, which is not what is wrong with them. */
-	static function refused(env:Environment):Report {
+		add('Lib', '2');
+		for (i in 0...users)
+			add('User$i', 'Lib.go()');
+		for (name in others)
+			add(name, '3');
+		add('OtherUser', others[0] + '.go()');
 		env.start();
-		var jit:Bool = Backend.jit;
-		Backend.jit = false;
-		late = true;
-		var report:Report = Compiler.compile(env);
-		late = false;
-		Backend.jit = jit;
-		return report;
+		return env;
 	}
 
 	public static function run():Void {
 		guarded();
 		skipping();
-		bootThrow();
+		refusedTwice();
 		narrowing();
-		twoFaults();
-		narrowingPastThrow();
+		suspected();
 		clean();
 	}
 
@@ -129,32 +121,22 @@ class LoadFailureTest {
 	}
 
 	/**
-	 * A static initialiser that throws only when the compiled module boots costs that module, not the
-	 * JIT.
-	 *
 	 * The loader's refusal is retried once without the JIT, in case the JIT is what it objects to.
 	 * When the retry is refused as well, the JIT was not the cause and has to be back on: it used to
-	 * stay off for the rest of the process. The flag is set after the world starts, so the
-	 * interpreted run of the initialiser passes and only the boot throws.
+	 * stay off for the rest of the process.
 	 */
-	static function bootThrow():Void {
-		var odd:String = 'package u;\nclass Odd {\n\tstatic var v:Int = LoadFailureTest.armed ? throw "boot" : 1;\n'
-			+ '\tpublic static function go():Int { return v; }\n}\n';
-		var fine:String = 'package u;\nclass Fine {\n\tpublic static function go():Int { return 5; }\n}\n';
+	static function refusedTwice():Void {
+		var env:Environment = world('u', 0, ['Odd']);
+		var report:Report = Report.empty();
+		var junk:Result = {bytes: haxe.io.Bytes.ofString('CPPIA nonsense that is not a module at all'), compiled: ['u.Odd'], skipped: []};
+		var jit:Bool = Backend.jit;
+		Backend.jit = Backend.jitStarted = true;
 
-		var env:Environment = new Environment();
-		env.addModule(new Module(odd, 'Odd', ['u'], 'Odd.hx'));
-		env.addModule(new Module(fine, 'Fine', ['u'], 'Fine.hx'));
-		env.start();
-
-		armed = true;
-		var report:Report = Compiler.compile(env);
-		armed = false;
-
-		TestCase.ok('the module whose boot throws is refused', report.failed.length == 1 && report.failed[0].name == 'Odd');
-		TestCase.ok('the module beside it still compiled', report.compiled.indexOf('u.Fine') >= 0);
+		TestCase.ok('what is refused without the JIT too is no fault of it', !Backend.retryWithoutJit(junk, env.inOrder(), env, report));
 		TestCase.ok('the JIT is still on', Compiler.jit);
-		TestCase.ok('the JIT retry is still there for a later batch', Reflect.field(hxscript.cppia.Backend, 'jitDropped') == false);
+		TestCase.ok('the JIT retry is still there for a later batch', !Backend.jitDropped);
+		TestCase.ok('the world has none of it', !env.substituting && !env.compiled.keys().hasNext());
+		Backend.jit = jit;
 	}
 
 	/**
@@ -165,106 +147,40 @@ class LoadFailureTest {
 	 * some of them.
 	 */
 	static function narrowing():Void {
-		var env:Environment = new Environment();
-		env.addModule(new Module('package nlink;\nclass Lib {\n\tpublic static function two():Int { return 2; }\n}\n', 'Lib',
-			['nlink'], 'Lib.hx'));
-		for (i in 0...6)
-			env.addModule(new Module('package nlink;\nimport nlink.Lib;\nclass User$i {\n\tpublic static function go():Int { return Lib.two(); }\n}\n',
-				'User$i', ['nlink'], 'User$i.hx'));
-		env.addModule(refusing('nlink', 'Bad'));
-		env.addModule(new Module('package nlink;\nclass BadUser {\n\tpublic static function go():Int { return Bad.go(); }\n}\n', 'BadUser',
-			['nlink'], 'BadUser.hx'));
-		var report:Report = refused(env);
+		var env:Environment = world('nlink', 6, ['Bad']);
+		var report:Report = Report.empty();
+		var modules:Array<Module> = env.inOrder();
+		var whole:Result = Backend.assemble(hxscript.compile.Assembly.units(modules), [], [], null, false);
 
-		var refused:Array<String> = [for (entry in report.failed) entry.name];
-		TestCase.ok('the loader refused the one module   ' + refused.join(', '), refused.length == 1 && refused[0] == 'Bad');
-
-		var users:Int = 0;
-		for (i in 0...6)
-			if (report.compiled.indexOf('nlink.User$i') >= 0)
-				users++;
-		if (users != 6 || report.compiled.indexOf('nlink.Lib') < 0)
-			TestCase.bad('narrowing', users + ' of 6 users of the library compiled, the library '
-				+ (report.compiled.indexOf('nlink.Lib') >= 0 ? 'did' : 'did not'));
-		else
-			TestCase.ok('the library and every user of it still compiled', true);
+		TestCase.ok('the rest of the batch loads', Backend.leaveOut(modules, whole, 'Could not link nlink.Bad', env, report));
+		TestCase.eq('the one the loader names is left out', [for (entry in report.failed) entry.name].join(','), 'Bad');
+		TestCase.eq('the library and every user of it still compiled',
+			['Lib', 'User0', 'User1', 'User2', 'User3', 'User4', 'User5'].filter(name -> report.compiled.indexOf('nlink.$name') < 0).join(','), '');
 
 		// It names the refused module without an import, as a class of its package, so it has to stay
 		// interpreted with it rather than compile a call to nothing.
-		TestCase.ok('the module using the refused one is left interpreted', report.compiled.indexOf('nlink.BadUser') < 0);
-
-		var answer:Dynamic = call(env, 'nlink.User3');
-		if (answer != 2)
-			TestCase.bad('narrowing', 'a user gave ' + answer + ', expected 2');
-		else
-			TestCase.ok('a user still answers   ' + answer, true);
+		TestCase.ok('the module using the refused one is left interpreted', report.compiled.indexOf('nlink.OtherUser') < 0);
+		TestCase.eq('all of them answer', [for (name in ['User3', 'Bad', 'OtherUser']) call(env, 'nlink.$name')].join(','), '2,3,3');
 	}
 
 	/**
-	 * Two modules the loader refuses in one batch: leaving either out alone does not load, so the batch
-	 * is split as before, and both are refused.
-	 *
-	 * Only the modules the complaint names are left out, so the attempts are the two culprits', not one
-	 * per module of the batch.
+	 * Only the modules that write a name the complaint holds are tried without, so that a refusal does not
+	 * cost one attempt per module of the batch.
 	 */
-	static function twoFaults():Void {
-		var env:Environment = new Environment();
-		env.addModule(new Module('package nboth;\nclass Lib {\n\tpublic static function two():Int { return 2; }\n}\n', 'Lib',
-			['nboth'], 'Lib.hx'));
-		for (i in 0...4)
-			env.addModule(new Module('package nboth;\nclass User$i {\n\tpublic static function go():Int { return Lib.two(); }\n}\n',
-				'User$i', ['nboth'], 'User$i.hx'));
-		env.addModule(refusing('nboth', 'BadRight'));
-		env.addModule(refusing('nboth', 'BadCenter'));
-		var report:Report = refused(env);
+	static function suspected():Void {
+		var env:Environment = world('nboth', 4, ['BadRight', 'BadCenter']);
+		var modules:Array<Module> = env.inOrder();
+		var whole:Result = Backend.assemble(hxscript.compile.Assembly.units(modules), [], [], null, false);
+		function names(fault:String):String {
+			var found:Array<String> = [for (module in Backend.suspects(modules, whole, fault)) module.name];
+			found.sort(Reflect.compare);
+			return found.join(',');
+		}
 
-		var refused:Array<String> = [for (entry in report.failed) entry.name];
-		refused.sort(Reflect.compare);
-		TestCase.ok('both modules the loader refuses are refused   ' + refused.join(', '),
-			refused.length == 2 && refused[0] == 'BadCenter' && refused[1] == 'BadRight');
-
-		var answer:Dynamic = call(env, 'nboth.User2');
-		if (answer != 2)
-			TestCase.bad('two faults', 'a user gave ' + answer + ', expected 2');
-		else
-			TestCase.ok('a user still answers   ' + answer, true);
-	}
-
-	/**
-	 * The module the loader refuses is found with another beside it whose static threw when it started.
-	 *
-	 * That one is never offered to the loader, and the attempts without the culprit must not offer it
-	 * either: its initialiser would throw again as the module boots, and refuse the batch that was
-	 * about to load.
-	 */
-	static function narrowingPastThrow():Void {
-		armed = true;
-
-		var env:Environment = new Environment();
-		env.addModule(new Module('package npast;\nclass Lib {\n\tpublic static function two():Int { return 2; }\n}\n', 'Lib',
-			['npast'], 'Lib.hx'));
-		for (i in 0...6)
-			env.addModule(new Module('package npast;\nimport npast.Lib;\nclass User$i {\n\tpublic static function go():Int { return Lib.two(); }\n}\n',
-				'User$i', ['npast'], 'User$i.hx'));
-		env.addModule(refusing('npast', 'Bad'));
-		env.addModule(new Module('package npast;\nclass Threw {\n\tstatic var v:Int = LoadFailureTest.armed ? throw "boot" : 1;\n\tpublic static function go():Int { return 1; }\n}\n',
-			'Threw', ['npast'], 'Threw.hx'));
-
-		var report:Report = refused(env);
-		armed = false;
-
-		var users:Int = 0;
-		for (i in 0...6)
-			if (report.compiled.indexOf('npast.User$i') >= 0)
-				users++;
-
-		var refused:Array<String> = [for (entry in report.failed) entry.name];
-		TestCase.ok('the loader refused the one module, past the one that threw   ' + refused.join(', '),
-			refused.length == 1 && refused[0] == 'Bad');
-		if (users != 6)
-			TestCase.bad('narrowing past a throw', users + ' of 6 users of the library compiled');
-		else
-			TestCase.ok('every user of the library still compiled', true);
+		TestCase.eq('two modules the complaint names, and the one that uses them', names('neither nboth.BadRight nor nboth.BadCenter links'),
+			'BadCenter,BadRight,OtherUser');
+		TestCase.eq('part of a longer name is none', names('NotBadCenterAtAll is unknown'), '');
+		TestCase.eq('a complaint that names nothing', names('Bad Set expr'), '');
 	}
 
 	/** A world with nothing wrong with it reports no failures at all. */

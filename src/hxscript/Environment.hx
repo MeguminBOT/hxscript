@@ -37,8 +37,8 @@ class Environment {
 	/** How many modules have been added so far. */
 	var added:Int = 0;
 
-	/** First values of statics that wait for every type to have started. */
-	public var postponed(default, null):Postponed = new Postponed();
+	/** What gives the statics of its types their first values. */
+	public var starter(default, null):Starter;
 
 	/** How often the set of modules has changed. */
 	public var revision(default, null):Int = 0;
@@ -163,6 +163,7 @@ class Environment {
 	 */
 	public function new(?modules:Array<Module>) {
 		hxscript.setup.Boot.ensure();
+		starter = new Starter(this);
 
 		if (modules != null) {
 			for (module in modules) {
@@ -251,15 +252,14 @@ class Environment {
 
 	/**
 	 * Runs the full startup across every module in phases (`init` all, then `start` all, then
-	 * `startTypes` all) so a module can reference another before either has finished, and finally
-	 * fires the `onInitialized` callbacks with the combined type table.
+	 * `startTypes` all) so a module can reference another before either has finished. Then the statics of all types get
+	 * their first values, see `Starter`, and finally the `onInitialized` callbacks fire with the combined type table.
 	 */
 	public function start():Void {
 		var allTypes:Map<String, IScriptedType> = [];
 		var modules:Array<Module> = inOrder();
 
-		postponed = new Postponed();
-		postponed.begin();
+		starter.begin();
 
 		for (module in modules)
 			module.init(this);
@@ -274,13 +274,14 @@ class Environment {
 				allTypes.set(n, t);
 		}
 
-		postponed.end();
-
-		var i:Int = onInitialized.length;
-		while (--i >= 0) {
-			if (!onInitialized[i](allTypes))
-				onInitialized.remove(onInitialized[i]);
-		}
+		starter.then(function():Void {
+			var i:Int = onInitialized.length;
+			while (--i >= 0) {
+				if (!onInitialized[i](allTypes))
+					onInitialized.remove(onInitialized[i]);
+			}
+		});
+		starter.end();
 	}
 
 	/** Snapshots every module's `@:snapshot` statics so a later reload can restore them. */

@@ -3,6 +3,8 @@ package hxscript.cppia;
 #if hxscript_cppia
 import haxe.io.Bytes;
 import hxscript.compile.GlobalUse;
+import hxscript.compile.Result.Placed;
+import hxscript.compile.Step;
 import hxscript.compile.Unsupported;
 import hxscript.compile.Layout.Machine;
 import hxscript.compile.Layout.Plan;
@@ -98,8 +100,14 @@ class Emitter {
 	/** The type being written. */
 	var plan:Null<Plan> = null;
 
-	/** The first values of the static variables, each with the place it has among them. */
-	var firsts:Array<{rank:Int, at:Int, node:Node}> = [];
+	/** The first values of the static variables, each with the place it has among them, where it is stored and what `compile.Step` calls it. */
+	var firsts:Array<{rank:Int, at:Int, node:Node, path:String, name:String}> = [];
+
+	/** Whether the bytecode gives them itself as it is loaded, rather than having a function for each. */
+	public var isApart:Bool = true;
+
+	/** Those functions. */
+	public var steps(default, null):Array<Placed> = [];
 
 	/** What a world is told that waits for these classes, before anything else runs, or null when none does. */
 	public var awaited:Null<Int> = null;
@@ -143,34 +151,46 @@ class Emitter {
 	}
 
 	/**
-	 * Writes a class whose static variables give all the others their first values while the module is loaded, in the order
-	 * the interpreter did it. The loader itself would do it class by class.
+	 * Writes a class with a function for each first value of a static variable. In bytecode a host loads by itself it has
+	 * variables in their place, whose own first values give all the others theirs while it is loaded, in the order Haxe
+	 * has for them. The loader itself would do it class by class.
 	 */
 	function start():Void {
 		firsts.sort((a, b) -> a.rank == b.rank ? a.at - b.at : a.rank - b.rank);
 		if (awaited != null)
-			firsts.unshift({rank: -1, at: -1, node: new Node('BLOCK', 0, GObject, [PNumber(2),
-				PNode(helper('arrive', [new Node('i', 0, GInt, [PNumber(awaited)])], 0)), PNode(new Node('NULL', 0, GObject))])});
+			firsts.unshift({rank: -1, at: -1, node: helper('arrive', [new Node('i', 0, GInt, [PNumber(awaited)])], 0), path: '', name: ''});
 		if (firsts.length == 0)
 			return;
 
+		var holder:String = 'hxscript.compiled.Start' + starters++;
 		w.newline();
 		w.token('CLASS');
-		w.type('hxscript.compiled.Start' + starters++);
+		w.type(holder);
 		w.type('');
 		w.int(0);
 		w.int(firsts.length);
 		w.newline();
 		for (i => first in firsts) {
-			w.token('VAR');
-			w.bool(true);
-			w.token('N');
-			w.token('N');
-			w.bool(false);
-			w.str('first' + i);
-			w.type('');
-			w.int(1);
-			first.node.write(w);
+			if (isApart) {
+				w.token('VAR');
+				w.bool(true);
+				w.token('N');
+				w.token('N');
+				w.bool(false);
+				w.str('first' + i);
+				w.type('');
+				w.int(1);
+				new Node('BLOCK', 0, GObject, [PNumber(2), PNode(first.node), PNode(new Node('NULL', 0, GObject))]).write(w);
+			} else {
+				steps.push({path: first.path, name: first.name, holder: holder, fn: 'first' + i});
+				w.token('FUNCTION');
+				w.bool(true);
+				w.bool(false);
+				w.str('first' + i);
+				w.type('Void');
+				w.int(0);
+				new Node('FUN', 0, GObject, [PType('Void'), PNumber(0), PNode(new Node('BLOCK', 0, GNothing, [PNumber(1), PNode(first.node)]))]).write(w);
+			}
 			w.newline();
 		}
 		count++;
@@ -330,16 +350,23 @@ class Emitter {
 		w.str(field.name);
 		w.type(place);
 		w.int(0);
-		if (!isShared || v.expr == null)
+		if (!isShared)
 			return;
 
+		if (v.kept != null)
+			step(field, v.kept, place, field.name + Step.KEPT, v.rank);
+		if (v.expr != null)
+			step(field, v.expr, place, field.name, v.rank);
+	}
+
+	/** Notes what gives a static variable a value. */
+	function step(field:FieldDecl, what:Expr, place:String, name:String, rank:Null<Int>):Void {
 		isBooting = true;
-		settle([], v.expr);
+		settle([], what);
 		slots = [];
-		var line:Int = lineOf(v.expr);
+		var line:Int = lineOf(what);
 		var into:Node = new Node('FSTATIC', line, givenBy(place), [PType(plan.path), PText(field.name)]);
-		var put:Node = set(into, place, value(v.expr), line);
-		firsts.push({rank: v.rank ?? -1, at: firsts.length, node: new Node('BLOCK', line, GObject, [PNumber(2), PNode(put), PNode(new Node('NULL', line, GObject))])});
+		firsts.push({rank: rank ?? -1, at: firsts.length, node: set(into, place, value(what), line), path: plan.path, name: name});
 		isBooting = false;
 	}
 

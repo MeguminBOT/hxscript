@@ -11,6 +11,7 @@ import hxscript.proxy.TypeProxy;
 import hxscript.types.AbstractTools;
 import hxscript.types.ArgumentTools;
 import hxscript.types.IScriptedType;
+import hxscript.types.Needs;
 import hxscript.types.ScriptedClass;
 import hxscript.types.ScriptedEnum;
 import hxscript.types.ScriptedInterface;
@@ -733,9 +734,10 @@ class Compiled {
 		}
 	}
 
-	/** @return What a static marked `@:snapshot` held in the world before, by the path of its class and its name. */
+	/** @return What a static held before its class was compiled, by the path of that and its name, see `Snapshot.before`. */
 	public static function kept(path:String, name:String):Dynamic {
-		return AbstractTools.underlying(new Snapshot(TypeProxy.environment).of(path, name));
+		var world:hxscript.Environment = TypeProxy.environment;
+		return AbstractTools.underlying(new Snapshot(world, true).before(Needs.classOf(world.resolve(path)), name));
 	}
 
 	/**

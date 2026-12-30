@@ -33,6 +33,7 @@ import hxscript.syntax.Expr;
 #if hxscript_cppia
 import hxscript.compile.Assembly;
 import hxscript.compile.Built;
+import hxscript.compile.Step;
 import hxscript.compile.World;
 #end
 
@@ -161,8 +162,8 @@ class Backend {
 	/**
 	 * Compiles as many of the given modules as it can.
 	 *
-	 * One that is given by its declarations alone starts in a world of its own first, with the others that are, which
-	 * works out the first values of its statics once before its bytecode does.
+	 * One that is given by its declarations alone is set up in a world of its own first, with the others that are. The
+	 * bytecode gives the statics their first values itself as the host loads it, in the order Haxe has for them.
 	 *
 	 * @param inputs The modules to compile.
 	 * @param ambient Types the host makes available without an import.
@@ -184,7 +185,7 @@ class Backend {
 			var housed:Array<Unit> = house(bare, home, ambient ?? []);
 			inputs = [for (input in inputs) input.module == null ? housed.shift() : input];
 		}
-		return assemble(inputs, external ?? [], statics ?? [], home);
+		return assemble(inputs, external ?? [], statics ?? [], home, true);
 		#else
 		var skipped:Array<Skip> = [];
 		for (input in inputs)
@@ -195,7 +196,7 @@ class Backend {
 
 	#if hxscript_cppia
 	/**
-	 * Makes modules of declarations that come without one, and starts them in a world.
+	 * Makes modules of declarations that come without one, and sets them up in a world.
 	 *
 	 * @param inputs The declarations.
 	 * @param env The world.
@@ -221,12 +222,9 @@ class Backend {
 		var offered:Array<String> = [for (path in ambient) if (!hxscript.Config.globalImports.exists(path) && hxscript.types.TypeCollection.main.fromPath(path) != null) path];
 		for (path in offered)
 			hxscript.Config.globalImports.set(path, INormal);
-		env.start();
+		env.starter.record(() -> env.start());
 		for (path in offered)
 			hxscript.Config.globalImports.remove(path);
-
-		for (unit in housed)
-			unit.skip ??= Assembly.startFailure(unit.module);
 		return housed;
 	}
 
@@ -238,17 +236,19 @@ class Backend {
 	 * @param statics Bare names the host answers with a static of its own.
 	 * @param home The world of the modules that were given by their declarations, which gets their classes once the host
 	 *        has loaded the bytecode, or null when there are none.
+	 * @param isApart Whether the bytecode gives the statics their first values itself as it is loaded.
 	 * @return The bytecode, and which modules are in it.
 	 */
-	static function assemble(inputs:Array<Unit>, external:Array<String>, statics:Array<String>, home:Null<Environment>):Result {
+	static function assemble(inputs:Array<Unit>, external:Array<String>, statics:Array<String>, home:Null<Environment>, isApart:Bool):Result {
 		var layout:Layout = null;
 		var emitter:Emitter = null;
 		var missing:Map<String, Null<String>> = [];
-		var settled:Settled = Assembly.settle(inputs, external, {statics: statics, names: globalNames, isAsked: globals}, (ready, apart, left) -> {
+		var settled:Settled = Assembly.settle(inputs, external, {statics: statics, names: globalNames, isAsked: globals, isApart: isApart}, (ready, apart, left) -> {
 			missing = left;
 			layout = new Layout([for (input in ready) input.decls], [for (module in apart) module.decls]);
 			emitter = new Emitter(layout, missing, globalNames);
 			emitter.echoTarget = echoTarget;
+			emitter.isApart = isApart;
 			return input -> emitter.emit(input.decls, Assembly.idOf(input), input.scope);
 		});
 
@@ -260,11 +260,13 @@ class Backend {
 			echoed = emitter.echoed;
 		if (home != null)
 			emitter.awaited = expect([for (input in ready) if (!Assembly.isLibrary(input) && input.module.interp.environment == home) input.module], home);
+		var bytes:haxe.io.Bytes = emitter.finish();
 		return {
-			bytes: emitter.finish(),
+			bytes: bytes,
 			compiled: [for (input in ready) Assembly.idOf(input)],
 			skipped: settled.skipped,
 			globals: emitter.globalUses,
+			steps: isApart ? null : emitter.steps,
 			mentioning: () -> [for (input in ready) Assembly.idOf(input) => mentioned(new Emitter(layout, missing, globalNames), input)]
 		};
 	}
@@ -396,7 +398,7 @@ class Backend {
 		if (group.length == 0)
 			return;
 
-		var result:Result = compile(Assembly.units(group), ambient, Built.outside(group, env), statics);
+		var result:Result = assemble(Assembly.units(group), Built.outside(group, env), statics, null, false);
 
 		if (result.bytes == null) {
 			Built.collect(result, report);
@@ -456,7 +458,7 @@ class Backend {
 	static function leaveOut(group:Array<Module>, result:Result, fault:String, env:Environment, report:Report):Bool {
 		for (culprit in suspects(group, result, fault)) {
 			var rest:Array<Module> = [for (module in group) if (module != culprit) module];
-			var attempt:Result = compile(Assembly.units(rest), ambient, Built.outside(rest, env), statics);
+			var attempt:Result = assemble(Assembly.units(rest), Built.outside(rest, env), statics, null, false);
 			if (attempt.bytes == null || load(attempt, rest, env, report) != null)
 				continue;
 
@@ -603,7 +605,13 @@ class Backend {
 		}
 
 		return Built.install([for (module in offered) if (result.compiled.contains(module.path)) module], env, path -> loaded.resolveClass(path),
-			() -> loaded.boot(), report);
+			function():Array<Step> {
+				loaded.boot();
+				return [
+					for (step in result.steps)
+						{path: step.path, name: step.name, run: Reflect.field(loaded.resolveClass(step.holder), step.fn)}
+				];
+			}, report);
 	}
 
 	/**

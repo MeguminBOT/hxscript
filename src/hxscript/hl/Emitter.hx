@@ -19,10 +19,11 @@ import hxscript.syntax.Expr;
 import hxscript.syntax.ExprTools;
 import hxscript.types.TypeCollection;
 import hxscript.types.TypeTools;
+import hxscript.compile.Step;
 
 /** The first value of a static variable, which a function of its own works out. */
 typedef First = {
-	/** The place the interpreter gave it among all of them. */
+	/** The place the interpreter gave it among all of them, for one that has its value already. */
 	var rank:Int;
 
 	/** The place it was written at. */
@@ -31,10 +32,10 @@ typedef First = {
 	/** The function. */
 	var findex:Int;
 
-	/** What the module is called that it belongs to. */
-	var module:String;
+	/** What its class is called. */
+	var path:String;
 
-	/** What it is called. */
+	/** The name of `compile.Step`. */
 	var name:String;
 }
 
@@ -453,14 +454,22 @@ class Emitter {
 		}
 	}
 
-	/** Writes the function that works out the first value of a static variable. */
+	/** Writes what gives a static variable its first value, and what lets it go on with the one it had before. */
 	function variable(field:FieldDecl, v:VarDecl):Void {
-		if (!field.access.contains(AStatic) || v.expr == null)
+		if (!field.access.contains(AStatic))
 			return;
 
-		settle([], v.expr);
+		if (v.kept != null)
+			step(field, v.kept, field.name + Step.KEPT, v.rank);
+		if (v.expr != null)
+			step(field, v.expr, field.name, v.rank);
+	}
+
+	/** Writes a function that gives a static variable a value. */
+	function step(field:FieldDecl, value:Expr, name:String, rank:Null<Int>):Void {
+		settle([], value);
 		code = new Code('Void');
-		var first:Int = fitted(v.expr, form.plan.values.get(field.name));
+		var first:Int = fitted(value, form.plan.values.get(field.name));
 		var owner:Int = code.temp(form.holder);
 		code.op(OGetGlobal, [owner, form.global]);
 		code.op(OSetField, [owner, form.staticPlaces.get(field.name), first]);
@@ -468,7 +477,7 @@ class Emitter {
 
 		var findex:Int = module.reserve();
 		module.add({type: module.typeId(TFun([], nothing)), findex: findex, regs: code.regs, ops: code.ops});
-		firsts.push({rank: v.rank ?? -1, at: firsts.length, findex: findex, module: unit, name: form.plan.path + '.' + field.name});
+		firsts.push({rank: rank ?? -1, at: firsts.length, findex: findex, path: form.plan.path, name: name});
 		code = null;
 	}
 

@@ -65,12 +65,16 @@ class World {
 	/** Whether a name that holds a value may be asked for while the script runs. */
 	public var isAsked(default, null):Bool = true;
 
+	/** Whether the host loads the bytecode by itself. */
+	public var isApart(default, null):Bool = false;
+
 	/** @param offered What the host has told about names. */
 	public function new(?offered:Offered) {
 		if (offered == null)
 			return;
 
 		isAsked = offered.isAsked;
+		isApart = offered.isApart == true;
 		for (entry in offered.names)
 			promised.set(entry.split(':')[0], true);
 		for (entry in offered.statics) {

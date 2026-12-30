@@ -463,6 +463,9 @@ typedef VarDecl = {
 	 * or null when it does not need any other.
 	 */
 	var ?rank:Int;
+
+	/** For one of those: what it held before its class was compiled, when it goes on with that. */
+	var ?kept:Expr;
 }
 
 /** How an `import` brings names into scope. */

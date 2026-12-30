@@ -24,6 +24,9 @@ typedef Question = {
 	/** Which columns are asked. */
 	var asked:Asked;
 
+	/** Whether the host starts the world before it compiles it, where compiling would start it otherwise. */
+	var ?isStarted:Bool;
+
 	/** The Haxe targets that have what it names, or none for a question every target can be asked. */
 	var targets:Array<String>;
 

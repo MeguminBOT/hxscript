@@ -209,14 +209,15 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 			isExtern: false
 		}, module);
 		hxscript.runtime.Shapes.expect();
-		impl.init(env, baseInterp, restore);
-		impl.initialized = true;
+		impl.holding = this;
+		impl.setUp(env, baseInterp, restore);
 		#if (hxscript_cppia || hxscript_hl)
 		changes = null;
 		#end
 
 		if (impl.interp != null)
 			impl.interp.imports.set(name, this);
+		impl.starter.launch(impl);
 	}
 
 	/** @return The value a constant is declared with, or null when Haxe gives it one: its name, or the next number. */

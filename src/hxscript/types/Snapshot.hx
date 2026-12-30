@@ -3,6 +3,7 @@ package hxscript.types;
 import haxe.Constraints.IMap;
 import haxe.ds.ObjectMap;
 import hxscript.Module;
+import hxscript.lib.stdlib.Abstracts;
 import hxscript.proxy.TypeProxy;
 
 /**
@@ -23,12 +24,19 @@ class Snapshot {
 	 */
 	public var isForeign(default, null):Bool = false;
 
+	/** Whether compiled code takes it, which has what lies underneath a value of an abstract. */
+	var isOpening:Bool;
+
 	/** What was looked into so far. */
 	var met:ObjectMap<Dynamic, Bool> = new ObjectMap();
 
-	/** @param world The world that takes what was kept, or null for a module that has none. */
-	public function new(world:Null<Environment>) {
+	/**
+	 * @param world The world that takes what was kept, or null for a module that has none.
+	 * @param isOpening Whether compiled code takes it.
+	 */
+	public function new(world:Null<Environment>, isOpening:Bool = false) {
 		this.world = world;
+		this.isOpening = isOpening;
 	}
 
 	/**
@@ -61,6 +69,15 @@ class Snapshot {
 	}
 
 	/**
+	 * @param type A class that is about to be compiled, or was just now.
+	 * @param name One of its statics.
+	 * @return What it goes on with: what it holds already, or else what one marked `@:snapshot` held in the world before.
+	 */
+	public function before(type:ScriptedClass, name:String):Dynamic {
+		return type.lacks(name) ? of(type.path, name) : taken(@:privateAccess type.__vars.get(name).r);
+	}
+
+	/**
 	 * @param v What was held.
 	 * @return It for the new world. A list, a map or a structure stays the same one.
 	 */
@@ -85,9 +102,9 @@ class Snapshot {
 		return v;
 	}
 
-	/** @return What a script of the new world declares under a path, ready to be used, or null. */
+	/** @return What a script of the new world declares under a path, or else the library as a script, ready to be used, or null. */
 	function declared(path:String):Null<IScriptedType> {
-		var type:Null<IScriptedType> = world?.resolve(path);
+		var type:Null<IScriptedType> = world?.resolve(path) ?? Abstracts.resolve(path);
 		if (type == null || type.module == null || type.initialized || type.initializing || type.failed)
 			return type;
 
@@ -105,7 +122,8 @@ class Snapshot {
 	/** Goes through what something holds. */
 	function inside(v:Dynamic):Void {
 		if (v is IScriptedInstance) {
-			isForeign = true;
+			var type:Null<ScriptedClass> = @:privateAccess (cast v : IScriptedInstance).__base;
+			isForeign = isForeign || type == null || world?.resolve(type.path) != type;
 		} else if (v is Array) {
 			var list:Array<Dynamic> = cast v;
 			for (i in 0...list.length)
@@ -155,8 +173,10 @@ class Snapshot {
 
 	/** @return A value of an abstract, of that of the new world. */
 	function box(v:ScriptedAbstractValue):Dynamic {
-		var type:Null<IScriptedType> = v.owner == null ? null : declared(v.owner.path);
 		var held:Dynamic = taken(v.boxed);
+		if (isOpening)
+			return held;
+		var type:Null<IScriptedType> = v.owner == null ? null : declared(v.owner.path);
 		if (type is ScriptedAbstract)
 			return (cast type : ScriptedAbstract).boxOf(held).give(v.given);
 		isForeign = true;

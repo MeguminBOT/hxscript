@@ -2766,11 +2766,15 @@ class Interp {
 	/** @return The static function of another type a bare name is imported as, unless the class this runs for has a member of that name. */
 	function imported(id:String):Null<Reference> {
 		var named:Dynamic = imports.kept(id);
-		if (!(named is Reference) || !(cast named : Reference).match(RProperty(_, _)))
+		if (!(named is Reference))
 			return null;
 
 		var around:Null<ScriptedClass> = viewed ?? ownerClass;
-		return around != null && (around.declares(id) || around.hasMember(id)) ? null : cast named;
+		return switch ((cast named : Reference)) {
+			case RProperty(of, _) if (of == around): cast named;
+			case RProperty(_, _) if (around == null || !(around.declares(id) || around.hasMember(id))): cast named;
+			case _: null;
+		}
 	}
 
 	/**
@@ -11470,6 +11474,9 @@ class Interp {
 	 */
 	public static var deferring:Int = 0;
 
+	/** The class a first value is being worked out for, which takes its own statics as they are by then. */
+	public static var filling:Null<ScriptedClass> = null;
+
 	/**
 	 * Makes sure that a type can be used, and starts it when its turn has not come yet.
 	 *
@@ -11483,8 +11490,10 @@ class Interp {
 			t.module.startType(environment, t);
 
 		var held:Null<ScriptedClass> = (t is ScriptedAbstract) ? (cast t : ScriptedAbstract).impl : (t is ScriptedClass) ? cast t : null;
-		var open:Bool = t.initialized || (held != null && held.usable);
-		if (open && (deferring == 0 || held == null || !held.lacks(field)))
+		if (held == null || !held.usable) {
+			if (t.initialized)
+				return;
+		} else if (held.isReady(field) || deferring == 0 || (held == filling && !held.waits(field)))
 			return;
 
 		if (deferring > 0 && !t.failed)

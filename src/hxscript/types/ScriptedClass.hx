@@ -4,11 +4,15 @@ import hxscript.proxy.ReflectProxy;
 import hxscript.proxy.TypeProxy;
 import hxscript.runtime.Border;
 import hxscript.runtime.Interp;
+import hxscript.runtime.Reference;
 import hxscript.runtime.Variable;
 import hxscript.syntax.Expr;
 import hxscript.syntax.ExprTools;
 import hxscript.Environment;
 import hxscript.Module;
+#if (hxscript_cppia || hxscript_hl)
+import hxscript.compile.Step;
+#end
 
 using StringTools;
 using hxscript.types.TypeCollection;
@@ -153,17 +157,42 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	/** True while the class is initializing (guards re-entrancy). */
 	public var initializing:Bool = false;
 
-	/** Whether the class can be used already although it is still working out the first values of its statics. */
+	/** Whether the class is set up. It can be used then, although its statics may still wait for their first values. */
 	public var usable(default, null):Bool = false;
 
-	/** The statics that still have to be given their first value. */
+	/** The statics that still have to be given their first value, each with whether it does not wait for another one. */
 	var unfilled:Null<Map<String, Bool>> = null;
 
-	/**
-	 * The first static initialiser that threw while the class initialised, as `field: message`, or
-	 * null. A compiler leaves such a class interpreted: compiled, it would run that initialiser again
-	 * as it boots, and a throw there is the loader refusing the whole batch.
-	 */
+	/** What gives its statics their first values. */
+	var starter:Starter;
+
+	/** Whether its `static function __init__` has had its turn. */
+	var isOpened:Bool = false;
+
+	/** Whether its turn for the first values of its statics has come. */
+	public var hasBegun(default, null):Bool = false;
+
+	/** The abstract it holds the functions of, or null. */
+	var holding:Null<ScriptedAbstract> = null;
+
+	/** The statics that were given their values before anything ran, as Haxe has constants. */
+	var fixed:Map<String, Bool> = new Map();
+
+	/** Whether only the order of its first values was found out, for bytecode that gives them itself. */
+	var isRecorded:Bool = false;
+
+	/** Whether the interpreter has made an object of it. */
+	public var hasObjects:Bool = false;
+
+	#if (hxscript_cppia || hxscript_hl)
+	/** What gives its statics their first values in compiled form, by the names of `compile.Step`. Null while it is interpreted. */
+	var steps:Null<Map<String, Void->Void>> = null;
+
+	/** The static functions that are `dynamic` as they are declared, whatever was put in their place since. */
+	var dynamics:Map<String, Dynamic> = new Map();
+	#end
+
+	/** The first static initialiser that threw when the class was started, as `field: message`, or null. */
 	public var staticFailure(default, null):Null<String> = null;
 
 	/**
@@ -193,15 +222,35 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	}
 
 	/**
-	 * Initializes the class: reads its metadata, starts the class it extends, verifies that every `override`
-	 * matches an inherited member (and that no non-overriding field shadows one), and gives its statics their
-	 * first values.
+	 * Initializes the class: sets it up, and has its statics given their first values as soon as every type is that is
+	 * being set up together with it.
 	 *
 	 * @param env The world the class initializes against, if any.
 	 * @param baseInterp An interpreter whose imports/usings/variables are inherited, if any.
 	 * @param restore Whether to restore `@:snapshot` statics from a previous run.
 	 */
 	public function init(?env:Environment, ?baseInterp:Interp, restore:Bool = true):Void {
+		setUp(env, baseInterp, restore);
+		starter.launch(this);
+	}
+
+	/**
+	 * Sets the class up: reads its metadata, sets up the class it extends, and verifies that every `override` matches an
+	 * inherited member (and that no non-overriding field shadows one).
+	 *
+	 * @param env The world the class initializes against, if any.
+	 * @param baseInterp An interpreter whose imports/usings/variables are inherited, if any.
+	 * @param restore Whether to restore `@:snapshot` statics from a previous run.
+	 */
+	function setUp(?env:Environment, ?baseInterp:Interp, restore:Bool = true):Void {
+		starter = module == null ? new Starter(env) : env != null ? env.starter : module.starter;
+		isOpened = false;
+		hasBegun = false;
+		isRecorded = false;
+		fixed = new Map();
+		#if (hxscript_cppia || hxscript_hl)
+		dynamics = new Map();
+		#end
 		_extending = null;
 		_extendingResolved = false;
 		hostConstructed = null;
@@ -341,6 +390,10 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 				case KFunction(fun):
 					var body:Expr = fun.expr ?? Construction.unimplemented(this, field.name, interp);
 					__vars.set(field.name, {ref: interp.buildFunction(field.name, fun.args, body, fun.ret, __vars, fun.asks == null ? null : fun.params)});
+					#if (hxscript_cppia || hxscript_hl)
+					if (field.access.contains(ADynamic))
+						dynamics.set(field.name, __vars.get(field.name).ref);
+					#end
 				case KVar(_):
 			}
 		}
@@ -483,76 +536,239 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 			}
 		}
 
-		startStatics(env, restore);
-	}
-
-	/**
-	 * Runs `static function __init__` and gives the statics their first values, in the order they are declared.
-	 *
-	 * @param env The world the class starts in, if any.
-	 * @param restore Whether `@:snapshot` statics keep what they had in a previous run.
-	 */
-	function startStatics(env:Null<Environment>, restore:Bool):Void {
 		isRestoring = restore;
 		restored = new Map();
 		unfilled = new Map();
-		for (field in decl.fields)
-			if (field.access.contains(AStatic) && field.kind.match(KVar(_)))
-				unfilled.set(field.name, true);
-
 		usable = true;
 
-		if (isForCompiler) {
-			if (declares('__init__'))
-				ranks.set('__init__', ranked++);
+		for (field in decl.fields)
+			switch (field.kind) {
+				case KVar(v) if (field.access.contains(AStatic)):
+					unfilled.set(field.name, true);
+					if (v.expr == null && !goesOn(field, v))
+						give(field.name, true);
+				case _:
+			}
+	}
+
+	/** @return Whether a static takes over what it held in the world before. */
+	function goesOn(field:FieldDecl, v:VarDecl):Bool {
+		return isRestoring && isStored(field, v) && isSnapshot(field) && Snapshot.has(path, field.name);
+	}
+
+	#if (hxscript_cppia || hxscript_hl)
+	/** @return Whether a static goes on with what it held before when the class is compiled now. */
+	public function takesOver(field:FieldDecl, v:VarDecl):Bool {
+		if (lacks(field.name))
+			return goesOn(field, v);
+		return hasBegun && !isRecorded && isStored(field, v) && !fixed.exists(field.name);
+	}
+
+	/** @return Whether another function was put in the place of a static one that is `dynamic`. */
+	public function isRebound(name:String):Bool {
+		return !isRecorded && dynamics.exists(name) && __vars.get(name).r != dynamics.get(name);
+	}
+
+	/** @return The statics that go on with what they hold by now when the class is compiled. */
+	function carried():Array<String> {
+		return [
 			for (field in decl.fields)
-				if (unfilled.exists(field.name))
-					ranks.set(field.name, ranked++);
-			unfilled = new Map();
+				if (field.access.contains(AStatic))
+					switch (field.kind) {
+						case KVar(v) if (hasBegun && takesOver(field, v)): field.name;
+						case KFunction(_) if (isRebound(field.name)): field.name;
+						case _: continue;
+					}
+		];
+	}
+
+	/** Takes what gives the statics their first values in compiled form. */
+	function take(steps:Map<String, Void->Void>):Void {
+		this.steps = steps;
+		var names:Array<String> = carried();
+		var home:Class<Dynamic> = standIn();
+		for (name in dynamics.keys())
+			dynamics.set(name, Reflect.field(home, name));
+
+		for (name in names) {
+			var step:Null<Void->Void> = steps.get(name + Step.KEPT);
+			if (step != null)
+				attempt(name, firstOf(name), step, true);
+		}
+		if (hasBegun || names.length > 0)
+			handOver();
+	}
+
+	/** @return What a variable is declared with, or null. */
+	function firstOf(name:String):Null<Expr> {
+		for (field in decl.fields)
+			switch (field.kind) {
+				case KVar(v) if (field.name == name): return v.expr;
+				case _:
+			}
+		return null;
+	}
+
+	/**
+	 * Has the functions the interpreter made of this class before, which something may still hold, use the statics of the
+	 * compiled one. They find them as they would those of another class that are imported.
+	 */
+	function handOver():Void {
+		if (interp.members != __vars)
+			return;
+
+		var seen:Map<String, Variable> = __vars;
+		__vars = seen.copy();
+		for (field in decl.fields)
+			switch (field.kind) {
+				case KVar(v) if (field.access.contains(AStatic) && isStored(field, v) && !fixed.exists(field.name)):
+					reachOver(seen, field.name);
+				case KFunction(_) if (dynamics.exists(field.name)):
+					reachOver(seen, field.name);
+				case _:
+			}
+	}
+
+	/** Has a static found in the compiled class rather than among some names. */
+	inline function reachOver(seen:Map<String, Variable>, name:String):Void {
+		seen.remove(name);
+		interp.imports.set(name, RProperty(this, name));
+	}
+
+	/** Goes back to what a class holds that was compiled from this one before, so that another one can go on with it. */
+	function recall():Void {
+		var home:Null<Class<Dynamic>> = hasBegun ? standIn() : null;
+		if (home == null)
+			return;
+
+		for (field in decl.fields)
+			switch (field.kind) {
+				case KVar(v) if (field.access.contains(AStatic) && isStored(field, v)):
+					__vars.get(field.name).r = Reflect.field(home, field.name);
+				case KFunction(_) if (dynamics.exists(field.name)):
+					__vars.get(field.name).r = Reflect.field(home, field.name);
+				case _:
+			}
+	}
+
+	/** Gives the statics that are declared without a first value what those of a new class have, when another world has used the compiled one. */
+	function clear():Void {
+		var home:Null<Class<Dynamic>> = standIn();
+		if (home == null || hasBegun)
+			return;
+
+		for (field in decl.fields)
+			switch (field.kind) {
+				case KVar(v) if (field.access.contains(AStatic) && v.expr == null && isStored(field, v)):
+					Reflect.setField(home, field.name, border.given(field.name, __vars.get(field.name).r));
+				case _:
+			}
+	}
+
+	/** @return Whether a static is one that is declared and gets its first value when its turn comes. */
+	function awaits(name:String):Bool {
+		if (name == Step.START || name.endsWith(Step.KEPT))
+			return true;
+		for (field in decl.fields)
+			if (field.name == name)
+				return field.kind.match(KVar(_)) && !fixed.exists(name);
+		return false;
+	}
+	#end
+
+	/** @return Whether it has a `static function __init__`. */
+	function starts():Bool {
+		return Lambda.exists(decl.fields, field -> field.name == '__init__' && field.access.contains(AStatic) && field.kind.match(KFunction(_)));
+	}
+
+	/** Runs `static function __init__`. */
+	function start():Void {
+		if (starter.isRecording) {
+			note('__init__');
 			return;
 		}
 
 		for (field in decl.fields)
 			switch (field.kind) {
 				case KFunction(fun) if (field.name == '__init__' && field.access.contains(AStatic)):
-					attempt(env, '__init__', fun.expr, () -> Reflect.callMethod(null, __vars.get('__init__').r, []));
+					var run:Void->Void = () -> Reflect.callMethod(null, __vars.get('__init__').r, []);
+					#if (hxscript_cppia || hxscript_hl)
+					if (steps != null)
+						run = steps.get(Step.START) ?? run;
+					#end
+					attempt(field.name, fun.expr, run, true);
 				case _:
 			}
+	}
 
-		for (field in decl.fields) {
-			if (field.name == 'new' || !field.access.contains(AStatic))
-				continue;
+	/** Notes the place of a static among all of them. */
+	function note(name:String):Void {
+		unfilled.remove(name);
+		ranks.set(name, ranked++);
+	}
 
-			switch (field.kind) {
-				case KFunction(_):
-				case KVar(v):
-					startStatic(env, field, v);
-			}
+	/** @return The statics without a first value, in the order they are declared. */
+	function lacking():Array<String> {
+		return unfilled == null || !unfilled.keys().hasNext() ? [] : [for (field in decl.fields) if (unfilled.exists(field.name)) field.name];
+	}
+
+	/** Notes that a static waits for another one before it can get its first value. */
+	function hold(name:String):Void {
+		unfilled.set(name, false);
+	}
+
+	/**
+	 * @param name The name of a static, or null.
+	 * @return Whether it waits for another one before it can get its first value.
+	 */
+	public function waits(name:Null<String>):Bool {
+		return name != null && unfilled != null && unfilled.get(name) == false;
+	}
+
+	/** Notes that its statics have had their turn. */
+	function finish():Void {
+		isRecorded = starter.isRecording;
+		initializing = false;
+		initialized = true;
+		if (holding != null) {
+			holding.initializing = false;
+			holding.initialized = true;
 		}
 	}
 
 	/**
 	 * Gives a static its first value, or what it held in the world before when it goes on with that.
 	 *
-	 * @param env The world the class starts in, if any.
-	 * @param field The static.
-	 * @param v How it is declared.
+	 * @param name The static.
+	 * @param isLast Whether it takes everything as it is, rather than having to wait for a type that needs it itself.
+	 * @return Whether it has it now.
 	 */
-	function startStatic(env:Null<Environment>, field:FieldDecl, v:VarDecl):Void {
-		var name:String = field.name;
-		var stored:Bool = isStored(field, v);
-		attempt(env, name, v.expr, function():Void {
-			var slot:Variable = __vars.get(name);
-			var before:Null<Snapshot> = isRestoring && stored && isSnapshot(field) && Snapshot.has(path, name) ? new Snapshot(env) : null;
-			var held:Dynamic = before?.of(path, name);
-			if (before != null && interp.goOn(slot, v, held, before.isForeign))
-				restored.set(name, true);
-			else
-				interp.fill(slot, v, __vars, stored);
-			#if (hxscript_cppia || hxscript_hl)
-			firsts.set(name, slot.r);
-			#end
-		});
+	function give(name:String, isLast:Bool):Bool {
+		if (starter.isRecording && !fixed.exists(name)) {
+			note(name);
+			return true;
+		}
+
+		for (field in decl.fields)
+			switch (field.kind) {
+				case KVar(v) if (field.name == name):
+					#if (hxscript_cppia || hxscript_hl)
+					if (steps != null)
+						return attempt(name, v.expr, steps.get(goesOn(field, v) ? name + Step.KEPT : name) ?? () -> {}, true);
+					#end
+					var stored:Bool = isStored(field, v);
+					return attempt(name, v.expr, function():Void {
+						var slot:Variable = __vars.get(name);
+						var before:Null<Snapshot> = goesOn(field, v) ? new Snapshot(interp.environment) : null;
+						var held:Dynamic = before?.of(path, name);
+						if (before != null && interp.goOn(slot, v, held, before.isForeign))
+							restored.set(name, true);
+						else
+							interp.fill(slot, v, __vars, stored);
+					}, isLast);
+				case _:
+			}
+		return true;
 	}
 
 	/** Whether statics marked `@:snapshot` go on with what they held in the world before. */
@@ -566,11 +782,6 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		return snapshotAll || Lambda.exists(field.meta ?? [], entry -> entry.name == ':snapshot');
 	}
 
-	#if (hxscript_cppia || hxscript_hl)
-	/** What each static was given first. */
-	var firsts:Map<String, Dynamic> = new Map();
-	#end
-
 	/** How many statics of all classes have got their first value. */
 	static var ranked:Int = 0;
 
@@ -578,54 +789,41 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	public var ranks(default, null):Map<String, Int> = new Map();
 
 	/**
-	 * Runs a part of what makes the class ready, and again later when it needs a type that waits for this one.
+	 * Runs a part of what gives the class its first values.
 	 *
-	 * @param env The world the class starts in, if any.
 	 * @param name The static it is for.
 	 * @param written What the script says there.
 	 * @param run The part.
+	 * @param isLast Whether it takes everything as it is, rather than having to wait for a type that needs it itself.
+	 * @return Whether it ran to its end. When it did not, it has to run again later.
 	 */
-	function attempt(env:Null<Environment>, name:String, written:Expr, run:Void->Void):Void {
-		function again():Void {
-			var failure:Null<haxe.Exception> = null;
-			try {
-				run();
-			} catch (d:Defer) {
-				throw d;
-			} catch (e:haxe.Exception) {
-				failure = e;
-			}
-
-			unfilled.remove(name);
-			ranks.set(name, ranked++);
-			if (failure == null)
-				return;
-
-			staticFailure ??= '$name: ${failure.message}';
-			threw(failure, name);
-			onExpressionError(failure, name, written);
-		}
-
-		var later:Bool = false;
-		Interp.deferring++;
+	function attempt(name:String, written:Null<Expr>, run:Void->Void, isLast:Bool):Bool {
+		var failure:Null<haxe.Exception> = null;
+		var around:Int = Interp.deferring;
+		var outer:Null<ScriptedClass> = Interp.filling;
+		var isPutOff:Bool = false;
+		Interp.deferring = isLast ? 0 : 1;
+		Interp.filling = this;
 		try {
-			again();
+			run();
 		} catch (d:Defer) {
-			later = true;
+			isPutOff = true;
 		} catch (e:haxe.Exception) {
-			Interp.deferring--;
-			throw e;
+			failure = e;
 		}
-		Interp.deferring--;
+		Interp.deferring = around;
+		Interp.filling = outer;
+		if (isPutOff)
+			return false;
 
-		if (!later)
-			return;
+		note(name);
+		if (failure == null)
+			return true;
 
-		var postponed:Null<Postponed> = env != null ? env.postponed : (module == null ? null : module.postponed);
-		if (postponed == null)
-			again();
-		else
-			postponed.add(again);
+		staticFailure ??= '$name: ${failure.message}';
+		threw(failure, name);
+		onExpressionError(failure, name, written);
+		return true;
 	}
 
 	/**
@@ -634,6 +832,16 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	 */
 	public function lacks(field:Null<String>):Bool {
 		return field != null && unfilled != null && unfilled.exists(field);
+	}
+
+	/**
+	 * Makes it ready for code that is about to use it.
+	 *
+	 * @param field The name of what is used, or null.
+	 * @return Whether that can be used. It can not while it is a static that waits for its first value.
+	 */
+	public function isReady(field:Null<String>):Bool {
+		return (hasBegun && !lacks(field)) || starter.supply(this, field);
 	}
 
 	/**

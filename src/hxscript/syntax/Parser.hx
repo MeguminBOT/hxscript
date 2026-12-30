@@ -2178,15 +2178,19 @@ class Parser extends Lexer {
 					hasStaticLocals = false;
 
 					var names:Array<String> = [];
-					for (d in decls) {
+					var first:Int = decls.length;
+					for (i => d in decls) {
 						switch (d.d) {
-							case DField(other): names.push(other.name);
+							case DField(other):
+								names.push(other.name);
+								if (i < first)
+									first = i;
 							case _:
 						}
 					}
 
 					for (made in StaticLocals.liftBeside(f.name, f.kind, names))
-						decls.push(mkd(DField({
+						decls.insert(first, mkd(DField({
 							name: made.name,
 							meta: made.meta,
 							kind: made.kind,

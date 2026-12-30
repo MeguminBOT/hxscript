@@ -120,6 +120,7 @@ class Construction {
 			fields:Array<String>, hostConstructor:Dynamic, filled:Bool):Dynamic {
 		var own:Null<Opening> = opening;
 		opening = null;
+		base.hasObjects = true;
 
 		var lineage:Array<ScriptedClass> = [];
 		var above:Dynamic = base;
