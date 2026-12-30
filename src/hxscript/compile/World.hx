@@ -29,6 +29,21 @@ class World {
 	/** What members without a written type hold or answer, by path and name. */
 	var found:Map<String, Kind> = [];
 
+	/** What stands for the answers that are being worked out, one for another. */
+	var asking:Map<String, Slot> = [];
+
+	/** How many those are. */
+	var depth:Int = 0;
+
+	/** What was found out by the way since the first of them was asked for. */
+	var recent:Array<String> = [];
+
+	/** Whether one of them was asked for while it was worked out itself. */
+	var isCircular:Bool = false;
+
+	/** How often an answer is worked out that turns out to be another one than what was made of it by the way. */
+	static inline var TRIES:Int = 3;
+
 	/** The abstracts of the standard library that are used, by path. */
 	public var library(default, null):Map<String, IScriptedType> = [];
 
@@ -157,6 +172,10 @@ class World {
 		rounds++;
 		isOutdated = false;
 		found = [];
+		asking = [];
+		recent = [];
+		depth = 0;
+		isCircular = false;
 		library = [];
 	}
 
@@ -398,7 +417,7 @@ class World {
 			case KVar(v) if (v.type != null):
 				var kind:Kind = Types.kindOf(v.type, holder.scope);
 				loose.exists(holder.path + ' ' + field.name) ? Types.loosened(kind) : kind;
-			case KVar(v): taught.get(v) ?? ask(holder, field, function():Kind {
+			case KVar(v): taught.get(v) ?? ask(holder, field, function(_):Kind {
 					var kind:Kind = v.expr == null ? KUnknown : new Body(this, holder, field.access.contains(AStatic), field.name).kindOf(v.expr);
 					return ScriptedClass.isConstantField(field) ? kind : Types.kept(kind);
 				});
@@ -447,24 +466,66 @@ class World {
 		return switch (field.kind) {
 			case KVar(_): KUnknown;
 			case KFunction(fn):
-				written(holder, field) ?? (fn.expr == null ? KUnknown : ask(holder, field, function():Kind {
+				written(holder, field) ?? (fn.expr == null ? KUnknown : ask(holder, field, function(slot:Slot):Kind {
 					var body:Body = new Body(this, holder, field.access.contains(AStatic), field.name);
+					body.asked = slot;
 					body.open(fn);
 					return body.answerOf(fn);
 				}));
 		}
 	}
 
-	/** Works something out once. What it needs itself to be known is not known then. */
-	function ask(holder:Shape, field:FieldDecl, work:Void->Kind):Kind {
+	/**
+	 * Works something out once. Where it needs to be known for that itself, it is what the function has answered up to there, as
+	 * in Haxe, and what was found out by the way without knowing it is worked out again when it is asked for later.
+	 */
+	function ask(holder:Shape, field:FieldDecl, work:Slot->Kind):Kind {
 		var key:String = holder.path + ' ' + field.name;
 		var known:Null<Kind> = found.get(key);
 		if (known != null)
-			return known;
+			return isCircular ? Types.settled(known) : known;
 
-		found.set(key, KUnknown);
-		var answer:Kind = try work() catch (e:Unsupported) KUnknown;
+		var open:Null<Slot> = asking.get(key);
+		if (open != null) {
+			isCircular = true;
+			return open.answer();
+		}
+
+		var slot:Slot = new Slot();
+		var mark:Int = recent.length;
+		var answer:Kind = KUnknown;
+		asking.set(key, slot);
+		depth++;
+		for (count in 1...TRIES + 1) {
+			var isRead:Bool = true;
+			answer = try work(slot) catch (e:Unsupported) {
+				isRead = false;
+				KUnknown;
+			}
+			if (!slot.isGiven || slot.kind == KUnknown || isRead && (slot.kind == null || Types.equal(slot.kind, answer, true) != No))
+				break;
+			while (recent.length > mark)
+				found.remove(recent.pop());
+			slot.close(isRead && count == 1 ? answer : KUnknown);
+		}
+		slot.close(answer);
+		answer = Types.settled(answer);
+		depth--;
+		asking.remove(key);
 		found.set(key, answer);
+
+		if (depth > 0) {
+			recent.push(key);
+			return answer;
+		}
+
+		if (isCircular)
+			for (one in recent) {
+				var kind:Kind = Types.settled(found.get(one));
+				Types.isVague(kind) ? found.remove(one) : found.set(one, kind);
+			}
+		recent = [];
+		isCircular = false;
 		return answer;
 	}
 

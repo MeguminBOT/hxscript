@@ -453,8 +453,8 @@ class Types {
 	/** @return What it is by what was told so far, where that is left open as a whole. */
 	public static function known(kind:Kind):Kind {
 		return switch (kind) {
-			case KOpen(slot): slot.kind == null ? KUnknown : known(slot.kind);
-			case KNull(KOpen(slot)): slot.kind == null ? KUnknown : nullable(known(slot.kind));
+			case KOpen(slot): slot.kind == null ? (slot.isAnswer ? kind : KUnknown) : known(slot.kind);
+			case KNull(KOpen(slot)): slot.kind == null ? (slot.isAnswer ? kind : KUnknown) : nullable(known(slot.kind));
 			case _: kind;
 		}
 	}
