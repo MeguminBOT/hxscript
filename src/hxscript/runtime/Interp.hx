@@ -9821,6 +9821,7 @@ class Interp {
 	/** @return Whether an argument is a function with a parameter that has no type. */
 	static function isUntypedFunction(e:Expr):Bool {
 		return switch (e.e) {
+			case EParent(inner) | EMeta(_, _, inner): isUntypedFunction(inner);
 			case EFunction(args, _, null, _, _): Lambda.exists(args, a -> a.t == null && a.value == null);
 			case _: false;
 		}
@@ -10292,7 +10293,8 @@ class Interp {
 	function functionType(e:Expr):Null<CType> {
 		writtenIn = this;
 		return switch (ExprTools.expr(e)) {
-			case EFunction(params, _, _, ret, _): Externs.ofFunction(params, ret);
+			case EParent(inner) | EMeta(_, _, inner): functionType(inner);
+			case EFunction(params, _, _, ret, _): Externs.ofFunction(params, ret #if target.static ?? resultTold(e) #end);
 			case EIdent(id):
 				var l:Null<Variable> = slot(id);
 				l is LocalFunction ? (cast l : LocalFunction).type() : (viewed ?? ownerClass)?.methodType(id);
@@ -10302,6 +10304,16 @@ class Interp {
 			case _: null;
 		}
 	}
+
+	#if target.static
+	/** @return The type of what a function gives that does not say so, as all that is written tells it, or null where that leaves something open. */
+	function resultTold(e:Expr):Null<CType> {
+		return switch (typeTold(e)) {
+			case CTFun(_, gives) if (!TypeParams.mentions(gives)): gives;
+			case _: null;
+		}
+	}
+	#end
 
 	/**
 	 * @param literal A structure, a list, a map or a function as it is written.

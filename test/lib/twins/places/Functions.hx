@@ -177,6 +177,14 @@ class Functions {
 		Say.that({ var z = Till.same((q -> q), Till.act); (z == null ? "null" : "" + z(1)); });
 		Say.that({ var z = Till.same((q -> q), Till.noact); (z == null ? "null" : "" + z(1)); });
 	}
+
+	public static function besideOtherFunctions():Void {
+		Say.that({ var z = Till.same(q -> q + 1, Till.act); "" + z(1); });
+		Say.that({ var z = Till.same((q:Int) -> q, Till.act); "" + z(1); });
+		Say.that({ var z = Till.same(function(q) return q, Till.act); "" + z(1); });
+		Say.that({ var z = Till.same((q -> q), Till.same(q -> q, Till.act)); "" + z(1); });
+		Say.that({ var z = Till.same((q:Int) -> q, Till.noact); z == null; });
+	}
 }
 
 interface TakerFun { function put(v:Int->Int):Void; function give():Int->Int; }

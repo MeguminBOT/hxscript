@@ -194,9 +194,6 @@ hl-bytecode|twins/handed.Methods.objectsAsStructures (interpreted: handed.Place)
 eval-interp|twins/handed.Statics.objectsAsStructures|the host cannot ask an interpreted object for its own fields by name on eval
 hl-interp,hlvm-interp|twins/handed.Statics.objectsAsStructures|on HashLink the host cannot write a field an interpreted object adds through a structure
 hl-bytecode|twins/handed.Statics.objectsAsStructures (interpreted: handed.Place)|on HashLink the host cannot write a field an interpreted object adds through a structure
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp|twins/places.Functions.besideFunction|a function without types tells what a type parameter stands for only by its first use
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/places.Functions.besideFunction (interpreted: places.Till)|a function without types tells what a type parameter stands for only by its first use
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/places.Functions.besideFunction (interpreted: places.Functions)|a function without types tells what a type parameter stands for only by its first use
 eval-interp|haxe tests/TestBasetypes.testString|ends the process
 eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|haxe tests/TestEReg.test|escapes of a regular expression are read the way scripts always had them
 eval-interp|haxe issues/Issue10073.test|answers fails at 38-39: 39 for 72

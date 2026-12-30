@@ -4,11 +4,13 @@ import haxe.ds.ObjectMap;
 import hxscript.proxy.TypeProxy;
 import hxscript.syntax.Expr;
 import hxscript.syntax.Spot;
+import hxscript.types.AbstractOperator;
 import hxscript.types.Externs;
 import hxscript.types.Members;
 import hxscript.types.ScriptedAbstract;
 import hxscript.types.ScriptedClass;
 import hxscript.types.TypeParams;
+import hxscript.types.Ways;
 
 using hxscript.types.TypeTools;
 
@@ -131,8 +133,8 @@ class Origin {
 			case EArray(owner, _): indexed(part(owner));
 			case ECall(callee, args): answer(at, callee, args);
 			case EBinop(op, a, b): reckoned(op, at.at(a), at.at(b));
-			case EUnop('!', _, _): TRUTH;
-			case EUnop(op, _, e): op == '...' ? null : part(e);
+			case EUnop('!', _, e): served('u!', [part(e)]) ?? TRUTH;
+			case EUnop(op, prefix, e): op == '...' ? null : served((prefix ? 'u' : 'p') + op, [part(e)]) ?? part(e);
 			case EFunction(args, body, _, ret, _): work(at, args, body, ret);
 			case _: null;
 		}
@@ -382,7 +384,9 @@ class Origin {
 				var type:Dynamic = reader.typeNamed(path.join('.'));
 				if (type is ScriptedAbstract && reader.isReady(cast type) && (cast type : ScriptedAbstract).ops.exists('[]'))
 					return switch ((cast type : ScriptedAbstract).methodType((cast type : ScriptedAbstract).ops.get('[]'))) {
-						case CTFun(_, ret): known(ret);
+						case CTFun(_, ret):
+							ret = (cast type : ScriptedAbstract).impl.interp.absolute(ret);
+							known(TypeParams.mentions(ret) ? TypeParams.filled(ret, (cast type : ScriptedAbstract).params(), givenBeside(solid(t)) ?? []) : ret);
 						case _: null;
 					}
 			case _:
@@ -1023,8 +1027,78 @@ class Origin {
 		}
 	}
 
+	/**
+	 * @param op An operator, named as `AbstractOperator.symbol` does.
+	 * @param operands The types of its operands, null for one nothing tells.
+	 * @return The type of what the function of an abstract makes that serves it, or null when there is none or nothing tells which.
+	 */
+	function served(op:String, operands:Array<Null<CType>>):Null<CType> {
+		if (!ScriptedAbstract.serving)
+			return null;
+
+		for (at => t in operands) {
+			var owner:Null<ScriptedAbstract> = t == null ? null : reader.abstractNamed(t);
+			var possible:Null<Array<AbstractOperator>> = owner == null ? null : owner.operators.get(op);
+			if (possible == null)
+				continue;
+
+			var other:Null<CType> = operands[1 - at];
+			if (operands.length > 1 && other == null && possible.length > 1)
+				return null;
+			for (o in possible)
+				if (isServedBy(owner, o, operands.length, at, other))
+					return answeredBy(owner, o, solid(t));
+		}
+		return null;
+	}
+
+	/**
+	 * @param owner An abstract.
+	 * @param o A function of it that serves an operator.
+	 * @param count How many operands that has.
+	 * @param at Which of them is of the abstract.
+	 * @param other The type of the other one, or null.
+	 * @return Whether the function takes them.
+	 */
+	function isServedBy(owner:ScriptedAbstract, o:AbstractOperator, count:Int, at:Int, other:Null<CType>):Bool {
+		if (o.takes.length != (o.isStatic ? count : count - 1))
+			return false;
+		if (count == 1)
+			return true;
+
+		var isInPlace:Bool = o.isStatic ? owner.isNamedBy(o.takes[at]) : at == 0;
+		if (!isInPlace && !(o.commutative && (!o.isStatic || owner.isNamedBy(o.takes[1 - at]))))
+			return false;
+		var takes:Null<CType> = o.takes[!o.isStatic ? 0 : isInPlace ? 1 - at : at];
+		return other == null || takes == null || isTaken(other, owner.impl.interp.absolute(takes));
+	}
+
+	/** @return Whether a value of a type is taken where another one is declared, also by a function of an abstract. */
+	function isTaken(t:CType, by:CType):Bool {
+		return Ways.unifies(t, by, reader)
+			|| Ways.between(t, by, reader.abstractNamed(t), givenBeside(t), reader.abstractNamed(by), givenBeside(by), reader) != null;
+	}
+
+	static function givenBeside(t:CType):Null<Array<CType>> {
+		return switch (solid(t)) {
+			case CTPath(_, params) if (params != null && params.length > 0): params;
+			case _: null;
+		}
+	}
+
+	/** @return The type of what a function of an abstract answers for a value of that. */
+	function answeredBy(owner:ScriptedAbstract, o:AbstractOperator, t:CType):Null<CType> {
+		var gives:Null<CType> = o.returns == null ? given(inside(owner.impl, o.name)) : owner.impl.interp.absolute(o.returns);
+		var params:Null<Array<CType>> = givenBeside(t);
+		return known(params == null || !TypeParams.mentions(gives) ? gives : TypeParams.filled(gives, owner.params(), params));
+	}
+
 	/** @return The type of what an operator makes of two things. */
 	function reckoned(op:String, a:Spot, b:Spot):Null<CType> {
+		var made:Null<CType> = op == '=' || op == '??' || op == 'is' || op == '...' || !ScriptedAbstract.serving ? null : served(op, [of(a), of(b)]);
+		if (made != null)
+			return made;
+
 		switch (op) {
 			case '==' | '!=' | '<' | '<=' | '>' | '>=' | '&&' | '||' | 'is':
 				return TRUTH;
@@ -1043,6 +1117,8 @@ class Origin {
 		var other:Null<CType> = solid(of(b));
 		if (op == '+' && (isText(one) || isText(other)))
 			return TEXT;
+		if (isNumber(one) != isNumber(other) && one != null && other != null && Ways.unifies(isNumber(one) ? other : one, isNumber(one) ? one : other, reader))
+			return isNumber(one) ? one : other;
 		if (!isNumber(one) || !isNumber(other))
 			return null;
 		return op == '/' || !(isWhole(one) && isWhole(other)) ? NUMBER : WHOLE;
