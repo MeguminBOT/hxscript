@@ -1330,6 +1330,8 @@ class Interp {
 
 			if (whole != product && isEitherFloat(e1, e2, x, y))
 				return whole;
+			if (Numbers.VAGUE && product == 0 && (x < 0 || y < 0) && (isFloat(e1, false) || isFloat(e2, false)))
+				return whole;
 
 			return product;
 		}
@@ -3247,7 +3249,7 @@ class Interp {
 
 	/**
 	 * Takes the remainder of two values already in hand, on the same terms `addValues` gives: by zero there is none of an
-	 * `Int`, and that of a `Float` is not a number.
+	 * `Int`, and that of a `Float` is not a number. A `Float` keeps the sign of what was divided, also where nothing is left.
 	 *
 	 * @param a The left value.
 	 * @param b The right value.
@@ -3259,8 +3261,14 @@ class Interp {
 		if (isVague(a, b) || isAbsent(a, b, e1, e2))
 			return abstractArith("%", a, b, e1, e2);
 
-		if (Numbers.VAGUE && Numbers.kind(a) == Numbers.INT && Numbers.kind(b) == Numbers.INT && (b : Int) == 0 && isEitherFloat(e1, e2, a, b))
-			return Math.NaN;
+		if (Numbers.VAGUE && Numbers.kind(a) == Numbers.INT && Numbers.kind(b) == Numbers.INT) {
+			var x:Int = a;
+			var y:Int = b;
+			if (y == 0 && isEitherFloat(e1, e2, x, y))
+				return Math.NaN;
+			if (y != 0 && x < 0 && x % y == 0 && (isFloat(e1, false) || isFloat(e2, false)))
+				return x * 0.0;
+		}
 
 		return numMod(a, b);
 	}
