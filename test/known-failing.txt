@@ -224,7 +224,6 @@ eval-interp,hxcpp-interp,hl-interp,hlvm-interp|haxe issues/Issue6446.test|the ho
 eval-interp|haxe issues/Issue6674.test|answers fails at 6: "threw Unexpected value , expected Array" for "an answer"
 hl-interp,hl-bytecode,hlvm-interp|haxe issues/Issue6674.test|a text called with an index is no function
 hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|haxe issues/Issue8075.test|the element type of an array is not known from what is put in later
-hl-interp,hl-bytecode|haxe issues/Issue9678.test|gives no answer
 eval-interp|haxe issues/Issue9744.testExternProperty|answers fails at 6: "threw Extern function world.unit.issues.NativeVirtualArray.new is not implemented" for "an answer"
 eval-interp|haxe library/Unicode|a constructor is named bare where only the function of the host says which enum is wanted
 eval-interp|haxe library/haxe.Utf8|ends the process

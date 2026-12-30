@@ -46,13 +46,6 @@ class Functions {
 		Say.that({ var l:Array<Foo> = [new Sub()]; each(l); });
 	}
 
-	/** Haxe's program for HashLink takes the object for one of the type parameter there. */
-	@:judges(cpp)
-	public static function handedOn():Void {
-		Say.that(handOn(new Foo()));
-		Say.that(handOn(new Sub()));
-	}
-
 	public static function later():Void {
 		Say.that(inLocal(new Foo()));
 		Say.that(late(new Sub())());

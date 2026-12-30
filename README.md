@@ -25,11 +25,11 @@ real class. That is what lets a script written after you shipped run at close to
 > haxelib run libhxcpp setup
 > ```
 >
-> **hxcpp still works.** A build against it gets one warning and goes on, interpreting exactly as
-> before. `-D hxscript_allow_hxcpp` says the fallback is meant and silences the warning, and
-> `-D hxscript_require_libhxcpp` makes it an error instead. On hxcpp, the compiled path wants the
-> fixes some other way: [`MeguminBOT/hxcpp`, branch `patched-hxscript`](https://github.com/MeguminBOT/hxcpp/tree/patched-hxscript),
-> or `python patches/apply-hxcpp.py` on a checkout you already have.
+> **hxcpp works with the same fixes put in**, for interpreted scripts too: use
+> [`MeguminBOT/hxcpp`, branch `patched-hxscript`](https://github.com/MeguminBOT/hxcpp/tree/patched-hxscript),
+> or run `python patches/apply-hxcpp.py` on a checkout you already have. A build against an hxcpp without
+> them gets one warning and goes on. `-D hxscript_allow_hxcpp` says that is meant and silences it, and
+> `-D hxscript_require_libhxcpp` stops every build that does not use libhxcpp.
 > [HXCPP-ISSUES.md](HXCPP-ISSUES.md) lists every fault behind this. HashLink is unaffected.
 
 A script is an ordinary `.hx` file your program reads at runtime. `game.Entity` here is one of your

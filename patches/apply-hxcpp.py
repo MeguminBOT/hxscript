@@ -17,8 +17,8 @@ every fix here already, and this script says so and changes nothing when pointed
     haxelib install libhxcpp
     haxelib run libhxcpp setup
 
-On hxcpp, the fixes for issues 1, 2, 3 and 7 are already applied on MeguminBOT/hxcpp, branch
-patched-hxscript, and nothing else about that branch diverges from upstream:
+On hxcpp, they are already applied on MeguminBOT/hxcpp, branch patched-hxscript, and nothing
+else about that branch diverges from upstream:
 
     haxelib git hxcpp https://github.com/MeguminBOT/hxcpp patched-hxscript
 
@@ -40,10 +40,10 @@ import os
 import subprocess
 import sys
 
-# The prepatched branch, which is the other way to get the fixes for issues 1, 2, 3 and 7.
+# The prepatched branch, which is the other way to get the fixes.
 FORK = 'https://github.com/MeguminBOT/hxcpp'
 FORK_BRANCH = 'patched-hxscript'
-FORK_HINT = ('           or take those for issues 1, 2, 3 and 7 prepatched:\n'
+FORK_HINT = ('           or take an hxcpp with them put in:\n'
              '             haxelib git hxcpp %s %s' % (FORK, FORK_BRANCH))
 
 # One entry per fix: the issue it closes, the file, and the text before and after. `others` holds the

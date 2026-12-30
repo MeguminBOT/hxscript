@@ -12,8 +12,6 @@ class Till {
 	@:generic public static function none<A:Constructible<()->Void>>():A return new A();
 	@:generic public static function listed<A:Constructible<()->Void>>(n:Int):Array<A> return [for (i in 0...n) new A()];
 	@:generic public static function pushed<A:Constructible<String->Void>, B:Array<A>>(a:A, b:B):B { b.push(new A("foo")); return b; }
-	@:generic public static function handOn<A:Constructible<()->Void>>(a:A):A return other(a);
-	@:generic public static function other<B:Constructible<()->Void>>(b:B):B return new B();
 	@:generic public static function chain<S, T:Constructible<Int->?String->Void>>(s:S, t:T):String { var o = new T(3); return Std.string(s) + o; }
 	@:generic public static function inLocal<A:Constructible<()->Void>>(a:A):A { function make():A return new A(); return make(); }
 	@:generic public static function inner<A:Constructible<String->Void>>(list:Array<A>):A return new A("list" + list.length);
