@@ -153,38 +153,6 @@ class Scripted {
 		}
 
 		/**
-		 * Whether a type is a class, interface, enum, structure or function: nullable without boxing,
-		 * so an argument of it keeps its type with a default value. Untyped, the argument is Dynamic in
-		 * the rebuilt body, where `for (k in map.keys())` on an `IMap` does not compile.
-		 *
-		 * `String` is left to the rule that already keeps it for a literal default: typed here, every
-		 * bridge whose constructor has a `String` argument with another default (`EOFError`, `NetStream`,
-		 * `TouchEvent`) would take it as a string where it builds today taking a `Dynamic`.
-		 *
-		 * @param t The argument's type.
-		 * @return False for an abstract (`Int`, `Float`, `Bool`, `Null<Float>`...), `String` and `Dynamic`.
-		 */
-		function isReference(t:Type):Bool {
-			if (t == null)
-				return false;
-
-			return switch (t) {
-				case TInst(_.get() => {pack: [], name: 'String'}, _):
-					false;
-				case TLazy(f):
-					isReference(f());
-				case TType(_, _):
-					isReference(t.follow());
-				case TAbstract(a, params) if (a.get().name == 'Null' && params.length == 1):
-					isReference(params[0]);
-				case TInst(_, _) | TEnum(_, _) | TAnonymous(_) | TFun(_, _):
-					true;
-				default:
-					false;
-			}
-		}
-
-		/**
 		 * @param field A method of the host.
 		 * @return The default value of each of its parameters, or null for one without. Same rule as for a rebuilt
 		 *         constructor: only a real `String` keeps its type.
@@ -233,6 +201,16 @@ class Scripted {
 				case TType(_, _): isNull(t.follow(true));
 				case TAbstract(_.get() => {pack: [], name: 'Null'}, _): true;
 				case _: false;
+			}
+		}
+
+		/** @return A type without the `Null` it is written in. */
+		function unnulled(t:Type):Type {
+			return switch (t) {
+				case TLazy(f): unnulled(f());
+				case TType(_, _) if (isNull(t)): unnulled(t.follow(true));
+				case TAbstract(_.get() => {pack: [], name: 'Null'}, [inner]): unnulled(inner);
+				case _: t;
 			}
 		}
 
@@ -413,6 +391,9 @@ class Scripted {
 		var constructorExpr:Expr = null;
 		var hasConstructor:Bool = false;
 
+		/** The host's constructor as a value. */
+		var constructing:Expr = macro __constructSuper;
+
 		/** Set when the base must be constructed by Haxe rather than rebuilt, and with what arguments. */
 		var nativeSuper:Bool = false;
 		var nativeSuperArgs:Array<{name:String, opt:Bool, t:Type}> = null;
@@ -469,57 +450,6 @@ class Scripted {
 						path.push(n);
 					path.push(fieldName);
 					return path;
-				}
-
-				/**
-				 * Re-emits a typed expression as untyped syntax, requalifying every type it names so the
-				 * result compiles in the generated bridge rather than in its original module.
-				 *
-				 * @param e The typed expression.
-				 * @return The re-emittable expression.
-				 */
-				function mapTyped(e:TypedExpr):Expr {
-					return switch (e.expr) {
-						case TNew(c, tp, params):
-							var c = c.get();
-
-							var parts:Array<String> = c.module.split('.');
-							var moduleName:String = parts.pop();
-							var n:String = c.name;
-							if (n.endsWith('_Impl_'))
-								n = moduleName;
-
-							{
-								pos: pos,
-								expr: ENew({
-									pack: parts,
-									name: moduleName,
-									sub: (moduleName == n ? null : n),
-									params: [for (p in tp) TPType(toCT(p))]
-								}, [
-									for (param in params) {
-										switch (param.t) {
-											case TAbstract(a, p):
-												if (a.get().name != 'Null') {
-													mapTyped(param);
-												} else {
-													continue;
-												}
-											default:
-												mapTyped(param);
-										}
-									}
-								])
-							};
-						case TCall({expr: TField(_, FStatic(c, cf))}, params):
-							{
-								pos: pos,
-								expr: ECall(macro $p{staticOwnerPath(c.get(), cf.get().name)},
-									[for (p in params) mapTyped(p)])
-							};
-						default:
-							Context.getTypedExpr(e);
-					}
 				}
 
 				/**
@@ -591,6 +521,90 @@ class Scripted {
 					];
 				}
 
+				/** @return What a class is made with that only `{...}` makes (`@:structInit`, no constructor written), or null for any other. */
+				function partsOf(c:ClassType):Null<Array<{name:String, opt:Bool, t:Type}>> {
+					var made:Null<ClassField> = c.constructor?.get();
+					if (made == null || !c.meta.has(':structInit') || !made.meta.has(':compilerGenerated'))
+						return null;
+
+					return switch (made.type.follow()) {
+						case TFun(args, _): args;
+						case _: null;
+					}
+				}
+
+				/**
+				 * @param t A class that only `{...}` makes.
+				 * @param parts What it is made with.
+				 * @param params The values of that, null where one was left out.
+				 * @return The structure, since Haxe lets nothing call such a constructor.
+				 */
+				function structured(t:TypePath, parts:Array<{name:String, opt:Bool, t:Type}>, params:Array<Expr>):Expr {
+					var fields:Array<ObjectField> = [
+						for (i => part in parts)
+							if (i < params.length && !(part.opt && params[i].expr.match(EConst(CIdent('null')))))
+								{field: part.name, expr: params[i]}
+					];
+					return {pos: pos, expr: ECheckType({pos: pos, expr: EObjectDecl(fields)}, TPath(t))};
+				}
+
+				/**
+				 * Re-emits a typed expression as untyped syntax, requalifying every type it names so the
+				 * result compiles in the generated bridge rather than in its original module.
+				 *
+				 * @param e The typed expression.
+				 * @return The re-emittable expression.
+				 */
+				function mapTyped(e:TypedExpr):Expr {
+					return switch (e.expr) {
+						case TNew(_.get() => c, tp, params) if (partsOf(c) != null):
+							switch (toCT(e.t)) {
+								case TPath(path): structured(path, partsOf(c), [for (param in params) mapTyped(param)]);
+								case _: Context.getTypedExpr(e);
+							}
+
+						case TNew(c, tp, params):
+							var c = c.get();
+
+							var parts:Array<String> = c.module.split('.');
+							var moduleName:String = parts.pop();
+							var n:String = c.name;
+							if (n.endsWith('_Impl_'))
+								n = n.substr(0, n.length - '_Impl_'.length);
+
+							{
+								pos: pos,
+								expr: ENew({
+									pack: parts,
+									name: moduleName,
+									sub: (moduleName == n ? null : n),
+									params: [for (p in tp) TPType(bindType(toCT(p)))]
+								}, [
+									for (param in params) {
+										switch (param.t) {
+											case TAbstract(a, p):
+												if (a.get().name != 'Null') {
+													mapTyped(param);
+												} else {
+													continue;
+												}
+											default:
+												mapTyped(param);
+										}
+									}
+								])
+							};
+						case TCall({expr: TField(_, FStatic(c, cf))}, params):
+							{
+								pos: pos,
+								expr: ECall(macro $p{staticOwnerPath(c.get(), cf.get().name)},
+									[for (p in params) mapTyped(p)])
+							};
+						default:
+							Context.getTypedExpr(e);
+					}
+				}
+
 				/**
 				 * Repairs the things `Context.getTypedExpr` cannot round-trip.
 				 *
@@ -601,6 +615,9 @@ class Scripted {
 				function requalify(typed:TypedExpr, e:Expr):Expr {
 					var qualified:Map<String, TypePath> = [];
 					var abstractOf:Map<String, Array<String>> = [];
+
+					/** What an object is made with, keyed by where a structure makes it. */
+					var structures:Map<String, Array<{name:String, opt:Bool, t:Type}>> = [];
 
 					/**
 					 * The path to write for a bare name in a switch's reprinted source, keyed by where
@@ -864,6 +881,8 @@ class Scripted {
 
 							case TNew(c, _, _):
 								var cls:ClassType = c.get();
+								if (partsOf(cls) != null)
+									structures.set(posKey(t.pos), partsOf(cls));
 								switch (cls.kind) {
 									case KTypeParameter(_):
 									default:
@@ -935,21 +954,21 @@ class Scripted {
 						return switch (x.expr) {
 							case ENew(t, params):
 								var q:TypePath = (t.pack.length == 0 && t.sub == null && qualified.exists(t.name)) ? qualified.get(t.name) : t;
-								{
-									pos: x.pos,
-									expr: ENew({
-										pack: q.pack,
-										name: q.name,
-										sub: q.sub,
-										params: bindParams([
+								var path:TypePath = {
+									pack: q.pack,
+									name: q.name,
+									sub: q.sub,
+									params: bindParams([
 										for (param in t.params)
 											switch (param) {
 												case TPType(inner): TPType(qualifyType(inner));
 												default: param;
 											}
 									])
-									}, [for (p in params) fix(p)])
 								};
+								var parts:Null<Array<{name:String, opt:Bool, t:Type}>> = structures.get(posKey(x.pos));
+								var made:Array<Expr> = [for (p in params) fix(p)];
+								parts == null ? {pos: x.pos, expr: ENew(path, made)} : structured(path, parts, made);
 
 							/** A class used as a value is not checked against its statics (see isPrintedStatics). */
 							case ECheckType(inner, t) if (isPrintedStatics(t)):
@@ -1430,7 +1449,7 @@ class Scripted {
 								if (!reemittable(e))
 									continue;
 
-								var value:Expr = mapTyped(e);
+								var value:Expr = requalify(e, mapTyped(e));
 								inits.push(macro std.Reflect.setField(this, $v{field.name}, @:privateAccess $value));
 						}
 					}
@@ -1727,8 +1746,21 @@ class Scripted {
 						return out;
 					}
 
+					/** @return Whether an expression is a number or a truth value written down, which an inlined call puts in place of an argument. */
+					function isFixed(e:Expr):Bool {
+						return switch (e.expr) {
+							case EConst(CInt(_) | CFloat(_) | CIdent('true' | 'false')): true;
+							case EParenthesis(inner) | EUnop(OpNeg, false, inner): isFixed(inner);
+							case _: false;
+						}
+					}
+
 					function mapSuper(e:Expr) {
 						return switch (e.expr) {
+							/** Haxe refuses to compare one with null where a static platform has no null for it. */
+							case EBinop(op = OpEq | OpNotEq, fixed, {expr: EConst(CIdent('null'))}) if (isFixed(fixed)):
+								macro $v{op == OpNotEq};
+
 							case ENew(t, params):
 								if (StringTools.endsWith(t.name, '_Impl_'))
 									t.name = t.name.replace('_Impl_', '');
@@ -1872,12 +1904,7 @@ class Scripted {
 									continue;
 								}
 
-								/**
-								 * A string literal whose argument is `String` is reprinted as the source declared
-								 * it (`options:String = ""`). A string constant of any other type, and every
-								 * other default, stays `cast <expr>` with no type: writing `Null<Float>`
-								 * makes hxcpp compile the argument as `Dynamic`.
-								 */
+								/** A text of an argument that is one is written as it was declared (`options:String = ""`), any other value cast. */
 								switch (arg.value.expr) {
 									case TConst(TString(s)) if (isStdString(arg.v.t)):
 										defaults.push(macro $v{s});
@@ -1892,21 +1919,14 @@ class Scripted {
 						expr: EFunction(FAnonymous, {
 							args: [
 								for (i => arg in args) {
+									/** One with a value in place of null never is null, and hxcpp keeps what may be as `Dynamic`. */
 									var defaultValue:Expr = defaults[i];
-									var typed:Null<ComplexType> = defaultValue == null || isReference(arg.t) ? toCT(arg.t) : null;
-
-									if (defaultValue != null)
-										switch (defaultValue.expr) {
-											case EConst(CString(_)):
-												typed = macro :String;
-											default:
-										}
-
+									var isEmpty:Bool = defaultValue == null || defaultValue.expr.match(ECast({expr: EConst(CIdent('null'))}, _));
 									{
 										name: shadowed.exists(arg.name) ? shadowed.get(arg.name) : arg.name,
 										value: defaultValue == null ? null : unshadow(defaultValue),
 										opt: (defaultValue == null ? arg.opt : null),
-										type: typed
+										type: bindType(toCT(isEmpty ? arg.t : unnulled(arg.t)))
 									}
 								}
 							],
@@ -1925,6 +1945,15 @@ class Scripted {
 					default:
 					case EFunction(_, fun):
 						hasConstructor = true;
+
+						/** neko has no function kept as a value that takes more than five arguments. */
+						if (Context.defined('neko') && fun.args.length > 5) {
+							var given:Array<Expr> = [for (i in 0...fun.args.length) macro __given[$v{i}]];
+							constructing = macro std.Reflect.makeVarArgs(function(__given:Array<Dynamic>):Dynamic {
+								__constructSuper($a{given});
+								return null;
+							});
+						}
 
 						fields.push({
 							pos: pos,
@@ -2314,7 +2343,7 @@ class Scripted {
 			__safe = base.safe;
 			__interp = std.Type.createInstance(hxscript.Config.interpClass, [base.interp.environment, this]);
 
-			var entry:Dynamic = hxscript.types.Construction.bind(this, base, __interp, __vars, __fields, __constructSuper, arguments != null);
+			var entry:Dynamic = hxscript.types.Construction.bind(this, base, __interp, __vars, __fields, $constructing, arguments != null);
 
 			/** Built before the constructor runs, so a compiled constructor body can reach a slot too. */
 			if (hxscript.types.ScriptedTools.wantsSlots)
