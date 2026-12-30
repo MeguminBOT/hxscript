@@ -1677,6 +1677,208 @@ HL_PRIM vdynamic *HL_NAME(cast_to)( vdynamic *v, hl_type *t ) {
 	return v == NULL ? NULL : (vdynamic *)hl_dyn_castp(&v,&hlt_dyn,t);
 }
 
+/** How many arguments call_wide hands on, where libhl and a program made through C stop at nine. */
+#define HXS_WIDE 32
+
+/** An argument, or what a function gives, as a register or a place on the stack holds it. */
+typedef union {
+	int64 i;
+	double d;
+	float f;
+	void *p;
+} hxs_word;
+
+#if defined(__x86_64__) || defined(__amd64__) || defined(_M_X64)
+
+#define HXS_FOUR(w)		(w)[0].i,(w)[1].i,(w)[2].i,(w)[3].i
+#define HXS_SIXTEEN(w)	HXS_FOUR(w),HXS_FOUR((w) + 4),HXS_FOUR((w) + 8),HXS_FOUR((w) + 12)
+#define HXS_STACK(w)	HXS_SIXTEEN(w),HXS_SIXTEEN((w) + 16)
+#define HXS_FOUR_T		int64,int64,int64,int64
+#define HXS_SIXTEEN_T	HXS_FOUR_T,HXS_FOUR_T,HXS_FOUR_T,HXS_FOUR_T
+#define HXS_STACK_T		HXS_SIXTEEN_T,HXS_SIXTEEN_T
+
+/** @return Whether a type is kept in the registers of numbers with a fraction. */
+static bool hxs_is_real( hl_type *t ) {
+	return t->kind == HF32 || t->kind == HF64;
+}
+
+#if defined(_WIN32)
+
+#define HXS_T0		int64
+#define HXS_T1		double
+#define HXS_W0(k)	given[k].i
+#define HXS_W1(k)	given[k].d
+#define HXS_AS(ret,a,b,c,e) \
+	((ret (*)(HXS_T##a,HXS_T##b,HXS_T##c,HXS_T##e,HXS_STACK_T))fun)(HXS_W##a(0),HXS_W##b(1),HXS_W##c(2),HXS_W##e(3),HXS_STACK(given + 4))
+#define HXS_CASE(a,b,c,e) \
+	case (a) | (b) << 1 | (c) << 2 | (e) << 3: \
+		if( hxs_is_real(ft->ret) ) out->d = HXS_AS(double,a,b,c,e); else out->i = HXS_AS(int64,a,b,c,e); \
+		break;
+
+/**
+ * Calls a function whose type is known only now. More is put on the stack than it reads.
+ *
+ * @param fun Its code.
+ * @param ft Its type.
+ * @param given Its arguments, with room for HXS_WIDE + 4.
+ * @param out Takes what it gives.
+ */
+static void hxs_enter( void *fun, hl_type_fun *ft, hxs_word *given, hxs_word *out ) {
+	int reals = 0;
+	int i;
+
+	for(i=0;i<4 && i<ft->nargs;i++)
+		if( hxs_is_real(ft->args[i]) )
+			reals |= 1 << i;
+
+	switch( reals ) {
+	HXS_CASE(0,0,0,0)
+	HXS_CASE(1,0,0,0)
+	HXS_CASE(0,1,0,0)
+	HXS_CASE(1,1,0,0)
+	HXS_CASE(0,0,1,0)
+	HXS_CASE(1,0,1,0)
+	HXS_CASE(0,1,1,0)
+	HXS_CASE(1,1,1,0)
+	HXS_CASE(0,0,0,1)
+	HXS_CASE(1,0,0,1)
+	HXS_CASE(0,1,0,1)
+	HXS_CASE(1,1,0,1)
+	HXS_CASE(0,0,1,1)
+	HXS_CASE(1,0,1,1)
+	HXS_CASE(0,1,1,1)
+	HXS_CASE(1,1,1,1)
+	}
+}
+
+#else
+
+#define HXS_AS(ret) \
+	((ret (*)(HXS_FOUR_T,int64,int64,double,double,double,double,double,double,double,double,HXS_STACK_T))fun) \
+	(HXS_FOUR(whole),whole[4].i,whole[5].i,real[0].d,real[1].d,real[2].d,real[3].d,real[4].d,real[5].d,real[6].d,real[7].d,HXS_STACK(rest))
+
+/** @return How many numbers with a fraction a function takes in registers: eight in C, six in what HashLink compiles itself. */
+static int hxs_real_registers( void *fun ) {
+#ifdef HXS_LOADER
+	if( hxs_host_static_call )
+		return hxs_host_static_call_ref || hxs_owns_code(fun) ? 6 : 8;
+#endif
+	return hl_setup.static_call_ref ? 6 : 8;
+}
+
+/**
+ * Calls a function whose type is known only now. More is put on the stack than it reads.
+ *
+ * @param fun Its code.
+ * @param ft Its type.
+ * @param given Its arguments.
+ * @param out Takes what it gives.
+ */
+static void hxs_enter( void *fun, hl_type_fun *ft, hxs_word *given, hxs_word *out ) {
+	hxs_word whole[6] = {{0}}, real[8] = {{0}}, rest[HXS_WIDE] = {{0}};
+	int most = hxs_real_registers(fun);
+	int wholes = 0, reals = 0, rests = 0;
+	int i;
+
+	for(i=0;i<ft->nargs;i++) {
+		if( hxs_is_real(ft->args[i]) ? reals < most : wholes < 6 ) {
+			if( hxs_is_real(ft->args[i]) )
+				real[reals++] = given[i];
+			else
+				whole[wholes++] = given[i];
+		} else
+			rest[rests++] = given[i];
+	}
+
+	if( hxs_is_real(ft->ret) )
+		out->d = HXS_AS(double);
+	else
+		out->i = HXS_AS(int64);
+}
+
+#endif
+#else
+
+/** Says that no more arguments than HashLink takes can be handed on, on a machine whose calls are not known here. */
+static void hxs_enter( void *fun, hl_type_fun *ft, hxs_word *given, hxs_word *out ) {
+	hl_error("Too many arguments");
+}
+
+#endif
+
+/**
+ * Calls a function that is a value, with as many arguments as it takes.
+ *
+ * @param f The function.
+ * @param args Its arguments, null for those that are missing at the end.
+ * @return What it gives.
+ */
+HL_PRIM vdynamic *HL_NAME(call_wide)( vdynamic *f, varray *args ) {
+	vclosure *c = (vclosure *)f;
+	hl_type_fun *ft;
+	hxs_word given[HXS_WIDE + 4] = {{0}};
+	hxs_word out;
+	vdynamic *made;
+	int first, i;
+
+	while( c->hasValue == 2 )
+		c = ((vclosure_wrapper *)c)->wrappedFun;
+
+	if( c->t->fun->nargs < 0 ) {
+		vclosure *work = (vclosure *)c->value;
+		return work->hasValue ? ((vdynamic *(*)( vdynamic *, varray * ))work->fun)((vdynamic *)work->value,args)
+			: ((vdynamic *(*)( varray * ))work->fun)(args);
+	}
+
+	first = c->hasValue ? 1 : 0;
+	ft = first ? c->t->fun->parent->fun : c->t->fun;
+	if( ft->nargs > HXS_WIDE )
+		hl_error("Too many arguments");
+	if( first )
+		given[0].p = c->value;
+
+	for(i=first;i<ft->nargs && i-first<args->size;i++) {
+		vdynamic *v = hl_aptr(args,vdynamic *)[i - first];
+		hl_type *t = ft->args[i];
+		if( v == NULL )
+			continue;
+		switch( t->kind ) {
+		case HBOOL:
+		case HUI8:
+		case HUI16:
+		case HI32:
+			given[i].i = hl_dyn_casti(&v,&hlt_dyn,t);
+			break;
+		case HI64:
+			given[i].i = hl_dyn_casti64(&v,&hlt_dyn);
+			break;
+		case HF32:
+			given[i].f = hl_dyn_castf(&v,&hlt_dyn);
+			break;
+		case HF64:
+			given[i].d = hl_dyn_castd(&v,&hlt_dyn);
+			break;
+		default:
+			given[i].p = hl_dyn_castp(&v,&hlt_dyn,t);
+			break;
+		}
+	}
+
+	out.i = 0;
+	hxs_enter(c->fun,ft,given,&out);
+
+	if( ft->ret->kind == HVOID )
+		return NULL;
+	if( ft->ret->kind == HBOOL )
+		return hl_alloc_dynbool((out.i & 0xFF) != 0);
+	if( hl_is_ptr(ft->ret) && (out.p == NULL || hl_is_dynamic(ft->ret)) )
+		return (vdynamic *)out.p;
+
+	made = hl_alloc_dynamic(ft->ret);
+	made->v.i64 = out.i;
+	return made;
+}
+
 /** @return Whether a function is the wrapper a cast made of another. */
 HL_PRIM bool HL_NAME(is_cast)( vdynamic *v ) {
 	return v != NULL && v->t->kind == HFUN && ((vclosure *)v)->hasValue == 2;
@@ -1759,6 +1961,7 @@ HL_PRIM int HL_NAME(built_for)( void ) {
 DEFINE_PRIM(_I32, stack_room, _NO_ARG);
 DEFINE_PRIM(_DYN, cast_to, _DYN _TYPE);
 DEFINE_PRIM(_BOOL, is_cast, _DYN);
+DEFINE_PRIM(_DYN, call_wide, _DYN _ARR);
 DEFINE_PRIM(_TYPE, function_type, _BYTES _TYPE);
 DEFINE_PRIM(_BOOL, agrees, _NO_ARG);
 DEFINE_PRIM(_I32, state, _NO_ARG);

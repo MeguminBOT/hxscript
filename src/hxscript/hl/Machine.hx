@@ -12,6 +12,9 @@ class Machine {
 	/** Whether the module can tell a function that was cast from any other. */
 	static var tells:Bool = hl.Api.isPrimLoaded(isCast);
 
+	/** Whether the module calls a function with more arguments than HashLink does. */
+	public static var isWide(default, null):Bool = hl.Api.isPrimLoaded(callWide);
+
 	/** The function types made so far, by signature. */
 	static var made:Map<String, hl.Type> = new Map();
 
@@ -64,6 +67,15 @@ class Machine {
 
 	@:hlNative("?hxscript", "stack_room") static function left():Int {
 		return 0;
+	}
+
+	/**
+	 * @param f A function.
+	 * @param args Its arguments, null for those that are missing at the end.
+	 * @return What it gives.
+	 */
+	@:hlNative("?hxscript", "call_wide") public static function callWide(f:haxe.Constraints.Function, args:hl.NativeArray<Dynamic>):Dynamic {
+		return null;
 	}
 
 	@:hlNative("?hxscript", "cast_to") static function turned(v:Dynamic, type:hl.Type):Dynamic {

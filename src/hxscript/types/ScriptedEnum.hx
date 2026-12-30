@@ -5,6 +5,7 @@ import hxscript.proxy.TypeProxy;
 import hxscript.runtime.Border.Crossing;
 import hxscript.runtime.Interp;
 import hxscript.runtime.Shapes;
+import hxscript.runtime.Wide;
 import hxscript.syntax.Expr;
 import hxscript.Environment;
 import hxscript.Module;
@@ -233,7 +234,7 @@ class ScriptedEnum implements IScriptedType implements ICustomReflection impleme
 		var construct:EnumFieldDecl = constructs.get(constr);
 		if (construct != null) {
 			if (constructFunctions.exists(constr)) {
-				return Reflect.callMethod(this, constructFunctions.get(constr), arguments ?? []);
+				return Wide.run(this, constructFunctions.get(constr), arguments ?? []);
 			}
 
 			return constant(constr);

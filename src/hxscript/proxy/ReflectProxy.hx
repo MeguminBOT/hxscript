@@ -1,6 +1,7 @@
 package hxscript.proxy;
 
 import hxscript.proxy.TypeProxy;
+import hxscript.runtime.Wide;
 import hxscript.types.AbstractTools;
 #if (hxscript_cppia || hxscript_hl)
 import hxscript.types.ScriptedClass;
@@ -165,7 +166,7 @@ class ReflectProxy {
 			return untyped (func : Dynamic).__Run(args);
 		#end
 
-		return Reflect.callMethod(o, #if hl uncast(func) #else func #end, args);
+		return Wide.run(o, #if hl uncast(func) #else func #end, args);
 	}
 
 	#if hl
