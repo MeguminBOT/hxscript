@@ -360,8 +360,8 @@ class Environment {
 		function makeTypeInfo(module:Module) {
 			var pack:String = module.pack.join('.');
 
-			for (path => type in module.types) {
-				if (path != type.path)
+			for (type in module.inOrder()) {
+				if (module.types.get(type.path) != type)
 					continue;
 
 				var k:String = 'class';
