@@ -4860,7 +4860,7 @@ class Interp {
 	}
 
 	/**
-	 * Reads an element.
+	 * Reads an element. Of anything but a list or a map a text names a field.
 	 *
 	 * @param held An array, a map, or an abstract with an `@:arrayAccess` of its own.
 	 * @param at Its index or key.
@@ -4875,6 +4875,9 @@ class Interp {
 
 		if (held == null)
 			error(ECustom('Null access to element $at'));
+
+		if (at is String && !(held is Array))
+			return Reflect.field(held, at);
 
 		return #if hl Elements.take(held, at) #else held[at] #end;
 	}
@@ -4894,6 +4897,8 @@ class Interp {
 			return abstractSetIndex(held, at, v);
 		else if (held == null)
 			error(ECustom('Null access to element $at'));
+		else if (at is String && !(held is Array))
+			Reflect.setField(held, at, v);
 		else {
 			#if hl
 			Elements.put(held, at, v);
