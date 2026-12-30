@@ -13,7 +13,7 @@ class Machine {
 	static var tells:Bool = hl.Api.isPrimLoaded(isCast);
 
 	/** Whether the module calls a function with more arguments than HashLink does. */
-	public static var isWide(default, null):Bool = hl.Api.isPrimLoaded(callWide);
+	public static var isWide(default, null):Bool = hl.Api.isPrimLoaded(widen) && widen();
 
 	/** The function types made so far, by signature. */
 	static var made:Map<String, hl.Type> = new Map();
@@ -67,6 +67,16 @@ class Machine {
 
 	@:hlNative("?hxscript", "stack_room") static function left():Int {
 		return 0;
+	}
+
+	/**
+	 * A program made through C ends where it is asked for a call by value of more than nine arguments, or for a function
+	 * by a type that has more. The module makes those calls in its place, and has the second raise an error.
+	 *
+	 * @return Whether the module hands on more arguments than HashLink on this machine.
+	 */
+	@:hlNative("?hxscript", "widen") static function widen():Bool {
+		return false;
 	}
 
 	/**

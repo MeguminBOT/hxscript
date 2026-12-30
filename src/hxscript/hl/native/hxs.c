@@ -1677,6 +1677,9 @@ HL_PRIM vdynamic *HL_NAME(cast_to)( vdynamic *v, hl_type *t ) {
 	return v == NULL ? NULL : (vdynamic *)hl_dyn_castp(&v,&hlt_dyn,t);
 }
 
+/** The calls below are those of 64 bit Intel machines, by a libhl that says how its own are made. */
+#if HL_VERSION >= 0x011000 && (defined(__x86_64__) || defined(__amd64__) || defined(_M_X64))
+
 /** How many arguments call_wide hands on, where libhl and a program made through C stop at nine. */
 #define HXS_WIDE 32
 
@@ -1687,8 +1690,6 @@ typedef union {
 	float f;
 	void *p;
 } hxs_word;
-
-#if defined(__x86_64__) || defined(__amd64__) || defined(_M_X64)
 
 #define HXS_FOUR(w)		(w)[0].i,(w)[1].i,(w)[2].i,(w)[3].i
 #define HXS_SIXTEEN(w)	HXS_FOUR(w),HXS_FOUR((w) + 4),HXS_FOUR((w) + 8),HXS_FOUR((w) + 12)
@@ -1797,14 +1798,101 @@ static void hxs_enter( void *fun, hl_type_fun *ft, hxs_word *given, hxs_word *ou
 }
 
 #endif
-#else
+#endif
 
-/** Says that no more arguments than HashLink takes can be handed on, on a machine whose calls are not known here. */
-static void hxs_enter( void *fun, hl_type_fun *ft, hxs_word *given, hxs_word *out ) {
+#if HL_VERSION >= 0x011000
+
+/** How many arguments a program made through C has calls and wrappers for. Asked for more, it ends. */
+#define HXS_C_MOST 9
+
+static void *(*hxs_c_static_call)( void *, hl_type *, void **, vdynamic * ) = NULL;
+static void *(*hxs_c_get_wrapper)( hl_type * ) = NULL;
+
+/**
+ * Calls a function as libhl asks for it.
+ *
+ * @param fun Its code.
+ * @param t Its type.
+ * @param args Where its arguments are, and those that are pointers themselves.
+ * @param out Takes what it gives.
+ * @return Where that is, or it, when it is a pointer.
+ */
+static void *hxs_c_call( void *fun, hl_type *t, void **args, vdynamic *out ) {
+#ifdef HXS_WIDE
+	hl_type_fun *ft = t->fun;
+	hxs_word given[HXS_WIDE + 4] = {{0}};
+	hxs_word got;
+	int i;
+#endif
+
+	if( t->fun->nargs <= HXS_C_MOST )
+		return hxs_c_static_call(fun,t,args,out);
+
+#ifdef HXS_WIDE
+	if( ft->nargs <= HXS_WIDE ) {
+		for(i=0;i<ft->nargs;i++) {
+			switch( hl_type_size(ft->args[i]) ) {
+			case 1:
+				given[i].i = *(unsigned char *)args[i];
+				break;
+			case 2:
+				given[i].i = *(unsigned short *)args[i];
+				break;
+			case 4:
+				given[i].i = *(int *)args[i];
+				break;
+			default:
+				given[i].p = hl_is_ptr(ft->args[i]) ? args[i] : *(void **)args[i];
+				break;
+			}
+		}
+
+		got.i = 0;
+		hxs_enter(fun,ft,given,&got);
+		if( hl_is_ptr(ft->ret) )
+			return got.p;
+		if( ft->ret->kind == HVOID )
+			return NULL;
+		out->v.i64 = got.i;
+		return &out->v;
+	}
+#endif
+
 	hl_error("Too many arguments");
+	return NULL;
+}
+
+/** @return What a function is called through by another type. One with too many arguments is an error in place of the end. */
+static void *hxs_c_wrapper( hl_type *t ) {
+	if( t->fun->nargs > HXS_C_MOST )
+		hl_error("Too many arguments");
+	return hxs_c_get_wrapper(t);
 }
 
 #endif
+
+/**
+ * Takes the two calls a program made through C would end at.
+ *
+ * @return Whether call_wide works here.
+ */
+HL_PRIM bool HL_NAME(widen)( void ) {
+#if HL_VERSION >= 0x011000
+	if( hxs_c_static_call == NULL && hl_setup.static_call && hl_setup.get_wrapper && !hl_setup.static_call_ref ) {
+		hxs_c_static_call = hl_setup.static_call;
+		hxs_c_get_wrapper = hl_setup.get_wrapper;
+		hl_setup.static_call = hxs_c_call;
+		hl_setup.get_wrapper = hxs_c_wrapper;
+	}
+#endif
+#ifdef HXS_WIDE
+	return true;
+#else
+	return false;
+#endif
+}
+
+#ifdef HXS_WIDE
 
 /**
  * Calls a function that is a value, with as many arguments as it takes.
@@ -1878,6 +1966,16 @@ HL_PRIM vdynamic *HL_NAME(call_wide)( vdynamic *f, varray *args ) {
 	made->v.i64 = out.i;
 	return made;
 }
+
+#else
+
+/** Says that no more arguments than HashLink takes can be handed on here. */
+HL_PRIM vdynamic *HL_NAME(call_wide)( vdynamic *f, varray *args ) {
+	hl_error("Too many arguments");
+	return NULL;
+}
+
+#endif
 
 /** @return Whether a function is the wrapper a cast made of another. */
 HL_PRIM bool HL_NAME(is_cast)( vdynamic *v ) {
@@ -1961,6 +2059,7 @@ HL_PRIM int HL_NAME(built_for)( void ) {
 DEFINE_PRIM(_I32, stack_room, _NO_ARG);
 DEFINE_PRIM(_DYN, cast_to, _DYN _TYPE);
 DEFINE_PRIM(_BOOL, is_cast, _DYN);
+DEFINE_PRIM(_BOOL, widen, _NO_ARG);
 DEFINE_PRIM(_DYN, call_wide, _DYN _ARR);
 DEFINE_PRIM(_TYPE, function_type, _BYTES _TYPE);
 DEFINE_PRIM(_BOOL, agrees, _NO_ARG);
