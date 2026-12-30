@@ -57,4 +57,35 @@ class Choices {
 	public static function several():Void {
 		Say.that([ofBoth(Array, 5), ofBoth(Array, 1), ofBoth(String, 5), ofBoth(String, 1)]);
 	}
+
+	static function ofShown(v:Shown):String {
+		return switch (v) {
+			case Plain("a"): "a";
+			case Plain(text, false) if (text != null): 'not large $text';
+			case Plain(text): 'plain $text';
+			case Boxed(Plain("b"), _): "b in a box";
+			case Boxed(inner): "box of " + ofShown(inner);
+			case Several(_): "several";
+			case Empty(): "empty";
+		}
+	}
+
+	public static function valuesLeftOut():Void {
+		Say.that([ofShown(Plain("a")), ofShown(Plain("a", true)), ofShown(Plain("b", false)), ofShown(Plain("b", true)), ofShown(Plain("b"))]);
+		Say.that([ofShown(Boxed(Plain("b"))), ofShown(Boxed(Plain("c"), 3)), ofShown(Boxed(Boxed(Plain("a")), 1, 2))]);
+		Say.that([ofShown(Several(1, 2, 3)), ofShown(Empty()), ofShown(Empty(5))]);
+		Say.that([for (v in [Plain("a"), Boxed(Plain("b"), 4), Empty()]) switch (v) {
+			case Boxed(_, n): n;
+			case Plain(_) | Empty(): 0;
+			case _: -1;
+		}]);
+	}
+}
+
+/** What may be left out where it is made may be left out of a pattern too. */
+enum Shown {
+	Plain(text:String, ?isLarge:Bool);
+	Boxed(inner:Shown, ?wide:Int, ?high:Int);
+	Several(a:Int, b:Int, c:Int);
+	Empty(?of:Int);
 }
