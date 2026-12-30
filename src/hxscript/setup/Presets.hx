@@ -87,9 +87,14 @@ class Presets {
 		],
 		types: [],
 		bases: [],
-		abstractPackages: [],
-		abstracts: ['lime.ui.KeyCode', 'lime.ui.MouseButton', 'lime.ui.GamepadButton'],
-		abstractExclude: [],
+		/**
+		 * Every abstract of the roots, found as flixel's are: listed by hand, three had a runtime form, and
+		 * a script naming any other, such as `ScanCode` or `WindowEdge.TOP`, failed.
+		 */
+		abstractPackages: ['lime.app', 'lime.math', 'lime.system', 'lime.ui', 'lime.utils'],
+		abstracts: [],
+		/** Given a runtime form, its `to ArrayBufferView` does not compile on JavaScript. */
+		abstractExclude: only('js', ['lime.utils.DataView']),
 		globals: []
 	};
 
@@ -128,9 +133,9 @@ class Presets {
 		/**
 		 * Every enum abstract of the roots, found as flixel's are: listed by hand, only four had a
 		 * runtime form, and a script naming any other, such as `TextFieldAutoSize.RIGHT`, failed
-		 * interpreted and could not link compiled. The roots' other abstracts are left as they were:
-		 * they are no enumerations but types much of the API takes and returns, `EventType` and
-		 * `Dictionary` among them.
+		 * interpreted and could not link compiled. `ByteArray` and `Dictionary` are no
+		 * enumerations, and a script could not make one. The four left out stand for any object or text,
+		 * which is what a script has in their place as it is.
 		 */
 		abstractPackages: [
 			'openfl.display',
@@ -145,8 +150,6 @@ class Presets {
 			'openfl.display.ChildAccess',
 			'openfl.display.ShaderData',
 			'openfl.events.EventType',
-			'openfl.utils.ByteArray',
-			'openfl.utils.Dictionary',
 			'openfl.utils.Object'
 		],
 		abstractIgnore: [

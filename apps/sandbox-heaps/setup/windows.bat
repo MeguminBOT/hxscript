@@ -23,8 +23,8 @@ rem Heaps, and the two it needs. hlsdl rather than hldx because it is the same b
 rem platforms; the sdl.hdll it binds to already ships with HashLink.
 call haxelib install heaps    2.1.0  --quiet --always --skip-dependencies
 call haxelib install format   3.8.0  --quiet --always --skip-dependencies
-call haxelib install hlsdl    1.15.0 --quiet --always --skip-dependencies
-call haxelib install hlopenal 1.5.0  --quiet --always --skip-dependencies
+call haxelib install hlsdl    1.16.0 --quiet --always --skip-dependencies
+call haxelib install hlopenal 1.16.0 --quiet --always --skip-dependencies
 
 echo.
 echo Installing git dependencies...

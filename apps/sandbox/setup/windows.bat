@@ -32,7 +32,7 @@ if "!RUNTIME!"=="" set "RUNTIME=libhxcpp"
 echo.
 if /i "!RUNTIME!"=="libhxcpp" (
 	echo Installing libhxcpp from git...
-	call :installGit libhxcpp https://github.com/openfl/libhxcpp v6.0.0
+	call :installGit libhxcpp https://github.com/openfl/libhxcpp v6.2.2
 	if errorlevel 1 (
 		echo libhxcpp could not be installed; falling back to hxcpp.
 		set "RUNTIME=hxcpp"
@@ -47,10 +47,14 @@ echo Installing haxelib dependencies (--skip-dependencies, all transitive deps a
 echo This might take a few moments depending on your internet speed.
 echo.
 
-call haxelib install lime          8.3.2  --quiet --always --skip-dependencies
-call haxelib install openfl        9.5.2  --quiet --always --skip-dependencies
-call haxelib install flixel        6.2.0  --quiet --always --skip-dependencies
-call haxelib install flixel-addons 4.0.1  --quiet --always --skip-dependencies
+call haxelib install lime          8.4.0  --quiet --always --skip-dependencies
+call haxelib install native-desktop 1.2.2 --quiet --always --skip-dependencies
+call haxelib install native-ipc    1.0.0  --quiet --always --skip-dependencies
+call haxelib install StageWebView  1.1.2  --quiet --always --skip-dependencies
+call haxelib install wsproto       1.2.0  --quiet --always --skip-dependencies
+call haxelib install openfl        9.6.0  --quiet --always --skip-dependencies
+call haxelib install flixel        6.2.1  --quiet --always --skip-dependencies
+call haxelib install flixel-addons 4.0.2  --quiet --always --skip-dependencies
 call haxelib install flixel-ui     2.6.5  --quiet --always --skip-dependencies
 call haxelib install hscript       2.7.0  --quiet --always --skip-dependencies
 

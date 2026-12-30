@@ -235,7 +235,6 @@ Each disables one step, for a host that would rather do it itself or is minimisi
 | `-D hxscript_no_autowire` | the whole compile-time setup |
 | `-D hxscript_no_keep` | keeping the standard-library types scripts reach |
 | `-D hxscript_no_bridges` | generating a bridge per scriptable base. The expensive step |
-| `-D hxscript_short_library` | keeping most of the standard library for scripts, and the bridges for its classes. See [what gets bridged](#choosing-what-gets-bridged) |
 | `-D hxscript_no_abstracts` | giving native abstracts a runtime form |
 | `-D hxscript_no_shims` | registering emulations for members with no runtime form |
 | `-D hxscript_no_native` | building HashLink's native module, which only a `-D hxscript_hl` build does |
@@ -420,16 +419,13 @@ Two constraints either way:
 
 ### Choosing what gets bridged
 
-By default the bridged set is each active library's curated list, which is small, and the classes of
-the standard library that Haxe lets a program extend: `StringBuf`, `List`, the maps of `haxe.ds`,
-`haxe.io.Input` and `haxe.io.Output` with their kinds, `haxe.Timer`, `haxe.Serializer`,
-`haxe.Unserializer`, `haxe.Template` and a few more, listed as `Presets.LIBRARY`.
-`-D hxscript_short_library` leaves those out. Four defines add to the set and one cuts the scan, and
-every one of them is a decision about binary size rather than about what is possible:
+By default the bridged set is each active library's curated list, which is small. Four defines add
+to it and one cuts the scan, and every one of them is a decision about binary size rather than about
+what is possible:
 
 | Flag | Bridges |
 | --- | --- |
-| `-D hxscript_bridge_types=game.Ship,game.Actor` | exactly those classes |
+| `-D hxscript_bridge_types=StringBuf,game.Actor` | exactly those classes |
 | `-D hxscript_bridge_packages=flixel,openfl.display` | every eligible class under those roots |
 | `-D hxscript_bridge_classpath=src,extra` | every eligible class under those `-cp` directories |
 | `-D hxscript_bridge_exclude=flixel.system,openfl._internal` | those prefixes omitted from a package / classpath / all scan |

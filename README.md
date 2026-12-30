@@ -27,8 +27,7 @@ real class. That is what lets a script written after you shipped run at close to
 >
 > **hxcpp works with the same fixes put in**, for interpreted scripts too: use
 > [`MeguminBOT/hxcpp`, branch `patched-hxscript`](https://github.com/MeguminBOT/hxcpp/tree/patched-hxscript),
-> or put them into the hxcpp you already have with the script this library comes with,
-> `python "$(haxelib libpath hxscript)/patches/apply-hxcpp.py"`. A build against an hxcpp without
+> or run `python patches/apply-hxcpp.py` on a checkout you already have. A build against an hxcpp without
 > them gets one warning and goes on. `-D hxscript_allow_hxcpp` says that is meant and silences it, and
 > `-D hxscript_require_libhxcpp` stops every build that does not use libhxcpp.
 > [HXCPP-ISSUES.md](HXCPP-ISSUES.md) lists every fault behind this. HashLink is unaffected.
