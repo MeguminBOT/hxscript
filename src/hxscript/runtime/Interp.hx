@@ -423,13 +423,12 @@ class Interp {
 		var owner:Null<String> = null;
 		var method:Null<String> = null;
 
-		if (stack.length > 0) {
-			switch (stack.first().within) {
-				case SMethod(classname, name):
-					owner = classname;
-					method = name;
-				case _:
-			}
+		switch (writtenAt()) {
+			case SMethod(classname, name):
+				var type:Dynamic = environment?.resolve(classname);
+				owner = type is ScriptedAbstract ? (cast type : ScriptedAbstract).holder : classname;
+				method = ScriptedAbstract.heldAs(name);
+			case _:
 		}
 
 		return {
@@ -438,6 +437,14 @@ class Interp {
 			className: owner,
 			methodName: method
 		};
+	}
+
+	/** @return The class and the member that what runs is written in: a function, or a variable that gets its first value. Null outside of one. */
+	function writtenAt():Null<StackItem> {
+		var frame:Null<StackFrame> = stack.length == 0 ? null : stack.first();
+		if (frame == null || frame.valued == null)
+			return frame == null ? null : frame.within;
+		return SMethod((viewed ?? ownerClass)?.path ?? position.origin, frame.valued);
 	}
 
 	/** @return The current frame's local variables. */
@@ -4329,9 +4336,10 @@ class Interp {
 	 * @param v Its declaration.
 	 * @param names The names of its class.
 	 * @param stored Whether it holds a value of its own, which not every property does.
+	 * @param name Its name.
 	 * @param isLater Whether the value comes later, and only the type is noted now.
 	 */
-	function fill(l:Variable, v:VarDecl, names:Map<String, Variable>, stored:Bool, isLater:Bool = false):Void {
+	function fill(l:Variable, v:VarDecl, names:Map<String, Variable>, stored:Bool, name:String, isLater:Bool = false):Void {
 		var value:Dynamic = null;
 		var bound:Null<Variable> = null;
 
@@ -4345,9 +4353,13 @@ class Interp {
 			var frame:StackFrame = stack.first();
 			var around:Null<Map<String, Variable>> = frameMembers;
 			var declared:Int = declaredNames.length;
+			var outer:Null<String> = frame.valued;
 			var failure:Null<haxe.Exception> = null;
+			var caller:Interp = running;
 			frame.members = names;
 			frameMembers = names;
+			frame.valued = name;
+			running = this;
 
 			try {
 				value = exprReturn(v.expr, v.type);
@@ -4361,6 +4373,8 @@ class Interp {
 			converting = null;
 			frame.members = around;
 			frameMembers = around;
+			frame.valued = outer;
+			running = caller;
 			if (failure != null) {
 				restore(declared);
 				rethrow(failure);
@@ -4446,7 +4460,7 @@ class Interp {
 		try {
 			for (field in t.firstValues.fields)
 				switch (field.kind) {
-					case KVar(v): fill(names.get(field.name), v, names, ScriptedClass.isStored(field, v));
+					case KVar(v): fill(names.get(field.name), v, names, ScriptedClass.isStored(field, v), field.name);
 					case KFunction(_):
 				}
 		} catch (e:haxe.Exception) {
@@ -4557,8 +4571,8 @@ class Interp {
 	}
 
 	/**
-	 * Whether another interpreter may use a `null` accessor of this one's class, as Haxe lets
-	 * `@:privateAccess` at the access and `@:allow` naming the accessing class through.
+	 * Whether another interpreter may use a `null` accessor of this one's class, as Haxe lets another object of the class,
+	 * `@:privateAccess` at the access, and `@:allow` and `@:access` naming one of the two classes through.
 	 *
 	 * @param caller The interpreter evaluating the access.
 	 * @param id The member.
@@ -4570,7 +4584,7 @@ class Interp {
 		if (caller.getMeta(':privateAccess') != null)
 			return true;
 
-		return ownerClass != null && ownerClass.allows(caller.ownerClass, id);
+		return ownerClass != null && ownerClass.lets(caller.ownerClass, id, caller.runningMember());
 	}
 
 	/**
@@ -5816,7 +5830,7 @@ class Interp {
 	public function typedefNamed(path:String):Null<ScriptedTypedef> {
 		if (path.indexOf('.') < 0) {
 			var held:Dynamic = typeNamed(path);
-			return held is ScriptedTypedef ? cast held : typedefs?.get(path);
+			return typedefs?.get(path) ?? (held is ScriptedTypedef ? cast held : null);
 		}
 
 		var revision:Int = environment == null ? 0 : environment.revision;
@@ -6265,7 +6279,7 @@ class Interp {
 					for (type in types) {
 						var t:Dynamic = type.resolve(environment);
 						if (!isBehind(type, types))
-							useType(t, type.isPrivate);
+							useType(t, type.isPrivate && !isOwn(t));
 						if (type.isPrivate)
 							importUnseen(type);
 						else
@@ -6285,6 +6299,11 @@ class Interp {
 		}
 
 		error(EUnknownType(path.join('.')));
+	}
+
+	/** @return Whether a type is declared by the module this one runs. */
+	function isOwn(t:Dynamic):Bool {
+		return t is IScriptedType && t.module != null && t.module.interp == this;
 	}
 
 	/** @return Whether a type is the class Haxe keeps the functions of an abstract of the same module in, which scripts have by itself. */
@@ -6464,7 +6483,10 @@ class Interp {
 		}
 
 		/** The class and method it is written in, which a position argument names. */
-		var enclosing:Null<StackItem> = (isMethod || stack.length == 0) ? null : stack.first().within;
+		var enclosing:Null<StackItem> = isMethod ? null : writtenAt();
+
+		/** Whether it is written where `@:privateAccess` is. */
+		var isAdmitted:Bool = !isMethod && getMeta(':privateAccess') != null;
 		var item:StackItem = (name == null) ? SLocalFunction(id) : SMethod((names ?? ownerClass)?.path ?? position.origin, name);
 		var within:Null<StackItem> = enclosing ?? (name == null ? null : item);
 
@@ -6563,7 +6585,9 @@ class Interp {
 				running = this;
 				if (callerInterp != null)
 					position = callerInterp.position;
-				if (outerMetas.length > 0)
+				if (isAdmitted)
+					metas = [{name: ':privateAccess', params: null}];
+				else if (outerMetas.length > 0)
 					metas = [];
 
 				if (boxes != null) {
@@ -6576,7 +6600,8 @@ class Interp {
 				arriving = (given != null && given.length == args.length) ? given : null;
 				arrivingFrom = arriving == null ? null : writtenBy;
 
-				if (args.length < params.length)
+				var isShort:Bool = args.length < params.length;
+				if (isShort)
 					args = place(params, args, minParams, hasRest);
 				ownArgs = own == null || !TypeParams.asks ? around : received(name, own, params, args);
 
@@ -6596,7 +6621,7 @@ class Interp {
 							var made:Null<ScriptedAbstractValue> = arg == null ? null : madeOf(arg, p.t);
 							if (made != null)
 								arg = made;
-						} else if (wantsPosition && isPosInfos(p.t))
+						} else if (wantsPosition && isShort && isPosInfos(p.t))
 							arg = calledFrom;
 						else if (blanks != null)
 							arg = blanks.takes[i];
@@ -10685,7 +10710,7 @@ class Interp {
 				}
 
 				if (rt == null)
-					return true;
+					return !isPosInfos(t) || AbstractTools.isStructure(v) && TypeTools.answers(v, 'lineNumber');
 
 				if (rt is ScriptedAbstract) {
 					var kind:ScriptedAbstract = cast rt;
@@ -11108,8 +11133,10 @@ class Interp {
 					return held;
 				}
 
-				if (!Config.typedMode || e == null)
+				if (!Config.typedMode)
 					return e;
+				if (e == null)
+					return filled(type);
 
 				switch (path) {
 					case 'Dynamic' | 'Any' | 'Void' | 'Class' | 'Enum':
@@ -11682,8 +11709,7 @@ class Interp {
 		if (getMeta(':privateAccess') != null)
 			return;
 
-		if (ownerClass == null || (!ownerClass.isOrExtends(declaring) && !declaring.allows(ownerClass, f)
-			&& !ownerClass.reaches(declaring, f, runningMethod())))
+		if (!declaring.lets(ownerClass, f, runningMember()))
 			error(ECustom('Cannot access private field $f of ${declaring.path}'));
 	}
 
@@ -11706,16 +11732,16 @@ class Interp {
 
 		var keeper:Null<ScriptedClass> = (cast type : ScriptedClass).keeperOf(f);
 		if (keeper == null || !environment.compiled.exists(keeper.path) || getMeta(':privateAccess') != null
-			|| (ownerClass != null && (ownerClass.isOrExtends(keeper) || keeper.allows(ownerClass, f))))
+			|| keeper.lets(ownerClass, f, runningMember()))
 			return;
 
 		throw 'This expression cannot be accessed for writing';
 	}
 	#end
 
-	/** @return The name of the method running, or null outside of one. */
-	function runningMethod():Null<String> {
-		return switch (stack.length == 0 ? null : stack.first().within) {
+	/** @return The name of the member that what runs is written in, or null outside of one. */
+	function runningMember():Null<String> {
+		return switch (writtenAt()) {
 			case SMethod(_, name): name;
 			case _: null;
 		}

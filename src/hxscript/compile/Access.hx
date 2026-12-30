@@ -501,14 +501,13 @@ class Access {
 		var declaring:Null<ScriptedClass> = body.isAdmitted ? null : holder.type.privateOwnerOf(name);
 		var own:ScriptedClass = body.shape.type;
 		var isBeside:Bool = declaring != null && declaring.module != null && declaring.module == own.module && declaring.module.moduleFields == declaring;
-		if (declaring != null && !isBeside && !own.isOrExtends(declaring) && !declaring.allows(own, name) && !own.reaches(declaring, name, body.name))
+		if (declaring != null && !isBeside && !declaring.lets(own, name, body.member))
 			throw new Unsupported('Cannot access private field $name of ${declaring.path}', body.at);
 	}
 
 	/** @return Whether what only the class of a member may do with it may be done here as well. */
 	function isAllowed(holder:Shape, name:String):Bool {
-		var own:ScriptedClass = body.shape.type;
-		return body.isAdmitted || own.isOrExtends(holder.type) || holder.type.allows(own, name) || own.reaches(holder.type, name, body.name);
+		return body.isAdmitted || holder.type.lets(body.shape.type, name, body.member);
 	}
 
 	/** @return Whether the function being read is the accessor `prefix` of a property, for which the property is what lies behind it. */

@@ -20,6 +20,9 @@ class StackFrame {
 
 	/** The method the frame's code is written in, for a local function the one around it; null outside a method. */
 	public var within:Null<StackItem> = null;
+
+	/** The variable of a class whose first value is being worked out in the frame, or null. */
+	public var valued:Null<String> = null;
 }
 
 /** The interpreter's own call stack, used for scoping locals and rendering script traces. */

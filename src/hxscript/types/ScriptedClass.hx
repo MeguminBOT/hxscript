@@ -108,8 +108,14 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	 */
 	var allowances:Map<String, Array<String>> = null;
 
-	/** What `@:access` names on the class, under an empty name, and on each of its methods. */
+	/** What `@:access` names on the class, under an empty name, and on each of its members. */
 	var reached:Null<Map<String, Array<String>>> = null;
+
+	/** Its path as `@:allow` and `@:access` name it, where Haxe leaves out what keeps the private classes of two modules apart. */
+	var plain:String;
+
+	/** The paths of all it extends and implements, as `@:allow` and `@:access` name them, once that was asked for. */
+	var above:Null<Array<String>> = null;
 
 	/** The parsed class declaration. */
 	var decl:ClassDecl;
@@ -213,6 +219,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		this.decl = decl;
 
 		path = TypeTools.pathToString(name, pack);
+		plain = TypeTools.pathToString(name, module?.pack);
 		StructInit.note(decl);
 		TypeParams.note(decl.params);
 		TypeParams.ask(decl.asks);
@@ -291,6 +298,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 
 		allowances = null;
 		reached = null;
+		above = null;
 		for (meta in decl.meta)
 			allow('', meta);
 		for (field in decl.fields)
@@ -770,7 +778,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 						if (before != null && interp.goOn(slot, v, held, before.isForeign))
 							restored.set(name, true);
 						else
-							interp.fill(slot, v, __vars, stored);
+							interp.fill(slot, v, __vars, stored, name);
 					}, isLast);
 				case _:
 			}
@@ -1046,26 +1054,70 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	}
 
 	/**
-	 * Whether `@:access` on this class, or on the method running, names what a private field is of.
+	 * Whether Haxe lets a class use a member that this one keeps to itself: when it has the member as well, or an `@:allow`
+	 * or `@:access` says so.
 	 *
-	 * @param target The class declaring the field.
-	 * @param field The field.
-	 * @param method The method running, if any.
-	 * @return Whether it names the class, its module, a package it is in or the field.
+	 * @param caller The class the access is written in, if any.
+	 * @param field The member.
+	 * @param member The member of the caller the access is written in, if any.
+	 * @return Whether it does.
 	 */
-	public function reaches(target:ScriptedClass, field:String, method:Null<String>):Bool {
-		for (key in ['', method]) {
-			var named:Null<Array<String>> = (reached == null || key == null) ? null : reached.get(key);
-			if (named == null)
-				continue;
+	public function lets(caller:Null<ScriptedClass>, field:String, member:Null<String>):Bool {
+		if (caller == null)
+			return false;
 
-			for (path in named)
-				if (path == target.path || path == target.name || path == target.path + '.' + field || path == target.module?.path
-					|| StringTools.startsWith(target.path, path + '.') || interp.typeNamed(path) == target)
-					return true;
+		var at:Null<ScriptedClass> = this;
+		while (at != null) {
+			if ((at == this || at.declares(field)) && (caller.isOrExtends(at) || at.allows(caller, field)))
+				return true;
+			at = at.extending is ScriptedClass ? cast at.extending : null;
 		}
+		return caller.reached != null && (caller.reaches(this, field, '') || member != null && caller.reaches(this, field, member));
+	}
 
+	/**
+	 * @param target A class with a private member.
+	 * @param field The member.
+	 * @param key Where an `@:access` of this class stands: the name of one of its members, or nothing for the class.
+	 * @return Whether it names the other class, its module, a package it is in, the member, or something it extends.
+	 */
+	function reaches(target:ScriptedClass, field:String, key:String):Bool {
+		var named:Null<Array<String>> = reached.get(key);
+		if (named == null)
+			return false;
+
+		for (path in named)
+			if (path == target.name || path == target.path || path == target.path + '.' + field || path == target.module?.path
+				|| leads(path, target.plain, field) || Lambda.exists(target.lineage(), one -> leads(path, one, field)) || interp.typeNamed(path) == target)
+				return true;
 		return false;
+	}
+
+	/** @return Whether a path is that of a type, of a member of it, or of a package it is in. */
+	static function leads(path:String, type:String, field:String):Bool {
+		return path == type || path == type + '.' + field || StringTools.startsWith(type, path + '.');
+	}
+
+	/** @return The paths of all it extends and implements, as `@:allow` and `@:access` name them. */
+	function lineage():Array<String> {
+		if (above != null)
+			return above;
+
+		var found:Array<String> = [];
+		for (type in interfaces)
+			ScriptedInterface.enlist(type, found);
+
+		var base:Dynamic = extending;
+		if (base is ScriptedClass) {
+			var type:ScriptedClass = cast base;
+			found.push(type.plain);
+			found = found.concat(type.lineage());
+		} else
+			while (base != null) {
+				found.push(Type.getClassName(base));
+				base = Type.getSuperClass(base);
+			}
+		return above = found;
 	}
 
 	/** Which of its values are of an abstract, worked out when it is asked for. */
@@ -1196,32 +1248,31 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	}
 
 	/**
-	 * Whether `@:allow` lets `caller` reach `field` of this class as if it were declared here.
+	 * Whether an `@:allow` of this class lets `caller` reach `field` as if it were declared there.
 	 *
-	 * A target matches the caller's own path, a package holding it, or one of its members, which
-	 * lets the whole class through rather than that member alone. A target written without a package
-	 * matches by name, the way the declaring module would have imported it.
+	 * A target matches the caller's own path, that of its module, of a package holding it, or of something it extends or
+	 * implements, or one of its members, which lets the whole class through rather than that member alone. A target written
+	 * without a package matches by name, the way the declaring module would have imported it.
 	 *
 	 * @param caller The class the access is written in.
 	 * @param field The member being reached.
 	 * @return True if a class-wide or member `@:allow` names the caller.
 	 */
-	public function allows(caller:ScriptedClass, field:String):Bool {
-		if (allowances == null || caller == null)
+	function allows(caller:ScriptedClass, field:String):Bool {
+		return allowances != null && (admits(allowances.get(''), caller) || admits(allowances.get(field), caller));
+	}
+
+	/** @return Whether one of the targets of an `@:allow` lets a class through. */
+	static function admits(targets:Null<Array<String>>, caller:ScriptedClass):Bool {
+		if (targets == null)
 			return false;
 
-		for (key in ['', field]) {
-			var targets:Null<Array<String>> = allowances.get(key);
-			if (targets == null)
-				continue;
-
-			for (target in targets) {
-				if (target == caller.path || StringTools.startsWith(caller.path, target + '.')
-					|| StringTools.startsWith(target, caller.path + '.') || (target.indexOf('.') < 0 && target == caller.name))
-					return true;
-			}
-		}
-
+		for (target in targets)
+			if (target == caller.path || target == caller.plain || target == caller.module?.path || StringTools.startsWith(caller.path, target + '.')
+				|| StringTools.startsWith(target, caller.path + '.') || StringTools.startsWith(target, caller.plain + '.')
+				|| target.indexOf('.') < 0 && target == caller.name
+				|| Lambda.exists(caller.lineage(), one -> target == one || StringTools.startsWith(target, one + '.')))
+				return true;
 		return false;
 	}
 

@@ -214,7 +214,6 @@ hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/ways.Functions.withoutTypes|a func
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/ways.Maps.besideInterface|IMap and Map are one kind in compiled scripts
 eval-interp|haxe tests/TestBasetypes.testString|ends the process
 eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|haxe tests/TestEReg.test|escapes of a regular expression are read the way scripts always had them
-hxcpp-cppia,hxcpp-cppia-jit|haxe tests/TestInterface.test|is not compiled: world.unit.TestInterface, which is interpreted, extends world.unit.Test
 eval-interp|haxe issues/Issue10073.test|answers fails at 38-39: 39 for 72
 eval-interp,hxcpp-interp,hl-interp,hlvm-interp|haxe issues/Issue10336.testKevin|a value is converted to the type declared, not the values inside of it nor what a function answers
 eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|haxe issues/Issue3753.test|its second half is a macro
@@ -229,6 +228,3 @@ eval-interp|haxe library/Unicode|a constructor is named bare where only the func
 eval-interp|haxe library/haxe.Utf8|ends the process
 hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|haxe library/haxe.ds.Vector|the element type of a Vector is not known from a later use
 eval-interp|haxe library/haxe.io.BytesBuffer|answers fails at 39: false for true
-hlvm-interp|haxe library/haxe.atomic.AtomicBool|gives no answer
-hlvm-interp|haxe library/haxe.atomic.AtomicInt|gives no answer
-hlvm-interp|haxe library/haxe.atomic.AtomicObject|two equal texts written in a script are two objects
