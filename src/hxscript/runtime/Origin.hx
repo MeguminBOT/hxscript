@@ -27,8 +27,11 @@ class Origin {
 	static final TRUTH:CType = CTPath(['Bool'], null);
 	static final ANY:CType = CTPath(['Dynamic'], null);
 
+	/** The name of what stands for something that is not known. */
+	public static inline var UNKNOWN:String = '?';
+
 	/** Stands for what is not known inside of a type that is. */
-	static final LEFT:CType = CTPath(['Dynamic'], [CTNamed('?', ANY)]);
+	static final LEFT:CType = CTPath(['Dynamic'], [CTNamed(UNKNOWN, ANY)]);
 
 	/** The type of null where nothing else is known. */
 	static final NOTHING:CType = CTPath(['Null'], [LEFT]);
@@ -179,6 +182,7 @@ class Origin {
 	function joined(places:Array<Spot>):Null<CType> {
 		var one:Null<CType> = null;
 		var isMaybe:Bool = false;
+		var isLeft:Bool = false;
 		for (place in places) {
 			if (Spot.isNothing(place.e)) {
 				isMaybe = true;
@@ -188,6 +192,10 @@ class Origin {
 			var t:Null<CType> = of(place);
 			if (t == null && isRound)
 				continue;
+			if (t == null && (isLeaving(place.e) || isBare(place.e))) {
+				isLeft = true;
+				continue;
+			}
 			if (t == null)
 				return null;
 			if (t.match(CTPath(['Null'], _))) {
@@ -196,7 +204,18 @@ class Origin {
 			}
 			one = one == null ? t : both(one, t);
 		}
-		return isMaybe ? maybe(one ?? LEFT) : one;
+		return one == null && isLeft ? null : isMaybe ? maybe(one ?? LEFT) : one;
+	}
+
+	/** @return Whether something is a new list that does not say what it will hold. */
+	static function isBare(e:Expr):Bool {
+		return switch (e.e) {
+			case EArrayDecl([]) | ENew('Array', _): true;
+			case EParent(inner) | EMeta(_, _, inner): isBare(inner);
+			case EBlock(parts): parts.length > 0 && isBare(parts[parts.length - 1]);
+			case EIf(_, a, b) | ETernary(_, a, b): b != null && (isBare(a) || isLeaving(a)) && (isBare(b) || isLeaving(b));
+			case _: false;
+		}
 	}
 
 	/** @return The type that two others have in common. */
@@ -205,7 +224,15 @@ class Origin {
 			return isWhole(a) && isWhole(b) ? WHOLE : NUMBER;
 		if (TypeParams.isName(a))
 			return b;
-		return TypeParams.isName(b) || isSame(a, b) ? a : ANY;
+		if (TypeParams.isName(b) || isSame(a, b))
+			return a;
+		return switch ([a, b]) {
+			case [CTPath(path, params), CTPath(other, given)] if (path.join('.') == other.join('.') && Lambda.exists(params ?? [], TypeParams.isName)):
+				CTPath(path, [for (i => one in params) both(one, given[i])]);
+			case [CTPath(path, _), CTPath(other, given)] if (path.join('.') == other.join('.') && Lambda.exists(given ?? [], TypeParams.isName)):
+				both(b, a);
+			case _: ANY;
+		}
 	}
 
 	/** @return Whether two types are written the same, as far as that can matter for what they hold. */
@@ -254,8 +281,20 @@ class Origin {
 	function variable(by:Spot):Null<CType> {
 		return switch (by.e.e) {
 			case EVar(_, t, _, _, _, _, _) if (t != null): full(t);
-			case EVar(name, _, init, _, _, _, _): init == null || Spot.isNothing(init) ? filled(by, name) : of(by.at(init));
+			case EVar(name, _, init, _, _, _, _): init == null || Spot.isNothing(init) ? filled(by, name) : settled(of(by.at(init)), by, name);
 			case _: null;
+		}
+	}
+
+	/** @return The type of a variable by what it begins with. What a list that is made for it leaves open its first use tells. */
+	function settled(t:Null<CType>, by:Spot, name:String):Null<CType> {
+		return switch (t) {
+			case CTPath(path = ['Array'] | ['haxe', 'ds', 'Vector'], [CTPath(['Dynamic'], [CTNamed(_, _)])]) if (!sought.exists(by.e)):
+				sought.set(by.e, true);
+				var told:Null<CType> = firstIn(by, name, path.length > 1);
+				sought.remove(by.e);
+				told == null ? t : CTPath(path, [told]);
+			case _: t;
 		}
 	}
 
@@ -402,7 +441,7 @@ class Origin {
 	function opened(at:Spot, path:Array<String>):Null<CType> {
 		var asked:Null<CType> = wanted(at);
 		if (asked != null)
-			return asked;
+			return isWalked(asked) ? CTPath(path, [held(asked) ?? LEFT]) : asked;
 
 		if (at.path.length < 2)
 			return null;
@@ -427,6 +466,14 @@ class Origin {
 		return t == null ? null : CTPath(path, [t]);
 	}
 
+	/** @return Whether a type only says that something can be walked, so that what stands there says the rest. */
+	static function isWalked(t:CType):Bool {
+		return switch (solid(t)) {
+			case CTPath(['Iterable' | 'KeyValueIterable'], _) | CTAnon(_): true;
+			case _: false;
+		}
+	}
+
 	/** @return The place of the declaration of a variable of the class around. */
 	function root(name:String):Spot {
 		for (piece in around.pieces())
@@ -445,6 +492,9 @@ class Origin {
 			case EVar(_, t, _, _, _, _, _) | ECast(_, t): t == null ? null : full(t);
 			case ECheckType(_, t): full(t);
 			case EParent(_) | EMeta(_, _, _): wanted(by);
+			case ETernary(test, _, _) | EIf(test, _, _) | ESwitch(test, _, _) if (test != at.e): wanted(by);
+			case ETry(_, _, _, _, _): wanted(by);
+			case EBlock(list) if (list[list.length - 1] == at.e): wanted(by);
 			case EBinop('=', {e: EIdent(name)}, _):
 				switch (by.declaration(name)) {
 					case DVariable(at): variable(at);

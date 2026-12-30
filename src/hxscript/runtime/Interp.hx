@@ -1674,7 +1674,7 @@ class Interp {
 	 * @return The type. Where an abstract has to choose by it, what is not declared is what all that is written tells.
 	 */
 	inline function toldMore(e:Expr, t:Null<CType>, wanted:Null<CType>):Null<CType> {
-		return #if target.static wanted != null && Origin.isBrought(e) && (t == null || Origin.isLoose(t) || Shapes.isPlain(t)) ? typeTold(e) ?? t : #end t;
+		return #if target.static wanted != null && Origin.isBrought(e) && (t == null || Origin.isLoose(t) || Shapes.isPlain(t) || TypeParams.mentions(t)) ? typeTold(e) ?? t : #end t;
 	}
 
 	/** @return The type of a method that is named after what it belongs to, as `writtenIn` reads it, or null. */
@@ -2012,13 +2012,42 @@ class Interp {
 			}
 		if (t != null) {
 			if (noted == null)
-				return t;
+				return isHolding(v) ? toldFully(e, t) : t;
 			var full:CType = TypeParams.completed(writtenIn.absolute(t), noted);
 			if (!TypeParams.mentions(full))
 				noted = full;
 		}
 		writtenIn = this;
 		return noted;
+	}
+
+	/**
+	 * @param e An expression.
+	 * @param t The type it is declared with, as `writtenIn` reads it, or null.
+	 * @return The type. Where that is left with a type parameter of a function of the host, all that is written tells what
+	 *         stands for it.
+	 */
+	function toldFully(e:Expr, t:Null<CType>):Null<CType> {
+		#if target.static
+		if (t != null && TypeParams.mentions(t) && !Lambda.exists(namesIn(t), Shapes.isUnknown)) {
+			var written:Null<CType> = typeTold(e);
+			if (written != null && !TypeParams.mentions(written)) {
+				writtenIn = this;
+				return written;
+			}
+		}
+		#end
+		return t;
+	}
+
+	/** @return The type of something that is declared with a type parameter of a function of the host, when all that is written tells what stands for it. */
+	function toldWhole(e:Expr):Null<CType> {
+		var t:Null<CType> = declaredType(e);
+		if (!TypeParams.mentions(t))
+			return null;
+
+		t = toldFully(e, t);
+		return TypeParams.mentions(t) ? null : writtenIn.absolute(t);
 	}
 
 	/** @return Whether two types name one of the same name, whatever is given for its type parameters. */
@@ -3629,7 +3658,7 @@ class Interp {
 				if (Shapes.waits && t != null)
 					tellPlace(e2, v, () -> absolute(t));
 				if (l != null && l.r == null && l.t == null && l.castState == -1 && Shapes.any && l.set == null && isHolding(v)) {
-					var state:Null<CType> = Shapes.of(v) == null ? openLiteral(e2, v) : null;
+					var state:Null<CType> = Shapes.of(v) == null ? openLiteral(e2, v) ?? toldWhole(e2) : null;
 					if (state != null)
 						Shapes.mark(l, state);
 				}
@@ -4131,7 +4160,7 @@ class Interp {
 
 		if (Shapes.any && !(v is AbstractValue || v is Float || v is String || v is Bool) && !init.e.match(ECast(_, null))) {
 			if (v == null || Shapes.of(v) == null) {
-				var known:Null<CType> = declaredType(init);
+				var known:Null<CType> = toldFully(init, declaredType(init));
 				if (known == null && v == null && Shapes.absent != null && ExprTools.expr(init).match(ECall(_, _)))
 					Shapes.mark(l, Shapes.absent);
 				else if (known != null && v == null && (writtenIn.isAbstractType(known) || ScriptedAbstract.converting && !isDynamicType(known)))
@@ -4179,9 +4208,34 @@ class Interp {
 						case _: null;
 					}
 			case ECall(callee, args):
-				openResult(e, callee, args) ?? stillOpen(valueType(e, v));
+				openResult(e, callee, args) ?? stillOpen(valueType(e, v)) ?? openAnswer(e);
 			case _: stillOpen(declaredType(e));
 		}
+	}
+
+	/** @return What a function of the host answers when nothing it is given tells a type parameter of it, which is left open, else null. */
+	function openAnswer(e:Expr):Null<CType> {
+		#if target.static
+		var t:Null<CType> = declaredType(e);
+		if (!TypeParams.mentions(t) || TypeParams.isName(t))
+			return null;
+
+		var written:Null<CType> = typeTold(e);
+		if (!TypeParams.mentions(written) || TypeParams.isName(written))
+			return null;
+
+		var own:Array<String> = namesIn(t);
+		var left:Array<String> = [for (name in namesIn(written)) if (name == Origin.UNKNOWN || own.contains(name)) name];
+		if (left.length == 0 || Lambda.exists(own, Shapes.isUnknown))
+			return null;
+
+		return switch (openAt(e, () -> CTPath(['Dynamic', ''], [for (_ in left) Shapes.unknown()]))) {
+			case CTPath(_, params): TypeParams.filled(written, left, params);
+			case _: null;
+		}
+		#else
+		return null;
+		#end
 	}
 
 	/** @return A type, as `writtenIn` reads it, with full paths when something in it is not known yet and nothing else is a type parameter, else null. */

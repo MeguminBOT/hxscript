@@ -544,8 +544,13 @@ class Types {
 		var joined:Kind = KNever;
 		for (kind in given)
 			joined = join(joined, substitute(kind, open));
+		if (joined != KUnknown)
+			return isBlank(joined) && !holdsOpen(joined) ? wanted : joined;
 
-		return joined == KUnknown || isBlank(joined) ? wanted : joined;
+		var found:Map<String, Kind> = [];
+		for (kind in given)
+			infer(wanted, substitute(kind, open), found);
+		return substitute(wanted, [for (name => kind in found) if (!isBlank(kind)) name => kind]);
 	}
 
 	/**

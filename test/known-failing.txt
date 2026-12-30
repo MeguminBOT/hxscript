@@ -202,7 +202,6 @@ hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/left.Leaving.asAny (interpreted: l
 eval-interp,hxcpp-interp,hl-interp,hlvm-interp|twins/places.Functions.besideFunction|a function without types tells what a type parameter stands for only by its first use
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/places.Functions.besideFunction (interpreted: places.Till)|a function without types tells what a type parameter stands for only by its first use
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/places.Functions.besideFunction (interpreted: places.Functions)|a function without types tells what a type parameter stands for only by its first use
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/untold.Chosen.reckonedAdded|an empty list in a try behind a throw is not told by the list in its catch when a function of the library takes it
 eval-interp|haxe tests/TestBasetypes.testString|ends the process
 eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|haxe tests/TestEReg.test|escapes of a regular expression are read the way scripts always had them
 eval-interp|haxe issues/Issue10073.test|answers fails at 38-39: 39 for 72
