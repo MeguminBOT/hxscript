@@ -140,7 +140,7 @@ class Indexing {
 
 		var held:Array<Dynamic> = o;
 		var count:Int = toIndex(length);
-		Gaps.fill(held, count, gap, null);
+		Gaps.lengthen(held, count, gap);
 		held.resize(count);
 		return null;
 	}

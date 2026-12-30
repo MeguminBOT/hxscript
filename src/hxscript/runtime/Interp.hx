@@ -9187,8 +9187,8 @@ class Interp {
 		if (f == 'concat' && AbstractTools.nested && args.length > 0 && args[0] is Array && abstractElement(owner, held) != null)
 			AbstractTools.openInside(args[0], 0);
 		#if target.static
-		if (f == 'resize' && held is Array && args.length == 1 && written != null && written.length == 1)
-			fillGap(owner, written[0], held, args[0], null);
+		if (f == 'resize' && held is Array && args.length == 1 && written != null && written.length == 1 && Numbers.kind(args[0]) == Numbers.INT)
+			Gaps.lengthen(held, args[0], gapOf(owner, written[0], held, false));
 		#end
 
 		return fcall(held, f, args);

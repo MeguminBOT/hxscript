@@ -76,6 +76,15 @@ class Gaps {
 				#if hl Elements.put(list, i, v) #else list[i] = v #end;
 	}
 
+	/** Makes a list longer with what it has where nothing was put, or with null. */
+	public static function lengthen(list:Array<Dynamic>, to:Int, gap:Gap):Void {
+		fill(list, to, gap, null);
+		#if cpp
+		while (list.length < to)
+			list.push(null);
+		#end
+	}
+
 	/** @return 0 when the elements are nothing but numbers, false when they are nothing but truth values, else null. */
 	static function shownBy(list:Array<Dynamic>, count:Int, more:Dynamic):Dynamic {
 		var shown:Gap = more == null ? GUntold : like(more);
