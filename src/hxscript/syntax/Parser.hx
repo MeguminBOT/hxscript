@@ -58,6 +58,9 @@ class Parser extends Lexer {
 	 */
 	var atCondition:Bool = false;
 
+	/** How many casts that name no type have been read. */
+	var casts:Int = 0;
+
 	/**
 	 * Parses a full script into a single expression (a block if it has several statements).
 	 *
@@ -836,12 +839,15 @@ class Parser extends Lexer {
 							cases.push(c);
 							while (true) {
 								var e:Expr;
+								var before:Int = casts;
 
 								if (maybe(TId('var'))) {
 									e = mk(EVar(getIdent()), p1);
 								} else {
 									e = parseExpr();
 								}
+								if (casts != before)
+									e = uncast(e);
 
 								c.values.push(e);
 								tk = token();
@@ -1043,7 +1049,17 @@ class Parser extends Lexer {
 	 */
 	function bareCast(e:Expr, expected:Null<CType>, from:Int, to:Int):Expr {
 		var bare:Expr = mk(ECast(e, null), from, to);
+		casts++;
 		return expected == null ? bare : mk(ECheckType(bare, expected), from, to);
+	}
+
+	/** @return A pattern without the casts in it: they say nothing there, `case cast Array:` is `case Array:`. */
+	static function uncast(e:Expr):Expr {
+		return switch (e.e) {
+			case ECast(inner, null): uncast(inner);
+			case EBinop('=>', extractor, inner): {e: EBinop('=>', extractor, uncast(inner)), pos: e.pos};
+			case _: ExprTools.map(e, uncast);
+		}
 	}
 
 	/**
