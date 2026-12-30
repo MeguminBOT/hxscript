@@ -30,7 +30,7 @@ interface IScriptedInstance extends ICustomReflection extends ICustomClassType {
 	/** Whether instance-method errors are caught rather than thrown. */
 	private var __safe:Bool;
 
-	/** The name of the method currently executing (for error reports). */
+	/** The method whose own version of the host the next call is meant for, or an empty text. */
 	private var __func:String;
 
 	/** The instance's field names. */

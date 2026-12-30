@@ -45,6 +45,8 @@ class Index {
 				}
 
 				info.ctorRequired = required;
+				if (ctor.get().meta.has(':compilerGenerated'))
+					info.isCtorAdded = true;
 				info.ctorSkip = skipShape(args);
 			case _:
 		}
@@ -78,6 +80,19 @@ class Index {
 				case _:
 			}
 		}
+	}
+
+	/**
+	 * Records the `dynamic` functions of a class's objects.
+	 *
+	 * @param info The entry being filled.
+	 * @param d The class being described.
+	 */
+	static function recordReplaceable(info:TypeInfo, d:Dynamic):Void {
+		var cls:haxe.macro.Type.ClassType = d;
+		var names:Array<String> = [for (field in cls.fields.get()) if (field.kind.match(FMethod(MethDynamic))) field.name];
+		if (names.length > 0)
+			info.replaceable = names;
 	}
 
 	/**
@@ -483,6 +498,7 @@ class Index {
 					if (k == 'class') {
 						recordConstructor(info, d);
 						recordMethods(info, d);
+						recordReplaceable(info, d);
 						if (Context.defined('cpp'))
 							recordConstants(info, d);
 						if (Context.defined('hl'))

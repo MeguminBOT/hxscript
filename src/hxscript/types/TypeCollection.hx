@@ -41,6 +41,12 @@ typedef TypeInfo = {
 
 	var ?ctorRequired:Int;
 
+	/** Whether nobody wrote the constructor: Haxe adds one to a class whose variables begin with values. */
+	var ?isCtorAdded:Bool;
+
+	/** The `dynamic` functions of a class, which its objects hold as values that can be replaced. */
+	var ?replaceable:Array<String>;
+
 	/**
 	 * The constructor's parameters, for a constructor a call may leave a middle one out of.
 	 *
@@ -240,6 +246,40 @@ class TypeCollection {
 			at = above == null ? null : Type.getClassName(above);
 		}
 		return null;
+	}
+
+	/** @return Whether the objects of a class of the host hold a function as a value that can be replaced, which a `dynamic` one is. */
+	public static function isReplaceable(type:Class<Dynamic>, name:String):Bool {
+		return Lambda.exists(lineage(type), info -> info?.replaceable != null && info.replaceable.contains(name));
+	}
+
+	/** @return Whether neither a class of the host nor one above it declares a constructor, so that nothing calls `super()`. */
+	public static function isBare(type:Class<Dynamic>):Bool {
+		return !Lambda.exists(lineage(type), info -> info == null || info.ctorArgs != null && info.isCtorAdded != true);
+	}
+
+	/**
+	 * @param type A class of the host.
+	 * @return How many arguments the constructor takes that its objects are made with: -1 when they are made without one, and
+	 *         null when that is not known.
+	 */
+	public static function constructorArgs(type:Class<Dynamic>):Null<Int> {
+		for (info in lineage(type))
+			if (info == null || info.ctorArgs != null)
+				return info?.ctorArgs;
+		return -1;
+	}
+
+	/** @return What is noted about a class of the host and those above it, from it upwards, with null for one nothing is noted about. */
+	static function lineage(type:Class<Dynamic>):Array<Null<TypeInfo>> {
+		var all:Array<Null<TypeInfo>> = [];
+		var at:Null<Class<Dynamic>> = type;
+		while (at != null) {
+			var infos:Null<Array<TypeInfo>> = main.fromCompilePath(Type.getClassName(at));
+			all.push(infos == null || infos.length == 0 ? null : infos[0]);
+			at = Type.getSuperClass(at);
+		}
+		return all;
 	}
 
 	/** @return Whether a static of a class of the host is a variable or a property that may hold a function. */

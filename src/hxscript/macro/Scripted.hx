@@ -105,6 +105,14 @@ class Scripted {
 		var inlinedFields:Array<String> = [];
 		var omittedFields:Array<String> = [];
 
+		/** The `dynamic` functions, which are values an object holds: one of a script takes their place in it. */
+		var dynamicFields:Array<String> = [];
+
+		/** @return Whether a variable of a class's objects has a value to begin with. */
+		function beginsWithValues(type:ClassType):Bool {
+			return type.fields.get().exists(field -> field.kind.match(FVar(_, _)) && field.expr() != null);
+		}
+
 		/**
 		 * A type's readable path, without repeating the module when the type is its main one.
 		 *
@@ -440,7 +448,7 @@ class Scripted {
 				}
 			}
 
-			if (!hasConstructor && (type.constructor != null || type.superClass != null)) {
+			if (!hasConstructor && (type.constructor != null || type.superClass != null || beginsWithValues(type))) {
 				/**
 				 * The dotted path a static must be reached through, module-qualified so sub-module and
 				 * abstract-impl types keep the right name (`flixel.math.FlxRect`, not `FlxRect_Impl_`).
@@ -1971,7 +1979,7 @@ class Scripted {
 						if (field.name == 'toString')
 							hasToString = true;
 
-						if (omittedFields.contains(field.name))
+						if (omittedFields.contains(field.name) || dynamicFields.contains(field.name))
 							continue;
 
 						if (field.meta.has(':generic')) {
@@ -1980,7 +1988,7 @@ class Scripted {
 						}
 
 						if (kind.match(MethDynamic)) {
-							omittedFields.push(field.name);
+							dynamicFields.push(field.name);
 							continue;
 						}
 
@@ -2078,9 +2086,13 @@ class Scripted {
 
 							expr = macro {
 								var __name:String = $v{f};
-								if (__vars != null && __func != __name && __vars.exists(__name)) {
-									$run;
-									${isVoid?macro return:macro return cast __result}
+								if (__vars != null) {
+									if (__func == __name)
+										__func = '';
+									else if (__vars.exists(__name)) {
+										$run;
+										${isVoid?macro return:macro return cast __result}
+									}
 								}
 
 								if (__safe) {

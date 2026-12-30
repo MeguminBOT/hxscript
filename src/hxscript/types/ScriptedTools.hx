@@ -57,14 +57,16 @@ class ScriptedTools {
 	}
 
 	/**
-	 * @param base A class with no constructor in its lineage.
-	 * @return Whether Haxe gives it one, which it does where a variable of its instances has a value to start with.
+	 * @param base A class whose host class has no constructor.
+	 * @return Whether it has one, which Haxe also gives it where a variable of its instances has a value to start with.
 	 */
 	public static function isConstructible(base:ScriptedClass):Bool {
 		var above:Dynamic = base;
 
 		while (above is ScriptedClass) {
 			var one:ScriptedClass = cast above;
+			if (one.constructorDeclared() != null)
+				return true;
 			for (field in @:privateAccess one.decl.fields)
 				switch (field.kind) {
 					case KVar({expr: value}) if (value != null && !field.access.contains(AStatic)): return true;

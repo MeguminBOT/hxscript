@@ -12607,8 +12607,12 @@ class Interp {
 			error(ECustom('Cannot call ' + hxscript.error.Hint.typeName(o) + '.' + f));
 		}
 
-		if (o is Reference && parent is IScriptedInstance && (cast o : Reference).match(RSuper(_, _, _)))
-			return boolean(o, f, superCall(cast parent, f, fun, args));
+		if (o is Reference && parent is IScriptedInstance)
+			switch (cast o : Reference) {
+				case RSuper(locals, _, _):
+					return boolean(o, f, superCall(cast parent, f, fun, args, locals?.get(f) is HostMethod));
+				case _:
+			}
 
 		if (ArgumentTools.isLoose(fun, f, args))
 			args = ArgumentTools.forMethod(o, f, args, this);
@@ -12804,9 +12808,8 @@ class Interp {
 	 * Calls the base's version of a method, on the instance.
 	 *
 	 * A method of the compiled base is reached through the instance, whose bridge hands the call to
-	 * the script's override unless that override is noted as the one running. One called by its bare
-	 * name is not, so `super.update()` inside it ran the override a second time before it reached the
-	 * base. It is noted here for the length of the call.
+	 * the script's override unless the method is noted here. The bridge takes the note away, so that
+	 * the base's version calls the override again where it calls itself.
 	 *
 	 * The instance is also the receiver, since on JavaScript and neko a method read off it is unbound,
 	 * and calling it on the `super` mirror ran the base's code against the mirror.
@@ -12815,11 +12818,12 @@ class Interp {
 	 * @param f The method's name.
 	 * @param fun The base's version of it.
 	 * @param args The call arguments.
+	 * @param isHosts Whether that version is the host's, not one of a script's class.
 	 * @return The call result.
 	 */
-	function superCall(instance:IScriptedInstance, f:String, fun:Dynamic, args:Array<Dynamic>):Dynamic {
-		var running:String = @:privateAccess instance.__func;
-		@:privateAccess instance.__func = f;
+	function superCall(instance:IScriptedInstance, f:String, fun:Dynamic, args:Array<Dynamic>, isHosts:Bool):Dynamic {
+		var noted:String = @:privateAccess instance.__func;
+		@:privateAccess instance.__func = isHosts ? f : '';
 
 		if (ArgumentTools.isLoose(fun, f, args))
 			args = ArgumentTools.forMethod(instance, f, args, this);
@@ -12832,7 +12836,7 @@ class Interp {
 			failure = e;
 		}
 
-		@:privateAccess instance.__func = running;
+		@:privateAccess instance.__func = noted;
 		if (failure != null)
 			rethrow(failure);
 

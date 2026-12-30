@@ -145,6 +145,9 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	/** The class of the host it extends without a bridge, which only compiled code can, or null. */
 	var unbridged:Null<Class<Dynamic>> = null;
 
+	/** Whether the host class at the top has no constructor, so that no constructor calls `super`. */
+	var isOverBare:Bool = false;
+
 	/** Whether it is started for a compiler alone, which needs no bridge. */
 	var isForCompiler:Bool = false;
 
@@ -506,7 +509,8 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		walkable = (extending is ScriptedClass && (cast extending : ScriptedClass).walkable)
 			|| Lambda.exists(methods, name -> ScriptedIterable.METHODS.contains(name));
 
-		if (decl.extend != null && hostBase != null) {
+		isOverBare = hostBase != null && TypeCollection.isBare(hostClass());
+		if (decl.extend != null && hostBase != null && !isOverBare) {
 			for (field in decl.fields) {
 				if (field.name != 'new')
 					continue;
@@ -1012,14 +1016,15 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 
 	/**
 	 * @param field A name.
-	 * @return Whether an object of this class stores something under it: a variable, or a property that has storage.
+	 * @return Whether an object of this class stores something under it: a variable, or a property that has storage. A
+	 *         `dynamic` function is among them where Haxe counts it among the fields of an object, which is on HashLink.
 	 */
 	public function stores(field:String):Bool {
 		for (f in decl.fields)
 			if (f.name == field && !f.access.contains(AStatic))
 				return switch (f.kind) {
 					case KVar(v): isStored(f, v);
-					case KFunction(_): false;
+					case KFunction(_): #if hl f.access.contains(ADynamic) || (hostClass() != null && TypeCollection.isReplaceable(hostClass(), field)) #else false #end;
 				}
 
 		var ext:Dynamic = extending;
@@ -1556,7 +1561,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		if (!hostConstructedKnown)
 			findHostConstructed();
 		if (hostConstructed != null)
-			arguments = ArgumentTools.forConstructor(hostConstructed, arguments);
+			arguments = ArgumentTools.forConstructor(hostConstructed, arguments, Interp.running);
 
 		var inst:IScriptedInstance = blank();
 		inst.__scriptConstruct(this, arguments);
