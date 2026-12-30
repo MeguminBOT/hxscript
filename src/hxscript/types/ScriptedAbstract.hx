@@ -192,7 +192,7 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 		for (f in decl.fields) {
 			recordOperators(f);
 			recordCasts(f, printer);
-			if (isBare(f))
+			if (isBare(f) || isNamed(f))
 				continue;
 			if (f.access.contains(AStatic) || !constants.contains(f.name)) {
 				fields.push(!f.access.contains(AStatic) ? asStatic(f) : Lambda.exists(makers, maker -> maker.name == f.name) ? asMaker(f) : f);
@@ -449,6 +449,14 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 	static function isBare(f:FieldDecl):Bool {
 		return switch (f.kind) {
 			case KFunction(fn): f.name == 'new' && fn.expr == null;
+			case _: false;
+		}
+	}
+
+	/** @return Whether a field only names an operator, which then works on the values themselves: it is no function of the abstract, and another one may have its name. */
+	static function isNamed(f:FieldDecl):Bool {
+		return switch (f.kind) {
+			case KFunction(fn): fn.expr == null && f.meta != null && Lambda.exists(f.meta, entry -> entry.name == ':op' || entry.name == ':arrayAccess');
 			case _: false;
 		}
 	}

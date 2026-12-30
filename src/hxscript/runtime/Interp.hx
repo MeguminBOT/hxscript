@@ -498,6 +498,9 @@ class Interp {
 	 */
 	static var builtin:Null<ScriptedAbstract> = null;
 
+	/** What the operands of the last operator asked for are to a function without a body, in the order it takes them. Null when it was served by none of those. */
+	static var plainly:Null<Array<Dynamic>> = null;
+
 	/** What `served` answers where the function found only names the operator, which then works on the values underneath. */
 	static var plain(default, never):Dynamic = {};
 
@@ -512,6 +515,7 @@ class Interp {
 	function operate(op:String, operands:Array<Dynamic>):Dynamic {
 		var count:Int = operands.length > 2 ? 1 : operands.length;
 		builtin = null;
+		plainly = null;
 
 		for (at in 0...count) {
 			var declared:Null<Array<AbstractOperator>> = operatorsOf(operands[at], op);
@@ -554,6 +558,7 @@ class Interp {
 				continue;
 
 			if (o.isBuiltin) {
+				plainly = asTaken(owner, o, given);
 				builtin = owner.isNamedBy(o.returns) ? owner : null;
 				return plain;
 			}
@@ -562,6 +567,14 @@ class Interp {
 		}
 
 		return undeclared;
+	}
+
+	/** @return What lies underneath the operands of a function without a body, once each is what its parameter is declared as. */
+	function asTaken(owner:ScriptedAbstract, o:AbstractOperator, given:Array<Dynamic>):Array<Dynamic> {
+		var first:Int = o.isStatic ? 0 : 1;
+		broad = 0;
+		lacking = 0;
+		return [for (i => v in given) AbstractTools.underlying((i < first || owner.isNamedBy(o.takes[i - first]) && isValueOf(owner, v)) ? v : owner.impl.interp.tryCast(v, o.takes[i - first]))];
 	}
 
 	/**
@@ -746,13 +759,25 @@ class Interp {
 			return isDynamicType(t) || (cast v : ScriptedAbstractValue).owner.isNamedBy(t) || (cast v : ScriptedAbstractValue).owner.becomes(t);
 
 		if (owner.isNamedBy(t))
-			return isValueOf(owner, v) || owner.accepts(v);
+			return isValueOf(owner, v) || owner.accepts(v) || (v is ScriptedAbstractValue && isLeading(cast v, t, owner));
 
 		if (isOf(v, t))
 			return true;
 
+		return v is ScriptedAbstractValue
+			&& (isLeading(cast v, t, owner) || AbstractTools.leave(cast v, owner.impl.interp.absolute(t), owner.impl.interp) != AbstractTools.NOWHERE);
+	}
+
+	/**
+	 * @param v A value of an abstract.
+	 * @param t The type a parameter of an operator is declared with.
+	 * @param owner The abstract that declares the operator.
+	 * @return Whether the value becomes that by itself, which is only looked up here.
+	 */
+	static function isLeading(v:ScriptedAbstractValue, t:CType, owner:ScriptedAbstract):Bool {
 		var reader:Interp = owner.impl.interp;
-		return v is ScriptedAbstractValue && AbstractTools.leave(cast v, reader.absolute(t), reader) != AbstractTools.NOWHERE;
+		var into:Null<ScriptedAbstract> = owner.isNamedBy(t) ? owner : null;
+		return v.owner != null && Ways.between(Shapes.ofBox(v), reader.absolute(t), v.owner, v.given, into, null, reader) != null;
 	}
 
 	/** @return Whether a number is taken as this type only when it is an `Int`: that is so for `Int`, and for the abstract itself when it is made from one. */
@@ -871,13 +896,24 @@ class Interp {
 		if (result != undeclared)
 			return result;
 
-		var made:Null<ScriptedAbstract> = builtin;
-		if (op == '+' && made == null && (a is String || b is String))
+		if (plainly != null)
+			return reckoned(op);
+		if (op == '+' && (a is String || b is String))
 			return joinedText(a, b, e1, e2);
 
-		var l:Dynamic = AbstractTools.underlying(a);
-		var r:Dynamic = AbstractTools.underlying(b);
-		var raw:Dynamic = switch (op) {
+		return reckon(op, AbstractTools.underlying(a), AbstractTools.underlying(b));
+	}
+
+	/** @return What an operator gives that a function without a body serves, as `plainly` and `builtin` tell. */
+	function reckoned(op:String):Dynamic {
+		var made:Null<ScriptedAbstract> = builtin;
+		var raw:Dynamic = reckon(op, plainly[0], plainly[1]);
+		return made == null ? raw : made.boxOf(raw);
+	}
+
+	/** @return What an operator that is no comparison gives for two values that are none of an abstract. */
+	function reckon(op:String, l:Dynamic, r:Dynamic):Dynamic {
+		return switch (op) {
 			case "+": numAdd(l, r);
 			case "-": numSub(l, r);
 			case "*": numMul(l, r);
@@ -890,8 +926,6 @@ class Interp {
 			case ">>": (l : Int) >> (r : Int);
 			default: (l : Int) >>> (r : Int);
 		}
-
-		return made == null ? raw : made.boxOf(raw);
 	}
 
 	/** @return What a value adds to a text. */
@@ -944,8 +978,8 @@ class Interp {
 		if (result != undeclared)
 			return result;
 
-		var l:Dynamic = AbstractTools.underlying(a);
-		var r:Dynamic = AbstractTools.underlying(b);
+		var l:Dynamic = plainly == null ? AbstractTools.underlying(a) : plainly[0];
+		var r:Dynamic = plainly == null ? AbstractTools.underlying(b) : plainly[1];
 		return switch (op) {
 			case ">": isGreater(l, r);
 			case "<": isLess(l, r);
@@ -1079,9 +1113,12 @@ class Interp {
 		if (a != null && b != null && !(a is AbstractValue || b is AbstractValue))
 			return eqValues(a, b);
 
+		plainly = null;
 		var result:Dynamic = (e1 == null && (a == null || b == null)) ? undeclared : operateAsWritten("==", a, b, e1, e2);
 		if (result != undeclared)
 			return result;
+		if (plainly != null)
+			return eqValues(plainly[0], plainly[1]);
 
 		return equalUnderneath(a, b, e1, e2);
 	}
@@ -1164,7 +1201,7 @@ class Interp {
 			var result:Dynamic = operateAsWritten("!=", a, b, e1, e2);
 			if (result != undeclared)
 				return result;
-			return !equalUnderneath(a, b, e1, e2);
+			return plainly == null ? !equalUnderneath(a, b, e1, e2) : !eqValues(plainly[0], plainly[1]);
 		}
 
 		return !eqValues(a, b);
@@ -1269,9 +1306,13 @@ class Interp {
 		a = asKnown(a, e1);
 		b = asKnown(b, e2);
 		if (a == null || b == null) {
-			var made:Dynamic = isServed(a, b, e1, e2) ? operateAsWritten("+", a, b, e1, e2) : undeclared;
-			if (made != undeclared)
-				return made;
+			if (isServed(a, b, e1, e2)) {
+				var made:Dynamic = operateAsWritten("+", a, b, e1, e2);
+				if (made != undeclared)
+					return made;
+				if (plainly != null)
+					return reckoned('+');
+			}
 			if (a is String || b is String || isText(e1) || isText(e2))
 				return joinedText(a, b, e1, e2);
 		}
