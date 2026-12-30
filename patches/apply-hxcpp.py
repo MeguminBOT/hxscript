@@ -48,6 +48,7 @@ FORK_HINT = ('           or take an hxcpp with them put in:\n'
 
 # One entry per fix: the issue it closes, the file, and the text before and after. `others` holds the
 # same pair as other versions of hxcpp write it, and `own` the texts of versions that have a fix of their own.
+# `count` is how many places a fix changes, where that is not one: a number for each way the versions have it.
 FIXES = [
     {
         'issue': 1,
@@ -139,7 +140,7 @@ FIXES = [
         'issue': 7,
         'name': 'a jitted throw is raised at the boundary instead of left on the context',
         'file': 'src/hx/cppia/CppiaFunction.cpp',
-        'count': 2,
+        'count': (2,),
         'before': """   if (compiled)
    {
       AutoFrame frame(ctx);
@@ -358,6 +359,367 @@ Static(Enum_obj__mClass) = hx::_hx_RegisterClass(HX_CSTRING("Enum"),TCanCast<Cla
                replace = object ?
                      (CppiaExpr*)new MemReference<hx::Object *,locObj>(this,offset,object):"""],
     },
+    {
+        'issue': 12,
+        'name': "HXCPP_CPPIA_CHECK_POINTER reaches the C++ compiler",
+        'file': 'toolchain/common-defines.xml',
+        'before': """ <flag value="-DHXCPP_CHECK_POINTER" if="HXCPP_CHECK_POINTER" tag="haxe" />
+ <flag value="-DHXCPP_STACK_TRACE\"""",
+        'after': """ <flag value="-DHXCPP_CHECK_POINTER" if="HXCPP_CHECK_POINTER" tag="haxe" />
+ <flag value="-DHXCPP_CPPIA_CHECK_POINTER" if="HXCPP_CPPIA_CHECK_POINTER" tag="haxe" />
+ <flag value="-DHXCPP_STACK_TRACE\"""",
+    },
+    {
+        'issue': 12,
+        'name': 'a script that uses null raises an error',
+        'file': 'src/hx/cppia/Cppia.h',
+        'before': """#ifdef HXCPP_CHECK_POINTER
+   #ifdef HXCPP_GC_CHECK_POINTER
+      #define CPPIA_CHECK(obj) if (!obj) NullReference("Object", false);  GCCheckPointer(obj);
+   #else
+      #define CPPIA_CHECK(obj) if (!obj) NullReference("Object", false);
+   #endif
+#else
+   #define CPPIA_CHECK(obj) { }
+#endif
+""",
+        'after': """#if defined(HXCPP_CHECK_POINTER) || defined(HXCPP_CPPIA_CHECK_POINTER)
+   #define CPPIA_CHECKS_NULL
+   #ifdef HXCPP_GC_CHECK_POINTER
+      #define CPPIA_CHECK(obj) if (!obj) NullReference("Object", false);  GCCheckPointer(obj);
+   #else
+      #define CPPIA_CHECK(obj) if (!obj) NullReference("Object", false);
+   #endif
+#else
+   #define CPPIA_CHECK(obj) { }
+#endif
+
+// The list a script reads from, writes to or calls, which has to be there
+static inline hx::Object *runNotNull(CppiaExpr *inExpr, CppiaCtx *ctx)
+{
+   hx::Object *value = inExpr->runObject(ctx);
+   #ifdef CPPIA_CHECKS_NULL
+   if (!value && !ctx->breakContReturn && !ctx->exception)
+      NullReference("Object", false);
+   #endif
+   return value;
+}
+
+#ifdef CPPIA_JIT
+void genNullReferenceExceptionCheck(CppiaCompiler *compiler, const JitVal &reg);
+
+static inline void genNotNull(CppiaCompiler *compiler, CppiaExpr *inExpr, const JitVal &inDest, ExprType inType)
+{
+   inExpr->genCode(compiler, inDest, inType);
+   genNullReferenceExceptionCheck(compiler, inDest);
+}
+#endif
+""",
+    },
+    {
+        'issue': 12,
+        'name': 'the same in jitted code',
+        'file': 'src/hx/cppia/Cppia.cpp',
+        'before': """   #ifdef HXCPP_CHECK_POINTER
+   if (!nullException)""",
+        'after': """   #ifdef CPPIA_CHECKS_NULL
+   if (!nullException)""",
+    },
+    {
+        'issue': 12,
+        'name': 'a jitted write to a member of null, by its name',
+        'file': 'src/hx/cppia/Cppia.cpp',
+        'before': """         object->genCode(compiler, objTemp, etObject);
+         objSrc = objTemp;""",
+        'after': """         genNotNull(compiler, object, objTemp, etObject);
+         objSrc = objTemp;""",
+    },
+    {
+        'issue': 12,
+        'name': 'a jitted use of an element of null',
+        'file': 'src/hx/cppia/Cppia.cpp',
+        'before': """      object->genCode(compiler, obj, etObject);
+
+      if (crement==coNone && assign==aoNone)""",
+        'after': """      genNotNull(compiler, object, obj, etObject);
+
+      if (crement==coNone && assign==aoNone)""",
+    },
+    {
+        'issue': 12,
+        'name': 'the length of null in jitted code',
+        'file': 'src/hx/cppia/Cppia.cpp',
+        'before': """      thisExpr->genCode(compiler,sJitTemp0,etObject);
+      compiler->callNative((void *)getLen, sJitTemp0.as(jtPointer));""",
+        'after': """      genNotNull(compiler,thisExpr,sJitTemp0,etObject);
+      compiler->callNative((void *)getLen, sJitTemp0.as(jtPointer));""",
+    },
+    {
+        'issue': 12,
+        'name': 'a typed list that is null',
+        'file': 'src/hx/cppia/ArrayBuiltin.cpp',
+        'before': 'thisExpr->runObject(ctx)',
+        'after': 'runNotNull(thisExpr, ctx)',
+        'count': (50,),
+    },
+    {
+        'issue': 12,
+        'name': 'a typed list that is null in jitted code',
+        'file': 'src/hx/cppia/ArrayBuiltin.cpp',
+        'before': 'thisExpr->genCode(compiler, ',
+        'after': 'genNotNull(compiler, thisExpr, ',
+        'count': (27,),
+    },
+    {
+        'issue': 12,
+        'name': 'a list of anything that is null',
+        'file': 'src/hx/cppia/ArrayVirtual.cpp',
+        'before': 'thisExpr->runObject(ctx)',
+        'after': 'runNotNull(thisExpr, ctx)',
+        'count': (13, 15),
+    },
+    {
+        'issue': 12,
+        'name': 'a list of anything that is null in jitted code',
+        'file': 'src/hx/cppia/ArrayVirtual.cpp',
+        'before': 'thisExpr->genCode(compiler, ',
+        'after': 'genNotNull(compiler, thisExpr, ',
+        'count': (3,),
+    },
+    {
+        'issue': 12,
+        'name': 'the length of a list of anything that is null in jitted code',
+        'file': 'src/hx/cppia/ArrayVirtual.cpp',
+        'before': 'thisExpr->genCode(compiler,thisVal,etObject)',
+        'after': 'genNotNull(compiler,thisExpr,thisVal,etObject)',
+    },
+    {
+        'issue': 12,
+        'name': 'a method of the host called on null',
+        'file': 'include/hx/Scriptable.h',
+        'before': """   #ifdef HXCPP_CHECK_POINTER
+      if (inCheckPtr)""",
+        'after': """   #if defined(HXCPP_CHECK_POINTER) || defined(HXCPP_CPPIA_CHECK_POINTER)
+      if (inCheckPtr)""",
+    },
+    {
+        'issue': 13,
+        'name': 'two Ints of a Dynamic are added as Ints',
+        'file': 'src/Dynamic.cpp',
+        'before': """   int t2 = inRHS.mPtr ? inRHS.mPtr->__GetType() : vtNull;
+
+   if ( (t1==vtInt || t1==vtFloat)  &&  (t2==vtInt || t2==vtFloat) )""",
+        'after': """   int t2 = inRHS.mPtr ? inRHS.mPtr->__GetType() : vtNull;
+
+   if (t1==vtInt && t2==vtInt)
+      return Dynamic( mPtr->__ToInt() + inRHS.mPtr->__ToInt() );
+   if ( (t1==vtInt || t1==vtFloat)  &&  (t2==vtInt || t2==vtFloat) )""",
+    },
+    {
+        'issue': 13,
+        'name': 'an Int is added to the Int of a Dynamic as an Int',
+        'file': 'src/Dynamic.cpp',
+        'before': """DYN_OP_ADD(float)
+DYN_OP_ADD(int)
+""",
+        'after': """DYN_OP_ADD(float)
+
+Dynamic Dynamic::operator+(const int &i) const
+{
+   int t = mPtr ? mPtr->__GetType() : vtNull;
+   if (t==vtInt)
+      return Dynamic( mPtr->__ToInt() + i );
+   if (t==vtString)
+      return Cast<String>() + String(i);
+   return Cast<double>() + i;
+}
+
+""",
+    },
+    {
+        'issue': 13,
+        'name': 'a script adds two Ints as Ints where a Float is wanted',
+        'file': 'src/hx/cppia/Cppia.cpp',
+        'before': """   {
+      Float lval = left->runFloat(ctx);
+      BCR_CHECK;
+      return lval + right->runFloat(ctx);""",
+        'after': """   {
+      if (type==etInt)
+         return runInt(ctx);
+      Float lval = left->runFloat(ctx);
+      BCR_CHECK;
+      return lval + right->runFloat(ctx);""",
+    },
+    {
+        'issue': 13,
+        'name': 'a script subtracts two Ints as Ints where a Float is wanted',
+        'file': 'src/hx/cppia/Cppia.cpp',
+        'before': """   {
+      Float lval = left->runFloat(ctx);
+      BCR_CHECK;
+      return lval - right->runFloat(ctx);""",
+        'after': """   {
+      if (type==etInt)
+         return runInt(ctx);
+      Float lval = left->runFloat(ctx);
+      BCR_CHECK;
+      return lval - right->runFloat(ctx);""",
+    },
+    {
+        'issue': 13,
+        'name': 'a script multiplies two Ints as Ints where a Float is wanted',
+        'file': 'src/hx/cppia/Cppia.cpp',
+        'before': """   {
+      Float lval = left->runFloat(ctx);
+      BCR_CHECK;
+      return lval * right->runFloat(ctx);""",
+        'after': """   {
+      if (type==etInt)
+         return runInt(ctx);
+      Float lval = left->runFloat(ctx);
+      BCR_CHECK;
+      return lval * right->runFloat(ctx);""",
+    },
+    {
+        'issue': 13,
+        'name': 'jitted code adds two Ints as Ints whatever is wanted',
+        'file': 'src/hx/cppia/Cppia.cpp',
+        'before': """      else if (destType==etInt || (left->getType()==etInt && right->getType()==etInt && destType==etObject) )
+      {
+         JitTemp temp(compiler,jtInt);
+         left->genCode(compiler,temp,etInt);
+         right->genCode(compiler,sJitTemp0,etInt);
+         if (destType==etObject)""",
+        'after': """      else if (destType==etInt || (left->getType()==etInt && right->getType()==etInt) )
+      {
+         JitTemp temp(compiler,jtInt);
+         left->genCode(compiler,temp,etInt);
+         right->genCode(compiler,sJitTemp0,etInt);
+         if (destType!=etInt)""",
+    },
+    {
+        'issue': 13,
+        'name': 'a script negates an Int as an Int',
+        'file': 'src/hx/cppia/Cppia.cpp',
+        'before': """   {
+      return - value->runFloat(ctx);""",
+        'after': """   {
+      if (type==etInt)
+         return runInt(ctx);
+      return - value->runFloat(ctx);""",
+    },
+    {
+        'issue': 13,
+        'name': 'a script negates an Int as an Int where a Dynamic is wanted',
+        'file': 'src/hx/cppia/Cppia.cpp',
+        'before': """   {
+      return Dynamic(- value->runFloat(ctx)).mPtr;""",
+        'after': """   {
+      if (type==etInt)
+         return Dynamic(runInt(ctx)).mPtr;
+      return Dynamic(- value->runFloat(ctx)).mPtr;""",
+    },
+    {
+        'issue': 13,
+        'name': 'jitted code negates an Int as an Int whatever is wanted',
+        'file': 'src/hx/cppia/Cppia.cpp',
+        'before': """         compiler->negate(inDest, sJitTemp0.as(jtInt) );
+      }
+      else
+      {""",
+        'after': """         compiler->negate(inDest, sJitTemp0.as(jtInt) );
+      }
+      else if (type==etInt)
+      {
+         value->genCode(compiler, sJitTemp0.as(jtInt), etInt);
+         compiler->negate(sJitTemp0.as(jtInt), sJitTemp0.as(jtInt) );
+         compiler->convert(sJitTemp0, etInt, inDest, destType);
+      }
+      else
+      {""",
+    },
+    {
+        'issue': 13,
+        'name': 'a Float beyond the Ints wraps as Std.int has it',
+        'file': 'include/hx/StdLibs.h',
+        'before': """HXCPP_EXTERN_CLASS_ATTRIBUTES int   __int__(double x);
+HXCPP_EXTERN_CLASS_ATTRIBUTES bool  __hxcpp_same_closure(""",
+        'after': """HXCPP_EXTERN_CLASS_ATTRIBUTES int   __int__(double x);
+namespace hx
+{
+inline int DoubleToInt(double inValue)
+{
+   return inValue>=-2147483648.0 && inValue<2147483648.0 ? (int)inValue : __int__(inValue);
+}
+}
+HXCPP_EXTERN_CLASS_ATTRIBUTES bool  __hxcpp_same_closure(""",
+    },
+    {
+        'issue': 13,
+        'name': 'the Float of a Dynamic, taken as an Int',
+        'file': 'src/Dynamic.cpp',
+        'before': """   int __GetType() const HXCPP_OVERRIDE { return vtFloat; }
+   String toString() HXCPP_OVERRIDE { return String(mValue); }
+   String __ToString() const HXCPP_OVERRIDE { return String(mValue); }
+   double __ToDouble() const HXCPP_OVERRIDE { return mValue; }
+   int __ToInt() const HXCPP_OVERRIDE { return (int)mValue; }""",
+        'after': """   int __GetType() const HXCPP_OVERRIDE { return vtFloat; }
+   String toString() HXCPP_OVERRIDE { return String(mValue); }
+   String __ToString() const HXCPP_OVERRIDE { return String(mValue); }
+   double __ToDouble() const HXCPP_OVERRIDE { return mValue; }
+   int __ToInt() const HXCPP_OVERRIDE { return hx::DoubleToInt(mValue); }""",
+        'others': [("""   virtual int __GetType() const { return vtFloat; }
+   String toString() { return String(mValue); }
+   String __ToString() const { return String(mValue); }
+   double __ToDouble() const { return mValue; }
+   int __ToInt() const { return (int)mValue; }""",
+                    """   virtual int __GetType() const { return vtFloat; }
+   String toString() { return String(mValue); }
+   String __ToString() const { return String(mValue); }
+   double __ToDouble() const { return mValue; }
+   int __ToInt() const { return hx::DoubleToInt(mValue); }""")],
+    },
+    {
+        'issue': 13,
+        'name': 'the Float of a field, taken as an Int',
+        'file': 'include/cpp/Variant.h',
+        'before': """         return valInt;
+
+      switch(type)
+      {
+         case typeDouble: return (int)valDouble;""",
+        'after': """         return valInt;
+
+      switch(type)
+      {
+         case typeDouble: return hx::DoubleToInt(valDouble);""",
+        'others': [("""         return valInt;
+
+      switch(type)
+      {
+         case typeDouble: return valDouble;""",
+                    """         return valInt;
+
+      switch(type)
+      {
+         case typeDouble: return ::hx::DoubleToInt(valDouble);""")],
+    },
+    {
+        'issue': 13,
+        'name': 'the Float of a script, taken as an Int',
+        'file': 'src/hx/cppia/Cppia.h',
+        'before': 'runInt(CppiaCtx *ctx)    { return runFloat(ctx); }',
+        'after': 'runInt(CppiaCtx *ctx)    { return hx::DoubleToInt(runFloat(ctx)); }',
+    },
+    {
+        'issue': 13,
+        'name': "the Float of one of Haxe's own functions in a script, taken as an Int",
+        'file': 'src/hx/cppia/GlobalBuiltin.cpp',
+        'before': '{ return runFloat(ctx); }',
+        'after': '{ return hx::DoubleToInt(runFloat(ctx)); }',
+        'count': (4,),
+    },
 ]
 
 
@@ -474,7 +836,7 @@ def main():
             working[path] = read(path)
 
         text, newline = working[path]
-        wanted = fix.get('count', 1)
+        wanted = fix.get('count', (1,))
 
         if any(own in text for own in fix.get('own', [])):
             print('  its own  %s' % label)
@@ -485,7 +847,7 @@ def main():
                               if pair[0] in text or pair[1] in text), (fix['before'], fix['after']))
         want, have = (before, after) if revert else (after, before)
 
-        if text.count(want) == wanted:
+        if text.count(want) in wanted:
             print('  already  %s' % label)
             already += 1
             continue
@@ -495,11 +857,11 @@ def main():
                      '           script has not been taught, and nothing has been written.\n%s'
                      % (label, fix['file'], FORK_HINT))
 
-        if text.count(have) != wanted:
-            sys.exit('  AMBIGUOUS %s\n           %d places match in %s, expected %d.'
-                     % (label, text.count(have), fix['file'], wanted))
+        if text.count(have) not in wanted:
+            sys.exit('  AMBIGUOUS %s\n           %d places match in %s, expected %s.'
+                     % (label, text.count(have), fix['file'], ' or '.join(str(n) for n in wanted)))
 
-        working[path] = (text.replace(have, want, wanted), newline)
+        working[path] = (text.replace(have, want), newline)
         changed.append((path, label))
 
     if not changed:
