@@ -248,6 +248,7 @@ class Judge {
 	 */
 	static function build(asked:Array<Int>, target:String, log:String, done:String->Bool):String {
 		var place:EReg = ~/[\\\/][wW]([0-9]+)[\\\/_][^:]*:([0-9]+): (.*)/;
+		var twice:EReg = ~/^Type name [wW]([0-9]+)\./;
 
 		while (true) {
 			program(asked);
@@ -259,12 +260,13 @@ class Judge {
 			var found:Int = 0;
 
 			for (line in said.split('\n')) {
-				if (line.indexOf('Warning') >= 0 || !place.match(line))
+				var isPlaced:Bool = place.match(line);
+				if (line.indexOf('Warning') >= 0 || !(isPlaced || twice.match(line)))
 					continue;
 
-				var number:Int = Std.parseInt(place.matched(1));
+				var number:Int = Std.parseInt((isPlaced ? place : twice).matched(1));
 				if (questions.exists(number) && !refused.exists(number)) {
-					refused.set(number, place.matched(3).trim());
+					refused.set(number, (isPlaced ? place.matched(3) : line).trim());
 					found++;
 				}
 			}

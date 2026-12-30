@@ -44,11 +44,8 @@ class TryHost {
 			code = pack.match(code) ? pack.replace(code, 'package ' + path.join('.') + ';') : 'package ' + path.join('.') + ';' + code;
 			code = StringTools.replace(code, '@.', 'w' + number + '.');
 			var named:EReg = ~/(?:class|enum abstract|abstract|enum|typedef|interface)\s+([A-Z][A-Za-z0-9_]*)/;
-			named.match(code);
-			var name:String = named.matched(1);
 			var all:EReg = ~/\/\/ module ([A-Za-z0-9_]+)/;
-			if (all.match(code))
-				name = all.matched(1);
+			var name:String = all.match(code) ? all.matched(1) : named.match(code) ? named.matched(1) : 'Main';
 
 			var module:Module = new Module(code, name, path, path.concat([name]).join('/') + '.hx');
 			env.addModule(module);

@@ -2201,7 +2201,7 @@ class Parser extends Lexer {
 
 				return mkd(DField({
 					name: f.name,
-					meta: f.meta,
+					meta: meta.concat(f.meta),
 					kind: f.kind,
 					params: null,
 					isPrivate: isPrivate,

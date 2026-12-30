@@ -29,6 +29,9 @@ class Body {
 	/** The name of the function. */
 	public var name(default, null):String;
 
+	/** The member of the class that what is read is written in: the function, or a variable whose first value is part of the constructor. */
+	public var member:String;
+
 	/** What the names mean that are no locals. */
 	public var names(default, null):Names;
 
@@ -124,6 +127,7 @@ class Body {
 		this.shape = shape;
 		this.isStatic = isStatic;
 		this.name = name;
+		member = name;
 		names = new Names(world, shape, isStatic);
 		convert = new Convert(this);
 		operators = new Operators(this);
@@ -617,7 +621,7 @@ class Body {
 	/** Reads the declaration of a static local, which is a static no script can name. */
 	function keepStatic(e:Expr, name:String, t:Null<CType>, init:Null<Expr>, isFinal:Bool):Void {
 		var kind:Null<Kind> = t == null ? null : Types.kindOf(t, shape.scope);
-		var given:Kind = kind ?? (init == null ? KUnknown : Types.kept(new Body(world, shape, isStatic, this.name).kindOf(init)));
+		var given:Kind = kind ?? (init == null ? KUnknown : Types.kept(new Body(world, shape, isStatic, member).kindOf(init)));
 		var field:String = '${this.name}@$name@${frame.statics.length}';
 
 		frame.statics.push({

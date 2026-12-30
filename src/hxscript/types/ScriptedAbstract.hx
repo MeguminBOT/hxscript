@@ -37,6 +37,13 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 	/** The abstract's fully-qualified path. */
 	public var path:String;
 
+	/** The path of the class that Haxe keeps the functions of the abstract in, which a position argument names. */
+	public var holder(get, never):String;
+
+	function get_holder():String {
+		return TypeTools.pathToString(name + '_Impl_', module == null ? pack : (module.pack ?? []).concat(['_' + module.name]));
+	}
+
 	/** The type the abstract boxes, if declared. */
 	public var underlying:Null<CType>;
 
@@ -111,6 +118,11 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 	 * keeps it out of reach of a script, which cannot write that name.
 	 */
 	public static inline var CTOR:String = '@new';
+
+	/** @return The name that Haxe has for one of its functions where the class is the one of `holder`. */
+	public static inline function heldAs(method:String):String {
+		return method == CTOR ? '_new' : method;
+	}
 
 	/** The parsed abstract declaration. */
 	var decl:AbstractDecl;

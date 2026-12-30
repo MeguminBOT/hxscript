@@ -359,7 +359,7 @@ class Construction {
 
 			switch (field.kind) {
 				case KVar(v):
-					interp.fill(table.get(field.name), v, table, ScriptedClass.isStored(field, v), !isFilled);
+					interp.fill(table.get(field.name), v, table, ScriptedClass.isStored(field, v), field.name, !isFilled);
 				case KFunction(_):
 			}
 		}

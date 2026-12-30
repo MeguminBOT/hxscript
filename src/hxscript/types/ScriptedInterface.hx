@@ -181,6 +181,19 @@ class ScriptedInterface implements IScriptedType implements ICustomReflection {
 			Members.gather(Type.getClassName(type), into);
 	}
 
+	/** Adds the paths of an interface, of a script or of the host, and of all it extends to a list, as `@:allow` names them. */
+	public static function enlist(type:Dynamic, into:Array<String>):Void {
+		if (!(type is ScriptedInterface)) {
+			gather(type, into);
+			return;
+		}
+
+		var own:ScriptedInterface = cast type;
+		into.push(TypeTools.pathToString(own.name, own.module?.pack));
+		for (parent in own.parents)
+			enlist(parent, into);
+	}
+
 	/** @return Whether an interface, of a script or of the host, is the one of the host at a path or extends it. */
 	public static function leadsToHost(type:Dynamic, path:String):Bool {
 		if (!(type is ScriptedInterface))

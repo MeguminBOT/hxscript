@@ -586,6 +586,7 @@ class Lower {
 			switch (field.kind) {
 				case KVar(v):
 					body.at = v.expr.pos;
+					body.member = field.name;
 					var isMade:Bool = !shape.members.exists(field.name) || shape.members.get(field.name).kind.match(KFunction(_));
 					var kind:Null<Kind> = v.type == null || isMade ? null : world.held(shape, field);
 					var given:Term = isMade ? new Term(v.expr.e, v.expr.pos, KUnknown, false) : body.value(v.expr, kind);
@@ -602,6 +603,7 @@ class Lower {
 					body.put(EBinop('=', target, given.e));
 				case KFunction(_):
 			}
+		body.member = body.name;
 	}
 
 	/** @return What a constructor takes that nobody wrote: what the next one above takes. */

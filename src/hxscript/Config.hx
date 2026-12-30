@@ -53,8 +53,11 @@ class Config {
 	 */
 	public static var callShims:Map<String, (o:Dynamic, args:Array<Dynamic>) -> Dynamic> = new Map();
 
-	/** Preprocessor values visible to `#if`/`#elseif` in scripts, seeded from the host compiler defines plus `hxscript`. */
-	public static var preprocessorValues:Map<String, Dynamic> = Defines.appendCompilerDefines(['hxscript' => '1']);
+	/**
+	 * Preprocessor values visible to `#if`/`#elseif` in scripts, seeded from the host compiler defines plus `hxscript`. `dce`
+	 * is `no` in a script whatever the host is built with, as nothing of a script is left out.
+	 */
+	public static var preprocessorValues:Map<String, Dynamic> = Defines.appendCompilerDefines(['hxscript' => '1', 'dce' => 'no']);
 
 	/**
 	 * Variables defined in every interpreter by default: the literals `null`/`true`/`false`, and the

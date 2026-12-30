@@ -919,8 +919,8 @@ class Calls {
 		return body.make(EObject([
 			{name: 'fileName', e: body.text(body.at.origin).e},
 			{name: 'lineNumber', e: body.whole(body.at.line).e},
-			{name: 'className', e: body.text(body.shape.type.path).e},
-			{name: 'methodName', e: body.text(body.name).e}
+			{name: 'className', e: body.text(body.shape.of == null ? body.shape.type.path : body.shape.of.holder).e},
+			{name: 'methodName', e: body.text(ScriptedAbstract.heldAs(body.member)).e}
 		]), KUnknown, false);
 	}
 
@@ -1582,11 +1582,25 @@ class Calls {
 			for (type in holders)
 				if (!(type is ScriptedClass) || switch (body.world.shapeOf(cast type).statics.get(name)?.kind) {
 					case KFunction({args: args}) if (args.length > 0 && TypeParams.mentions(args[0].t)):
-						body.abstracts.fits(kind, Types.kindOf(TypeParams.bounded(args[0].t), body.world.shapeOf(cast type).scope)) != No;
+						meets(kind, args[0].t, body.world.shapeOf(cast type).scope);
 					case _: true;
 				}) type
 		];
 		return fitting.length == 0 ? holders : fitting;
+	}
+
+	/** @return Whether a value may be what a type says whose type parameters are constrained, each of which stands for what the value has there. */
+	function meets(kind:Kind, t:CType, scope:Interp):Bool {
+		return switch (t) {
+			case CTPath(['Dynamic'], [CTNamed(_, by)]): by.match(CTPath(['Dynamic'], _)) || meets(kind, by, scope);
+			case CTParent(inner): meets(kind, inner, scope);
+			case CTPath(['Array'], [of]) if (TypeParams.mentions(of) && Types.solid(kind).match(KArray(_, _))):
+				switch (Types.solid(kind)) {
+					case KArray(held, _): meets(held, of, scope);
+					case _: false;
+				}
+			case _: body.abstracts.fits(kind, Types.kindOf(TypeParams.bounded(t), scope)) != No;
+		}
 	}
 
 	/** @return What a value that is held is called, put into a local when it is a constant. */

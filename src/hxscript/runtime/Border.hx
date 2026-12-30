@@ -270,6 +270,9 @@ class Crossing {
 	/** Whether an argument is of an abstract. */
 	var isTaking:Bool = false;
 
+	/** Whether one is told where the call is written when it is left out. */
+	var isPlaced:Bool = false;
+
 	/** The type of each parameter, null for one that says nothing. A variable has only one. */
 	var types:Array<Null<CType>> = [];
 
@@ -370,6 +373,7 @@ class Crossing {
 			made.takes.push(of);
 			made.types.push(t);
 			made.isTaking = made.isTaking || of != null;
+			made.isPlaced = made.isPlaced || param.opt && Interp.isPosInfos(param.t);
 			if (made.required < i)
 				made.isSkipping = true;
 			if (isRest)
@@ -377,7 +381,7 @@ class Crossing {
 			else if (!param.opt)
 				made.required++;
 		}
-		made.isPlain = !(made.gives != null || made.isTaking || made.isSkipping || isGuarded || made.unfilled != null);
+		made.isPlain = !(made.gives != null || made.isTaking || made.isSkipping || made.isPlaced || isGuarded || made.unfilled != null);
 		return made.isPlain && !Lambda.exists(made.types, t -> t != null) ? null : made;
 	}
 
@@ -499,6 +503,10 @@ class Crossing {
 			given = reader.place(params, args, required, hasRest);
 			from = reader.arriving;
 			reader.arriving = was;
+			if (isPlaced && isCalled && Interp.running != null)
+				for (i => param in params)
+					if (i < given.length && given[i] == null && Interp.isPosInfos(param.t))
+						given[i] = Interp.running.posInfos();
 		} else
 			given = args.copy();
 
