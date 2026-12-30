@@ -3,6 +3,7 @@ package hxscript.compile;
 #if (hxscript_cppia || hxscript_hl)
 import hxscript.compile.Kind;
 import hxscript.runtime.Interp;
+import hxscript.runtime.Shapes;
 import hxscript.syntax.Expr;
 import hxscript.syntax.ExprTools;
 import hxscript.types.IScriptedType;
@@ -1086,6 +1087,8 @@ class Types {
 			case KHost(path, params): toldPath(path, params, depth);
 			case KParameter(name, by): CTPath(['Dynamic'], [CTNamed(name, by == null ? CTPath(['Dynamic'], null) : told(by, depth))]);
 			case KConstant(e): CTExpr(e);
+			case KOpen(slot) if (slot.kind != null): told(slot.kind, depth);
+			case KUnknown | KOpen(_): Shapes.PLAIN;
 			case _: written(kind);
 		}
 	}

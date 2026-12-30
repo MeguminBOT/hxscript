@@ -4,6 +4,7 @@ package hxscript.compile;
 import haxe.ds.ObjectMap;
 import hxscript.syntax.Expr;
 import hxscript.syntax.ExprTools;
+import hxscript.syntax.Spot;
 
 /** A local while its function is made ready. */
 @:structInit
@@ -91,10 +92,61 @@ class Frame {
 	/** The statics that hold the static locals. */
 	public var statics(default, null):Array<FieldDecl> = [];
 
+	/** The function, or whatever else is made ready by itself. */
+	var root:Null<Expr>;
+
+	/** What stands right around each expression, once that was asked for. */
+	var around:Null<ObjectMap<Expr, Expr>> = null;
+
+	/** What the script says where an expression was made that stands for it. */
+	var meant:ObjectMap<Expr, Expr> = new ObjectMap();
+
 	/** @param body The function, or whatever else is made ready by itself. */
 	public function new(body:Null<Expr>) {
+		root = body;
 		if (body != null)
 			look(body);
+	}
+
+	/** Takes note that an expression was made that stands for one the script says. */
+	public inline function stand(made:Expr, by:Expr):Void {
+		meant.set(made, by);
+	}
+
+	/**
+	 * @param e An expression.
+	 * @param pieces What is written for the members of the class.
+	 * @return Where it is written, or null for one that was made here.
+	 */
+	public function placeOf(e:Expr, pieces:Array<Piece>):Null<Spot> {
+		if (around == null) {
+			around = new ObjectMap();
+			if (root != null)
+				enclose(root);
+			for (piece in pieces)
+				switch (piece.root.e) {
+					case EFunction(_, inner, _, _, _) | EVar(_, _, inner, _, _, _, _): around.set(inner, piece.root);
+					case _:
+				}
+		}
+
+		var path:Array<Expr> = [meant.get(e) ?? e];
+		var outer:Null<Expr> = around.get(path[0]);
+		while (outer != null) {
+			path.push(outer);
+			outer = around.get(outer);
+		}
+		if (path.length == 1)
+			return null;
+		path.reverse();
+		return new Spot(path);
+	}
+
+	function enclose(e:Expr):Void {
+		ExprTools.iter(e, function(part:Expr):Void {
+			around.set(part, e);
+			enclose(part);
+		});
 	}
 
 	/** Forgets what was written, and keeps what was found out. */

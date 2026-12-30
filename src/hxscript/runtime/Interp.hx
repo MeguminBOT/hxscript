@@ -42,6 +42,7 @@ import hxscript.proxy.ReflectProxy as Reflect;
 import hxscript.proxy.TypeProxy as Type;
 import hxscript.proxy.StdProxy as Std;
 import hxscript.runtime.Border.Crossing;
+import hxscript.runtime.Gaps.Gap;
 
 using StringTools;
 using hxscript.syntax.ExprTools;
@@ -3662,6 +3663,7 @@ class Interp {
 				}
 				reassigned = null;
 				converting = arr is AbstractValue ? e2 : null;
+				fillGap(e, index, arr, at, v);
 				convertingFrom = this;
 				v = writeHeld(arr, at, v, e);
 				converting = null;
@@ -3912,7 +3914,12 @@ class Interp {
 			case EArray(e, at):
 				var arr:Dynamic = expr(e) ?? absentIn(e, null, '[]');
 				var index:Dynamic = keyOf(at, e, arr);
-				v = placed(readElement(arr, index), e1, arr);
+				v = readElement(arr, index);
+				#if target.static
+				if (v == null && !filling && arr is Array)
+					v = outside(e, at, arr, index);
+				#end
+				v = placed(v, e1, arr);
 				if (filling && v != null)
 					return v;
 
@@ -3925,6 +3932,7 @@ class Interp {
 
 				v = combine(op, v, expr(e2), e1, e2);
 				reassigned = null;
+				fillGap(e, at, arr, index, v);
 				v = placed(writeHeld(arr, index, v, e), e1, arr);
 				if (reassigned != null)
 					keepReassigned(e, arr);
@@ -4294,7 +4302,7 @@ class Interp {
 		for (i => name in learned.names) {
 			var t:Null<CType> = learned.given[i];
 			if (t != null && Shapes.isUnknown(name))
-				Shapes.tell(name, isAbstractType(t) ? CTNamed(name, t) : TypeParams.mentions(t) || holdsAbstracts(t) ? t : CTPath(['Dynamic'], null));
+				Shapes.tell(name, isAbstractType(t) ? CTNamed(name, t) : TypeParams.mentions(t) || holdsAbstracts(t) ? t : Shapes.PLAIN);
 		}
 	}
 
@@ -4529,6 +4537,99 @@ class Interp {
 			case CTParent(inner) | CTNamed(_, inner): unsetHere(inner);
 			case _: null;
 		}
+	}
+
+	/** What was run here that belongs to no class, the last first. */
+	var programs:Array<Piece> = [];
+
+	/** How many of these are kept. */
+	static inline var PROGRAMS:Int = 64;
+
+	/** @return Where an expression of what runs is written, or null when that is not known. */
+	function placeOf(e:Expr):Null<Spot> {
+		var around:Null<ScriptedClass> = viewed ?? ownerClass;
+		for (piece in (around == null ? programs : around.pieces())) {
+			var at:Null<Spot> = Spot.find(piece.root, e);
+			if (at != null)
+				return at;
+		}
+		return null;
+	}
+
+	/** @return Whether a script compares with null what the member answers that a piece of a script is. */
+	function isAnswerCompared(root:Expr):Bool {
+		var around:Null<ScriptedClass> = viewed ?? ownerClass;
+		var piece:Null<Piece> = around == null ? null : Lambda.find(around.pieces(), piece -> piece.root == root);
+		return piece != null && environment != null && environment.isCompared(piece.name);
+	}
+
+	/**
+	 * Works out what a script finds in a list where nothing was put, as far as what is written tells that.
+	 *
+	 * @param place Where the answer is kept, of the index.
+	 * @param at Where the list is written, or null when that is not known.
+	 * @param isRead Whether an element is read with the index.
+	 * @param by What tells the types of what is written.
+	 * @return The answer.
+	 */
+	public function tellGap(place:Site, at:Null<Spot>, isRead:Bool, by:Origin):Gap {
+		var gap:Gap = GUntold;
+		if (isRead && at != null && at.out(1).isAsked(() -> isAnswerCompared(at.path[0])))
+			gap = GNull;
+		else {
+			var t:Null<CType> = at == null ? null : by.heldBy(at);
+			if (t != null)
+				gap = gapFor(t);
+		}
+
+		if (isRead)
+			place.read = gap;
+		else
+			place.fill = gap;
+		return gap;
+	}
+
+	/** @return What a list of values of a type has where nothing was put. */
+	function gapFor(t:CType):Gap {
+		if (t.match(CTPath(['Null'], _) | CTOpt(_)))
+			return GNull;
+		if (TypeParams.isName(t) || t.match(CTPath(['Dynamic'], [])))
+			return GShown;
+		return Gaps.of(unsetHere(t) ?? (isAbstractType(t) ? AbstractTools.underlying(nullOf(t)) : null));
+	}
+
+	/**
+	 * @param owner A list as it is written.
+	 * @param index The index as it is written.
+	 * @param list The list.
+	 * @param isRead Whether an element is read with the index.
+	 * @return What the list has where nothing was put.
+	 */
+	function gapOf(owner:Expr, index:Expr, list:Array<Dynamic>, isRead:Bool):Gap {
+		var place:Site = siteOf(index, owner);
+		var gap:Gap = isRead ? place.read : place.fill;
+		if (gap == GUnasked)
+			gap = tellGap(place, placeOf(owner), isRead, new Origin(this, viewed ?? ownerClass));
+		if (gap != GUntold)
+			return gap;
+
+		var t:Null<CType> = heldType(owner, list);
+		return t == null ? GUntold : gapFor(writtenIn.absolute(t));
+	}
+
+	/** @return What a script reads from a list at an index where that has null, which stays where it was put there. */
+	@:noinline function outside(owner:Expr, index:Expr, list:Array<Dynamic>, at:Dynamic):Dynamic {
+		if (Numbers.kind(at) != Numbers.INT || (at : Int) >= 0 && (at : Int) < list.length)
+			return null;
+		return Gaps.outside(list, at, gapOf(owner, index, list, true));
+	}
+
+	/** Fills a list in front of what is put behind its end. */
+	inline function fillGap(owner:Expr, index:Expr, held:Dynamic, at:Dynamic, v:Dynamic):Void {
+		#if target.static
+		if (held is Array && Numbers.kind(at) == Numbers.INT && (at : Int) > (held : Array<Dynamic>).length)
+			Gaps.fill(held, at, gapOf(owner, index, held, false), v);
+		#end
 	}
 
 	/**
@@ -4777,12 +4878,20 @@ class Interp {
 			case EArray(e, at):
 				var arr:Dynamic = expr(e) ?? absentIn(e, null, '[]');
 				var index:Dynamic = keyOf(at, e, arr);
-				var v:Dynamic = orAbsent(placed(readElement(arr, index), target, arr), target);
+				var held:Dynamic = readElement(arr, index);
+				#if target.static
+				if (held == null && arr is Array)
+					held = outside(e, at, arr, index);
+				#end
+				var v:Dynamic = orAbsent(placed(held, target, arr), target);
 				if (v is AbstractValue) {
+					fillGap(e, at, arr, index, v);
 					elementOf = {index: at, owner: arr, key: index};
 					return stepAbstract(target, v, prefix, delta);
 				}
-				var next:Dynamic = writeElement(arr, index, numAdd(v, delta));
+				var next:Dynamic = numAdd(v, delta);
+				fillGap(e, at, arr, index, next);
+				next = writeElement(arr, index, next);
 				return prefix ? next : v;
 			case EParent(inner):
 				return increment(inner, prefix, delta);
@@ -5013,6 +5122,11 @@ class Interp {
 			frameMembers = null;
 			declaredNames = new Array();
 			declaredOld = new Array();
+			if (programs.length == 0 || programs[0].root != expr) {
+				programs.unshift({name: null, root: expr});
+				if (programs.length > PROGRAMS)
+					programs.pop();
+			}
 
 			return exprReturn(expr);
 		} catch (e:haxe.Exception) {
@@ -8288,8 +8402,8 @@ class Interp {
 		if (unwinding)
 			return null;
 		var learned:Null<Told> = told;
-		if (t != null && args.length == 1 && StringTools.endsWith(cl, 'Vector'))
-			args = args.concat(blankOf(t));
+		if (args.length == 1 && StringTools.endsWith(cl, 'Vector'))
+			args = args.concat(t == null ? blankByUse(e, cl, params[0]) : blankOf(t));
 		var hosted:Null<CType> = Shapes.any && t == null && args.length > 0 ? givenHosted(cl, args) : null;
 		var made:Dynamic = cnew(cl, args, t);
 		if (learned != null && learned.asked != null)
@@ -8467,6 +8581,18 @@ class Interp {
 			case _:
 				return null;
 		}
+	}
+
+	/** @return The same for a new vector that does not say what it will hold, which its first use tells. */
+	function blankByUse(e:Expr, path:String, length:Expr):Array<Dynamic> {
+		#if target.static
+		if (typeNamed(path) == hxscript.lib.stdlib.Abstracts.resolve('haxe.ds.Vector')) {
+			var blank:Dynamic = Gaps.blank(gapOf(e, length, [], false), [], 0, null);
+			if (blank != null)
+				return [blank];
+		}
+		#end
+		return [];
 	}
 
 	/** @return What the elements of a new vector of a type are, in a list, or an empty one when that is null. */
@@ -9060,6 +9186,10 @@ class Interp {
 		}
 		if (f == 'concat' && AbstractTools.nested && args.length > 0 && args[0] is Array && abstractElement(owner, held) != null)
 			AbstractTools.openInside(args[0], 0);
+		#if target.static
+		if (f == 'resize' && held is Array && args.length == 1 && written != null && written.length == 1)
+			fillGap(owner, written[0], held, args[0], null);
+		#end
 
 		return fcall(held, f, args);
 	}
@@ -9251,6 +9381,10 @@ class Interp {
 
 		var key:Dynamic = keyOf(index, owner, arr);
 		var v:Dynamic = readElement(arr, key);
+		#if target.static
+		if (v == null && arr is Array)
+			v = outside(owner, index, arr, key);
+		#end
 
 		if (v != null && !(v is AbstractValue)) {
 			var t:Null<CType> = heldType(owner, arr);

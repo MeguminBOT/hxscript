@@ -4,8 +4,11 @@ package hxscript.compile;
 import hxscript.compile.Frame.Local;
 import hxscript.compile.Kind;
 import hxscript.compile.Names.Named;
+import hxscript.runtime.Gaps.Gap;
+import hxscript.runtime.Interp;
 import hxscript.syntax.Expr;
 import hxscript.syntax.ExprTools;
+import hxscript.syntax.Site;
 import hxscript.types.ArgumentTools;
 import hxscript.types.Externs;
 import hxscript.types.ScriptedAbstract;
@@ -795,7 +798,7 @@ class Access {
 		terms.push(body.value(index));
 		body.at = from;
 		body.keep(terms, 1, mark);
-		return elementOf(terms[0], terms[1]);
+		return elementOf(terms[0], terms[1], owner, index);
 	}
 
 	/** @return Whether an expression names somewhere a value is kept. */
@@ -811,19 +814,34 @@ class Access {
 		}
 	}
 
-	/** @return The place an index or a key leads to. */
-	public function elementOf(owner:Term, index:Term):Place {
+	/**
+	 * @param owner What the index or the key is asked of.
+	 * @param index The index or the key.
+	 * @param list The first as it is written, or null for an index that is surely within a list.
+	 * @param at The second as it is written.
+	 * @return The place that leads to.
+	 */
+	public function elementOf(owner:Term, index:Term, ?list:Expr, ?at:Expr):Place {
 		if (Types.isAbstract(owner.kind)) {
 			var found:Null<Place> = body.abstracts.element(owner, index);
-			return found ?? elementOf(body.convert.below(owner), index);
+			return found ?? elementOf(body.convert.below(owner), index, list, at);
 		}
 
 		switch (Types.solid(owner.kind)) {
 			case KArray(of, isFixed) if (owner.isSure):
 				var isSure:Bool = isFixed && isStoredAs(of);
 				of = Types.kept(of);
-				return new Place(body, [owner, body.convert.to(index, KInt)], of, parts -> body.make(EArray(parts[0].e, parts[1].e), of, isSure),
-					(parts, v) -> body.make(EBinop('=', body.mk(EArray(parts[0].e, parts[1].e)), v.e), of, isSure && v.isSure));
+				return new Place(body, [owner, body.convert.to(index, KInt)], of, function(parts:Array<Term>):Term {
+					var gap:Gap = list == null ? GNull : gapOf(list, at, of, true);
+					if (gap == GNull && list != null && isSure && Types.isBasic(Types.plain(of)))
+						return indexing('sought', parts, Types.nullable(of), true);
+					return gap == GNull || isSure ? body.make(EArray(parts[0].e, parts[1].e), of, isSure)
+						: indexing('element', [parts[0], parts[1], body.whole(gap)], of, false);
+				}, function(parts:Array<Term>, v:Term):Term {
+					var gap:Gap = list == null || isSure ? GNull : gapOf(list, at, of, false);
+					return gap == GNull ? body.make(EBinop('=', body.mk(EArray(parts[0].e, parts[1].e)), v.e), of, isSure && v.isSure)
+						: indexing('place', [parts[0], parts[1], v, body.whole(gap)], of, false);
+				});
 
 			case KMap(key, of) if (owner.isSure):
 				of = Types.kept(of);
@@ -841,13 +859,74 @@ class Access {
 
 			case kind:
 				var of:Kind = Types.elementOf(kind);
-				var at:Term = switch (kind) {
+				var key:Term = switch (kind) {
 					case KMap(key, _) if (Types.isAbstract(key) || Types.isAbstract(index.kind)): body.convert.to(index, key);
 					case _: index;
 				}
-				return new Place(body, [owner, body.convert.open(at)], of,
-					parts -> body.make(ECall(body.mk(EField(body.mk(EIdent('@hxscript.runtime.Indexing')), 'get', false)), [parts[0].e, parts[1].e]), of, false),
-					(parts, v) -> body.make(ECall(body.mk(EField(body.mk(EIdent('@hxscript.runtime.Indexing')), 'set', false)), [parts[0].e, parts[1].e, v.e]), v.kind, false));
+				var isList:Bool = list != null && kind.match(KUnknown | KArray(_, _) | KParameter(_, _));
+				return new Place(body, [owner, body.convert.open(key)], of, function(parts:Array<Term>):Term {
+					var gap:Gap = isList ? gapOf(list, at, of, true) : GNull;
+					return gap == GNull ? indexing('get', parts, of, false) : indexing('find', [parts[0], parts[1], body.whole(gap)], of, false);
+				}, function(parts:Array<Term>, v:Term):Term {
+					var gap:Gap = isList ? gapOf(list, at, of, false) : GNull;
+					return gap == GNull ? indexing('set', [parts[0], parts[1], v], v.kind, false)
+						: indexing('store', [parts[0], parts[1], v, body.whole(gap)], v.kind, false);
+				});
+		}
+	}
+
+	/** @return A call of one of the functions of `Indexing`. */
+	function indexing(name:String, args:Array<Term>, kind:Kind, isSure:Bool):Term {
+		return body.make(ECall(body.mk(EField(body.mk(EIdent('@hxscript.runtime.Indexing')), name, false)), [for (arg in args) arg.e]), kind, isSure);
+	}
+
+	/**
+	 * @param list A list as it is written.
+	 * @param at The index as it is written, or a length the list is given.
+	 * @param of What the list holds.
+	 * @param isRead Whether an element is read, which a script may ask for null.
+	 * @return What the list has where nothing was put.
+	 */
+	function gapOf(list:Expr, at:Expr, of:Kind, isRead:Bool):Gap {
+		var scope:Interp = body.shape.scope;
+		var place:Site = scope.siteOf(at, list);
+		var gap:Gap = isRead ? place.read : place.fill;
+		if (gap == GUnasked)
+			gap = scope.tellGap(place, body.placeOf(list), isRead, body.shape.origin);
+		if (gap != GUntold)
+			return gap;
+
+		return switch (Types.plain(of)) {
+			case KInt: GWhole;
+			case KFloat: GNumber;
+			case KBool: GTruth;
+			case KUnknown | KOpen(_) | KNothing | KNever | KVoid | KParameter(_, _): GShown;
+			case _: GNull;
+		}
+	}
+
+	/**
+	 * Gives a list another length.
+	 *
+	 * @param owner The list.
+	 * @param length The length.
+	 * @param list The list as it is written.
+	 * @param at The length as it is written.
+	 * @return What does it, or null where the list does that by itself.
+	 */
+	public function resized(owner:Term, length:Expr, list:Expr, at:Expr):Null<Term> {
+		var gap:Gap = owner.isSure && Types.isPacked(owner.kind) ? GNull : gapOf(list, at, Types.elementOf(owner.kind), false);
+		return gap == GNull ? null : indexing('resize', [owner, new Term(length.e, length.pos, KUnknown, false), body.whole(gap)], KVoid, true);
+	}
+
+	/** @return What a new vector of that length has as its elements, which its first use tells where it does not say what it will hold. */
+	public function blankOf(length:Expr):Term {
+		var made:Null<Expr> = body.placeOf(length)?.out(1).e;
+		return switch (made == null ? GNull : gapOf(made, length, KUnknown, false)) {
+			case GWhole: body.whole(0);
+			case GNumber: body.make(EConst(CFloat(0.0)), KFloat);
+			case GTruth: body.truth(false);
+			case _: body.nothing();
 		}
 	}
 
@@ -880,7 +959,7 @@ class Access {
 		var name:String = body.frame.name('safe@');
 
 		function rest(e:Expr):Expr {
-			return switch (e.e) {
+			var made:Expr = switch (e.e) {
 				case EField(owner, field, maybe) if (isSafe(owner)): {e: EField(rest(owner), field, maybe), pos: e.pos};
 				case EField(owner, field, _):
 					holder = body.hold(body.value(owner));
@@ -892,6 +971,8 @@ class Access {
 				case EUnop(op, isPrefix, target): {e: EUnop(op, isPrefix, rest(target)), pos: e.pos};
 				case _: throw new Unsupported('?. in a place like this', e.pos);
 			}
+			body.frame.stand(made, e);
+			return made;
 		}
 
 		var then:Expr = rest(e);

@@ -11,7 +11,7 @@ class Arrays {
 	 */
 	public static function run(check:Check):Void {
 		check('literal and length', 'var a = [1, 2, 3]; return a.length;', '3');
-		check('write past the end', 'var a = [1]; a[3] = 4; return a.length + ":" + a[2];', '4:null');
+		check('write past the end', 'var a = ["a"]; a[3] = "b"; return a.length + ":" + a[2];', '4:null');
 		check('read past the end', 'var a = ["x"]; return a[5] == null;', 'true');
 		check('push pop shift unshift',
 			'var a = [1, 2, 3]; var r = [a.push(4), a.pop(), a.shift()]; a.unshift(9); return r.join(",") + "|" + a.join(",");',

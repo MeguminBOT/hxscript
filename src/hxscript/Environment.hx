@@ -1,5 +1,6 @@
 package hxscript;
 
+import hxscript.syntax.Spot;
 import hxscript.types.*;
 import hxscript.types.TypeCollection;
 #if hxscript_cppia
@@ -42,6 +43,26 @@ class Environment {
 
 	/** How often the set of modules has changed. */
 	public var revision(default, null):Int = 0;
+
+	/** The names of the functions whose answer some script compares with null, and the revision that was found out at. */
+	var compared:Null<Map<String, Bool>> = null;
+
+	var comparedAt:Int = -1;
+
+	/** @return Whether a script compares with null what a function of that name answers. */
+	public function isCompared(name:String):Bool {
+		if (compared == null || comparedAt != revision) {
+			compared = [];
+			comparedAt = revision;
+			for (module in modules)
+				for (type in module.inOrder()) {
+					var held:Null<ScriptedClass> = type is ScriptedClass ? cast type : type is ScriptedAbstract ? (cast type : ScriptedAbstract).impl : null;
+					if (held != null)
+						Spot.noteAsked([for (piece in held.pieces()) piece.root], compared);
+				}
+		}
+		return compared.exists(name);
+	}
 
 	/** Callbacks run once `start` finishes; returning false removes the callback. */
 	public var onInitialized:Array<Map<String, IScriptedType>->Bool> = [];

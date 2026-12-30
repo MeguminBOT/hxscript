@@ -1177,8 +1177,10 @@ class Abstracts {
 			var params:Array<Parameter> = body.world.parameters(functionOf(field).args, rules.shape.scope).slice(1);
 			var given:Given = body.calls.arrange(params, args, [], false, null, isWanted ? boundOf(want) : null);
 			#if target.static
-			if (args.length == 1 && rules.path == 'haxe.ds.Vector')
-				given.args[1] = body.convert.unset(Types.plain(given.bound.get(rules.params[0]) ?? KUnknown), true).e;
+			if (args.length == 1 && rules.path == 'haxe.ds.Vector') {
+				var held:Kind = Types.plain(Types.known(given.bound.get(rules.params[0]) ?? KUnknown));
+				given.args[1] = (held == KUnknown ? body.access.blankOf(args[0]) : body.convert.unset(held, true)).e;
+			}
 			#end
 			kind = KAbstract(of, [for (param in rules.params) given.bound.get(param) ?? KUnknown]);
 			return finish(rules, field, given).as(kind, !Types.isFree(kind) && !Types.isOpen(Types.plain(kind)));

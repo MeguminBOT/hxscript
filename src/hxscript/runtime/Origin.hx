@@ -1,0 +1,774 @@
+package hxscript.runtime;
+
+import haxe.ds.ObjectMap;
+import hxscript.proxy.TypeProxy;
+import hxscript.syntax.Expr;
+import hxscript.syntax.Spot;
+import hxscript.types.Externs;
+import hxscript.types.Members;
+import hxscript.types.ScriptedAbstract;
+import hxscript.types.ScriptedClass;
+import hxscript.types.TypeParams;
+
+using hxscript.types.TypeTools;
+
+/**
+ * Tells of what type something in a script is by where it comes from, the way Haxe works that out where no type is written.
+ *
+ * It reads what is written and runs nothing. All types have full paths. `Dynamic` is something that is declared to be
+ * anything, a type parameter what is not known there, and null what nothing tells.
+ */
+@:access(hxscript.runtime.Interp)
+@:access(hxscript.types.ScriptedClass)
+class Origin {
+	static final WHOLE:CType = CTPath(['Int'], null);
+	static final NUMBER:CType = CTPath(['Float'], null);
+	static final TEXT:CType = CTPath(['String'], null);
+	static final TRUTH:CType = CTPath(['Bool'], null);
+	static final ANY:CType = CTPath(['Dynamic'], null);
+
+	/** Stands for what is not known inside of a type that is. */
+	static final LEFT:CType = CTPath(['Dynamic'], [CTNamed('?', ANY)]);
+
+	/** The interpreter that sees the names where what is asked for is written. */
+	var reader:Interp;
+
+	/** The class of the script that is written in, or null for a script by itself. */
+	var around:Null<ScriptedClass>;
+
+	/** What was found out so far, null also for what is being found out. */
+	var found:ObjectMap<Expr, Null<CType>>;
+
+	/**
+	 * @param reader The interpreter that sees the names where what is asked for is written.
+	 * @param around The class of the script that is written in, or null for a script by itself.
+	 * @param found What was found out so far, or null for nothing.
+	 */
+	public function new(reader:Interp, around:Null<ScriptedClass>, ?found:ObjectMap<Expr, Null<CType>>) {
+		this.reader = reader;
+		this.around = around;
+		this.found = found ?? new ObjectMap();
+	}
+
+	/**
+	 * @param at The place of an expression.
+	 * @return Its type, or null when nothing tells it.
+	 */
+	public function of(at:Spot):Null<CType> {
+		var e:Expr = at.e;
+		if (found.exists(e))
+			return found.get(e);
+
+		found.set(e, null);
+		var t:Null<CType> = told(at);
+		found.set(e, t);
+		return t;
+	}
+
+	/**
+	 * @param at The place of a list, a vector or a map.
+	 * @return The type of what is in it, or null when nothing tells it.
+	 */
+	public function heldBy(at:Spot):Null<CType> {
+		return held(of(at));
+	}
+
+	function told(at:Spot):Null<CType> {
+		inline function part(e:Expr):Null<CType> {
+			return of(at.at(e));
+		}
+
+		return switch (at.e.e) {
+			case EConst(CInt(_)): WHOLE;
+			case EConst(CFloat(_)): NUMBER;
+			case EConst(CString(_, _)): TEXT;
+			case EIdent('true' | 'false'): TRUTH;
+			case EIdent('null'): null;
+			case EIdent('this'): self();
+			case EIdent(name): named(at, name);
+			case EParent(e) | EMeta(_, _, e): part(e);
+			case ECheckType(_, t): full(t);
+			case ECast(_, t): t == null ? ANY : full(t);
+			case ETernary(_, a, b): joined([at.at(a), at.at(b)]);
+			case EIf(_, a, b): b == null ? null : joined([at.at(a), at.at(b)]);
+			case EBlock(list): list.length == 0 ? null : part(list[list.length - 1]);
+			case ESwitch(_, cases, other): joined([for (one in cases) at.at(one.expr)].concat(other == null ? [] : [at.at(other)]));
+			case ETry(e, _, _, caught, more): joined([at.at(e), at.at(caught)].concat([for (one in more ?? []) at.at(one.expr)]));
+			case EArrayDecl(parts): list(at, parts);
+			case EObject(fields): CTAnon([for (field in fields) {name: field.name, t: part(field.e) ?? LEFT}]);
+			case ENew(path, _): made(at, path);
+			case EField(owner, f, _): field(at, owner, f);
+			case EArray(owner, _): indexed(part(owner));
+			case ECall(callee, args): answer(at, callee, args);
+			case EBinop(op, a, b): reckoned(op, at.at(a), at.at(b));
+			case EUnop('!', _, _): TRUTH;
+			case EUnop(op, _, e): op == '...' ? null : part(e);
+			case EFunction(args, body, _, ret, _): work(at, args, body, ret);
+			case _: null;
+		}
+	}
+
+	/** @return A type as it is written, with full paths. */
+	inline function full(t:CType):CType {
+		return reader.absolute(t);
+	}
+
+	/** @return A type, or null for one that is not known. */
+	static function known(t:Null<CType>):Null<CType> {
+		return TypeParams.isName(t) ? null : t;
+	}
+
+	/** @return The same with what the interpreter found out with the names of another module in it. */
+	function read(t:Null<CType>):Null<CType> {
+		return t == null ? null : known((reader.writtenIn ?? reader).absolute(t));
+	}
+
+	static function isText(t:Null<CType>):Bool {
+		return t.match(CTPath(['String'], _));
+	}
+
+	static function isWhole(t:Null<CType>):Bool {
+		return t.match(CTPath(['Int'], _));
+	}
+
+	static function isNumber(t:Null<CType>):Bool {
+		return t.match(CTPath(['Int'] | ['Float'], _));
+	}
+
+	/** @return A type that also has null. */
+	static function maybe(t:CType):CType {
+		return t.match(CTPath(['Null'] | ['Dynamic'], null | [_])) && !TypeParams.isName(t) ? t : CTPath(['Null'], [t]);
+	}
+
+	/** @return A type without the null it has as well. */
+	static function solid(t:Null<CType>):Null<CType> {
+		return switch (t) {
+			case CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner): solid(inner);
+			case _: t;
+		}
+	}
+
+	/** @return The one type of what stands in some places, one of which is taken. */
+	function joined(places:Array<Spot>):Null<CType> {
+		var one:Null<CType> = null;
+		var isMaybe:Bool = false;
+		for (place in places) {
+			if (Spot.isNothing(place.e)) {
+				isMaybe = true;
+				continue;
+			}
+			var t:Null<CType> = of(place);
+			if (t == null)
+				return null;
+			if (t.match(CTPath(['Null'], _))) {
+				isMaybe = true;
+				t = solid(t);
+			}
+			one = one == null ? t : both(one, t);
+		}
+		return isMaybe ? maybe(one ?? LEFT) : one;
+	}
+
+	/** @return The type that two others have in common. */
+	static function both(a:CType, b:CType):CType {
+		if (isNumber(a) && isNumber(b))
+			return isWhole(a) && isWhole(b) ? WHOLE : NUMBER;
+		if (TypeParams.isName(a))
+			return b;
+		return TypeParams.isName(b) || isSame(a, b) ? a : ANY;
+	}
+
+	/** @return Whether two types are written the same, as far as that can matter for what they hold. */
+	static function isSame(a:CType, b:CType):Bool {
+		return switch ([a, b]) {
+			case [CTPath(path, params), CTPath(other, given)]:
+				path.join('.') == other.join('.') && (params ?? []).length == (given ?? []).length
+					&& !Lambda.exists([for (i => one in params ?? []) isSame(one, given[i])], same -> !same);
+			case [CTPath(_, _), _] | [_, CTPath(_, _)]: false;
+			case _: true;
+		}
+	}
+
+	function self():Null<CType> {
+		return around == null ? null : CTPath(around.path.split('.'), null);
+	}
+
+	/** @return The type of what a name stands for. */
+	function named(at:Spot, name:String):Null<CType> {
+		switch (at.declaration(name)) {
+			case DVariable(by):
+				return variable(by);
+			case DFunction(by):
+				return of(by);
+			case DArgument(arg, by):
+				return argument(arg, by);
+			case DStep(over, isKey):
+				return step(of(over), isKey);
+			case DTaken:
+				return null;
+			case null:
+		}
+
+		if (isMember(name))
+			return member(name);
+		return switch (reader.imported(name)) {
+			case RProperty(holder, f): ofType(holder, f);
+			case _: null;
+		}
+	}
+
+	/** @return The type of a variable that is declared somewhere. */
+	function variable(by:Spot):Null<CType> {
+		return switch (by.e.e) {
+			case EVar(_, t, _, _, _, _, _) if (t != null): full(t);
+			case EVar(name, _, init, _, _, _, _): init == null || Spot.isNothing(init) ? filled(by, name) : of(by.at(init));
+			case _: null;
+		}
+	}
+
+	/** @return The type of what is put first into a variable that has no value where it is declared. */
+	function filled(by:Spot, name:String):Null<CType> {
+		var t:Null<CType> = null;
+		uses(by, name, function(use:Spot):Bool {
+			var put:Spot = use.out(1);
+			switch (put.e.e) {
+				case EBinop('=', target, v) if (target == use.e && !Spot.isNothing(v)):
+					t = of(put.at(v));
+					return true;
+				case _:
+					return false;
+			}
+		});
+		return t;
+	}
+
+	/** @return The type of an argument: as it is written, of its default value, or as whoever is given the function takes it. */
+	function argument(arg:Argument, by:Spot):Null<CType> {
+		if (arg.t != null)
+			return arg.opt && arg.value == null || arg.value != null && Spot.isNothing(arg.value) ? maybe(full(arg.t)) : full(arg.t);
+		if (arg.value != null)
+			return Spot.isNothing(arg.value) ? null : of(by.at(arg.value));
+
+		var at:Int = switch (by.e.e) {
+			case EFunction(args, _, _, _, _): args.indexOf(arg);
+			case _: -1;
+		}
+		return known(Interp.takenAt(wanted(by), at));
+	}
+
+	/** @return The type of what a loop takes from something. */
+	function step(t:Null<CType>, isKey:Bool):Null<CType> {
+		return switch (solid(t)) {
+			case null: null;
+			case CTPath(['Dynamic'], _): ANY;
+			case CTPath(['IntIterator'], _): WHOLE;
+			case CTPath(['Array'], _) if (isKey): WHOLE;
+			case one: isKey ? read(reading(() -> reader.keyBehind(one))) : held(one);
+		}
+	}
+
+	/** @return What a function of the interpreter that looks into a type answers for the names seen here. */
+	inline function reading(ask:Void->Null<CType>):Null<CType> {
+		reader.writtenIn = reader;
+		return ask();
+	}
+
+	/** @return The type of what is in something. */
+	function held(t:Null<CType>):Null<CType> {
+		return switch (solid(t)) {
+			case null: null;
+			case CTPath(['Dynamic'], _): ANY;
+			case one: read(reading(() -> reader.elementBehind(one) ?? reader.elementBeneath(one)));
+		}
+	}
+
+	/** @return The type of what is read from something with an index or a key. */
+	function indexed(t:Null<CType>):Null<CType> {
+		switch (solid(t)) {
+			case CTPath(path, _):
+				var type:Dynamic = reader.typeNamed(path.join('.'));
+				if (type is ScriptedAbstract && reader.isReady(cast type) && (cast type : ScriptedAbstract).ops.exists('[]'))
+					return switch ((cast type : ScriptedAbstract).methodType((cast type : ScriptedAbstract).ops.get('[]'))) {
+						case CTFun(_, ret): known(ret);
+						case _: null;
+					}
+			case _:
+		}
+
+		var of:Null<CType> = held(t);
+		return of != null && t.match(CTPath(['Map'] | ['haxe', 'ds', _], _)) && !t.match(CTPath(['haxe', 'ds', 'Vector'], _)) ? maybe(of) : of;
+	}
+
+	/** @return The type of a list or a map as it is written. */
+	function list(at:Spot, parts:Array<Expr>):Null<CType> {
+		if (parts.length == 0)
+			return opened(at, ['Array']);
+
+		var isLoop:Bool = parts.length == 1 && Interp.isComprehension(parts[0]);
+		var places:Array<Spot> = isLoop ? yielded(at.at(parts[0])) : [for (part in parts) at.at(part)];
+		if (places.length > 0 && places[0].e.e.match(EBinop('=>', _, _))) {
+			var keys:Array<Spot> = [];
+			var values:Array<Spot> = [];
+			for (place in places)
+				switch (place.e.e) {
+					case EBinop('=>', key, value):
+						keys.push(place.at(key));
+						values.push(place.at(value));
+					case _:
+				}
+			return CTPath(['Map'], [joined(keys) ?? LEFT, joined(values) ?? LEFT]);
+		}
+
+		var t:Null<CType> = joined(places);
+		return t == null ? null : CTPath(['Array'], [t]);
+	}
+
+	/** @return The places of what a comprehension puts into its list. */
+	static function yielded(at:Spot):Array<Spot> {
+		return switch (at.e.e) {
+			case EParent(e) | EMeta(_, _, e) | EFor(_, _, e) | EForGen(_, e) | EWhile(_, e) | EDoWhile(_, e) | EIf(_, e, null): yielded(at.at(e));
+			case EIf(_, a, b) | ETernary(_, a, b): yielded(at.at(a)).concat(yielded(at.at(b)));
+			case EBlock(list) if (list.length > 0): yielded(at.at(list[list.length - 1]));
+			case _: [at];
+		}
+	}
+
+	/** @return The type of a new object. */
+	function made(at:Spot, path:String):Null<CType> {
+		return switch (path) {
+			case 'Array': opened(at, ['Array']);
+			case 'haxe.ds.Vector': opened(at, ['haxe', 'ds', 'Vector']);
+			case _:
+				var t:CType = full(CTPath(path.split('.'), null));
+				t.match(CTPath(['haxe', 'ds', 'Vector'], _)) ? opened(at, ['haxe', 'ds', 'Vector']) : t;
+		}
+	}
+
+	/** @return The type of a list or a vector that does not say what it will hold: as it is wanted there, or as its first use tells. */
+	function opened(at:Spot, path:Array<String>):Null<CType> {
+		var asked:Null<CType> = wanted(at);
+		if (asked != null)
+			return asked;
+
+		if (at.path.length < 2)
+			return null;
+
+		var outer:Spot = at.out(1);
+		var t:Null<CType> = switch (outer.e.e) {
+			case EParent(_) | EMeta(_, _, _):
+				return opened(outer, path);
+			case EVar(name, null, _, _, _, _, _):
+				firstIn(outer, name, path.length > 1);
+			case EBinop('=', {e: EIdent(name)}, _):
+				switch (outer.declaration(name)) {
+					case DVariable(by) if (by.e.e.match(EVar(_, null, _, _, _, _, _))): firstIn(by, name, path.length > 1);
+					case null if (isMember(name)): firstIn(root(name), name, path.length > 1);
+					case _: null;
+				}
+			case EBinop('=', {e: EField({e: EIdent('this')}, name, _)}, _):
+				firstIn(root(name), name, path.length > 1);
+			case _:
+				null;
+		}
+		return t == null ? null : CTPath(path, [t]);
+	}
+
+	/** @return The place of the declaration of a variable of the class around. */
+	function root(name:String):Spot {
+		for (piece in around.pieces())
+			if (piece.name == name)
+				return new Spot([piece.root]);
+		return new Spot([{e: EVar(name, null, null), pos: reader.position}]);
+	}
+
+	/** @return The type that is written for what stands in a place, or null when none is. */
+	function wanted(at:Spot):Null<CType> {
+		if (at.path.length < 2)
+			return null;
+
+		var by:Spot = at.out(1);
+		return switch (by.e.e) {
+			case EVar(_, t, _, _, _, _, _) | ECast(_, t): t == null ? null : full(t);
+			case ECheckType(_, t): full(t);
+			case EParent(_) | EMeta(_, _, _): wanted(by);
+			case EBinop('=', {e: EIdent(name)}, _):
+				switch (by.declaration(name)) {
+					case DVariable({e: {e: EVar(_, t, _, _, _, _, _)}}) | DArgument({t: t}, _): t == null ? null : full(t);
+					case null: written(name);
+					case _: null;
+				}
+			case EBinop('=', target, _) if (target != at.e): of(by.at(target));
+			case ECall(callee, args) if (callee != at.e):
+				var type:Null<CType> = of(by.at(callee));
+				var place:Int = args.indexOf(at.e);
+				known(besides(by, args, type, Interp.takenAt(type, place), place));
+			case EArrayDecl(_): held(wanted(by));
+			case EObject(fields):
+				var of:Null<CType> = wanted(by);
+				of == null ? null : memberOf(of, Lambda.find(fields, field -> field.e == at.e).name);
+			case EReturn(_):
+				switch (by.within()?.e.e) {
+					case EFunction(_, _, _, ret, _) if (ret != null): full(ret);
+					case _: null;
+				}
+			case _: null;
+		}
+	}
+
+	/**
+	 * Goes through the places a variable is used in. The functions of a class come as they are written, one that is named
+	 * before that where it is named.
+	 *
+	 * @param by Where it is declared.
+	 * @param name Its name.
+	 * @param look Is called at each, and answers whether that was enough.
+	 */
+	function uses(by:Spot, name:String, look:Spot->Bool):Void {
+		if (by.path.length > 1) {
+			by.out(1).visit(use -> use.e.e.match(EIdent(_ == name => true)) && switch (use.declaration(name)) {
+				case DVariable(at): at.e == by.e && look(use);
+				case _: false;
+			});
+			return;
+		}
+
+		var pieces:Array<Piece> = around == null ? [] : around.pieces();
+		var functions:Map<String, Expr> = [for (piece in pieces) if (piece.root.e.match(EFunction(_, _, _, _, _))) piece.name => piece.root];
+		var seen:Array<Expr> = [];
+		function through(root:Expr):Bool {
+			if (seen.contains(root))
+				return false;
+
+			seen.push(root);
+			return new Spot([root]).visit(function(use:Spot):Bool {
+				var f:String = switch (use.e.e) {
+					case EIdent(id) | EField(_, id, _): id;
+					case _: return false;
+				}
+				if (f != name && !functions.exists(f) || !isOwn(use))
+					return false;
+				return f == name ? look(use) : through(functions.get(f));
+			});
+		}
+		for (piece in pieces)
+			if (through(piece.root))
+				return;
+	}
+
+	/** @return Whether a name, or the member of something, is one of the class around. */
+	function isOwn(use:Spot):Bool {
+		return switch (use.e.e) {
+			case EIdent(name): use.declaration(name) == null;
+			case EField({e: EIdent('this')}, _, _): true;
+			case EField(owner, _, _):
+				var type:Dynamic = typeBy(use, owner);
+				type != null ? type == around : solid(of(use.at(owner))).match(CTPath(_.join('.') == around.path => true, _));
+			case _: false;
+		}
+	}
+
+	/**
+	 * @param by Where a variable is declared.
+	 * @param name Its name.
+	 * @param isVector Whether it holds a vector rather than a list.
+	 * @return The type of what is in that, by what is done with the variable first, or null when nothing tells it.
+	 */
+	function firstIn(by:Spot, name:String, isVector:Bool):Null<CType> {
+		var t:Null<CType> = null;
+		var isMaybe:Bool = false;
+
+		function isElement(e:Expr):Bool {
+			return e.e.match(EArray({e: EIdent(_ == name => true)}, _));
+		}
+
+		function take(place:Spot):Bool {
+			if (Spot.isNothing(place.e)) {
+				isMaybe = true;
+				return false;
+			}
+			t = of(place);
+			return true;
+		}
+
+		uses(by, name, function(use:Spot):Bool {
+			var place:Spot = use.out(1);
+			switch (place.e.e) {
+				case EArray(owner, _) if (owner == use.e):
+					var beside:Spot = place.out(1);
+					while (beside.e.e.match(EParent(_)) && beside.path.length > 1) {
+						place = beside;
+						beside = place.out(1);
+					}
+					switch (beside.e.e) {
+						case EBinop(op, a, v) if (a == place.e && Interp.fillsIn(op)):
+							isMaybe = true;
+							return take(beside.at(v));
+						case EBinop('&&' | '||', _, _) | EUnop('!', _, _):
+							t = TRUTH;
+							return true;
+						case EBinop(_, a, b):
+							var other:Expr = a == place.e ? b : a;
+							return !isElement(other) && take(beside.at(other));
+						case EUnop('++' | '--', _, _) if (isVector):
+							return false;
+						case EUnop(_, _, _):
+							t = WHOLE;
+							return true;
+						case ESwitch(subject, cases, _) if (subject == place.e):
+							for (one in cases)
+								for (value in one.values)
+									if (matched(value, take, beside))
+										return true;
+							return false;
+						case EIf(test, _, _) | ETernary(test, _, _) | EWhile(test, _) if (test == place.e):
+							t = TRUTH;
+							return true;
+						case _:
+							t = wanted(place);
+							return t != null;
+					}
+
+				case EField(owner, f, _) if (owner == use.e):
+					var call:Spot = place.out(1);
+					switch (call.e.e) {
+						case ECall(callee, args) if (callee == place.e && args.length > 0):
+							switch (f) {
+								case 'push' | 'unshift' | 'remove' | 'contains' | 'indexOf' | 'lastIndexOf' | 'fill':
+									return take(call.at(args[0]));
+								case 'insert' | 'set':
+									return take(call.at(args[args.length - 1]));
+								case 'concat':
+									t = heldBy(call.at(args[0]));
+									return t != null;
+								case _:
+							}
+						case _:
+					}
+					return false;
+
+				case _:
+					t = held(wanted(use));
+					return t != null;
+			}
+		});
+		return isMaybe ? maybe(t ?? LEFT) : t;
+	}
+
+	/** @return Whether a pattern tells what it is asked of. */
+	static function matched(pattern:Expr, take:Spot->Bool, by:Spot):Bool {
+		return switch (pattern.e) {
+			case EBinop('|', a, b): matched(a, take, by) || matched(b, take, by);
+			case EConst(_) | EUnop(_, _, _) | EIdent('true' | 'false' | 'null'): take(by.at(pattern));
+			case _: false;
+		}
+	}
+
+	/** @return Whether a name is one of a member of the class around, or of one that extends. */
+	function isMember(name:String):Bool {
+		return around != null && (around.declares(name) || around.hasMember(name));
+	}
+
+	/** @return The type of a member of the class around. */
+	function member(name:String):Null<CType> {
+		return inside(around, name) ?? read(reading(() -> reader.inheritedType(name)));
+	}
+
+	/** @return The type that is written for a variable of the class around, or null when none is. */
+	function written(name:String):Null<CType> {
+		var by:Null<ScriptedClass> = around == null ? null : TypeParams.home(around, name);
+		var t:Null<CType> = by == null ? null : by.variableType(name);
+		return t == null ? null : by.interp.absolute(t);
+	}
+
+	/** @return The type of a member of a class of a script, or of one that extends. */
+	function inside(type:Null<ScriptedClass>, name:String):Null<CType> {
+		var by:Null<ScriptedClass> = type == null ? null : TypeParams.home(type, name);
+		if (by == null || !by.declares(name))
+			return null;
+
+		var there:Origin = by == around ? this : new Origin(by.interp, by, found);
+		for (field in by.decl.fields)
+			if (field.name == name)
+				return switch (field.kind) {
+					case KVar({type: t}): t == null ? there.variable(there.root(name)) : by.interp.absolute(t);
+					case KFunction({args: args, expr: null, ret: ret}): Externs.ofFunction(args, ret);
+					case KFunction(_): there.of(there.root(name));
+				}
+		return null;
+	}
+
+	/** @return The type of a static of a class or of an abstract, of a constructor of an enum, or of a constant. */
+	function ofType(type:Dynamic, name:String):Null<CType> {
+		if (type is ScriptedAbstract)
+			return reader.isReady(cast type) ? inside((cast type : ScriptedAbstract).impl, name) : null;
+		if (type is ScriptedClass)
+			return inside(cast type, name);
+		return type is Class ? hosted(TypeProxy.getClassName(type), name, true) : null;
+	}
+
+	/** @return The type of a member of a type of the host or of the library. */
+	static function hosted(path:String, name:String, isStatic:Bool):Null<CType> {
+		var t:Null<CType> = Members.member(path, name, isStatic);
+		if (t == null)
+			for (field in Externs.find(path)?.fields ?? [])
+				if (field.name == name && field.access.contains(AStatic) == isStatic)
+					t = Externs.typeOf(field);
+		return known(t);
+	}
+
+	/** @return The type an expression names, or null when it names none. */
+	function typeBy(at:Spot, e:Expr):Dynamic {
+		var path:Null<String> = ScriptedClass.dotted(e);
+		if (path == null)
+			return null;
+
+		var first:String = path.split('.')[0];
+		var isType:Bool = path.substr(path.lastIndexOf('.') + 1).isTypeIdentifier();
+		return !isType || first == 'this' || first == 'super' || at.declaration(first) != null || isMember(first) ? null : reader.typeNamed(path);
+	}
+
+	/** @return The type of a member of something. */
+	function field(at:Spot, owner:Expr, name:String):Null<CType> {
+		if (owner.e.match(EIdent('this' | 'super')))
+			return member(name);
+
+		var type:Dynamic = typeBy(at, owner);
+		return type != null ? ofType(type, name) : memberOf(of(at.at(owner)), name);
+	}
+
+	/** @return The type of a member of a value of a type. */
+	function memberOf(t:Null<CType>, name:String):Null<CType> {
+		switch (solid(t)) {
+			case null:
+				return null;
+			case CTPath(['Dynamic'], _):
+				return ANY;
+			case CTPath(['Array' | 'String'] | ['haxe', 'ds', 'Vector'], _) if (name == 'length'):
+				return WHOLE;
+			case one:
+				var found:Null<CType> = read(reading(() -> reader.fieldType(one, name)));
+				if (found != null && !isLoose(found))
+					return found;
+				switch (one) {
+					case CTPath(path, _):
+						var type:Dynamic = reader.typeNamed(path.join('.'));
+						if (type is ScriptedClass)
+							return inside(cast type, name);
+						if (path.length == 1)
+							return hosted(path[0], name, false);
+					case _:
+				}
+				return found;
+		}
+	}
+
+	/** @return Whether a type is one of a function that does not say what it answers. */
+	static function isLoose(t:CType):Bool {
+		return t.match(CTFun(_, CTPath(['Dynamic'], _)));
+	}
+
+	/** @return The type of a function as it is written. */
+	function work(at:Spot, args:Array<Argument>, body:Expr, ret:Null<CType>):CType {
+		return CTFun([for (arg in args) {
+			var t:CType = argument(arg, at) ?? LEFT;
+			arg.opt ? CTOpt(t) : t;
+		}], ret != null ? full(ret) : answered(at.at(body)) ?? LEFT);
+	}
+
+	/** @return The type of what a function answers, by its body. */
+	function answered(body:Spot):Null<CType> {
+		var places:Array<Spot> = [];
+		function look(at:Spot):Void {
+			switch (at.e.e) {
+				case EFunction(_, _, _, _, _):
+				case EReturn(v):
+					if (v != null)
+						places.push(at.at(v));
+				case _:
+					hxscript.syntax.ExprTools.iter(at.e, part -> look(at.at(part)));
+			}
+		}
+		look(body);
+		return places.length == 0 ? CTPath(['Void'], null) : joined(places);
+	}
+
+	/** @return The type of what a call gives. */
+	function answer(at:Spot, callee:Expr, args:Array<Expr>):Null<CType> {
+		switch (callee.e) {
+			case EField(owner, f, _) if (typeBy(at, owner) == null):
+				var on:Null<CType> = solid(of(at.at(callee).at(owner)));
+				switch ([on, f]) {
+					case [CTPath(['Array'], [_]), 'copy' | 'filter' | 'slice' | 'splice' | 'concat']:
+						return on;
+					case [CTPath(['Array'], [_]), 'map'] if (args.length > 0):
+						var gives:Null<CType> = known(given(of(at.at(args[0]))));
+						return gives == null ? null : CTPath(['Array'], [gives]);
+					case [CTPath(['Array'], [one]), 'pop' | 'shift']:
+						return maybe(one);
+					case [CTPath(['Array'], _), 'indexOf' | 'lastIndexOf' | 'push']:
+						return WHOLE;
+					case _:
+				}
+			case _:
+		}
+		var type:Null<CType> = of(at.at(callee));
+		return known(besides(at, args, type, given(type), -1));
+	}
+
+	/**
+	 * @param call The place of a call.
+	 * @param args What it is given.
+	 * @param type The type of what is called.
+	 * @param t A type in that.
+	 * @param but The argument that is asked about, or -1.
+	 * @return The type with what the other arguments tell in the place of the type parameters.
+	 */
+	function besides(call:Spot, args:Array<Expr>, type:Null<CType>, t:Null<CType>, but:Int):Null<CType> {
+		if (t == null || !TypeParams.mentions(t))
+			return t;
+
+		var names:Array<String> = [];
+		TypeParams.name(t, names);
+		var given:Array<Null<CType>> = [for (_ in names) null];
+		for (i => arg in args) {
+			var takes:Null<CType> = i == but ? null : Interp.takenAt(type, i);
+			if (takes != null && TypeParams.mentions(takes))
+				TypeParams.compare(takes, of(call.at(arg)), names, given, false, true);
+		}
+		return TypeParams.filled(t, names, given);
+	}
+
+	/** @return The type of what a function of a type answers. */
+	static function given(t:Null<CType>):Null<CType> {
+		return switch (solid(t)) {
+			case CTFun(_, ret): ret;
+			case CTPath(['Dynamic'], _) if (known(t) != null): ANY;
+			case _: null;
+		}
+	}
+
+	/** @return The type of what an operator makes of two things. */
+	function reckoned(op:String, a:Spot, b:Spot):Null<CType> {
+		switch (op) {
+			case '==' | '!=' | '<' | '<=' | '>' | '>=' | '&&' | '||' | 'is':
+				return TRUTH;
+			case '...':
+				return CTPath(['IntIterator'], null);
+			case '=':
+				return of(a) ?? of(b);
+			case '??':
+				return solid(of(a)) ?? of(b);
+			case '+' | '-' | '*' | '/' | '%' | '&' | '|' | '^' | '<<' | '>>' | '>>>':
+			case _:
+				return op.length > 1 && StringTools.endsWith(op, '=') ? of(a) : null;
+		}
+
+		var one:Null<CType> = solid(of(a));
+		var other:Null<CType> = solid(of(b));
+		if (op == '+' && (isText(one) || isText(other)))
+			return TEXT;
+		if (!isNumber(one) || !isNumber(other))
+			return null;
+		return op == '/' || !(isWhole(one) && isWhole(other)) ? NUMBER : WHOLE;
+	}
+}

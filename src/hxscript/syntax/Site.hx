@@ -1,5 +1,6 @@
 package hxscript.syntax;
 
+import hxscript.runtime.Gaps.Gap;
 import hxscript.syntax.Expr.CType;
 
 /**
@@ -35,6 +36,12 @@ class Site {
 
 	/** The type of a literal that does not say what it will hold, which its first use tells. */
 	public var open:Null<CType> = null;
+
+	/** What an index reads outside of its list. */
+	public var read:Gap = GUnasked;
+
+	/** What fills a list up to an index behind its end that is written to. */
+	public var fill:Gap = GUnasked;
 
 	/** Makes one nothing is worked out for. */
 	public function new(from:Dynamic, names:Dynamic, outer:Dynamic, stamp:Int, revision:Int) {

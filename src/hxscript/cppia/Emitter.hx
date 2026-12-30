@@ -338,10 +338,11 @@ class Emitter {
 					throw refusal('${field.name} without ${arg.name}, which the host may leave out');
 	}
 
-	/** Writes a variable of a class. */
+	/** Writes a variable of a class. A shared number is made 0 here: of eight bytes hxcpp only clears the first four. */
 	function variable(field:FieldDecl, v:VarDecl):Void {
 		var isShared:Bool = field.access.contains(AStatic);
 		var place:String = (isShared ? plan.values : plan.fields).get(field.name);
+		var isCleared:Bool = !isShared || place != 'Float' || !isStored(field, v);
 		w.token('VAR');
 		w.bool(isShared);
 		w.token(accessOf(v.get));
@@ -349,10 +350,12 @@ class Emitter {
 		w.bool(!isStored(field, v));
 		w.str(field.name);
 		w.type(place);
-		w.int(0);
+		w.int(isCleared ? 0 : 1);
 		if (!isShared)
 			return;
 
+		if (!isCleared)
+			blank(place, 0).write(w);
 		if (v.kept != null)
 			step(field, v.kept, place, field.name + Step.KEPT, v.rank);
 		if (v.expr != null)
