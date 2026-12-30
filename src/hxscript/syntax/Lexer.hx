@@ -564,11 +564,12 @@ class Lexer {
 	/**
 	 * @param text What was written between two quotes.
 	 * @return It, on HashLink the same object each time it is written, as in a program made by Haxe: `AtomicObject` asks for that.
+	 *         A map takes two texts for one that are the same up to a zero.
 	 */
 	inline function shared(text:String):String {
 		#if hl
 		var held:Null<String> = texts.get(text);
-		if (held == null)
+		if (held != text)
 			texts.set(text, held = text);
 		return held;
 		#else

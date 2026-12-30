@@ -197,6 +197,12 @@ class StdProxy {
 	 * @return Its string form.
 	 */
 	public static function string(s:Dynamic):String {
+		#if hl
+		/** HashLink takes a text for ended where a character of it is a zero. */
+		if (s is String)
+			return s;
+		#end
+
 		if (s is AbstractValue) {
 			var box:Null<ScriptedAbstractValue> = s is ScriptedAbstractValue ? cast s : null;
 			if (box != null && box.owner != null)

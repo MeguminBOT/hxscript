@@ -1149,7 +1149,15 @@ class Emitter {
 
 	/** @return A register with a text. */
 	inline function text(v:String, wish:Int = -1):Int {
-		return read(constant('"$v', v), wish);
+		return read(constant(hasZero(v) ? '0"' + [for (i in 0...v.length) StringTools.fastCodeAt(v, i)].join(' ') : '"$v', v), wish);
+	}
+
+	/** @return Whether a character of a text is a zero, behind which a map does not look at its keys. */
+	static function hasZero(v:String):Bool {
+		for (i in 0...v.length)
+			if (StringTools.fastCodeAt(v, i) == 0)
+				return true;
+		return false;
 	}
 
 	/**
