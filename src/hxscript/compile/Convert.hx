@@ -107,7 +107,7 @@ class Convert {
 		Types.meet(term.kind, kind);
 		kind = Types.known(kind);
 		switch (Types.solid(term.kind)) {
-			case KParameter(_, by) if (by != null && Types.isAbstract(kind)): term = term.as(by, term.isSure);
+			case KParameter(_, by) if (by != null && Types.isAbstract(kind)): term = term.bounded();
 			case _:
 		}
 

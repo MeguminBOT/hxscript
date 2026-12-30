@@ -498,6 +498,9 @@ class Interp {
 	 */
 	static var builtin:Null<ScriptedAbstract> = null;
 
+	/** What the operands of the last operator asked for are to a function without a body, in the order it takes them. Null when it was served by none of those. */
+	static var plainly:Null<Array<Dynamic>> = null;
+
 	/** What `served` answers where the function found only names the operator, which then works on the values underneath. */
 	static var plain(default, never):Dynamic = {};
 
@@ -512,6 +515,7 @@ class Interp {
 	function operate(op:String, operands:Array<Dynamic>):Dynamic {
 		var count:Int = operands.length > 2 ? 1 : operands.length;
 		builtin = null;
+		plainly = null;
 
 		for (at in 0...count) {
 			var declared:Null<Array<AbstractOperator>> = operatorsOf(operands[at], op);
@@ -554,6 +558,7 @@ class Interp {
 				continue;
 
 			if (o.isBuiltin) {
+				plainly = asTaken(owner, o, given);
 				builtin = owner.isNamedBy(o.returns) ? owner : null;
 				return plain;
 			}
@@ -562,6 +567,14 @@ class Interp {
 		}
 
 		return undeclared;
+	}
+
+	/** @return What lies underneath the operands of a function without a body, once each is what its parameter is declared as. */
+	function asTaken(owner:ScriptedAbstract, o:AbstractOperator, given:Array<Dynamic>):Array<Dynamic> {
+		var first:Int = o.isStatic ? 0 : 1;
+		broad = 0;
+		lacking = 0;
+		return [for (i => v in given) AbstractTools.underlying((i < first || owner.isNamedBy(o.takes[i - first]) && isValueOf(owner, v)) ? v : owner.impl.interp.tryCast(v, o.takes[i - first]))];
 	}
 
 	/**
@@ -720,6 +733,78 @@ class Interp {
 		return of != null && (f != null && of.hasField(f) || of.ops.exists(op)) ? reboxed(null, from) : null;
 	}
 
+	/**
+	 * Finds an inline method for where there is no object, see `Inlined`.
+	 *
+	 * @param from What gave null.
+	 * @param f The member that is asked for.
+	 * @param name The method, which is an accessor of that for a property.
+	 * @return It as a function that takes the object as its first argument, or null where `from` is not known to be of a class that has such
+	 *         a method.
+	 */
+	function aloneIn(from:Expr, f:String, name:String):Dynamic {
+		if (Inlined.methods == null || !Inlined.methods.exists(name))
+			return null;
+
+		var of:Null<ScriptedClass> = classMeant(declaredType(from), f);
+		if (of == null) {
+			var t:Null<CType> = typeTold(from);
+			writtenIn = this;
+			of = classMeant(t, f);
+		}
+		writtenIn = this;
+		return of?.aloneOf(name);
+	}
+
+	/** @return The same for a method that an abstract hands on to what lies underneath a value of it, which is null. */
+	function aloneUnder(box:ScriptedAbstractValue, f:String, name:String):Dynamic {
+		if (box.boxed != null || Inlined.methods == null || !Inlined.methods.exists(name) || !box.owner.passesOn(f))
+			return null;
+
+		writtenIn = box.owner.impl.interp;
+		var of:Null<ScriptedClass> = classMeant(box.owner.underlying, f);
+		writtenIn = this;
+		return of?.aloneOf(name);
+	}
+
+	/** Calls what `aloneIn` found, with the arguments a script gives. */
+	function callAlone(fun:Dynamic, args:Array<Dynamic>):Dynamic {
+		writeBehind(args.length);
+		return ask(null, fun, unboxed([(null : Dynamic)].concat(args)));
+	}
+
+	/**
+	 * @param t A type, as `writtenIn` reads it.
+	 * @param f A member that is asked for.
+	 * @return The class of a script it names, or the one that an abstract it names hands the member on to, or null.
+	 */
+	function classMeant(t:Null<CType>, f:String):Null<ScriptedClass> {
+		return switch (t) {
+			case CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner) | CTPath(['Dynamic'], [CTNamed(_, inner)]):
+				classMeant(inner, f);
+			case CTPath(path, _):
+				var named:Dynamic = writtenIn.typeNamed(path.length == 1 ? path[0] : path.join('.'));
+				if (named is ScriptedClass)
+					return cast named;
+				if (named is ScriptedTypedef)
+					return classMeant(writtenIn.behind(t), f);
+				if (!(named is ScriptedAbstract) || !isReady(cast named) || !(cast named : ScriptedAbstract).passesOn(f))
+					return null;
+				writtenIn = (cast named : ScriptedAbstract).impl.interp;
+				classMeant((cast named : ScriptedAbstract).underlying, f);
+			case _:
+				null;
+		}
+	}
+
+	/** @return Whether one of the names in a chain is that of a variable whose inline accessor may run without an object. */
+	static function hasInlined(e:Expr, f:String):Bool {
+		return Inlined.variables.exists(f) || switch (e.e) {
+			case EField(owner, name, _): hasInlined(owner, name);
+			case _: false;
+		}
+	}
+
 	/** @return Whether an `Int` is what a small whole `Float` is stored as, see `Numbers.isUnsure`. */
 	inline function isBroad(v:Dynamic, e:Expr):Bool {
 		return Numbers.kind(v) == Numbers.INT && Numbers.isUnsure(v) && isFloat(e, false);
@@ -746,13 +831,25 @@ class Interp {
 			return isDynamicType(t) || (cast v : ScriptedAbstractValue).owner.isNamedBy(t) || (cast v : ScriptedAbstractValue).owner.becomes(t);
 
 		if (owner.isNamedBy(t))
-			return isValueOf(owner, v) || owner.accepts(v);
+			return isValueOf(owner, v) || owner.accepts(v) || (v is ScriptedAbstractValue && isLeading(cast v, t, owner));
 
 		if (isOf(v, t))
 			return true;
 
+		return v is ScriptedAbstractValue
+			&& (isLeading(cast v, t, owner) || AbstractTools.leave(cast v, owner.impl.interp.absolute(t), owner.impl.interp) != AbstractTools.NOWHERE);
+	}
+
+	/**
+	 * @param v A value of an abstract.
+	 * @param t The type a parameter of an operator is declared with.
+	 * @param owner The abstract that declares the operator.
+	 * @return Whether the value becomes that by itself, which is only looked up here.
+	 */
+	static function isLeading(v:ScriptedAbstractValue, t:CType, owner:ScriptedAbstract):Bool {
 		var reader:Interp = owner.impl.interp;
-		return v is ScriptedAbstractValue && AbstractTools.leave(cast v, reader.absolute(t), reader) != AbstractTools.NOWHERE;
+		var into:Null<ScriptedAbstract> = owner.isNamedBy(t) ? owner : null;
+		return v.owner != null && Ways.between(Shapes.ofBox(v), reader.absolute(t), v.owner, v.given, into, null, reader) != null;
 	}
 
 	/** @return Whether a number is taken as this type only when it is an `Int`: that is so for `Int`, and for the abstract itself when it is made from one. */
@@ -871,13 +968,24 @@ class Interp {
 		if (result != undeclared)
 			return result;
 
-		var made:Null<ScriptedAbstract> = builtin;
-		if (op == '+' && made == null && (a is String || b is String))
+		if (plainly != null)
+			return reckoned(op);
+		if (op == '+' && (a is String || b is String))
 			return joinedText(a, b, e1, e2);
 
-		var l:Dynamic = AbstractTools.underlying(a);
-		var r:Dynamic = AbstractTools.underlying(b);
-		var raw:Dynamic = switch (op) {
+		return reckon(op, AbstractTools.underlying(a), AbstractTools.underlying(b));
+	}
+
+	/** @return What an operator gives that a function without a body serves, as `plainly` and `builtin` tell. */
+	function reckoned(op:String):Dynamic {
+		var made:Null<ScriptedAbstract> = builtin;
+		var raw:Dynamic = reckon(op, plainly[0], plainly[1]);
+		return made == null ? raw : made.boxOf(raw);
+	}
+
+	/** @return What an operator that is no comparison gives for two values that are none of an abstract. */
+	function reckon(op:String, l:Dynamic, r:Dynamic):Dynamic {
+		return switch (op) {
 			case "+": numAdd(l, r);
 			case "-": numSub(l, r);
 			case "*": numMul(l, r);
@@ -890,8 +998,6 @@ class Interp {
 			case ">>": (l : Int) >> (r : Int);
 			default: (l : Int) >>> (r : Int);
 		}
-
-		return made == null ? raw : made.boxOf(raw);
 	}
 
 	/** @return What a value adds to a text. */
@@ -944,8 +1050,8 @@ class Interp {
 		if (result != undeclared)
 			return result;
 
-		var l:Dynamic = AbstractTools.underlying(a);
-		var r:Dynamic = AbstractTools.underlying(b);
+		var l:Dynamic = plainly == null ? AbstractTools.underlying(a) : plainly[0];
+		var r:Dynamic = plainly == null ? AbstractTools.underlying(b) : plainly[1];
 		return switch (op) {
 			case ">": isGreater(l, r);
 			case "<": isLess(l, r);
@@ -1079,9 +1185,12 @@ class Interp {
 		if (a != null && b != null && !(a is AbstractValue || b is AbstractValue))
 			return eqValues(a, b);
 
+		plainly = null;
 		var result:Dynamic = (e1 == null && (a == null || b == null)) ? undeclared : operateAsWritten("==", a, b, e1, e2);
 		if (result != undeclared)
 			return result;
+		if (plainly != null)
+			return eqValues(plainly[0], plainly[1]);
 
 		return equalUnderneath(a, b, e1, e2);
 	}
@@ -1164,7 +1273,7 @@ class Interp {
 			var result:Dynamic = operateAsWritten("!=", a, b, e1, e2);
 			if (result != undeclared)
 				return result;
-			return !equalUnderneath(a, b, e1, e2);
+			return plainly == null ? !equalUnderneath(a, b, e1, e2) : !eqValues(plainly[0], plainly[1]);
 		}
 
 		return !eqValues(a, b);
@@ -1269,9 +1378,13 @@ class Interp {
 		a = asKnown(a, e1);
 		b = asKnown(b, e2);
 		if (a == null || b == null) {
-			var made:Dynamic = isServed(a, b, e1, e2) ? operateAsWritten("+", a, b, e1, e2) : undeclared;
-			if (made != undeclared)
-				return made;
+			if (isServed(a, b, e1, e2)) {
+				var made:Dynamic = operateAsWritten("+", a, b, e1, e2);
+				if (made != undeclared)
+					return made;
+				if (plainly != null)
+					return reckoned('+');
+			}
 			if (a is String || b is String || isText(e1) || isText(e2))
 				return joinedText(a, b, e1, e2);
 		}
@@ -2354,7 +2467,7 @@ class Interp {
 	 */
 	function fieldType(t:Null<CType>, f:String):Null<CType> {
 		switch (t) {
-			case CTPath(['Null'], [inner]) | CTParent(inner) | CTOpt(inner) | CTNamed(_, inner):
+			case CTPath(['Null'], [inner]) | CTParent(inner) | CTOpt(inner) | CTNamed(_, inner) | CTPath(['Dynamic'], [CTNamed(_, inner)]):
 				return fieldType(inner, f);
 
 			case CTAnon(fields):
@@ -3721,7 +3834,8 @@ class Interp {
 				reassigned = null;
 				converting = e2;
 				convertingFrom = this;
-				v = set(o, f, v);
+				var alone:Dynamic = o == null ? aloneIn(e, f, 'set_$f') : null;
+				v = alone == null ? set(o, f, v) : ask(null, alone, [null, v]);
 				converting = null;
 				if (open != null)
 					v = boxedAs(v, open);
@@ -3979,7 +4093,9 @@ class Interp {
 			case EField(e, f, _):
 				var obj:Dynamic = owning(expr(e)) ?? absentIn(e, f, '.');
 				var from:Null<{index:Expr, owner:Dynamic, key:Dynamic}> = elementOf;
-				v = placed(get(obj, f), e1, obj);
+				var read:Dynamic = obj == null ? aloneIn(e, f, 'get_$f') : null;
+				var written:Dynamic = obj == null ? aloneIn(e, f, 'set_$f') : null;
+				v = placed(read == null ? get(obj, f) : ask(null, read, [null]), e1, obj);
 				if (filling && v != null)
 					return v;
 
@@ -3991,7 +4107,7 @@ class Interp {
 
 				v = combine(op, v, expr(e2), e1, e2);
 				reassigned = null;
-				v = placed(set(obj, f, v), e1, obj);
+				v = placed(written == null ? set(obj, f, v) : ask(null, written, [null, v]), e1, obj);
 				if (reassigned != null) {
 					elementOf = from;
 					keepReassigned(e, obj);
@@ -4858,8 +4974,11 @@ class Interp {
 	 * @return What the assignment answers: what its setter returned, else the stored value.
 	 */
 	function writeLocal(l:Variable, id:String, v:Dynamic):Dynamic {
-		if (l.isFinal)
+		if (l.isFinal) {
+			if (l is Vacant)
+				return writeVacant(l, id, v);
 			throw 'Cannot assign to final';
+		}
 
 		if (l.access != null && Reflect.isFunction(l.r) && !l.access.contains(ADynamic))
 			throw 'Cannot rebind method $id: please use \'dynamic\' before method declaration';
@@ -4896,6 +5015,13 @@ class Interp {
 				error(ECustom('Invalid property accessor ${l.set}'));
 				return null;
 		}
+	}
+
+	/** Writes a member in an inline method that runs where there is no object, which only a setter does that runs so too. */
+	function writeVacant(l:Variable, id:String, v:Dynamic):Dynamic {
+		if (l.set == null || writing == id)
+			error(ENullAccess(id));
+		return runAccessor(accessor('set_$id'), [v], null, id);
 	}
 
 	/**
@@ -5028,11 +5154,13 @@ class Interp {
 				return prefix ? next : v;
 			case EField(e, f, _):
 				var obj:Dynamic = owning(expr(e)) ?? absentIn(e, f, '.');
-				var v:Dynamic = orAbsent(placed(get(obj, f), target, obj), target);
+				var read:Dynamic = obj == null ? aloneIn(e, f, 'get_$f') : null;
+				var written:Dynamic = obj == null ? aloneIn(e, f, 'set_$f') : null;
+				var v:Dynamic = orAbsent(placed(read == null ? get(obj, f) : ask(null, read, [null]), target, obj), target);
 				if (v is AbstractValue)
 					return stepAbstract(target, v, prefix, delta);
 				reassigned = null;
-				var next:Dynamic = set(obj, f, numAdd(v, delta));
+				var next:Dynamic = written == null ? set(obj, f, numAdd(v, delta)) : ask(null, written, [null, numAdd(v, delta)]);
 				if (reassigned != null)
 					keepReassigned(e, obj);
 				return prefix ? next : v;
@@ -9040,6 +9168,18 @@ class Interp {
 			if (m)
 				return null;
 
+			var alone:Dynamic = aloneIn(owner, f, f);
+			if (alone != null) {
+				told = null;
+				var args:Array<Dynamic> = evalArguments(params, callee, null, t);
+				if (unwinding)
+					return null;
+				position = at;
+				var learned:Null<Told> = told;
+				var answered:Dynamic = callAlone(alone, args);
+				return TypeParams.any || Shapes.any ? asTold(answered, resultType(callee), learned) : answered;
+			}
+
 			var holders:Null<Array<Dynamic>> = extensionsOf(null, f);
 			if (holders != null)
 				return callExtension(holders, null, f, evalArguments(params, callee));
@@ -10690,7 +10830,7 @@ class Interp {
 	 * @return The resolved value, or null while an inner call defers to the outermost one.
 	 */
 	function resolveField(e:Expr, f:String, m:Bool = false):Dynamic {
-		if (resolveFields.length == 0 && !isNamed(e))
+		if (resolveFields.length == 0 && (!isNamed(e) || Inlined.methods != null && hasInlined(e, f) && isValued(e)))
 			return fieldOf(e, f, m);
 		if (!Shapes.any || resolveFields.length > 0)
 			return resolvePath(e, f, m);
@@ -10719,6 +10859,14 @@ class Interp {
 		return v;
 	}
 
+	/** @return Whether a chain of names leads to a value for sure, or to a type at most in its first name. */
+	function isValued(e:Expr):Bool {
+		return switch (ExprTools.expr(e)) {
+			case EIdent(id): id == 'this' || slot(id) != null;
+			case _: !startsAtPackage(e);
+		}
+	}
+
 	/** @return Whether an expression is a name or a chain of names, which may lead to a type. */
 	static function isNamed(e:Expr):Bool {
 		return switch (e.e) {
@@ -10743,6 +10891,9 @@ class Interp {
 		if (o == null && !m)
 			o = absentIn(e, f, '.');
 		if (o == null) {
+			var alone:Dynamic = m ? null : aloneIn(e, f, 'get_$f');
+			if (alone != null)
+				return asRead(ask(null, alone, [null]), declaredType({e: EField(e, f, m), pos: position}));
 			if (!m && Config.strictNullAccess)
 				error(ENullAccess(f));
 			return null;
@@ -11831,7 +11982,16 @@ class Interp {
 		 * did not, which read as `Null Function Pointer` rather than as anything to do with
 		 * iterating. Nothing else needs the wrapper, so nothing else pays for it.
 		 */
-		return (v is IScriptedInstance) ? new SlotIterator(has, next) : v;
+		return isWrapped(v) ? new SlotIterator(has, next) : v;
+	}
+
+	/**
+	 * @param v Something with a `hasNext` and a `next`.
+	 * @return Whether a loop cannot call these on it directly: HashLink does not call what a variable holds, which is where
+	 *         a compiled class keeps a function that can be given another value.
+	 */
+	inline function isWrapped(v:Dynamic):Bool {
+		return #if hl isOfScript(v) #else v is IScriptedInstance #end;
 	}
 
 	/**
@@ -11864,7 +12024,7 @@ class Interp {
 		if (has == null || next == null)
 			error(EInvalidIterator(v));
 
-		return (v is IScriptedInstance) ? new SlotIterator(has, next) : v;
+		return isWrapped(v) ? new SlotIterator(has, next) : v;
 	}
 
 	/**
@@ -12307,6 +12467,9 @@ class Interp {
 
 		if (o is ScriptedAbstractValue) {
 			var under:Dynamic = handedOn(cast o, f);
+			var alone:Dynamic = under == null ? aloneUnder(cast o, f, 'get_$f') : null;
+			if (alone != null)
+				return ask(null, alone, [null]);
 			return under == null ? (cast o : ScriptedAbstractValue).owner.getField((cast o : ScriptedAbstractValue).boxed, f, (cast o : ScriptedAbstractValue).inner()) : get(under, f, maybe);
 		}
 
@@ -12590,6 +12753,9 @@ class Interp {
 
 		if (o is ScriptedAbstractValue) {
 			var under:Dynamic = handedOn(cast o, f);
+			var alone:Dynamic = under == null ? aloneUnder(cast o, f, 'set_$f') : null;
+			if (alone != null)
+				return ask(null, alone, [null, v]);
 			return under == null ? (cast o : ScriptedAbstractValue).owner.setField((cast o : ScriptedAbstractValue).boxed, f, v) : set(under, f, v);
 		}
 
@@ -12785,6 +12951,9 @@ class Interp {
 			var under:Dynamic = handedOn(cast o, f);
 			if (under != null && Reflect.isFunction(get(under, f)))
 				return fcall(under, f, args);
+			var alone:Dynamic = under == null ? aloneUnder(cast o, f, f) : null;
+			if (alone != null)
+				return callAlone(alone, args);
 		}
 
 		if (f.isTypeIdentifier() && o is Enum && TypeTools.isEnumType(o)) {

@@ -49,7 +49,7 @@ class Functions {
 		Say.that({ var f:String->String = named; f(new Out(4)); });
 		Say.that({ var f = named; f(new Out(5)); });
 		Say.that({ var f:In->String = v -> v.show(); f("a") + f(1); });
-		Say.that({ var f:String->Dynamic = v -> v; Std.string(f(new OutText(6))); });
+		Say.that({ var f:String->Dynamic = v -> (v : Dynamic); Std.string(f(new OutText(6))); });
 	}
 
 	public static function takingElsewhere():Void {

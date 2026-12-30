@@ -184,9 +184,6 @@ js-interp|host/a host static that changes|answers threw Cannot call Float.getTim
 js-interp|loose host/a host static that changes|answers threw Cannot call Float.getTime [script loose4584: Cannot call Float.getTime]
 js-interp|host/haxe.Json round trip|answers threw Null access to field stringify
 js-interp|loose host/haxe.Json round trip|answers threw Null access to field stringify [script loose4601: Null access to field stringify]
-hxcpp-interp|twins/Numbers.productsOfFloats|hxcpp keeps a whole Float from -1 to 255 without a type as an Int, which has no -0
-hxcpp-interp|twins/Numbers.productsOfBoth|hxcpp keeps a whole Float from -1 to 255 without a type as an Int, which has no -0
-hxcpp-interp|twins/Numbers.remainders|hxcpp keeps a whole Float from -1 to 255 without a type as an Int, which has no -0
 eval-interp|twins/handed.Eased.variables|the host cannot ask an interpreted object for its own fields by name on eval
 eval-interp|twins/handed.Eased.properties|the host cannot ask an interpreted object for its own fields by name on eval
 eval-interp|twins/handed.Eased.methods|the host cannot ask an interpreted object for its own fields by name on eval

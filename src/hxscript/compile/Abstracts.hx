@@ -495,7 +495,8 @@ class Abstracts {
 		if (!by.isBuiltin)
 			return apply(rules, rules.shape.statics.get(by.name), terms);
 
-		var opened:Array<Term> = [for (term in terms) body.convert.open(term)];
+		var first:Int = by.isStatic ? 0 : 1;
+		var opened:Array<Term> = [for (i => term in terms) body.convert.open(i < first || by.takes[i - first] == null || Types.isAnything(term.kind) ? term : body.convert.to(term, Types.kindOf(by.takes[i - first], rules.shape.scope)))];
 		var made:Term = opened.length == 2 ? body.operators.plainly(op, opened[0], opened[1]) : body.operators.alone(op.substr(1), opened[0]);
 		if (by.returns == null)
 			return made;
@@ -1148,7 +1149,7 @@ class Abstracts {
 			case KClass(type, _):
 				var shape:Shape = body.world.shapeOf(type);
 				shape.holderOf(name) != null || shape.host != null && Calls.hasHosted(shape.host, name);
-			case KInterface(type, _): body.world.required(type, name) != null;
+			case KInterface(type, _): type.required(name) != null;
 			case KStructure(shape): shape.kindOf(name) != null;
 			case KHost(path, _): Known.fieldOf(kind, name) != null || Type.resolveEnum(path) != null || Type.resolveClass(path) == null || Calls.hasHosted(Type.resolveClass(path), name);
 			case KArray(_, _) | KMap(_, _) | KText: Known.fieldOf(kind, name) != null;

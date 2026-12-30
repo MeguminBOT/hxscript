@@ -310,17 +310,6 @@ class HostClasses {
 				class T { public static function answer():Dynamic { var r = new Read("line\nrest"); var out = [r.readLine(), r.readLine()]; try r.readByte() catch (e:Eof) out.push("eof"); return out.join("|"); } }
 				class Read extends haxe.io.Input { var at:Int = 0; var from:String; public function new(from:String) this.from = from; override public function readByte():Int { if (at >= from.length) throw new Eof(); return from.charCodeAt(at++); } }'
 		], 'line|rest|eof');
-		world('library base, two classes over one', [
-			'package world;
-				class T { public static function answer():Dynamic { var b = new Sub(); b.add(1); b.addChar(65); b.addSub("xyz", 1, 1); var s:StringBuf = b; s.add(true); return b.toString() + "|" + b.count() + "|" + s.length + "|" + Std.string(s); } }
-				class Sub extends Buf { public function new() { super(); add("sub"); } override public function toString():String return "[" + super.toString() + "]"; }
-				class Buf extends StringBuf { var n:Int = 2; public function new() { super(); add("<"); } public function count():Int return ++n; }'
-		], '[<sub1Aytrue]|3|11|[<sub1Aytrue]');
-		world('library base, a map', [
-			'package world;
-				class T { public static function answer():Dynamic { var o = new Own(); var k = {a: 1}; o.set(k, 3); o.set(k, 4); var m:haxe.ds.ObjectMap<Dynamic, Int> = o; m.set({a: 2}, 5); return o.get(k) + "|" + o.sets + "|" + m.exists(k) + "|" + Lambda.count(o); } }
-				class Own extends haxe.ds.ObjectMap<Dynamic, Int> { public var sets:Int = 0; override public function set(k:Dynamic, v:Int):Void { sets += v; super.set(k, v); } }'
-		], '4|12|true|2');
 		world('host base with a type parameter, used by another module', [
 			'package world;
 				class Hold extends HostHolding<Int> { public static var all:Int = 0; public function new() { super(); all++; } override public function added(v:Int, at:Int):Void { super.added(v, at); trail.push("own" + (v + at)); } override public function better(a:Int, b:Int):Int return a > b ? a : b; }',
@@ -359,5 +348,25 @@ class HostClasses {
 					} }
 				typedef Bell = HostMany<Void->Void>;'
 		], '11objects2true');
+	}
+
+	/**
+	 * Offers the cases whose base is a class of the library with functions that Haxe puts in place on some targets, where
+	 * nothing can override them.
+	 *
+	 * @param world What to do with one.
+	 */
+	public static function overLibrary(world:World):Void {
+		world('library base, two classes over one', [
+			'package world;
+				class T { public static function answer():Dynamic { var b = new Sub(); b.add(1); b.addChar(65); b.addSub("xyz", 1, 1); var s:StringBuf = b; s.add(true); return b.toString() + "|" + b.count() + "|" + s.length + "|" + Std.string(s); } }
+				class Sub extends Buf { public function new() { super(); add("sub"); } override public function toString():String return "[" + super.toString() + "]"; }
+				class Buf extends StringBuf { var n:Int = 2; public function new() { super(); add("<"); } public function count():Int return ++n; }'
+		], '[<sub1Aytrue]|3|11|[<sub1Aytrue]');
+		world('library base, a map', [
+			'package world;
+				class T { public static function answer():Dynamic { var o = new Own(); var k = {a: 1}; o.set(k, 3); o.set(k, 4); var m:haxe.ds.ObjectMap<Dynamic, Int> = o; m.set({a: 2}, 5); return o.get(k) + "|" + o.sets + "|" + m.exists(k) + "|" + Lambda.count(o); } }
+				class Own extends haxe.ds.ObjectMap<Dynamic, Int> { public var sets:Int = 0; override public function set(k:Dynamic, v:Int):Void { sets += v; super.set(k, v); } }'
+		], '4|12|true|2');
 	}
 }

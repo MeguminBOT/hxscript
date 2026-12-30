@@ -482,24 +482,5 @@ class World {
 			}
 	}
 
-	/**
-	 * @param type A script's interface.
-	 * @param name A member.
-	 * @return The interface that declares it, and the declaration.
-	 */
-	public function required(type:ScriptedInterface, name:String):Null<{by:ScriptedInterface, field:FieldDecl}> {
-		for (field in type.decl.fields)
-			if (field.name == name)
-				return {by: type, field: field};
-
-		for (parent in type.parents)
-			if (parent is ScriptedInterface) {
-				var above = required(cast parent, name);
-				if (above != null)
-					return above;
-			}
-
-		return null;
-	}
 }
 #end

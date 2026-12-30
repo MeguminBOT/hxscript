@@ -95,7 +95,9 @@ class Types {
 			case null: KUnknown;
 			case CTParent(inner) | CTNamed(_, inner): kindOf(inner, within, bound);
 			case CTOpt(inner) | CTPath(['Null'], [inner]): nullable(kindOf(inner, within, bound));
-			case CTPath(['Dynamic'], [CTNamed(name, by)]): bound?.get(name) ?? KParameter(name, constraint(by, within, bound));
+			case CTPath(['Dynamic'], [CTNamed(name, by)]):
+				var open:Kind = KParameter(name, constraint(by, within, bound));
+				bound == null ? open : substitute(open, bound);
 			case CTPath(['Dynamic'] | ['Class'] | ['Enum'], _): KAny;
 			case CTPath(['Any'], _): KSealed;
 			case CTPath(['Void'], _): KVoid;
@@ -123,7 +125,7 @@ class Types {
 		}
 	}
 
-	/** @return The abstract a type parameter is constrained to, or null. */
+	/** @return What a type parameter is constrained to, or null where that says nothing. */
 	static function constraint(t:CType, within:Null<Interp>, bound:Null<Map<String, Kind>>):Null<Kind> {
 		if (t.match(CTPath(['Dynamic'], null)))
 			return null;
@@ -131,7 +133,18 @@ class Types {
 		var kind:Kind = solid(kindOf(t, within, bound));
 		return switch (kind) {
 			case KParameter(_, by): by;
-			case KAbstract(_, _): kind;
+			case KUnknown | KAny | KSealed | KVoid | KNothing | KNever | KOpen(_): null;
+			case _: kind;
+		}
+	}
+
+	/** @return What a value of a type parameter is by what that is constrained to, or null for any other kind and where that says nothing. */
+	public static function constraintOf(kind:Kind):Null<Kind> {
+		return switch (kind) {
+			case KParameter(_, by): by;
+			case KNull(of):
+				var by:Null<Kind> = constraintOf(of);
+				by == null ? null : nullable(by);
 			case _: null;
 		}
 	}
@@ -152,19 +165,40 @@ class Types {
 	static function intersection(types:Array<CType>, within:Null<Interp>, bound:Null<Map<String, Kind>>):Kind {
 		var fields:Array<{name:String, t:CType, ?meta:Metadata}> = [];
 		var kinds:Map<String, Kind> = [];
+		var parts:Array<Kind> = [for (type in types) kindOf(type, within, bound)].filter(kind -> kind != KUnknown);
+		if (parts.length == 1)
+			return parts[0];
 
-		for (type in types)
-			switch (kindOf(type, within, bound)) {
+		for (kind in parts)
+			switch (kind) {
 				case KStructure(shape):
 					for (field in shape.fields) {
 						fields.push(field);
 						kinds.set(field.name, shape.kindOf(field.name));
 					}
-				case KUnknown:
+				case KInterface(type, params):
+					for (name in type.requiredFields())
+						if (!kinds.exists(name)) {
+							fields.push({name: name, t: null});
+							kinds.set(name, memberKind(type, params, name));
+						}
 				case other: return other;
 			}
 
 		return KStructure(new Structure(fields, null, null, kinds));
+	}
+
+	/** @return What a member an interface asks for holds, or null when it asks for none of that name. */
+	public static function memberKind(type:ScriptedInterface, params:Array<Kind>, name:String):Null<Kind> {
+		var found:Null<{by:ScriptedInterface, field:FieldDecl}> = type.required(name);
+		if (found == null)
+			return null;
+
+		var bound:Map<String, Kind> = found.by == type ? bind(type.decl.params, params) : [];
+		return substitute(switch (found.field.kind) {
+			case KVar(v): kindOf(v.type, found.by.interp);
+			case KFunction(fn): KCallable(parameters(fn.args, found.by.interp), kindOf(fn.ret, found.by.interp));
+		}, bound);
 	}
 
 	/** What a path leads to. */
@@ -377,6 +411,18 @@ class Types {
 				Lambda.exists(params, isFree);
 			case KStructure(shape): comparison(shape, shape, false, () -> Lambda.exists(shape.fields, field -> isFree(shape.kindOf(field.name))));
 			case _: false;
+		}
+	}
+
+	/**
+	 * @return Whether a type parameter decides what a value is kept as. An object is one of its class whatever the
+	 *         parameters of that stand for.
+	 */
+	public static function isUnplaced(kind:Kind):Bool {
+		return switch (kind) {
+			case KClass(_, _) | KInterface(_, _) | KEnum(_, _) | KHost(_, _): false;
+			case KNull(of): isUnplaced(of);
+			case _: isFree(kind);
 		}
 	}
 
@@ -612,7 +658,12 @@ class Types {
 	 */
 	public static function substitute(kind:Kind, put:Map<String, Kind>):Kind {
 		return switch (kind) {
-			case KParameter(name, _): put.get(name) ?? kind;
+			case KParameter(name, by):
+				switch (put.get(name)) {
+					case null: kind;
+					case KParameter(other, null) if (by != null): KParameter(other, by);
+					case given: given;
+				}
 			case KNull(of): nullable(substitute(of, put));
 			case KArray(of, fixed): KArray(substitute(of, put), fixed);
 			case KMap(key, of): KMap(substitute(key, put), substitute(of, put));
@@ -666,7 +717,9 @@ class Types {
 	 */
 	public static function infer(wanted:Kind, given:Kind, into:Map<String, Kind>):Void {
 		switch ([wanted, given]) {
-			case [KParameter(name, _), _]:
+			case [KParameter(name, by), _]:
+				if (by != null)
+					infer(by, given, into);
 				var known:Null<Kind> = into.get(name);
 				if (given == KNothing || given == KUnknown)
 					return;

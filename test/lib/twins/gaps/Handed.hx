@@ -2,26 +2,33 @@ package twins.gaps;
 
 import twins.gaps.Lent;
 
-/** Lists of a type parameter that get something behind their end: what is given for that tells whether null lies in between. */
+/**
+ * Lists of a type parameter that get something behind their end: what is given for that tells whether null lies in between.
+ * A list the class makes itself holds null there in any case on hxcpp, which knows no type parameters while it runs.
+ */
 class Handed {
 	@:judges(cpp, hl)
 	public static function toObjects():Void {
 		Say.that({ var a = new Shelf<Null<Int>>(); a.put(2, 5).list; });
-		Say.that({ var a = new Shelf<Int>(); a.put(2, 5).list; });
 		Say.that({ var a = new Shelf<Null<Float>>(); a.put(2, 5.5).list; });
-		Say.that({ var a = new Shelf<Float>(); a.put(2, 5.5).list; });
 		Say.that({ var a = new Shelf<Null<Bool>>(); a.put(2, true).list; });
 		Say.that({ var a = new Shelf<Null<Int>>(); a.put(2, 5); a.list[1]; });
-		Say.that({ var a = new Shelf<Int>(); a.put(2, 5); a.list[1]; });
 		Say.that({ var a = new Shelf<Null<Int>>(); a.put(2, 5); "" + a.at(1) + a.at(7); });
-		Say.that({ var a = new Shelf<Int>(); a.put(2, 5); "" + a.at(1) + a.at(7); });
 		Say.that({ var a:Shelf<Null<Int>> = new Shelf(); a.put(2, 5).list; });
-		Say.that({ var a:Shelf<Int> = new Shelf(); a.put(2, 5).list; });
 		Say.that({ var a = new Shelf<Null<Int>>(); var p = a.put; p(2, 5); a.list; });
 		Say.that({ var a = new Pile<Null<Int>>([1]); a.put(3, 5); a.list; });
 		Say.that({ var a = new Pile<Int>([1]); a.put(3, 5); a.list; });
 		Say.that({ var a = new Pile([null, 1]); a.put(3, 5); a.list; });
 		Say.that({ var a = new Pile([1]); a.put(3, 5); a.list; });
+	}
+
+	@:judges(hl)
+	public static function toObjectsWithTheirOwn():Void {
+		Say.that({ var a = new Shelf<Int>(); a.put(2, 5).list; });
+		Say.that({ var a = new Shelf<Float>(); a.put(2, 5.5).list; });
+		Say.that({ var a = new Shelf<Int>(); a.put(2, 5); a.list[1]; });
+		Say.that({ var a = new Shelf<Int>(); a.put(2, 5); "" + a.at(1) + a.at(7); });
+		Say.that({ var a:Shelf<Int> = new Shelf(); a.put(2, 5).list; });
 	}
 
 	@:judges(cpp, hl)
@@ -36,10 +43,14 @@ class Handed {
 	@:judges(cpp, hl)
 	public static function throughClasses():Void {
 		Say.that({ var a = new Holder<Null<Int>>(); a.own.put(2, 5); a.own.list; });
-		Say.that({ var a = new Holder<Int>(); a.own.put(2, 5); a.own.list; });
 		Say.that({ var a = new Wider<Null<Int>>(); a.put(2, 5); a.list; });
-		Say.that({ var a = new Wider<Int>(); a.put(2, 5); a.list; });
 		Say.that({ var a = new Maybes(); a.put(2, 5); a.list; });
+	}
+
+	@:judges(hl)
+	public static function throughClassesWithTheirOwn():Void {
+		Say.that({ var a = new Holder<Int>(); a.own.put(2, 5); a.own.list; });
+		Say.that({ var a = new Wider<Int>(); a.put(2, 5); a.list; });
 		Say.that({ var a = new Sures(); a.put(2, 5); a.list; });
 	}
 
@@ -72,14 +83,18 @@ class Handed {
 		Say.that({ var a = new Pile([]); a.longer(2); a.put(0, 5); a.list; });
 		Say.that({ var a = new Pile([]); var n:Null<Int> = 5; a.longer(2); a.put(0, n); a.list; });
 		Say.that({ var a = new Pile([]); a.longer(2); a.put(0, 5.5); a.list; });
-		Say.that({ var a = new Shelf(); a.put(2, 5); a.list; });
 		Say.that({ var a = new Shelf(); var n:Null<Int> = 5; a.put(2, n); a.list; });
 		Say.that({ var a; a = new Shelf(); var n:Null<Int> = 5; a.put(2, n); a.list; });
 		Say.that({ var a = new Pile([]); var l:Array<Null<Int>> = [1]; a.list = l; a.put(2, 5); a.list; });
 		Say.that({ var a = new Pile([]); var l:Array<Int> = [1]; a.list = l; a.put(2, 5); a.list; });
+		Say.that({ var n:Null<Int> = 5; keptMaybes.put(2, n); keptMaybes.list; });
+	}
+
+	@:judges(hl)
+	public static function byTheFirstUseWithTheirOwn():Void {
+		Say.that({ var a = new Shelf(); a.put(2, 5); a.list; });
 		Say.that({ var a = (new Shelf()); (a.put)(2, 5); a.list; });
 		Say.that({ kept.put(2, 5); kept.list; });
-		Say.that({ var n:Null<Int> = 5; keptMaybes.put(2, n); keptMaybes.list; });
 	}
 
 	static var kept = new Shelf();

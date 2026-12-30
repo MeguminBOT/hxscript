@@ -172,7 +172,7 @@ class Backend {
 		var emitter:Emitter = null;
 		var settled:Settled = Assembly.settle(Assembly.units(modules), Built.outside(modules, env),
 			{statics: statics, names: globalNames, isAsked: globals}, (ready, apart, missing) -> {
-				layout = new Layout([for (input in ready) input.decls], [for (module in apart) module.decls]);
+				layout = new Layout([for (input in ready) input.decls], apart);
 				emitter = new Emitter(layout, ready, missing, globalNames, env);
 				return input -> emitter.emit(input.decls, Assembly.idOf(input), input.scope);
 			});

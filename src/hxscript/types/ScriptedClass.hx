@@ -5,6 +5,7 @@ import hxscript.proxy.TypeProxy;
 import hxscript.runtime.Border;
 import hxscript.runtime.Interp;
 import hxscript.runtime.Reference;
+import hxscript.runtime.Vacant;
 import hxscript.runtime.Variable;
 import hxscript.syntax.Expr;
 import hxscript.syntax.ExprTools;
@@ -524,6 +525,10 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 			}
 		}
 
+		Inlined.note(this);
+		alone = null;
+		vacant = null;
+
 		overrideFieldCheck(extending);
 		if (foundOverridingFields.length < overridingFields.length) {
 			for (f in overridingFields) {
@@ -635,6 +640,9 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	function handOver():Void {
 		if (interp.members != __vars)
 			return;
+
+		alone = null;
+		vacant = null;
 
 		var seen:Map<String, Variable> = __vars;
 		__vars = seen.copy();
@@ -1207,6 +1215,66 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	/** @return What is written for the members it declares: the functions, and the first values of variables. */
 	public function pieces():Array<Piece> {
 		return written ??= Spot.piecesOf(decl.fields);
+	}
+
+	/** Its inline methods as functions that take the object as their first argument, once one was asked for. */
+	var alone:Null<Map<String, Dynamic>> = null;
+
+	/** What names stand for in those where there is no object. */
+	var vacant:Null<Map<String, Variable>> = null;
+
+	/** @return Whether a method of this class, or of one it extends, is an inline one that runs without an object too, see `Inlined`. */
+	public function runsAlone(name:String):Bool {
+		var found:Null<{by:ScriptedClass, field:FieldDecl}> = Inlined.find(this, name);
+		return found != null && Inlined.runsAlone(found.by, found.field);
+	}
+
+	/**
+	 * @param name A method.
+	 * @return It as a function that takes the object as its first argument, for where that is null. Null when it does not run without one.
+	 */
+	public function aloneOf(name:String):Dynamic {
+		var found:Null<{by:ScriptedClass, field:FieldDecl}> = Inlined.find(this, name);
+		if (found == null || found.by != this)
+			return found?.by.aloneOf(name);
+
+		#if (hxscript_cppia || hxscript_hl)
+		if (standIn() != null)
+			handOver();
+		#end
+		alone ??= [];
+		if (!alone.exists(name))
+			alone.set(name, switch (found.field.kind) {
+				case KFunction(fun) if (Inlined.runsAlone(this, found.field)):
+					interp.buildFunction(name, [({name: 'this', t: CTPath(path.split('.'), null)} : Argument)].concat(fun.args), fun.expr, fun.ret,
+						vacancies(), fun.asks == null ? null : fun.params);
+				case _: null;
+			});
+		return alone.get(name);
+	}
+
+	/** Calls a method where there is no object. */
+	function callAlone(name:String, args:Array<Dynamic>):Dynamic {
+		var fun:Dynamic = aloneOf(name);
+		if (fun == null)
+			interp.error(ENullAccess(name));
+		return interp.call(null, fun, [(null : Dynamic)].concat(args));
+	}
+
+	/** @return What names stand for in a method that runs where there is no object: the statics as ever, and members that have nothing behind them. */
+	function vacancies():Map<String, Variable> {
+		if (vacant != null)
+			return vacant;
+
+		vacant = interp.members.copy();
+		var by:Dynamic = this;
+		while (by is ScriptedClass) {
+			for (field in (cast by : ScriptedClass).decl.fields)
+				if (field.name != 'new' && !field.access.contains(AStatic) && !vacant.exists(field.name))
+					vacant.set(field.name, new Vacant(this, field));
+			by = (cast by : ScriptedClass).extending;
+		}
+		return vacant;
 	}
 
 	/** @return How a function of this class, or of one it extends, is declared, or null when it has none of that name. */

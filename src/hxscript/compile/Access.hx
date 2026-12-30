@@ -213,14 +213,14 @@ class Access {
 			});
 
 		inline function own():Expr
-			return body.mk(EField(body.mk(EIdent('this')), name + World.OWN, false));
+			return body.mk(EField(body.self().e, name + World.OWN, false));
 
 		return new Place(body, [], KUnknown, function(parts:Array<Term>):Term {
 			var given:Expr = body.mk(EIdent(name));
 			if (!body.world.keepsOwn(body.shape, name))
 				return new Term(given.e, given.pos, KUnknown, false);
 
-			var isPlain:Expr = body.mk(EBinop('==', own(), body.mk(EIdent('null'))));
+			var isPlain:Expr = body.mk(EBinop('==', guarded(body.self(), o -> body.make(EField(o.e, name + World.OWN, false), KUnknown, false)).e, body.mk(EIdent('null'))));
 			return body.make(ETernary(isPlain, given, body.mk(EArray(own(), body.whole(0).e))), KUnknown, false);
 		}, function(parts:Array<Term>, v:Term):Term {
 			body.world.rebind(body.shape, name);
@@ -377,7 +377,7 @@ class Access {
 		switch (field.kind) {
 			case KVar(v):
 				var kind:Kind = body.world.held(holder, field);
-				var isSure:Bool = v.type != null && !Types.isFree(kind);
+				var isSure:Bool = v.type != null && !Types.isUnplaced(kind);
 				var base:Expr = body.mk(EIdent('super'));
 				return new Place(body, [], kind, function(parts:Array<Term>):Term {
 					return v.get == 'get' ? body.make(ECall(body.mk(EField(base, 'get_$name', false)), []), kind, isSure) : ofInstance(body.self(), holder, field, body.paramsAt(holder)).read();
@@ -444,7 +444,7 @@ class Access {
 			case KAbstract(_, _):
 				return body.abstracts.member(owner, name);
 			case KParameter(_, by) if (by != null):
-				return body.abstracts.member(owner.as(by, owner.isSure), name);
+				return memberOf(owner.bounded(), name);
 			case KNothing:
 				return fixed(body.nothing());
 			case KVoid:
@@ -469,7 +469,7 @@ class Access {
 	function open(owner:Term, name:String):Place {
 		var known:Null<Kind> = Known.fieldOf(owner.kind, name);
 		if (known != null && owner.isSure)
-			return new Place(body, [owner], known, parts -> guarded(parts[0], o -> body.make(EField(o.e, name, false), known, !Types.isFree(known))), null);
+			return new Place(body, [owner], known, parts -> guarded(parts[0], o -> body.make(EField(o.e, name, false), known, !Types.isUnplaced(known))), null);
 
 		if (known == null && !Types.isOpen(owner.kind) && body.calls.isBrought(owner.kind, name))
 			return fixed(body.calls.brought(owner, name));
@@ -532,7 +532,7 @@ class Access {
 	 */
 	public function ofInstance(owner:Term, holder:Shape, field:FieldDecl, params:Array<Kind>):Place {
 		var name:String = field.name;
-		var isOwn:Bool = owner.e.e.match(EIdent('this'));
+		var isOwn:Bool = body.isSelf(owner);
 		if (!isOwn)
 			reach(holder, name);
 
@@ -551,13 +551,15 @@ class Access {
 				}), (parts, v) -> body.make(EBinop('=', body.mk(EField(parts[0].e, name, false)), v.e), kind, true));
 
 			case KVar(v):
-				var isSure:Bool = v.type != null && !Types.isFree(written);
+				var isSure:Bool = v.type != null && !Types.isUnplaced(written);
 				var isStored:Bool = ScriptedClass.isStored(field, v);
 
 				var made:Place = null;
 				made = new Place(body, [owner], kind, function(parts:Array<Term>):Term {
-					if ((v.get == 'get' || v.get == 'dynamic') && !isAccessor(made, 'get_', name, isOwn))
-						return guarded(parts[0], o -> body.make(ECall(body.mk(EField(o.e, 'get_$name', false)), []), Types.loosened(kind), isSure));
+					if ((v.get == 'get' || v.get == 'dynamic') && !isAccessor(made, 'get_', name, isOwn)) {
+						var alone:Null<Expr> = body.calls.alone(parts[0], 'get_$name', []);
+						return alone != null ? body.make(alone.e, Types.loosened(kind), isSure) : guarded(parts[0], o -> body.make(ECall(body.mk(EField(o.e, 'get_$name', false)), []), Types.loosened(kind), isSure));
+					}
 					if (v.get == 'never' || v.get == 'null' && !isAllowed(holder, name))
 						throw new Unsupported('$name cannot be read here', body.at);
 					if (!isStored)
@@ -565,7 +567,8 @@ class Access {
 					return guarded(parts[0], o -> direct(body.make(EField(o.e, name, false), kind, isSure), v.get));
 				}, function(parts:Array<Term>, given:Term):Term {
 					if ((v.set == 'set' || v.set == 'dynamic') && !isAccessor(made, 'set_', name, isOwn))
-						return body.make(ECall(body.mk(EField(parts[0].e, 'set_$name', false)), [given.e]), Types.loosened(kind), isSure);
+						return body.make((body.calls.alone(parts[0], 'set_$name', [given.e]) ?? body.mk(ECall(body.mk(EField(parts[0].e, 'set_$name', false)), [given.e]))).e,
+							Types.loosened(kind), isSure);
 					if (v.set == 'never' || v.set == 'null' && !isAllowed(holder, name) || v.isFinal == true && body.name != 'new')
 						throw new Unsupported('$name cannot be written here', body.at);
 					if (!isStored)
@@ -605,15 +608,10 @@ class Access {
 
 	/** @return A member an interface asks for. */
 	function ofInterface(owner:Term, type:ScriptedInterface, params:Array<Kind>, name:String):Place {
-		var found:Null<{by:ScriptedInterface, field:FieldDecl}> = body.world.required(type, name);
-		if (found == null)
+		var kind:Null<Kind> = Types.memberKind(type, params, name);
+		if (kind == null)
 			return open(owner, name);
 
-		var bound:Map<String, Kind> = found.by == type ? Types.bind(type.decl.params, params) : [];
-		var kind:Kind = switch (found.field.kind) {
-			case KVar(v): Types.substitute(Types.kindOf(v.type, found.by.interp), bound);
-			case KFunction(fn): Types.substitute(KCallable(Types.parameters(fn.args, found.by.interp), Types.kindOf(fn.ret, found.by.interp)), bound);
-		}
 		return new Place(body, [owner], kind, parts -> body.make(EField(parts[0].e, name, false), kind, false), (parts, v) -> store(parts[0], name, v, kind));
 	}
 
@@ -645,7 +643,7 @@ class Access {
 
 			case KVar(v):
 				var isConstant:Bool = ScriptedClass.isConstantField(field);
-				var isSure:Bool = (v.type != null || isConstant) && !Types.isFree(kind) && !Types.isOpen(kind);
+				var isSure:Bool = (v.type != null || isConstant) && !Types.isUnplaced(kind) && !Types.isOpen(kind);
 				var isStored:Bool = ScriptedClass.isStored(field, v);
 				var isOwn:Bool = holder == body.shape;
 
@@ -827,6 +825,7 @@ class Access {
 	 * @return The place that leads to.
 	 */
 	public function elementOf(owner:Term, index:Term, ?list:Expr, ?at:Expr):Place {
+		owner = owner.bounded();
 		if (Types.isAbstract(owner.kind)) {
 			var found:Null<Place> = body.abstracts.element(owner, index);
 			return found ?? elementOf(body.convert.below(owner), index, list, at);

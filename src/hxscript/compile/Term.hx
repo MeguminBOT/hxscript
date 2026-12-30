@@ -42,6 +42,12 @@ class Term {
 		return new Term(e.e, e.pos, kind, isSure);
 	}
 
+	/** @return It as a value of what its type parameter is constrained to, or itself when it is of none with such a constraint. */
+	public function bounded():Term {
+		var by:Null<Kind> = Types.constraintOf(kind);
+		return by == null ? this : as(by, false);
+	}
+
 	/**
 	 * @param told What its value is by the rest of the script.
 	 * @return The same expression, with that beside its kind.

@@ -10,6 +10,7 @@ import hxscript.syntax.Expr;
 import hxscript.syntax.ExprTools;
 import hxscript.types.ArgumentTools;
 import hxscript.types.Externs;
+import hxscript.types.Inlined;
 import hxscript.types.ScriptedAbstract;
 import hxscript.types.ScriptedClass;
 import hxscript.types.ScriptedEnum;
@@ -199,7 +200,7 @@ class Calls {
 				return extension(owner, name, args) ?? throw new Unsupported('${type.path} has no field $name', body.at);
 
 			case KInterface(type, params):
-				var found = body.world.required(type, name);
+				var found = type.required(name);
 				if (found == null)
 					return extension(owner, name, args) ?? ofHosted(owner, null, name, args);
 
@@ -218,7 +219,7 @@ class Calls {
 				return body.abstracts.call(owner, name, args, from);
 
 			case KParameter(_, by) if (by != null):
-				return body.abstracts.call(owner.as(by, owner.isSure), name, args, from);
+				return ofMethod(owner.bounded(), name, args, from, want);
 
 			case KStructure(shape):
 				if (shape.kindOf(name) != null)
@@ -443,8 +444,34 @@ class Calls {
 				var given:Given = arrange(body.world.parameters(fn.args, holder.scope), args, held, false, null, bound);
 				var gives:Kind = body.world.gives(holder, field);
 				var isHanded:Bool = body.given.hand(field.name, fn, held, given, gives, want);
-				var made:Term = finish(held[0].e, field.name, given, untold(fn, gives, given), body.world.isGiven(holder, field));
+				var isAlone:Bool = !body.isPresent(held[0]) && Inlined.runsAlone(holder.type, field);
+				if (isAlone)
+					given.args.unshift(held[0].e);
+				var made:Term = finish(isAlone ? body.mk(EIdent(World.nameOf(holder.declared))) : held[0].e, isAlone ? field.name + Inlined.ALONE : field.name, given,
+					untold(fn, gives, given), body.world.isGiven(holder, field));
 				return isHanded && made.kind != KVoid ? body.hold(made) : made;
+		}
+	}
+
+	/**
+	 * Calls an accessor that runs where there is no object too, see `Inlined`.
+	 *
+	 * @param owner What the property is asked of.
+	 * @param name The accessor.
+	 * @param args What it is given.
+	 * @return The call, or null when `owner` is there for sure or the accessor is another one.
+	 */
+	public function alone(owner:Term, name:String, args:Array<Expr>):Null<Expr> {
+		if (body.isPresent(owner))
+			return null;
+
+		switch (Types.solid(owner.kind)) {
+			case KClass(type, _) if (type.runsAlone(name)):
+				var holder:Shape = body.world.shapeOf(type).holderOf(name);
+				var home:Expr = body.mk(EIdent(World.nameOf(holder.declared)));
+				return body.mk(ECall(body.mk(EField(home, name + Inlined.ALONE, false)), [owner.e].concat(args)));
+			case _:
+				return null;
 		}
 	}
 
@@ -485,7 +512,7 @@ class Calls {
 			name = Lower.START;
 		var callee:Expr = body.mk(EField(owner, given.rest == null ? name : name + Lower.REST, false));
 		var kind:Kind = Types.loosened(Types.substitute(gives, given.bound));
-		var isSure:Bool = isGiven && !Types.isFree(gives);
+		var isSure:Bool = isGiven && !Types.isUnplaced(gives);
 		return body.make(ECall(body.mk(callee.e), args), kind, isSure || kind == KVoid);
 	}
 
@@ -553,7 +580,7 @@ class Calls {
 				case KCallable(params, gives):
 					var given:Given = arrange(params, args, []);
 					var kind:Kind = Types.loosened(Types.substitute(gives, given.bound));
-					return body.make(ECall(callee, given.args), kind, kind == KVoid || !Types.isFree(gives) && !Types.isOpen(gives));
+					return body.make(ECall(callee, given.args), kind, kind == KVoid || !Types.isUnplaced(gives) && !Types.isOpen(gives));
 				case _:
 			}
 
@@ -1120,6 +1147,7 @@ class Calls {
 
 	/** Calls a value. */
 	public function ofValue(callee:Term, args:Array<Expr>):Term {
+		callee = callee.bounded();
 		if (callee.kind == KNever)
 			return callee;
 		if (Types.isAbstract(callee.kind)) {

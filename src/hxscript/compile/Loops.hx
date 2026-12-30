@@ -135,7 +135,7 @@ class Loops {
 			case _:
 		}
 
-		var walked:Term = body.value(it);
+		var walked:Term = body.value(it).bounded();
 		body.at = from;
 		if (walked.kind == KNever)
 			return;
@@ -184,7 +184,7 @@ class Loops {
 		if (key == null)
 			throw new Unsupported('a loop over nothing', from);
 
-		var walked:Term = body.value(items);
+		var walked:Term = body.value(items).bounded();
 		body.at = from;
 		if (walked.kind == KNever)
 			return;
@@ -327,7 +327,7 @@ class Loops {
 	function has(kind:Kind, name:String):Bool {
 		return switch (Types.solid(kind)) {
 			case KClass(type, _): body.world.shapeOf(type).holderOf(name) != null;
-			case KInterface(type, _): body.world.required(type, name) != null;
+			case KInterface(type, _): type.required(name) != null;
 			case KStructure(shape): shape.kindOf(name) != null;
 			case _: false;
 		}

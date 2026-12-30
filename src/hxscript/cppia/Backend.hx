@@ -246,7 +246,7 @@ class Backend {
 		var missing:Map<String, Null<String>> = [];
 		var settled:Settled = Assembly.settle(inputs, external, {statics: statics, names: globalNames, isAsked: globals, isApart: isApart}, (ready, apart, left) -> {
 			missing = left;
-			layout = new Layout([for (input in ready) input.decls], [for (module in apart) module.decls]);
+			layout = new Layout([for (input in ready) input.decls], apart);
 			emitter = new Emitter(layout, missing, globalNames);
 			emitter.echoTarget = echoTarget;
 			emitter.isApart = isApart;

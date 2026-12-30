@@ -65,7 +65,7 @@ class Literals {
 			return self(arg, param.kind);
 
 		var isWritten:Bool = arg.t != null;
-		var isKnown:Bool = isWritten && !Types.isFree(param.kind) && !Types.isOpen(param.kind);
+		var isKnown:Bool = isWritten && !Types.isUnplaced(param.kind) && !Types.isOpen(param.kind);
 		var id:String = body.frame.name(arg.name);
 		var slot:Term = body.make(EIdent(id), KUnknown, false);
 
