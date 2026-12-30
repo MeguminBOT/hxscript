@@ -6,6 +6,7 @@ import hxscript.compile.Literals.Composed;
 import hxscript.lib.stdlib.Abstracts;
 import hxscript.syntax.Expr;
 import hxscript.types.IScriptedType;
+import hxscript.types.Inlined;
 import hxscript.types.Needs;
 import hxscript.types.ScriptedAbstract;
 import hxscript.types.ScriptedClass;
@@ -172,6 +173,8 @@ class Lower {
 				case KFunction(fn):
 					if (field.name != 'new')
 						method(shape, shape.memberOf(field), fn, fields, filled, pos);
+					if (Inlined.runsAlone(type, field))
+						alone(shape, shape.memberOf(field), fn, fields);
 				case KVar(v):
 					if (field.access.contains(AStatic))
 						kept(shape, field, v, fields, pos);
@@ -286,6 +289,31 @@ class Lower {
 		});
 		if (!isStatic)
 			filled.push({name: field.name, meta: [], access: [], kind: KVar({get: null, set: null, expr: gathered, type: null, isFinal: true})});
+	}
+
+	/** Adds the version of an inline method that takes the object as its first argument, for where that may be null, see `Inlined`. */
+	function alone(shape:Shape, field:FieldDecl, fn:FunctionDecl, fields:Array<FieldDecl>):Void {
+		var body:Body = new Body(world, shape, false, field.name);
+		body.seat = 'self@';
+		body.open(fn);
+
+		var gives:Null<Kind> = world.written(shape, field);
+		var params:Array<Parameter> = world.parameters(fn.args, shape.scope);
+		var made:Composed = body.settled(fn.expr, () -> body.literals.compose(fn.args, params, fn.expr, gives));
+		if (body.given.isAsking)
+			made = beginning(made, [body.given.receiving(field.name, fn, made.args)].concat(body.given.gaps()));
+
+		append(fields, body.frame.statics);
+		fields.push({
+			name: field.name + Inlined.ALONE + (takesRest(params) ? REST : ''),
+			meta: [],
+			access: [AStatic, APublic],
+			kind: KFunction({
+				args: [({name: body.seat, t: body.self().e.t} : Argument)].concat(made.args),
+				expr: made.e,
+				ret: gives == null ? null : Types.written(Types.loosened(gives))
+			})
+		});
 	}
 
 	/** @return What the host calls for a function that takes any number of arguments, which gets those in a list as its own does. */

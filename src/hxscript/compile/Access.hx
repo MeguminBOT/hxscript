@@ -213,14 +213,14 @@ class Access {
 			});
 
 		inline function own():Expr
-			return body.mk(EField(body.mk(EIdent('this')), name + World.OWN, false));
+			return body.mk(EField(body.self().e, name + World.OWN, false));
 
 		return new Place(body, [], KUnknown, function(parts:Array<Term>):Term {
 			var given:Expr = body.mk(EIdent(name));
 			if (!body.world.keepsOwn(body.shape, name))
 				return new Term(given.e, given.pos, KUnknown, false);
 
-			var isPlain:Expr = body.mk(EBinop('==', own(), body.mk(EIdent('null'))));
+			var isPlain:Expr = body.mk(EBinop('==', guarded(body.self(), o -> body.make(EField(o.e, name + World.OWN, false), KUnknown, false)).e, body.mk(EIdent('null'))));
 			return body.make(ETernary(isPlain, given, body.mk(EArray(own(), body.whole(0).e))), KUnknown, false);
 		}, function(parts:Array<Term>, v:Term):Term {
 			body.world.rebind(body.shape, name);
@@ -532,7 +532,7 @@ class Access {
 	 */
 	public function ofInstance(owner:Term, holder:Shape, field:FieldDecl, params:Array<Kind>):Place {
 		var name:String = field.name;
-		var isOwn:Bool = owner.e.e.match(EIdent('this'));
+		var isOwn:Bool = body.isSelf(owner);
 		if (!isOwn)
 			reach(holder, name);
 
@@ -556,8 +556,10 @@ class Access {
 
 				var made:Place = null;
 				made = new Place(body, [owner], kind, function(parts:Array<Term>):Term {
-					if ((v.get == 'get' || v.get == 'dynamic') && !isAccessor(made, 'get_', name, isOwn))
-						return guarded(parts[0], o -> body.make(ECall(body.mk(EField(o.e, 'get_$name', false)), []), Types.loosened(kind), isSure));
+					if ((v.get == 'get' || v.get == 'dynamic') && !isAccessor(made, 'get_', name, isOwn)) {
+						var alone:Null<Expr> = body.calls.alone(parts[0], 'get_$name', []);
+						return alone != null ? body.make(alone.e, Types.loosened(kind), isSure) : guarded(parts[0], o -> body.make(ECall(body.mk(EField(o.e, 'get_$name', false)), []), Types.loosened(kind), isSure));
+					}
 					if (v.get == 'never' || v.get == 'null' && !isAllowed(holder, name))
 						throw new Unsupported('$name cannot be read here', body.at);
 					if (!isStored)
@@ -565,7 +567,8 @@ class Access {
 					return guarded(parts[0], o -> direct(body.make(EField(o.e, name, false), kind, isSure), v.get));
 				}, function(parts:Array<Term>, given:Term):Term {
 					if ((v.set == 'set' || v.set == 'dynamic') && !isAccessor(made, 'set_', name, isOwn))
-						return body.make(ECall(body.mk(EField(parts[0].e, 'set_$name', false)), [given.e]), Types.loosened(kind), isSure);
+						return body.make((body.calls.alone(parts[0], 'set_$name', [given.e]) ?? body.mk(ECall(body.mk(EField(parts[0].e, 'set_$name', false)), [given.e]))).e,
+							Types.loosened(kind), isSure);
 					if (v.set == 'never' || v.set == 'null' && !isAllowed(holder, name) || v.isFinal == true && body.name != 'new')
 						throw new Unsupported('$name cannot be written here', body.at);
 					if (!isStored)

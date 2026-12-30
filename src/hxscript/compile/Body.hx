@@ -58,6 +58,9 @@ class Body {
 	/** Makes loops. */
 	public var loops(default, null):Loops;
 
+	/** The argument that is the instance, and may be null, in the version of an inline method that takes it so, or null in any other function. */
+	public var seat:Null<String> = null;
+
 	/** Makes `switch` and `try`. */
 	public var patterns(default, null):Patterns;
 
@@ -395,7 +398,7 @@ class Body {
 		return switch (term.e.e) {
 			case EConst(CReg(_, _)): false;
 			case EConst(_): true;
-			case EIdent(id): id == 'null' || id == 'true' || id == 'false' || id == 'this' || id.charAt(0) == '@' || steady.exists(id);
+			case EIdent(id): id == 'null' || id == 'true' || id == 'false' || id == 'this' || id == seat || id.charAt(0) == '@' || steady.exists(id);
 			case _: false;
 		}
 	}
@@ -911,7 +914,15 @@ class Body {
 	public function self():Term {
 		if (isStatic)
 			throw new Unsupported('this in a static function', at);
-		return make(EIdent('this'), KClass(shape.type, ownParams()));
+		return make(EIdent(seat ?? 'this'), KClass(shape.type, ownParams()));
+	}
+
+	/** @return Whether a term is the instance the function runs on. */
+	public function isSelf(term:Term):Bool {
+		return switch (term.e.e) {
+			case EIdent(id): id == 'this' || id == seat;
+			case _: false;
+		}
 	}
 
 	/** @return The type parameters of the class the function is written in. */

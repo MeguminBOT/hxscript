@@ -10,6 +10,7 @@ import hxscript.syntax.Expr;
 import hxscript.syntax.ExprTools;
 import hxscript.types.ArgumentTools;
 import hxscript.types.Externs;
+import hxscript.types.Inlined;
 import hxscript.types.ScriptedAbstract;
 import hxscript.types.ScriptedClass;
 import hxscript.types.ScriptedEnum;
@@ -443,8 +444,34 @@ class Calls {
 				var given:Given = arrange(body.world.parameters(fn.args, holder.scope), args, held, false, null, bound);
 				var gives:Kind = body.world.gives(holder, field);
 				var isHanded:Bool = body.given.hand(field.name, fn, held, given, gives, want);
-				var made:Term = finish(held[0].e, field.name, given, untold(fn, gives, given), body.world.isGiven(holder, field));
+				var isAlone:Bool = !body.isPresent(held[0]) && Inlined.runsAlone(holder.type, field);
+				if (isAlone)
+					given.args.unshift(held[0].e);
+				var made:Term = finish(isAlone ? body.mk(EIdent(World.nameOf(holder.declared))) : held[0].e, isAlone ? field.name + Inlined.ALONE : field.name, given,
+					untold(fn, gives, given), body.world.isGiven(holder, field));
 				return isHanded && made.kind != KVoid ? body.hold(made) : made;
+		}
+	}
+
+	/**
+	 * Calls an accessor that runs where there is no object too, see `Inlined`.
+	 *
+	 * @param owner What the property is asked of.
+	 * @param name The accessor.
+	 * @param args What it is given.
+	 * @return The call, or null when `owner` is there for sure or the accessor is another one.
+	 */
+	public function alone(owner:Term, name:String, args:Array<Expr>):Null<Expr> {
+		if (body.isPresent(owner))
+			return null;
+
+		switch (Types.solid(owner.kind)) {
+			case KClass(type, _) if (type.runsAlone(name)):
+				var holder:Shape = body.world.shapeOf(type).holderOf(name);
+				var home:Expr = body.mk(EIdent(World.nameOf(holder.declared)));
+				return body.mk(ECall(body.mk(EField(home, name + Inlined.ALONE, false)), [owner.e].concat(args)));
+			case _:
+				return null;
 		}
 	}
 

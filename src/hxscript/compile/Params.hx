@@ -61,7 +61,7 @@ class Params {
 	function ofObject():Term {
 		if (body.isStatic || !body.world.keepsGiven(body.shape))
 			return body.nothing();
-		return body.make(EField(body.mk(EIdent('this')), HELD, false), KUnknown, false);
+		return body.access.guarded(body.self(), o -> body.make(EField(o.e, HELD, false), KUnknown, false));
 	}
 
 	/** @return An object of the type that is given for a type parameter. */
@@ -87,7 +87,9 @@ class Params {
 	public function gapOf(name:String):Null<Term> {
 		if (!isGapKept(name))
 			return null;
-		return body.make(body.params.contains(name) ? EIdent(name + GAP) : EField(body.mk(EIdent('this')), name + GAP, false), KInt);
+		if (body.params.contains(name))
+			return body.make(EIdent(name + GAP), KInt);
+		return body.access.guarded(body.self(), o -> body.make(EField(o.e, name + GAP, false), KInt));
 	}
 
 	/** @return Whether a type parameter is one of those of which that is known. If it only has to be, that is noted for the next round. */
