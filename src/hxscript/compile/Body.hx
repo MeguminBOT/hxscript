@@ -5,6 +5,7 @@ import hxscript.compile.Frame;
 import hxscript.compile.Kind;
 import hxscript.syntax.Expr;
 import hxscript.syntax.ExprTools;
+import hxscript.syntax.Spot;
 
 /**
  * Makes the body of one function ready for a compiler. What comes out says the same with less: every name is spelled in
@@ -373,6 +374,11 @@ class Body {
 	/** @return An expression where the script is being read. */
 	public inline function mk(def:ExprDef):Expr {
 		return {e: def, pos: at};
+	}
+
+	/** @return Where an expression is written, or null for one that was made here. */
+	public inline function placeOf(e:Expr):Null<Spot> {
+		return frame.placeOf(e, shape.type.pieces());
 	}
 
 	/** @return Whether reading a term again, or later, gives the same. */

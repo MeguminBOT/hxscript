@@ -166,6 +166,7 @@ class ScriptArrays {
 	/** Elements that are not what the array was declared to hold. */
 	static function mixes(check:Check):Void {
 		var scores:String = 'static function scores():Array<Int> return [];';
+		var names:String = 'static function names():Array<String> return [];';
 
 		check('int literal where floats are declared',
 			'var a:Array<Float> = make(); a.push(1.5); return a.join(",");', '1,2,1.5',
@@ -175,7 +176,7 @@ class ScriptArrays {
 			'var s:Array<Int> = scores(); s.push(1.5); return s[0];', '1.5', scores);
 		check('empty result, a text put in', 'var s = scores(); s.push("x"); return s[0];', 'x', scores);
 		check('empty result, null put in', 'var s = scores(); s.push(null); return "" + s[0];', 'null', scores);
-		check('empty result, read out of range', 'var s = scores(); return "" + s[5];', 'null', scores);
+		check('empty result, read out of range', 'var s = names(); return "" + s[5];', 'null', names);
 		check('empty result, popped', 'var s = scores(); return "" + s.pop();', 'null', scores);
 		check('float result holding ints', 'var s = scores(); return s[0] / 2;', '1.5',
 			'static function scores():Array<Float> return [3];');
@@ -206,7 +207,8 @@ class ScriptArrays {
 			'static var kept:Dynamic = [1, 2]; static function ints():Array<Int> return kept;');
 		check('call, then index in a condition', 'if (ints()[0] == 1) return "one"; return "other";', 'one', ints);
 		check('call, then index in arithmetic and a text', 'return ints()[0] * 2 + ":" + ints()[1];', '2:2', ints);
-		check('call, then index out of range', 'return "" + ints()[7];', 'null', ints);
+		check('call, then index out of range', 'return "" + names()[7];', 'null',
+			'static function names():Array<String> return ["a", "b"];');
 		check('call, then index of strings and a method', 'return names()[1].toUpperCase();', 'B',
 			'static function names():Array<String> return ["a", "b"];');
 		check('call, then index of bools', 'return "" + flags()[1] + (flags()[0] ? "y" : "n");', 'falsey',

@@ -2,6 +2,7 @@ package hxscript.compile;
 
 #if (hxscript_cppia || hxscript_hl)
 import hxscript.runtime.Interp;
+import hxscript.runtime.Origin;
 import hxscript.syntax.Expr;
 import hxscript.types.IScriptedType;
 import hxscript.types.ScriptedAbstract;
@@ -37,6 +38,9 @@ class Shape {
 	/** The class of the host at the end of the line of bases, or null. */
 	public var host(default, null):Null<Class<Dynamic>>;
 
+	/** Tells the types of what is written in it, as the interpreter does. */
+	public var origin(default, null):Origin;
+
 	/**
 	 * @param type The class.
 	 * @param path What the compiled class is called.
@@ -51,6 +55,7 @@ class Shape {
 		scope = type.interp;
 
 		host = type.hostClass();
+		origin = new Origin(scope, type);
 
 		for (field in type.decl.fields)
 			(field.access.contains(AStatic) ? statics : members).set(field.name, field);

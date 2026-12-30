@@ -367,13 +367,17 @@ class TypeParams {
 	 * @param names The type parameters.
 	 * @param given What is known to be given for each, which is added to.
 	 * @param isBare Whether a type parameter in the second type tells something as well.
+	 * @param isWhole Whether they are told of null beside a type as well.
 	 * @return Whether the second tells anything about them.
 	 */
-	public static function compare(open:Null<CType>, t:Null<CType>, names:Array<String>, given:Array<Null<CType>>, isBare:Bool = false):Bool {
+	public static function compare(open:Null<CType>, t:Null<CType>, names:Array<String>, given:Array<Null<CType>>, isBare:Bool = false, isWhole:Bool = false):Bool {
 		return switch ([open, t]) {
 			case [null, _] | [_, null]: false;
-			case [CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner), _] if (!open.match(CTPath(['Dynamic'], _))): compare(inner, t, names, given, isBare);
-			case [_, CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner)]: compare(open, inner, names, given, isBare);
+			case [CTPath(['Dynamic'], [CTNamed(name, _)]), CTPath(['Null'], [_])] if (isWhole && names.contains(name)):
+				given[names.indexOf(name)] ??= t;
+				true;
+			case [CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner), _] if (!open.match(CTPath(['Dynamic'], _))): compare(inner, t, names, given, isBare, isWhole);
+			case [_, CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner)]: compare(open, inner, names, given, isBare, isWhole);
 			case [_, CTPath(['Dynamic'] | ['Any'], _)] if (!isBare || !mentions(t)): false;
 			case [CTPath(['Dynamic'], [CTNamed(name, _)]), _]:
 				var at:Int = names.indexOf(name);
@@ -382,24 +386,24 @@ class TypeParams {
 				at >= 0;
 			case [CTPath(['Iterable'] | ['Iterator'], [inner]), CTPath(path, _)] if (path.length > 1 || path[0] != 'Iterable' && path[0] != 'Iterator'):
 				var held:Null<CType> = Interp.elementType(t);
-				held != null && compare(inner, held, names, given, isBare);
+				held != null && compare(inner, held, names, given, isBare, isWhole);
 			case [CTFun(args, ret), CTFun(others, answer)]:
 				var isTold:Bool = false;
 				for (i => one in args)
 					if (i < others.length)
-						isTold = compare(one, others[i], names, given, isBare) || isTold;
-				compare(ret, answer, names, given, isBare) || isTold;
+						isTold = compare(one, others[i], names, given, isBare, isWhole) || isTold;
+				compare(ret, answer, names, given, isBare, isWhole) || isTold;
 			case [CTPath(_, inner), CTPath(_, held)] if (inner != null && held != null && inner.length == held.length):
 				var isTold:Bool = false;
 				for (i => one in inner)
-					isTold = compare(one, held[i], names, given, isBare) || isTold;
+					isTold = compare(one, held[i], names, given, isBare, isWhole) || isTold;
 				isTold;
 			case [CTAnon(fields), CTAnon(held)]:
 				var isTold:Bool = false;
 				for (field in fields)
 					for (one in held)
 						if (one.name == field.name)
-							isTold = compare(field.t, one.t, names, given, isBare) || isTold;
+							isTold = compare(field.t, one.t, names, given, isBare, isWhole) || isTold;
 				isTold;
 			case _: false;
 		}

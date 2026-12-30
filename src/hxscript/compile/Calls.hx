@@ -235,7 +235,7 @@ class Calls {
 				var made:Null<Term> = extension(owner, name, args);
 				if (made != null)
 					return made;
-				return ofUnknown(owner.as(KUnknown, false), name, args);
+				return ofUnknown(owner.as(KUnknown, false), name, args, from);
 
 			case KVoid:
 				throw new Unsupported('a call on something that has no value', body.at);
@@ -256,14 +256,14 @@ class Calls {
 				if (cls != null)
 					return extension(owner, name, args) ?? ofHosted(owner, cls, name, args);
 				if (!Known.isWhole(kind))
-					return ofUnknown(owner, name, args);
+					return ofUnknown(owner, name, args, from);
 
 				var made:Null<Term> = extension(owner, name, args);
 				if (made != null)
 					return made;
 				if (owner.isSure)
 					return ofRest(owner, kind, name, args) ?? throw new Unsupported('${Types.describe(kind)} has no field $name', body.at);
-				return ofUnknown(owner, name, args);
+				return ofUnknown(owner, name, args, from);
 		}
 	}
 
@@ -362,6 +362,9 @@ class Calls {
 				var isSure:Bool = owner.isSure && !holdsElement(gives, name) || kind == KVoid;
 				if (isLoose || name == 'map' || !owner.kind.match(KArray(_, _) | KNull(KArray(_, _))))
 					kind = Types.loosened(kind);
+				var resized:Null<Term> = name == 'resize' && args.length == 1 ? body.access.resized(held[0], given.args[0], from, args[0]) : null;
+				if (resized != null)
+					return resized;
 				if (terms.length > 0 && isSearch(owner.kind, name, terms[0].kind))
 					return body.convert.to(body.helper('search', [held[0], body.text(name), body.make(EArrayDecl(given.args), KUnknown, false)], KUnknown, false), kind);
 				if (name == 'sort' && !owner.kind.match(KHost(_, _)))
@@ -639,7 +642,7 @@ class Calls {
 	}
 
 	/** Calls a method of something nothing is known about: its own, or one that a `using` brings. */
-	function ofUnknown(owner:Term, name:String, args:Array<Expr>):Term {
+	function ofUnknown(owner:Term, name:String, args:Array<Expr>, ?from:Expr):Term {
 		if (name == 'bind')
 			return bindLoosely(owner, args);
 
@@ -648,6 +651,9 @@ class Calls {
 		var given:Given = open(args, held);
 		if (holders.length > 0)
 			return eitherWay(held[0], name, given, holders);
+		var resized:Null<Term> = name == 'resize' && args.length == 1 && given.spread == null && from != null ? body.access.resized(held[0], given.args[0], from, args[0]) : null;
+		if (resized != null)
+			return resized.as(KUnknown, false);
 		if (given.spread == null && ENUM_METHODS.get(name) == args.length)
 			return body.helper('ofEnum', [held[0], body.text(name), body.make(EArrayDecl(given.args), KUnknown, false)], KUnknown, false);
 		if (given.spread == null ? isSkippable(name, args.length) : ArgumentTools.gathers(name) || ArgumentTools.lists(name))

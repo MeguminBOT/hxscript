@@ -1,0 +1,95 @@
+package hxscript.runtime;
+
+import hxscript.types.AbstractTools;
+
+/** What a script finds where a list has nothing: outside of it, or where nothing was put. */
+enum abstract Gap(Int) from Int to Int {
+	/** Nobody asked for it yet. */
+	var GUnasked = -1;
+
+	/** Null: a script asks for that there, or the elements are no numbers and no truth values. */
+	var GNull = 0;
+
+	/** 0, as the elements are whole numbers. */
+	var GWhole = 1;
+
+	/** 0, as the elements are numbers with a fraction. */
+	var GNumber = 2;
+
+	/** False, as the elements are truth values. */
+	var GTruth = 3;
+
+	/** What the elements themselves show, as only a type parameter is written for them. */
+	var GShown = 4;
+
+	/** Nothing is written about the elements, so that they show it themselves where nothing else tells. */
+	var GUntold = 5;
+}
+
+/**
+ * Tells what lists have where nothing was put.
+ *
+ * Where Haxe knows numbers and truth values as what they are, a list of them has 0 or false there. The lists of a script hold
+ * anything, and have null there by themselves.
+ */
+class Gaps {
+	/** How many elements are looked at to tell what a list holds. */
+	static inline var LOOKED:Int = 32;
+
+	/** What is found, by the gap. */
+	static final BLANKS:Array<Dynamic> = [null, 0, 0.0, false];
+
+	/** @return The gap at which that is found. */
+	public static function of(blank:Dynamic):Gap {
+		return switch (Numbers.kind(blank)) {
+			case Numbers.INT: GWhole;
+			case Numbers.FLOAT: GNumber;
+			case _: blank is Bool ? GTruth : GNull;
+		}
+	}
+
+	/**
+	 * @param gap What is written about a list.
+	 * @param list The list.
+	 * @param count How many of its elements count.
+	 * @param more What is put into it as well, or null.
+	 * @return What it has where nothing was put.
+	 */
+	public static function blank(gap:Gap, list:Array<Dynamic>, count:Int, more:Dynamic):Dynamic {
+		return switch (gap) {
+			case GShown | GUntold: shownBy(list, count, more);
+			case _: BLANKS[gap];
+		}
+	}
+
+	/** @return What is outside of a list, or null for an index that is not. */
+	public static function outside(list:Array<Dynamic>, at:Int, gap:Gap):Dynamic {
+		return at >= 0 && at < list.length ? null : blank(gap, list, list.length, null);
+	}
+
+	/** Fills a list up to an index with what it has where nothing was put. */
+	public static function fill(list:Array<Dynamic>, to:Int, gap:Gap, more:Dynamic):Void {
+		var count:Int = list.length;
+		var v:Dynamic = to <= count ? null : blank(gap, list, count, more);
+		if (v != null)
+			for (i in count...to)
+				#if hl Elements.put(list, i, v) #else list[i] = v #end;
+	}
+
+	/** @return 0 when the elements are nothing but numbers, false when they are nothing but truth values, else null. */
+	static function shownBy(list:Array<Dynamic>, count:Int, more:Dynamic):Dynamic {
+		var shown:Gap = more == null ? GUntold : like(more);
+		for (i in 0...(count < LOOKED ? count : LOOKED)) {
+			if (shown == GNull)
+				return null;
+			var one:Gap = like(list[i]);
+			shown = shown == GUntold || shown == one ? one : one == GNull || one == GTruth || shown == GTruth ? GNull : GNumber;
+		}
+		return shown == GUntold ? null : BLANKS[shown];
+	}
+
+	/** @return What lists of values like this one have where nothing was put. */
+	static inline function like(v:Dynamic):Gap {
+		return v == null ? GNull : of(AbstractTools.underlying(v));
+	}
+}

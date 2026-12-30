@@ -239,6 +239,9 @@ class Shapes {
 	/** What was told for each of them, by its name. */
 	static var told:Map<String, CType> = [];
 
+	/** What was told that converts nothing. Unlike a `Dynamic` that is written it does not say that anything can be there. */
+	public static final PLAIN:CType = CTPath(['Dynamic'], []);
+
 	/** @return A type nothing is known of yet, which stands where a type parameter can. What is given for it goes to `tell`. */
 	public static function unknown():CType {
 		waits = true;

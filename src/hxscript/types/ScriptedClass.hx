@@ -8,6 +8,7 @@ import hxscript.runtime.Reference;
 import hxscript.runtime.Variable;
 import hxscript.syntax.Expr;
 import hxscript.syntax.ExprTools;
+import hxscript.syntax.Spot;
 import hxscript.Environment;
 import hxscript.Module;
 #if (hxscript_cppia || hxscript_hl)
@@ -1193,6 +1194,14 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	public function askingFunction(name:String):Null<FunctionDecl> {
 		var fun:Null<FunctionDecl> = functionDeclared(name);
 		return fun == null || fun.asks == null ? null : fun;
+	}
+
+	/** What is written for each of its members, once that was asked for. */
+	var written:Null<Array<Piece>> = null;
+
+	/** @return What is written for the members it declares: the functions, and the first values of variables. */
+	public function pieces():Array<Piece> {
+		return written ??= Spot.piecesOf(decl.fields);
 	}
 
 	/** @return How a function of this class, or of one it extends, is declared, or null when it has none of that name. */
