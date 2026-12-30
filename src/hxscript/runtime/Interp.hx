@@ -12825,7 +12825,7 @@ class Interp {
 		var noted:String = @:privateAccess instance.__func;
 		@:privateAccess instance.__func = isHosts ? f : '';
 
-		if (ArgumentTools.isLoose(fun, f, args))
+		if (isHosts && ArgumentTools.isLoose(fun, f, args))
 			args = ArgumentTools.forMethod(instance, f, args, this);
 
 		var result:Dynamic = null;

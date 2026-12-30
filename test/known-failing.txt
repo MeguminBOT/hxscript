@@ -189,7 +189,6 @@ hxcpp-interp|twins/Numbers.productsOfBoth|hxcpp keeps a whole Float from -1 to 2
 hxcpp-interp|twins/Numbers.remainders|hxcpp keeps a whole Float from -1 to 255 without a type as an Int, which has no -0
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/gaps.Reads.ofMaybesInTypeParameters|a compiled object does not know that null is given for its type parameter, so a gap in its list of numbers holds 0
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/gaps.Reads.ofMaybesInTypeParameters (interpreted: gaps.Reads)|a compiled object does not know that null is given for its type parameter, so a gap in its list of numbers holds 0
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/handed.Covered.overridden|is not compiled: joined, which overrides a function of the host that takes any number of arguments
 eval-interp|twins/handed.Eased.variables|the host cannot ask an interpreted object for its own fields by name on eval
 eval-interp|twins/handed.Eased.properties|the host cannot ask an interpreted object for its own fields by name on eval
 eval-interp|twins/handed.Eased.methods|the host cannot ask an interpreted object for its own fields by name on eval

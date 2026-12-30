@@ -255,8 +255,6 @@ class Lower {
 			case KFunction(over): takesRest(Types.parameters(over.args, above.scope));
 			case _: hasRest;
 		}
-		if (hasRest && !isStatic && above == null && shape.host != null && Calls.hasHosted(shape.host, field.name))
-			throw new Unsupported('${field.name}, which overrides a function of the host that takes any number of arguments', pos);
 		if (above != null && isGathered != hasRest)
 			throw new Unsupported('${field.name}, which takes any number of arguments and overrides a function that does not, or the other way round', pos);
 		fields.push({
@@ -270,6 +268,10 @@ class Lower {
 
 		if (!hasRest || above != null)
 			return;
+		if (!isStatic && shape.host != null && Calls.hasHosted(shape.host, field.name)) {
+			fields.push(covering(field, composed, gives, ret));
+			return;
+		}
 
 		var owner:Expr = {e: EIdent(isStatic ? World.nameOf(shape.declared) : 'this'), pos: pos};
 		var gathered:Expr = gathering({e: EField(owner, field.name + REST, false), pos: pos}, composed.args.length - 1, pos);
@@ -281,6 +283,22 @@ class Lower {
 		});
 		if (!isStatic)
 			filled.push({name: field.name, meta: [], access: [], kind: KVar({get: null, set: null, expr: gathered, type: null, isFinal: true})});
+	}
+
+	/** @return What the host calls for a function that takes any number of arguments, which gets those in a list as its own does. */
+	static function covering(field:FieldDecl, composed:Composed, gives:Null<Kind>, ret:Null<CType>):FieldDecl {
+		var pos:Position = composed.e.pos;
+		inline function mk(def:ExprDef):Expr
+			return {e: def, pos: pos};
+
+		var call:Expr = mk(ECall(mk(EField(mk(EIdent('this')), field.name + REST, false)), [for (arg in composed.args) mk(EIdent(arg.name))]));
+		var isEmpty:Bool = gives == KVoid || gives == null && composed.gives.kind == KVoid;
+		return {
+			name: field.name,
+			meta: [],
+			access: field.access,
+			kind: KFunction({args: composed.args, expr: mk(EBlock([isEmpty ? call : mk(EReturn(call))])), ret: ret})
+		};
 	}
 
 	/** @return A function that does something first. */
@@ -479,7 +497,7 @@ class Lower {
 	}
 
 	/** @return Whether the last parameter takes everything that is left. */
-	static function takesRest(params:Array<Parameter>):Bool {
+	public static function takesRest(params:Array<Parameter>):Bool {
 		return Lambda.exists(params, param -> param.rest == true);
 	}
 

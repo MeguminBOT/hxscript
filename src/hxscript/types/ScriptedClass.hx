@@ -1560,10 +1560,9 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		if (Reflect.field(instanceClass, '__nativeSuper') == true)
 			return Construction.constructed(this, instanceClass, arguments);
 
-		if (!hostConstructedKnown)
-			findHostConstructed();
-		if (hostConstructed != null)
-			arguments = ArgumentTools.forConstructor(hostConstructed, arguments, Interp.running);
+		var host:Dynamic = hostConstructor();
+		if (host != null)
+			arguments = ArgumentTools.forConstructor(host, arguments, Interp.running);
 
 		var inst:IScriptedInstance = blank();
 		inst.__scriptConstruct(this, arguments);
@@ -1585,19 +1584,25 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		#end
 	}
 
-	/** Looks for the host class whose constructor stands in for the one no script class of the lineage declares. */
-	function findHostConstructed():Void {
+	/**
+	 * @return The host class whose constructor stands in for the one no script class of the lineage declares, or null. What
+	 *         a `new` gives is put in its places for that one before anything runs.
+	 */
+	public function hostConstructor():Dynamic {
+		if (hostConstructedKnown)
+			return hostConstructed;
 		hostConstructedKnown = true;
 
 		var above:Dynamic = this;
 		while (above is ScriptedClass) {
 			if ((cast above : ScriptedClass).constructorDeclared() != null)
-				return;
+				return null;
 			above = (cast above : ScriptedClass).extending;
 		}
 
 		if (above != null)
 			hostConstructed = Type.getSuperClass(above);
+		return hostConstructed;
 	}
 
 	function get_firstValues():FirstValues {

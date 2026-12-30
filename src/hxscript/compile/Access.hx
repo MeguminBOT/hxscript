@@ -541,9 +541,14 @@ class Access {
 		var kind:Kind = Types.substitute(written, bound);
 
 		switch (field.kind) {
-			case KFunction(_):
-				return new Place(body, [owner], kind, parts -> guarded(parts[0], o -> body.make(EField(o.e, name, false), kind, true)),
-					(parts, v) -> body.make(EBinop('=', body.mk(EField(parts[0].e, name, false)), v.e), kind, true));
+			case KFunction(fn):
+				var isCovering:Bool = holder.host != null && Calls.hasHosted(holder.host, name) && Lower.takesRest(body.world.parameters(fn.args, holder.scope));
+				return new Place(body, [owner], kind, parts -> guarded(parts[0], function(o:Term):Term {
+					if (!isCovering)
+						return body.make(EField(o.e, name, false), kind, true);
+					var fixed:Term = body.hold(o);
+					return body.make(Lower.gathering(body.mk(EField(fixed.e, name + Lower.REST, false)), fn.args.length - 1, body.at).e, kind, true);
+				}), (parts, v) -> body.make(EBinop('=', body.mk(EField(parts[0].e, name, false)), v.e), kind, true));
 
 			case KVar(v):
 				var isSure:Bool = v.type != null && !Types.isFree(written);
