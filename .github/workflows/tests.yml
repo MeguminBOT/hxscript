@@ -190,9 +190,13 @@ jobs:
         run: |
           haxelib install libhxcpp --quiet
           haxelib run libhxcpp setup
-          haxelib install lime 8.3.2 --quiet --always --skip-dependencies
-          haxelib install openfl 9.5.2 --quiet --always --skip-dependencies
-          haxelib install flixel 6.2.0 --quiet --always --skip-dependencies
+          haxelib install lime 8.4.0 --quiet --always --skip-dependencies
+          haxelib install native-desktop 1.2.2 --quiet --always --skip-dependencies
+          haxelib install native-ipc 1.0.0 --quiet --always --skip-dependencies
+          haxelib install StageWebView 1.1.2 --quiet --always --skip-dependencies
+          haxelib install wsproto 1.2.0 --quiet --always --skip-dependencies
+          haxelib install openfl 9.6.0 --quiet --always --skip-dependencies
+          haxelib install flixel 6.2.1 --quiet --always --skip-dependencies
       - name: Install HashLink
         env:
           GH_TOKEN: ${{ github.token }}
@@ -232,10 +236,14 @@ jobs:
         run: |
           haxelib install libhxcpp --quiet
           haxelib run libhxcpp setup
-          haxelib install lime 8.3.2 --quiet --always --skip-dependencies
-          haxelib install openfl 9.5.2 --quiet --always --skip-dependencies
-          haxelib install flixel 6.2.0 --quiet --always --skip-dependencies
-          haxelib install flixel-addons 4.0.1 --quiet --always --skip-dependencies
+          haxelib install lime 8.4.0 --quiet --always --skip-dependencies
+          haxelib install native-desktop 1.2.2 --quiet --always --skip-dependencies
+          haxelib install native-ipc 1.0.0 --quiet --always --skip-dependencies
+          haxelib install StageWebView 1.1.2 --quiet --always --skip-dependencies
+          haxelib install wsproto 1.2.0 --quiet --always --skip-dependencies
+          haxelib install openfl 9.6.0 --quiet --always --skip-dependencies
+          haxelib install flixel 6.2.1 --quiet --always --skip-dependencies
+          haxelib install flixel-addons 4.0.2 --quiet --always --skip-dependencies
           haxelib install flixel-ui 2.6.5 --quiet --always --skip-dependencies
           haxelib install hscript 2.7.0 --quiet --always --skip-dependencies
           haxelib git smidr https://github.com/MeguminBOT/SmidrUI --skip-dependencies
@@ -293,8 +301,8 @@ jobs:
           haxelib newrepo
           haxelib install heaps 2.1.0 --quiet --always --skip-dependencies
           haxelib install format 3.8.0 --quiet --always --skip-dependencies
-          haxelib install hlsdl 1.15.0 --quiet --always --skip-dependencies
-          haxelib install hlopenal 1.5.0 --quiet --always --skip-dependencies
+          haxelib install hlsdl 1.16.0 --quiet --always --skip-dependencies
+          haxelib install hlopenal 1.16.0 --quiet --always --skip-dependencies
           haxelib dev hxscript "$GITHUB_WORKSPACE"
       - name: Build
         run: cd apps/sandbox-heaps && bash ./build.sh --with-tests
