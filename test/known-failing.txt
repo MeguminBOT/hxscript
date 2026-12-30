@@ -187,9 +187,6 @@ js-interp|loose host/haxe.Json round trip|answers threw Null access to field str
 hxcpp-interp|twins/Numbers.productsOfFloats|hxcpp keeps a whole Float from -1 to 255 without a type as an Int, which has no -0
 hxcpp-interp|twins/Numbers.productsOfBoth|hxcpp keeps a whole Float from -1 to 255 without a type as an Int, which has no -0
 hxcpp-interp|twins/Numbers.remainders|hxcpp keeps a whole Float from -1 to 255 without a type as an Int, which has no -0
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/gaps.Reads.ofMaybesInTypeParameters|a compiled object does not know that null is given for its type parameter, so a gap in its list of numbers holds 0
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/gaps.Reads.ofMaybesInTypeParameters (interpreted: gaps.Reads)|a compiled object does not know that null is given for its type parameter, so a gap in its list of numbers holds 0
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/handed.Covered.overridden|is not compiled: joined, which overrides a function of the host that takes any number of arguments
 eval-interp|twins/handed.Eased.variables|the host cannot ask an interpreted object for its own fields by name on eval
 eval-interp|twins/handed.Eased.properties|the host cannot ask an interpreted object for its own fields by name on eval
 eval-interp|twins/handed.Eased.methods|the host cannot ask an interpreted object for its own fields by name on eval
@@ -200,20 +197,12 @@ hl-bytecode|twins/handed.Methods.objectsAsStructures (interpreted: handed.Place)
 eval-interp|twins/handed.Statics.objectsAsStructures|the host cannot ask an interpreted object for its own fields by name on eval
 hl-interp,hlvm-interp|twins/handed.Statics.objectsAsStructures|on HashLink the host cannot write a field an interpreted object adds through a structure
 hl-bytecode|twins/handed.Statics.objectsAsStructures (interpreted: handed.Place)|on HashLink the host cannot write a field an interpreted object adds through a structure
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|twins/left.Leaving.asAny|a place declared Any is taken for one declared Dynamic
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/left.Leaving.asAny (interpreted: left.Till)|a place declared Any is taken for one declared Dynamic
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/left.Leaving.asAny (interpreted: left.Leaving)|a place declared Any is taken for one declared Dynamic
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp|twins/places.Functions.besideFunction|a function without types tells what a type parameter stands for only by its first use
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/places.Functions.besideFunction (interpreted: places.Till)|a function without types tells what a type parameter stands for only by its first use
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/places.Functions.besideFunction (interpreted: places.Functions)|a function without types tells what a type parameter stands for only by its first use
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/untold.Chosen.reckonedAdded|an empty list in a try behind a throw is not told by the list in its catch when a function of the library takes it
 eval-interp|haxe tests/TestBasetypes.testString|ends the process
 eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|haxe tests/TestEReg.test|escapes of a regular expression are read the way scripts always had them
 eval-interp|haxe issues/Issue10073.test|answers fails at 38-39: 39 for 72
 eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|haxe issues/Issue3753.test|its second half is a macro
 eval-interp|haxe issues/Issue6215.test|answers fails at 6: "threw Invalid operation: null + null" for "an answer"
 eval-interp|haxe issues/Issue6674.test|answers fails at 6: "threw Unexpected value , expected Array" for "an answer"
-hl-interp,hl-bytecode,hlvm-interp|haxe issues/Issue6674.test|a text called with an index is no function
 eval-interp|haxe issues/Issue9744.testExternProperty|answers fails at 6: "threw Extern function world.unit.issues.NativeVirtualArray.new is not implemented" for "an answer"
 eval-interp|haxe library/Unicode|a constructor is named bare where only the function of the host says which enum is wanted
 eval-interp|haxe library/haxe.Utf8|ends the process

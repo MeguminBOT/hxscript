@@ -31,7 +31,7 @@ class TypeParams {
 
 	/** Takes note of a declaration that may do so, see `FunctionDecl.asks`. */
 	public static inline function ask(by:Null<Asks>):Void {
-		if (by != null && by.isNamed)
+		if (by != null && (by.isNamed || by.isGapped == true))
 			asks = true;
 	}
 
@@ -62,6 +62,11 @@ class TypeParams {
 		handed = null;
 		handedTo = null;
 		return given;
+	}
+
+	/** @return Whether something was handed to a function of that name, which has not taken it yet. */
+	public static inline function isHanded(f:String):Bool {
+		return handedTo == f;
 	}
 
 	/** Takes note that a script has a literal whose type only its first use tells, see `Shapes.unknown`. */
@@ -367,7 +372,7 @@ class TypeParams {
 	 * @param names The type parameters.
 	 * @param given What is known to be given for each, which is added to.
 	 * @param isBare Whether a type parameter in the second type tells something as well.
-	 * @param isWhole Whether they are told of null beside a type as well.
+	 * @param isWhole Whether they are told of null beside a type as well, and of `Any`.
 	 * @return Whether the second tells anything about them.
 	 */
 	public static function compare(open:Null<CType>, t:Null<CType>, names:Array<String>, given:Array<Null<CType>>, isBare:Bool = false, isWhole:Bool = false):Bool {
@@ -378,7 +383,8 @@ class TypeParams {
 				true;
 			case [CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner), _] if (!open.match(CTPath(['Dynamic'], _))): compare(inner, t, names, given, isBare, isWhole);
 			case [_, CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner)]: compare(open, inner, names, given, isBare, isWhole);
-			case [_, CTPath(['Dynamic'] | ['Any'], _)] if (!isBare || !mentions(t)): false;
+			case [_, CTPath(['Dynamic'], _)] if (!isBare || !mentions(t)): false;
+			case [_, CTPath(['Any'], _)] if (!isWhole): false;
 			case [CTPath(['Dynamic'], [CTNamed(name, _)]), _]:
 				var at:Int = names.indexOf(name);
 				if (at >= 0 && given[at] == null)

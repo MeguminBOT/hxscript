@@ -1,5 +1,7 @@
 package hxscript.runtime;
 
+import hxscript.syntax.Expr;
+
 /**
  * One interpreter stack frame: its local variables and the call-site descriptor.
  *
@@ -23,6 +25,13 @@ class StackFrame {
 
 	/** The variable of a class whose first value is being worked out in the frame, or null. */
 	public var valued:Null<String> = null;
+
+	/** What a function with type parameters takes that runs in the frame, or null where nothing tells what is given for them. */
+	public var takes:Null<Array<Argument>> = null;
+
+	/** What it was called with, as written, and what reads that. */
+	public var calledWith:Null<Array<Null<Expr>>> = null;
+	public var calledBy:Null<Interp> = null;
 }
 
 /** The interpreter's own call stack, used for scoping locals and rendering script traces. */

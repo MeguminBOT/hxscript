@@ -798,7 +798,7 @@ class Patterns {
 	/** @return Whether a `catch` takes whatever was thrown just as it is, so that nothing asks for the exception around it. */
 	function isTakingAll(t:Null<CType>):Bool {
 		return t != null && switch (Types.solid(Types.plain(caughtKind(t)))) {
-			case KAny | KUnknown | KStructure(_): true;
+			case KAny | KSealed | KUnknown | KStructure(_): true;
 			case _: false;
 		}
 	}
@@ -833,8 +833,8 @@ class Patterns {
 		switch (tested) {
 			case null:
 				handle(raw.as(KCaught(raisedName), false));
-			case KAny | KUnknown | KStructure(_):
-				handle(raw.as(Types.isAbstract(kind) ? kind : KAny, false));
+			case KAny | KSealed | KUnknown | KStructure(_):
+				handle(raw.as(Types.isAbstract(kind) ? kind : (tested == KSealed ? KSealed : KAny), false));
 			case KHost('haxe.Exception', _):
 				handle(raised.as(kind, true));
 			case KInt | KFloat | KBool | KText | KClass(_, _) | KInterface(_, _) | KEnum(_, _) | KHost(_, _):

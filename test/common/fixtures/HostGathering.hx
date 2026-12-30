@@ -15,6 +15,24 @@ class HostGathering {
 		return joined('-', 'x', 'y');
 	}
 
+	public function summed(...all:Int):Int {
+		var sum:Int = 0;
+		for (one in all)
+			sum += one;
+		return sum;
+	}
+
+	public function noted(mark:String, ?by:Float, ...all:Float):Void {
+		seen += mark + by + all.length;
+	}
+
+	/** Calls the two above, which a script may override. */
+	public function told():String {
+		noted('n', 0.5, 1, 2.5);
+		noted('m');
+		return seen + summed(1, 2, 3) + summed();
+	}
+
 	public static function count(...all:Dynamic):Int {
 		return all.length;
 	}

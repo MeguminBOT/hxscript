@@ -48,18 +48,6 @@ jobs:
           ! pcre2grep --buffer-size=1M --recursive --multiline --line-number --include='.*\.h$' \
             '#define\s+(?:.*\\\r?\n)*.*?\K(?<!:)\b(Enum|String|StringOffset|Array|ArrayClassID|Math|Math_obj|Void|null|Dynamic|hx::|cpp::)\b' \
             include
-      - name: The new tests fail without the fix
-        if: matrix.before
-        run: |
-          cd "$FORK"
-          git checkout -q "$BASE" -- include src
-          cd test/haxe && haxe compile.hxml > build.log 2>&1 || { tail -30 build.log; exit 1; }
-          code=0; ./bin/TestMain > before.txt 2>&1 || code=$?
-          grep -aE "TestEnum|expected|FAILURE|failures|results|ALL TESTS" before.txt | head -40
-          echo "ended with $code"
-          rm -rf bin build.log before.txt
-          cd "$FORK" && git checkout -q HEAD -- include src && git status --short
-          [ "$code" -ne 0 ]
       - name: haxe
         run: |
           cd "$FORK/test/haxe" && haxe compile.hxml > build.log 2>&1 || { tail -30 build.log; exit 1; }

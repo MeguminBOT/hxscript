@@ -541,9 +541,14 @@ class Access {
 		var kind:Kind = Types.substitute(written, bound);
 
 		switch (field.kind) {
-			case KFunction(_):
-				return new Place(body, [owner], kind, parts -> guarded(parts[0], o -> body.make(EField(o.e, name, false), kind, true)),
-					(parts, v) -> body.make(EBinop('=', body.mk(EField(parts[0].e, name, false)), v.e), kind, true));
+			case KFunction(fn):
+				var isCovering:Bool = holder.host != null && Calls.hasHosted(holder.host, name) && Lower.takesRest(body.world.parameters(fn.args, holder.scope));
+				return new Place(body, [owner], kind, parts -> guarded(parts[0], function(o:Term):Term {
+					if (!isCovering)
+						return body.make(EField(o.e, name, false), kind, true);
+					var fixed:Term = body.hold(o);
+					return body.make(Lower.gathering(body.mk(EField(fixed.e, name + Lower.REST, false)), fn.args.length - 1, body.at).e, kind, true);
+				}), (parts, v) -> body.make(EBinop('=', body.mk(EField(parts[0].e, name, false)), v.e), kind, true));
 
 			case KVar(v):
 				var isSure:Bool = v.type != null && !Types.isFree(written);
@@ -836,11 +841,11 @@ class Access {
 					if (gap == GNull && list != null && isSure && Types.isBasic(Types.plain(of)))
 						return indexing('sought', parts, Types.nullable(of), true);
 					return gap == GNull || isSure ? body.make(EArray(parts[0].e, parts[1].e), of, isSure)
-						: indexing('element', [parts[0], parts[1], body.whole(gap)], of, false);
+						: indexing('element', [parts[0], parts[1], toldOf(gap, of)], of, false);
 				}, function(parts:Array<Term>, v:Term):Term {
 					var gap:Gap = list == null || isSure ? GNull : gapOf(list, at, of, false);
 					return gap == GNull ? body.make(EBinop('=', body.mk(EArray(parts[0].e, parts[1].e)), v.e), of, isSure && v.isSure)
-						: indexing('place', [parts[0], parts[1], v, body.whole(gap)], of, false);
+						: indexing('place', [parts[0], parts[1], v, toldOf(gap, of)], of, false);
 				});
 
 			case KMap(key, of) if (owner.isSure):
@@ -866,11 +871,11 @@ class Access {
 				var isList:Bool = list != null && kind.match(KUnknown | KArray(_, _) | KParameter(_, _));
 				return new Place(body, [owner, body.convert.open(key)], of, function(parts:Array<Term>):Term {
 					var gap:Gap = isList ? gapOf(list, at, of, true) : GNull;
-					return gap == GNull ? indexing('get', parts, of, false) : indexing('find', [parts[0], parts[1], body.whole(gap)], of, false);
+					return gap == GNull ? indexing('get', parts, of, false) : indexing('find', [parts[0], parts[1], toldOf(gap, of)], of, false);
 				}, function(parts:Array<Term>, v:Term):Term {
 					var gap:Gap = isList ? gapOf(list, at, of, false) : GNull;
 					return gap == GNull ? indexing('set', [parts[0], parts[1], v], v.kind, false)
-						: indexing('store', [parts[0], parts[1], v, body.whole(gap)], v.kind, false);
+						: indexing('store', [parts[0], parts[1], v, toldOf(gap, of)], v.kind, false);
 				});
 		}
 	}
@@ -905,6 +910,14 @@ class Access {
 		}
 	}
 
+	/** @return What a list has where nothing was put, which the object or the function was told where only a type parameter is written. */
+	function toldOf(gap:Gap, of:Kind):Term {
+		return switch (gap == GShown ? of : KUnknown) {
+			case KParameter(name, _): body.given.gapOf(name) ?? body.whole(gap);
+			case _: body.whole(gap);
+		}
+	}
+
 	/**
 	 * Gives a list another length.
 	 *
@@ -922,7 +935,7 @@ class Access {
 		if (gap == GNull)
 			return null;
 		#end
-		return indexing('resize', [owner, new Term(length.e, length.pos, KUnknown, false), body.whole(gap)], KVoid, true);
+		return indexing('resize', [owner, new Term(length.e, length.pos, KUnknown, false), toldOf(gap, Types.elementOf(owner.kind))], KVoid, true);
 	}
 
 	/** @return What a new vector of that length has as its elements, which its first use tells where it does not say what it will hold. */

@@ -77,6 +77,9 @@ class Ways {
 	 */
 	public static function between(a:CType, b:CType, out:Null<ScriptedAbstract>, held:Null<Array<CType>>, into:Null<ScriptedAbstract>,
 			given:Null<Array<CType>>, reader:Interp, isLiteral:Bool = false):Null<Way> {
+		if (Interp.isAnyType(a) || Interp.isAnyType(b))
+			return new Way(into ?? out, null);
+
 		var left:Array<CType> = out == null ? NONE : filled(out.ways.to, out, held);
 		var right:Array<CType> = into == null ? NONE : filled(into.ways.from, into, given);
 		var gives:Array<Null<CType>> = out == null ? NONE : filled(out.ways.gives, out, held);

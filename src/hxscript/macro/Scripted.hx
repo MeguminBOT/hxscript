@@ -765,6 +765,9 @@ class Scripted {
 					/** The same for those that stand for a structure or a function, which has no path. */
 					var privateShapes:Map<String, ComplexType> = [];
 
+					/** Where a name is written that only `untyped` code may use, such as `setInterval`, `__cpp__` or a field no type has. */
+					var untypedNames:Map<String, Bool> = [];
+
 					/**
 					 * Records a private typedef under the name `getTypedExpr` prints for it.
 					 *
@@ -876,6 +879,12 @@ class Scripted {
 							case TVar(v, _):
 								rememberType(v.t);
 
+							case TIdent(name):
+								untypedNames.set(posKey(t.pos) + '|' + name, true);
+
+							case TField(owner, FDynamic(name)) if (!owner.t.follow().match(TDynamic(_) | TMono(_))):
+								untypedNames.set(posKey(t.pos) + '|' + name, true);
+
 							case TField(_, FStatic(c, _)) | TTypeExpr(TClassDecl(c)):
 								var cls:ClassType = c.get();
 
@@ -965,7 +974,8 @@ class Scripted {
 							 * HashLink's `Std.int` is `untyped $int(x)`, and once inlined into a rebuilt
 							 * constructor `$int` is a name no source outside `untyped` may write.
 							 */
-							case ECall({expr: EConst(CIdent(name))}, params) if (name.startsWith('$')):
+							case ECall({expr: EConst(CIdent(name)), pos: at}, params)
+								if (name.startsWith('$') || untypedNames.exists(posKey(at) + '|' + name)):
 								{
 									pos: x.pos,
 									expr: EUntyped({
@@ -977,6 +987,12 @@ class Scripted {
 
 							case EConst(CIdent(_)) if (sourceNames.exists(posKey(x.pos))):
 								{pos: x.pos, expr: (macro $p{sourceNames.get(posKey(x.pos))}).expr};
+
+							case EConst(CIdent(name)) if (untypedNames.exists(posKey(x.pos) + '|' + name)):
+								{pos: x.pos, expr: EUntyped({pos: x.pos, expr: EConst(CIdent(name))})};
+
+							case EField(owner, member, kind) if (untypedNames.exists(posKey(x.pos) + '|' + member)):
+								{pos: x.pos, expr: EUntyped({pos: x.pos, expr: EField(fix(owner), member, kind)})};
 
 							case EConst(CIdent(name)) if (name.indexOf('`') >= 0):
 								{pos: x.pos, expr: EConst(CIdent(name.replace('`', '_')))};
@@ -1107,7 +1123,7 @@ class Scripted {
 				 */
 				function reemittableConstructor(e:TypedExpr):Null<String> {
 					if (e == null)
-						return null;
+						return 'it has no body on this platform';
 
 					var reason:Null<String> = null;
 

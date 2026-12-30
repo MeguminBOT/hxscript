@@ -186,6 +186,9 @@ class Lower {
 		if (world.declaresGiven(shape))
 			fields.push({name: Params.HELD, meta: [], access: [APublic], kind: KVar({get: null, set: null, expr: null, type: null, isFinal: null})});
 
+		for (name in world.gapsOf(c))
+			fields.push({name: name + Params.GAP, meta: [], access: [APublic], kind: KVar({get: null, set: null, expr: null, type: CTPath(['Int'], null), isFinal: null})});
+
 		if (shape.isSeating() && (shape.above == null || !shape.above.isSeating()))
 			fields.push({name: IS_SEATED, meta: [], access: [APublic], kind: KVar({get: null, set: null, expr: null, type: null, isFinal: null})});
 
@@ -232,7 +235,7 @@ class Lower {
 		var params:Array<Parameter> = world.parameters(args, shape.scope);
 		function compose(body:Body):Composed {
 			var made:Composed = body.settled(expr, () -> body.literals.compose(args, params, expr, gives, null, isMaker ? () -> body.literals.unmade(fn.args[0], gives) : null));
-			return body.given.isAsking ? beginning(made, body.given.receiving(field.name, fn, made.args)) : made;
+			return body.given.isAsking ? beginning(made, [body.given.receiving(field.name, fn, made.args)].concat(body.given.gaps())) : made;
 		}
 
 		body.isLoose = false;
@@ -255,8 +258,6 @@ class Lower {
 			case KFunction(over): takesRest(Types.parameters(over.args, above.scope));
 			case _: hasRest;
 		}
-		if (hasRest && !isStatic && above == null && shape.host != null && Calls.hasHosted(shape.host, field.name))
-			throw new Unsupported('${field.name}, which overrides a function of the host that takes any number of arguments', pos);
 		if (above != null && isGathered != hasRest)
 			throw new Unsupported('${field.name}, which takes any number of arguments and overrides a function that does not, or the other way round', pos);
 		fields.push({
@@ -270,6 +271,10 @@ class Lower {
 
 		if (!hasRest || above != null)
 			return;
+		if (!isStatic && shape.host != null && Calls.hasHosted(shape.host, field.name)) {
+			fields.push(covering(field, composed, gives, ret));
+			return;
+		}
 
 		var owner:Expr = {e: EIdent(isStatic ? World.nameOf(shape.declared) : 'this'), pos: pos};
 		var gathered:Expr = gathering({e: EField(owner, field.name + REST, false), pos: pos}, composed.args.length - 1, pos);
@@ -283,9 +288,25 @@ class Lower {
 			filled.push({name: field.name, meta: [], access: [], kind: KVar({get: null, set: null, expr: gathered, type: null, isFinal: true})});
 	}
 
+	/** @return What the host calls for a function that takes any number of arguments, which gets those in a list as its own does. */
+	static function covering(field:FieldDecl, composed:Composed, gives:Null<Kind>, ret:Null<CType>):FieldDecl {
+		var pos:Position = composed.e.pos;
+		inline function mk(def:ExprDef):Expr
+			return {e: def, pos: pos};
+
+		var call:Expr = mk(ECall(mk(EField(mk(EIdent('this')), field.name + REST, false)), [for (arg in composed.args) mk(EIdent(arg.name))]));
+		var isEmpty:Bool = gives == KVoid || gives == null && composed.gives.kind == KVoid;
+		return {
+			name: field.name,
+			meta: [],
+			access: field.access,
+			kind: KFunction({args: composed.args, expr: mk(EBlock([isEmpty ? call : mk(EReturn(call))])), ret: ret})
+		};
+	}
+
 	/** @return A function that does something first. */
-	static function beginning(composed:Composed, first:Expr):Composed {
-		return {args: composed.args, e: {e: EBlock([first, composed.e]), pos: composed.e.pos}, gives: composed.gives};
+	static function beginning(composed:Composed, first:Array<Expr>):Composed {
+		return {args: composed.args, e: {e: EBlock(first.concat([composed.e])), pos: composed.e.pos}, gives: composed.gives};
 	}
 
 	/** Lets a method the host calls report what it throws, for objects of a class that is marked `@:safe`. */
@@ -479,7 +500,7 @@ class Lower {
 	}
 
 	/** @return Whether the last parameter takes everything that is left. */
-	static function takesRest(params:Array<Parameter>):Bool {
+	public static function takesRest(params:Array<Parameter>):Bool {
 		return Lambda.exists(params, param -> param.rest == true);
 	}
 
@@ -515,9 +536,9 @@ class Lower {
 
 		append(fields, body.frame.statics);
 		if (world.keepsGiven(shape))
-			composed = beginning(composed, body.given.beginning(fn, composed.args));
+			composed = beginning(composed, [body.given.beginning(fn, composed.args)].concat(body.given.gaps()));
 		if (shape.isSeating())
-			composed = beginning(composed, seating(shape, fields, pos));
+			composed = beginning(composed, [seating(shape, fields, pos)]);
 		if (world.isSafe(shape))
 			composed = reporting(body, 'new', composed, KVoid);
 		return {

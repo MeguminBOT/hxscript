@@ -96,7 +96,8 @@ class Types {
 			case CTParent(inner) | CTNamed(_, inner): kindOf(inner, within, bound);
 			case CTOpt(inner) | CTPath(['Null'], [inner]): nullable(kindOf(inner, within, bound));
 			case CTPath(['Dynamic'], [CTNamed(name, by)]): bound?.get(name) ?? KParameter(name, constraint(by, within, bound));
-			case CTPath(['Dynamic'] | ['Any'] | ['Class'] | ['Enum'], _): KAny;
+			case CTPath(['Dynamic'] | ['Class'] | ['Enum'], _): KAny;
+			case CTPath(['Any'], _): KSealed;
 			case CTPath(['Void'], _): KVoid;
 			case CTPath(['Int'], _): KInt;
 			case CTPath(['Float'] | ['Single'], _): KFloat;
@@ -266,7 +267,7 @@ class Types {
 	 */
 	public static function nullable(kind:Kind):Kind {
 		return switch (kind) {
-			case KUnknown | KAny | KNothing | KVoid | KNever | KNull(_): kind;
+			case KUnknown | KAny | KSealed | KNothing | KVoid | KNever | KNull(_): kind;
 			case _: KNull(kind);
 		}
 	}
@@ -544,8 +545,13 @@ class Types {
 		var joined:Kind = KNever;
 		for (kind in given)
 			joined = join(joined, substitute(kind, open));
+		if (joined != KUnknown)
+			return isBlank(joined) && !holdsOpen(joined) ? wanted : joined;
 
-		return joined == KUnknown || isBlank(joined) ? wanted : joined;
+		var found:Map<String, Kind> = [];
+		for (kind in given)
+			infer(wanted, substitute(kind, open), found);
+		return substitute(wanted, [for (name => kind in found) if (!isBlank(kind)) name => kind]);
 	}
 
 	/**
@@ -553,7 +559,7 @@ class Types {
 	 * @return What a field, an element or a result of it is, when nothing else tells.
 	 */
 	public static function within(kind:Kind):Kind {
-		return solid(kind) == KAny ? KAny : KUnknown;
+		return isAnything(kind) ? KAny : KUnknown;
 	}
 
 	/** @return Whether a list with such elements written in its type holds nothing else. Where it does not keep them as what they are, a number, a condition or a text can be anything. */
@@ -583,10 +589,18 @@ class Types {
 		return isPacked(wanted) && !isPacked(kind) && kind != KNever && kind != KNothing;
 	}
 
+	/** @return Whether it is declared as what may hold anything, `Dynamic` or `Any`. */
+	public static function isAnything(kind:Kind):Bool {
+		return switch (solid(kind)) {
+			case KAny | KSealed: true;
+			case _: false;
+		}
+	}
+
 	/** @return Whether only the value itself tells what it is. */
 	public static function isOpen(kind:Kind):Bool {
 		return switch (solid(kind)) {
-			case KUnknown | KAny | KParameter(_) | KCaught(_) | KNothing | KOpen(_): true;
+			case KUnknown | KAny | KSealed | KParameter(_) | KCaught(_) | KNothing | KOpen(_): true;
 			case _: false;
 		}
 	}
@@ -779,8 +793,8 @@ class Types {
 	 */
 	public static function equal(a:Kind, b:Kind, takesAll:Bool):Fit {
 		return switch ([solid(a), solid(b)]) {
-			case [KNever | KNothing | KOpen(_), _] | [_, KParameter(_) | KOpen(_)] | [KAny, KAny]: Yes;
-			case [_, KAny]: takesAll ? Yes : No;
+			case [KNever | KNothing | KOpen(_), _] | [_, KParameter(_) | KOpen(_)] | [KAny, KAny] | [KSealed, KSealed]: Yes;
+			case [_, KAny] | [KAny, KSealed]: takesAll ? Yes : No;
 			case [KUnknown | KParameter(_) | KCaught(_), _] | [_, KUnknown | KCaught(_)]: Maybe;
 			case [KConstant(x), KConstant(y)]: isSameConstant(x, y) ? Yes : Maybe;
 			case [KArray(x, _), KArray(y, _)]: equal(x, y, takesAll);
@@ -833,7 +847,7 @@ class Types {
 				var held:Null<Kind> = a.kindOf(field.name);
 				if (held == null ? !a.isLiteral() || !b.isOptional(field.name) : false)
 					return No;
-				if (held != null && solid(held) != KAny && !((held == KUnknown || held.match(KNull(KOpen(_)))) && a.isLiteral()))
+				if (held != null && !isAnything(held) && !((held == KUnknown || held.match(KNull(KOpen(_)))) && a.isLiteral()))
 					found = found.and(equal(held, b.kindOf(field.name), true));
 			}
 			return found;
@@ -863,8 +877,8 @@ class Types {
 	 */
 	public static function fits(from:Kind, to:Kind):Fit {
 		return switch ([from, to]) {
-			case [_, KUnknown | KAny | KParameter(_) | KOpen(_)] | [KOpen(_), _]: Yes;
-			case [KUnknown | KAny | KParameter(_) | KCaught(_), _]: Maybe;
+			case [_, KUnknown | KAny | KSealed | KParameter(_) | KOpen(_)] | [KOpen(_), _]: Yes;
+			case [KUnknown | KAny | KSealed | KParameter(_) | KCaught(_), _]: Maybe;
 			case [KNothing | KNever, _]: Yes;
 			case [KNull(a), _]: fits(a, solid(to));
 			case [_, KNull(b)]: fits(from, b);
@@ -1100,6 +1114,7 @@ class Types {
 			case KConstant(e): CTExpr(e);
 			case KOpen(slot) if (slot.kind != null): told(slot.kind, depth);
 			case KUnknown | KOpen(_): Shapes.PLAIN;
+			case KSealed: CTPath(['Any'], null);
 			case _: written(kind);
 		}
 	}

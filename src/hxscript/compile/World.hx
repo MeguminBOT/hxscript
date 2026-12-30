@@ -44,6 +44,9 @@ class World {
 	/** What is put into parameters and variables no type is written at, where that is a value of an abstract. */
 	var taught:ObjectMap<{}, Kind> = new ObjectMap();
 
+	/** The type parameters of classes and functions whose lists have to be told whether they hold null where nothing was put, by the declarations. */
+	var gapped:ObjectMap<{}, Array<String>> = new ObjectMap();
+
 	/** What the variable is called that keeps an instance's own value of a name the host puts into reach, behind that name. */
 	public static inline var OWN:String = '@own';
 
@@ -224,6 +227,19 @@ class World {
 		return names;
 	}
 
+	/** @return The type parameters of a class or a function that have to be told whether null is given for them, by the declaration. */
+	public function gapsOf(by:{}):Array<String> {
+		return gapped.get(by) ?? [];
+	}
+
+	/** Takes note of one of those. */
+	public function needGap(by:{}, name:String):Void {
+		if (!gapped.exists(by))
+			gapped.set(by, []);
+		gapped.get(by).push(name);
+		isOutdated = true;
+	}
+
 	/** @return Whether the objects of a class keep what is given for type parameters, as the class or one of its bases asks for that. */
 	public function keepsGiven(shape:Shape):Bool {
 		return asksGiven(shape) || shape.above != null && keepsGiven(shape.above);
@@ -236,7 +252,7 @@ class World {
 
 	function asksGiven(shape:Shape):Bool {
 		if (together.get(shape.type.path) == shape.type)
-			return Params.areAsked(shape.declaration().asks);
+			return Params.areAsked(shape.declaration().asks) || gapped.exists(shape.declaration());
 
 		var made:Null<Class<Dynamic>> = shape.scope.environment?.compiled.get(shape.type.path);
 		return made != null && Type.getInstanceFields(made).indexOf(Params.HELD) >= 0;

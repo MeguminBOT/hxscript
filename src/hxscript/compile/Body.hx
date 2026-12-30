@@ -147,7 +147,8 @@ class Body {
 	public function open(fn:FunctionDecl):Void {
 		params = fn.params ?? [];
 		asks = fn.asks;
-		given.isAsking = Params.areAsked(asks);
+		given.fn = fn;
+		given.isAsking = Params.areAsked(asks) || world.gapsOf(fn).length > 0;
 	}
 
 	/**
@@ -542,14 +543,26 @@ class Body {
 
 	/** Writes a value nobody asked for, when working it out does something. */
 	public function drop(term:Term):Void {
-		switch (term.e.e) {
+		for (e in remains(term.e))
+			out.push(e);
+	}
+
+	/** @return What is left to do of a value nobody asked for. */
+	static function remains(e:Expr):Array<Expr> {
+		return switch (e.e) {
 			case EIdent(_) | EConst(_) | EFunction(_, _, _, _, _):
+				[];
 			case ETernary(cond, yes, no):
-				put(EIf(cond, {e: EBlock([yes]), pos: yes.pos}, {e: EBlock([no]), pos: no.pos}));
+				var taken:Array<Expr> = remains(yes);
+				var other:Array<Expr> = remains(no);
+				if (taken.length == 0 && other.length == 0)
+					remains(cond);
+				else
+					[{e: EIf(cond, {e: EBlock(taken), pos: yes.pos}, other.length == 0 ? null : {e: EBlock(other), pos: no.pos}), pos: e.pos}];
 			case ECheckType(inner, _) | ECast(inner, _):
-				drop(new Term(inner.e, inner.pos, KUnknown, false));
+				remains(inner);
 			case _:
-				out.push(term.e);
+				[e];
 		}
 	}
 
@@ -709,6 +722,7 @@ class Body {
 			case [KInt, KFloat] | [KFloat, KInt]: KUnknown;
 			case [KUnknown, _] | [_, KUnknown]: KUnknown;
 			case [KAny, _] | [_, KAny]: KAny;
+			case [KSealed, _] | [_, KSealed]: KSealed;
 			case [KMap(KUnknown, x), KMap(_, y)]: KMap(KUnknown, Types.join(x, y));
 			case [x, y] if (!isNullable(a) && isNullable(b) && !Types.isBasic(y)): Types.join(a, y);
 			case _: Types.join(a, b);
@@ -777,7 +791,7 @@ class Body {
 			case EBinop(op, a, b): operators.binary(op, a, b, want);
 			case EUnop(op, isPrefix, a): operators.unary(op, isPrefix, a, want);
 			case ECall(callee, args): left(e, calls.call(callee, args, want), false);
-			case ENew(path, args): left(e, calls.construct(path, args, want), true);
+			case ENew(path, args): left(e, calls.construct(path, args, want, e), true);
 			case EArrayDecl(list): left(e, literals.list(list, abstracts.wishedList(want)), false);
 			case EObject(fields): literals.structure(fields, abstracts.wish(want, kind -> kind.match(KStructure(_))));
 			case EFunction(args, body, name, ret):

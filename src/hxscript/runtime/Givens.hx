@@ -3,6 +3,7 @@ package hxscript.runtime;
 #if (hxscript_cppia || hxscript_hl)
 import haxe.Unserializer;
 import hxscript.proxy.TypeProxy;
+import hxscript.runtime.Gaps.Gap;
 import hxscript.syntax.Expr;
 import hxscript.types.ScriptedClass;
 import hxscript.types.TypeParams;
@@ -77,9 +78,13 @@ class Givens {
 	 * @param text What it declares.
 	 * @param of What is given for those of the object it runs on, or null.
 	 * @param args What it was called with.
+	 * @param isAsked Whether that counts too, not only what it is handed.
 	 * @return What is in its reach.
 	 */
-	public static function received(f:String, home:String, text:String, of:Null<Givens>, args:Array<Dynamic>):Givens {
+	public static function received(f:String, home:String, text:String, of:Null<Givens>, args:Array<Dynamic>, isAsked:Bool):Null<Givens> {
+		if (!isAsked && !TypeParams.isHanded(f))
+			return of;
+
 		var declared:Declared = read(text);
 		var made:Givens = new Givens(home, declared, TypeParams.received(f, declared.names.length), args);
 		made.more = of;
@@ -93,9 +98,13 @@ class Givens {
 	 * @param home The class.
 	 * @param text What it declares.
 	 * @param args What the constructor was given.
+	 * @param isAsked Whether that counts too, not only what is handed on.
 	 * @return What the object keeps from now on.
 	 */
-	public static function begun(held:Null<Givens>, home:String, text:String, args:Array<Dynamic>):Givens {
+	public static function begun(held:Null<Givens>, home:String, text:String, args:Array<Dynamic>, isAsked:Bool):Null<Givens> {
+		if (!isAsked && held == null && TypeParams.made?.of != home)
+			return null;
+
 		var declared:Declared = read(text);
 		if (held == null)
 			return new Givens(home, declared, TypeParams.takenBy(home), args);
@@ -177,6 +186,22 @@ class Givens {
 			case CTExpr({e: EConst(CString(v))}): v;
 			case CTExpr(e): readerAt(from)?.expr(e) ?? Compiled.unknown(name);
 			case _: Compiled.unknown(name);
+		}
+	}
+
+	/**
+	 * @param by What is given for the type parameters in reach, or null.
+	 * @param from Where one is named.
+	 * @param name That one.
+	 * @return What a list of such values has where nothing was put.
+	 */
+	public static function gap(by:Null<Givens>, from:String, name:String):Gap {
+		return switch (by?.of(from, name)) {
+			case CTPath(['Null'], _) | CTOpt(_): GNull;
+			case CTPath(['Int'], _): GWhole;
+			case CTPath(['Float'], _): GNumber;
+			case CTPath(['Bool'], _): GTruth;
+			case _: GShown;
 		}
 	}
 

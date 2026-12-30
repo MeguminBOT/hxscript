@@ -239,6 +239,7 @@ class Construction {
 		var isLast:Bool = lineage[level].isOverBare && last == 0 && (declared ?? above) != null && !lineage[level].firstValues.asksAbove;
 		if (levels.length == 0 && !isLast)
 			return null;
+		var isPlaced:Bool = hostClass == null || lineage[lineage.length - 1].hostConstructor() != null;
 
 		return Interp.closure(function(args:Array<Dynamic>, isCalled:Bool):Dynamic {
 			interp.keepCall(function():Void {
@@ -251,7 +252,7 @@ class Construction {
 			if (declared != null || above != null)
 				return Interp.handOn(null, declared ?? above, args, isCalled);
 			Interp.unboxed(args);
-			return host == null ? null : Reflect.callMethod(null, host, hostClass == null ? args : ArgumentTools.forConstructor(hostClass, args, interp));
+			return host == null ? null : Reflect.callMethod(null, host, isPlaced ? args : ArgumentTools.forConstructor(hostClass, args, interp));
 		});
 	}
 

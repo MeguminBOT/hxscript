@@ -44,18 +44,22 @@ jobs:
             haxelib dev hxcpp "$RUNNER_TEMP/hxcpp"
           fi
           haxelib path hxcpp
+      - name: No trigraphs in the texts of a host
+        if: matrix.version == 'release'
+        run: |
+          at="$(haxelib path hxcpp | head -1)toolchain/linux-toolchain.xml"
+          sed -i 's/-std=c++11/-std=gnu++11/' "$at"
+          grep -n "std=" "$at"
       - name: Patch
         if: matrix.patched
-        run: |
-          if [ "${{ matrix.version }}" = fork ]; then
-            python3 patches/apply-hxcpp.py --check
-          else
-            python3 patches/apply-hxcpp.py
-          fi
+        run: python3 patches/apply-hxcpp.py
       - name: Haxe's own tests
         run: sh test/lib/haxe-tests.sh
       - name: Suites
         run: sh test/run.sh cpp
+      - name: What failed in them
+        if: ${{ failure() }}
+        run: grep -a -h -A2 "FAIL" bin_test/*.out | head -120
       - name: Conformance
         if: ${{ !cancelled() }}
         run: sh test/lib/conformance.sh hxcpp-interp hxcpp-cppia hxcpp-cppia-jit

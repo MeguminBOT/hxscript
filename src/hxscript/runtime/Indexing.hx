@@ -1,6 +1,7 @@
 package hxscript.runtime;
 
 import hxscript.error.InterpException;
+import hxscript.proxy.ReflectProxy;
 import hxscript.types.AbstractTools;
 import hxscript.types.AbstractValue;
 
@@ -17,7 +18,7 @@ import hxscript.types.AbstractValue;
 @:keep
 class Indexing {
 	/**
-	 * Reads at an index or a key.
+	 * Reads at an index or a key. Of anything but a list or a map a text names a field.
 	 *
 	 * @param o What is being read from.
 	 * @param i The index or key.
@@ -36,7 +37,7 @@ class Indexing {
 		if (o == null)
 			throw new InterpException(null, 'Null access to element $i');
 
-		return o[i];
+		return i is String ? ReflectProxy.field(o, i) : o[i];
 	}
 
 	/**
@@ -68,7 +69,10 @@ class Indexing {
 		if (o == null)
 			throw new InterpException(null, 'Null access to element $i');
 
-		o[i] = v;
+		if (i is String)
+			ReflectProxy.setField(o, i, v);
+		else
+			o[i] = v;
 		return v;
 	}
 

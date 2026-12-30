@@ -111,7 +111,7 @@ class Assigning extends HostSilent {
 }
 
 /** Declares one itself. */
-class Holding {
+@:keep class Holding {
 	public var a:Int = 1;
 
 	public function new() {}

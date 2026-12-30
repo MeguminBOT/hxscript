@@ -116,6 +116,8 @@ class Convert {
 				return open(term);
 			case KAny:
 				return (Types.isAbstract(term.kind) ? body.abstracts.asDynamic(term) : term).as(KAny, false);
+			case KSealed:
+				return term.as(KSealed, false);
 			case KNull(of):
 				return orNull(term, of);
 			case KAbstract(_, _):
@@ -132,11 +134,11 @@ class Convert {
 			case KInt: basic(term, KInt, 'int');
 			case KFloat: basic(term, KFloat, 'float');
 			case KBool: basic(term, KBool, 'bool');
-			case KText if (Types.solid(term.kind) == KAny): body.helper('text', [term], KText);
+			case KText if (Types.isAnything(term.kind)): body.helper('text', [term], KText);
 			case KText: basic(term, KText, 'string');
-			case KArray(_, _) | KMap(_, _) | KHost(_, _) | KStructure(_) if (Types.solid(term.kind) == KAny): term.as(Types.loosened(kind), false);
+			case KArray(_, _) | KMap(_, _) | KHost(_, _) | KStructure(_) if (Types.isAnything(term.kind)): term.as(Types.loosened(kind), false);
 			case KArray(of, isFixed): list(term, of, isFixed);
-			case KMap(key, _) if (Types.solid(term.kind).match(KMap(KNever | KOpen(_), _)) && !key.match(KNever | KOpen(_) | KUnknown | KAny)):
+			case KMap(key, _) if (Types.solid(term.kind).match(KMap(KNever | KOpen(_), _)) && !key.match(KNever | KOpen(_) | KUnknown | KAny | KSealed)):
 				body.helper('settled', [term, body.literals.newMap(key)], kind, term.isSure);
 			case KMap(_, _): isMap(term.kind) ? term.as(kind, term.isSure) : body.helper('mapped', [certain(term, kind)], kind);
 			case KCallable(takes, _):
