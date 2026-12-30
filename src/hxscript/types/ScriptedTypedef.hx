@@ -169,6 +169,8 @@ class ScriptedTypedef implements IScriptedType {
 					}
 				} else {
 					alias = baseInterp.typeNamed(fullPath) ?? baseInterp.resolve(fullPath);
+					if (alias is ScriptedTypedef && (cast alias : ScriptedTypedef).alias != null)
+						alias = (cast alias : ScriptedTypedef).alias;
 				}
 
 				if (alias == null)

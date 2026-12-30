@@ -160,12 +160,16 @@ class Keep {
 
 	#if macro
 	/**
-	 * Marks the fields of a class the compiler had loaded before `run` could ask for the metadata, as it does with
-	 * `haxe.Exception`.
+	 * Marks a type of a module that is to be kept: one beside the type the module is named after, or a class the compiler
+	 * had loaded before `run` could ask for the metadata, as it does with `haxe.Exception`.
 	 */
 	static function mark(type:Type):Void {
 		var cls:Null<ClassType> = switch (type) {
 			case TInst(ref, _): ref.get();
+			case TEnum(ref, _):
+				if (!ref.get().meta.has(':keep'))
+					ref.get().meta.add(':keep', [], ref.get().pos);
+				null;
 			default: null;
 		};
 

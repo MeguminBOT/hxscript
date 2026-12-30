@@ -855,10 +855,10 @@ class Interp {
 		if (result != undeclared)
 			return result;
 
-		if (op == '+' && (a is String || b is String))
+		var made:Null<ScriptedAbstract> = builtin;
+		if (op == '+' && made == null && (a is String || b is String))
 			return joinedText(a, b, e1, e2);
 
-		var made:Null<ScriptedAbstract> = builtin;
 		var l:Dynamic = AbstractTools.underlying(a);
 		var r:Dynamic = AbstractTools.underlying(b);
 		var raw:Dynamic = switch (op) {
@@ -12471,10 +12471,13 @@ class Interp {
 		} else {
 			var isOwn:Bool = t.match(CTPath(['Dynamic'], [CTNamed(_ == cl => true, _)]));
 			c = cl == 'Dynamic' || isOwn ? null : typeNamed(cl);
-			if (TypeParams.any && c is ScriptedTypedef && (cast c : ScriptedTypedef).alias is ScriptedClass) {
-				c = (cast c : ScriptedTypedef).alias;
-				if (classGiven(t, c) == null)
-					t = CTPath(cl.split('.'), null);
+			if (TypeParams.any && (c is ScriptedTypedef || c is ScriptedClass && (cast c : ScriptedClass).isGeneric)) {
+				var named:Null<ScriptedTypedef> = typedefNamed(cl);
+				if (named != null && named.alias is ScriptedClass) {
+					c = named.alias;
+					if (classGiven(t, c) == null)
+						t = CTPath(cl.split('.'), null);
+				}
 			}
 			if (c == null && t != null && TypeParams.isName(t))
 				switch (given(t)) {
