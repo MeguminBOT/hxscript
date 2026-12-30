@@ -291,7 +291,7 @@ class TypeProxy {
 			var e:ICustomEnumType = cast e;
 			return e.typeCreateEnum(constr, params);
 		} else if (namesScript(e, params)) {
-			return new HostEnumValue(ValueType, constr, params);
+			return ofKind(constr, params[0]);
 		} else {
 			return Type.createEnum(aClass(e), constr, params);
 		}
@@ -315,7 +315,7 @@ class TypeProxy {
 			var e:ICustomEnumType = cast e;
 			return e.typeCreateEnumIndex(index, params);
 		} else if (namesScript(e, params)) {
-			return new HostEnumValue(ValueType, Type.getEnumConstructs(e)[index], params);
+			return ofKind(Type.getEnumConstructs(e)[index], params[0]);
 		} else {
 			return Type.createEnumIndex(aClass(e), index, params);
 		}
@@ -394,8 +394,9 @@ class TypeProxy {
 		return Type.typeof(v);
 	}
 
+	/** @return A value of `ValueType` that names a type of a script. */
 	static function ofKind(kind:String, t:Dynamic):Dynamic {
-		t = inForce(t);
+		t = Lending.given(inForce(t));
 		return t is IScriptedType ? new HostEnumValue(ValueType, kind, [t]) : Type.createEnum(ValueType, kind, [t]);
 	}
 

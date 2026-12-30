@@ -498,7 +498,9 @@ class AbstractWriter {
 
 	/** @return How the host's function hands an argument on. */
 	function handed(arg:Taken):Expr {
-		return arg.isRest ? {expr: EUnop(OpSpread, false, macro $i{arg.name}), pos: pos} : macro $i{arg.name};
+		if (arg.isRest)
+			return {expr: EUnop(OpSpread, false, macro $i{arg.name}), pos: pos};
+		return Members.isClass(arg.t) ? macro cast hxscript.types.Lending.given($i{arg.name}) : macro $i{arg.name};
 	}
 
 	/** @return The call of a member, as the host writes it. */
@@ -521,7 +523,7 @@ class AbstractWriter {
 				{
 					name: arg.name,
 					opt: arg.opt && arg.value == null,
-					type: arg.isRest ? TPath({pack: [], name: 'Array', params: [TPType(hostType(arg.t))]}) : hostType(arg.t),
+					type: arg.isRest ? TPath({pack: [], name: 'Array', params: [TPType(hostType(arg.t))]}) : Members.isClass(arg.t) ? macro :Dynamic : hostType(arg.t),
 					value: arg.value
 				}
 		];

@@ -16,6 +16,10 @@
 # -D hxscript_no_keep turns this off.
 --macro hxscript.macro.Keep.run()
 
+# On HashLink, has `Type` of the program know the classes of interpreted scripts, so that the host can make
+# objects by one it is handed.
+--macro hxscript.macro.Lending.start()
+
 # The four setup steps, driven by which game libraries this build has. Runs inside
 # onAfterInitMacros, so it does not matter whether -lib flixel comes before or after -lib hxscript.
 #

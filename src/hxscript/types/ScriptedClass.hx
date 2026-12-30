@@ -236,6 +236,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 
 		interp = Type.createInstance(Config.interpClass, []);
 		interp.canDefer = true;
+		Lending.start();
 	}
 
 	/**
@@ -1640,6 +1641,11 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	#if cpp
 	/** Makes an object of the bridge that shows the host its members, see `Shown`. */
 	var maker:Null<Void->Dynamic> = null;
+	#end
+
+	#if (cpp || hl)
+	/** What the host has for this class while it is interpreted, see `Lending`. */
+	var lent:Null<Class<Dynamic>> = null;
 	#end
 
 	/** @return An object of the bridge nothing has run for yet. */
