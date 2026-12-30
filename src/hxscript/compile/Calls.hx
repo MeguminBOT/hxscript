@@ -485,7 +485,7 @@ class Calls {
 			name = Lower.START;
 		var callee:Expr = body.mk(EField(owner, given.rest == null ? name : name + Lower.REST, false));
 		var kind:Kind = Types.loosened(Types.substitute(gives, given.bound));
-		var isSure:Bool = isGiven && !Types.isFree(gives);
+		var isSure:Bool = isGiven && !Types.isUnplaced(gives);
 		return body.make(ECall(body.mk(callee.e), args), kind, isSure || kind == KVoid);
 	}
 
@@ -553,7 +553,7 @@ class Calls {
 				case KCallable(params, gives):
 					var given:Given = arrange(params, args, []);
 					var kind:Kind = Types.loosened(Types.substitute(gives, given.bound));
-					return body.make(ECall(callee, given.args), kind, kind == KVoid || !Types.isFree(gives) && !Types.isOpen(gives));
+					return body.make(ECall(callee, given.args), kind, kind == KVoid || !Types.isUnplaced(gives) && !Types.isOpen(gives));
 				case _:
 			}
 

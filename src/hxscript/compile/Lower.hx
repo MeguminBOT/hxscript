@@ -675,7 +675,7 @@ class Lower {
 				case KFunction(fn):
 					[
 						for (param in Types.parameters(fn.args, holder.scope)) {
-							var isKnown:Bool = param.rest != true && !param.opt && !Types.isFree(param.kind) && !Types.isOpen(param.kind);
+							var isKnown:Bool = param.rest != true && !param.opt && !Types.isUnplaced(param.kind) && !Types.isOpen(param.kind);
 							{name: param.name, t: isKnown ? Types.written(param.kind) : null, opt: param.opt};
 						}
 					];

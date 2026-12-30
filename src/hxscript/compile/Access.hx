@@ -377,7 +377,7 @@ class Access {
 		switch (field.kind) {
 			case KVar(v):
 				var kind:Kind = body.world.held(holder, field);
-				var isSure:Bool = v.type != null && !Types.isFree(kind);
+				var isSure:Bool = v.type != null && !Types.isUnplaced(kind);
 				var base:Expr = body.mk(EIdent('super'));
 				return new Place(body, [], kind, function(parts:Array<Term>):Term {
 					return v.get == 'get' ? body.make(ECall(body.mk(EField(base, 'get_$name', false)), []), kind, isSure) : ofInstance(body.self(), holder, field, body.paramsAt(holder)).read();
@@ -469,7 +469,7 @@ class Access {
 	function open(owner:Term, name:String):Place {
 		var known:Null<Kind> = Known.fieldOf(owner.kind, name);
 		if (known != null && owner.isSure)
-			return new Place(body, [owner], known, parts -> guarded(parts[0], o -> body.make(EField(o.e, name, false), known, !Types.isFree(known))), null);
+			return new Place(body, [owner], known, parts -> guarded(parts[0], o -> body.make(EField(o.e, name, false), known, !Types.isUnplaced(known))), null);
 
 		if (known == null && !Types.isOpen(owner.kind) && body.calls.isBrought(owner.kind, name))
 			return fixed(body.calls.brought(owner, name));
@@ -551,7 +551,7 @@ class Access {
 				}), (parts, v) -> body.make(EBinop('=', body.mk(EField(parts[0].e, name, false)), v.e), kind, true));
 
 			case KVar(v):
-				var isSure:Bool = v.type != null && !Types.isFree(written);
+				var isSure:Bool = v.type != null && !Types.isUnplaced(written);
 				var isStored:Bool = ScriptedClass.isStored(field, v);
 
 				var made:Place = null;
@@ -645,7 +645,7 @@ class Access {
 
 			case KVar(v):
 				var isConstant:Bool = ScriptedClass.isConstantField(field);
-				var isSure:Bool = (v.type != null || isConstant) && !Types.isFree(kind) && !Types.isOpen(kind);
+				var isSure:Bool = (v.type != null || isConstant) && !Types.isUnplaced(kind) && !Types.isOpen(kind);
 				var isStored:Bool = ScriptedClass.isStored(field, v);
 				var isOwn:Bool = holder == body.shape;
 

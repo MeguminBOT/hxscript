@@ -380,6 +380,18 @@ class Types {
 		}
 	}
 
+	/**
+	 * @return Whether a type parameter decides what a value is kept as. An object is one of its class whatever the
+	 *         parameters of that stand for.
+	 */
+	public static function isUnplaced(kind:Kind):Bool {
+		return switch (kind) {
+			case KClass(_, _) | KInterface(_, _) | KEnum(_, _) | KHost(_, _): false;
+			case KNull(of): isUnplaced(of);
+			case _: isFree(kind);
+		}
+	}
+
 	/** @return What it is by what was told so far, where that is left open as a whole. */
 	public static function known(kind:Kind):Kind {
 		return switch (kind) {

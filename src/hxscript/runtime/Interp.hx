@@ -11872,7 +11872,16 @@ class Interp {
 		 * did not, which read as `Null Function Pointer` rather than as anything to do with
 		 * iterating. Nothing else needs the wrapper, so nothing else pays for it.
 		 */
-		return (v is IScriptedInstance) ? new SlotIterator(has, next) : v;
+		return isWrapped(v) ? new SlotIterator(has, next) : v;
+	}
+
+	/**
+	 * @param v Something with a `hasNext` and a `next`.
+	 * @return Whether a loop cannot call these on it directly: HashLink does not call what a variable holds, which is where
+	 *         a compiled class keeps a function that can be given another value.
+	 */
+	inline function isWrapped(v:Dynamic):Bool {
+		return #if hl isOfScript(v) #else v is IScriptedInstance #end;
 	}
 
 	/**
@@ -11905,7 +11914,7 @@ class Interp {
 		if (has == null || next == null)
 			error(EInvalidIterator(v));
 
-		return (v is IScriptedInstance) ? new SlotIterator(has, next) : v;
+		return isWrapped(v) ? new SlotIterator(has, next) : v;
 	}
 
 	/**

@@ -1,8 +1,13 @@
 package hxscript.compile;
 
 #if (hxscript_cppia || hxscript_hl)
+import hxscript.runtime.Origin;
 import hxscript.syntax.Expr;
 import hxscript.syntax.ExprTools;
+import hxscript.syntax.Spot;
+import hxscript.types.ScriptedAbstract;
+import hxscript.types.ScriptedClass;
+import hxscript.types.ScriptedTypedef;
 import hxscript.types.TypeCollection;
 
 /** How a function takes its arguments and gives its result, as the types of the places they are kept in. */
@@ -54,6 +59,7 @@ class Plan {
  * The place of a value is the name of what a back end keeps it in: `Int`, `Float` and `Bool` for those, `Void` for no
  * result, `Dynamic` for what can be anything, and names of the back end's own.
  */
+@:access(hxscript.types.ScriptedClass)
 class Layout {
 	/** The types of the batch by path. */
 	var plans:Map<String, Plan> = [];
@@ -67,7 +73,7 @@ class Layout {
 	/** The names of members that are given another value on something nobody knows the type of. */
 	var assigned:Map<String, Bool> = [];
 
-	/** The names of members that modules which stay interpreted give another value. */
+	/** The names of members that modules which stay interpreted give another value, on something that may be of a compiled class. */
 	var apart:Map<String, Bool> = [];
 
 	/** The names of methods that are called as those of a base class. */
@@ -78,9 +84,9 @@ class Layout {
 
 	/**
 	 * @param modules The declarations of every module of the batch, as they are written.
-	 * @param left Those of the modules that stay interpreted, as they were read.
+	 * @param left The modules that stay interpreted.
 	 */
-	public function new(modules:Array<Array<ModuleDecl>>, left:Array<Array<ModuleDecl>>) {
+	public function new(modules:Array<Array<ModuleDecl>>, left:Array<Module>) {
 		var types:Array<{plan:Plan, fields:Array<FieldDecl>}> = [];
 		for (decls in modules)
 			collect(decls, types);
@@ -92,16 +98,17 @@ class Layout {
 					case _:
 				}
 
-		for (decls in left)
-			for (decl in decls)
-				switch (decl.d) {
-					case DClass({fields: fields}) | DAbstract({fields: fields}):
-						for (field in fields)
-							written(field.kind);
-					case DField(field):
-						written(field.kind);
-					case _:
-				}
+		var functions:Map<String, Bool> = [];
+		for (type in types)
+			for (field in type.fields)
+				if (field.kind.match(KFunction(_)))
+					functions.set(field.name, true);
+		for (module in left)
+			for (type in module.inOrder()) {
+				var held:Null<ScriptedClass> = type is ScriptedAbstract ? (cast type : ScriptedAbstract).impl : type is ScriptedClass ? cast type : null;
+				if (held != null)
+					written(held, functions);
+			}
 
 		for (type in types)
 			for (field in type.fields)
@@ -165,20 +172,51 @@ class Layout {
 		}
 	}
 
-	/** Notes every name an interpreted module assigns to as a field. */
-	function written(kind:FieldKind):Void {
-		function search(e:Expr):Void {
-			switch (e.e) {
-				case EBinop('=', {e: EField(_, name, _)}, _):
-					apart.set(name, true);
-				case _:
-			}
-			ExprTools.iter(e, search);
-		}
+	/**
+	 * Notes what an interpreted class assigns to that may be a function of a compiled one.
+	 *
+	 * @param within The class.
+	 * @param functions The names of the functions of the batch.
+	 */
+	function written(within:ScriptedClass, functions:Map<String, Bool>):Void {
+		var origin:Origin = new Origin(within.interp, within);
+		for (piece in Spot.piecesOf(within.decl.fields))
+			new Spot([piece.root]).visit(function(use:Spot):Bool {
+				switch (use.e.e) {
+					case EBinop('=', target = {e: EField(owner, name, _)}, _) if (functions.exists(name) && !apart.exists(name)):
+						var t:Null<CType> = origin.of(use.at(target).at(owner));
+						var holder:Null<Plan> = t == null ? null : planOf(t, within);
+						if (holder != null && methodOf(holder, name) != null)
+							rebound.set(root(holder, name).path + '.' + name, true);
+						else if (t == null || !isVariable(t, name, within))
+							apart.set(name, true);
+					case _:
+				}
+				return false;
+			});
+	}
 
-		switch (kind) {
-			case KFunction({expr: e}) | KVar({expr: e}) if (e != null): search(e);
-			case _:
+	/** @return The plan of the class of the batch that a type names, or null. */
+	function planOf(t:CType, within:ScriptedClass):Null<Plan> {
+		return switch (t) {
+			case CTPath(['Null'], [inner]): planOf(inner, within);
+			case CTPath(path, _):
+				var type:Dynamic = within.interp.typeNamed(path.join('.'));
+				type is ScriptedClass ? of(World.pathOf(cast type)) : null;
+			case _: null;
+		}
+	}
+
+	/** @return Whether a type is known to have a variable of a name, which no class that is one of it has a function for. */
+	static function isVariable(t:CType, name:String, within:ScriptedClass):Bool {
+		return switch (t) {
+			case CTPath(['Null'], [inner]): isVariable(inner, name, within);
+			case CTAnon(fields): Lambda.exists(fields, field -> field.name == name);
+			case CTPath(path, _):
+				var type:Dynamic = within.interp.typeNamed(path.join('.'));
+				type is ScriptedClass ? (cast type : ScriptedClass).isDeclared(name) && !(cast type : ScriptedClass).declaresMethod(name)
+					: type is ScriptedTypedef && Lambda.exists((cast type : ScriptedTypedef).structFieldTypes ?? [], field -> field.name == name);
+			case _: false;
 		}
 	}
 
@@ -371,6 +409,7 @@ class Layout {
 	public static function pathOf(t:Null<CType>):Null<String> {
 		return switch (t) {
 			case CTPath([name], _) if (name.charCodeAt(0) == '@'.code): name.substr(1);
+			case CTPath(['Null'], [of]): pathOf(of);
 			case _: null;
 		}
 	}
