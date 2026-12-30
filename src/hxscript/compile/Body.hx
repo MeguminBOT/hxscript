@@ -147,7 +147,8 @@ class Body {
 	public function open(fn:FunctionDecl):Void {
 		params = fn.params ?? [];
 		asks = fn.asks;
-		given.isAsking = Params.areAsked(asks);
+		given.fn = fn;
+		given.isAsking = Params.areAsked(asks) || world.gapsOf(fn).length > 0;
 	}
 
 	/**
@@ -790,7 +791,7 @@ class Body {
 			case EBinop(op, a, b): operators.binary(op, a, b, want);
 			case EUnop(op, isPrefix, a): operators.unary(op, isPrefix, a, want);
 			case ECall(callee, args): left(e, calls.call(callee, args, want), false);
-			case ENew(path, args): left(e, calls.construct(path, args, want), true);
+			case ENew(path, args): left(e, calls.construct(path, args, want, e), true);
 			case EArrayDecl(list): left(e, literals.list(list, abstracts.wishedList(want)), false);
 			case EObject(fields): literals.structure(fields, abstracts.wish(want, kind -> kind.match(KStructure(_))));
 			case EFunction(args, body, name, ret):

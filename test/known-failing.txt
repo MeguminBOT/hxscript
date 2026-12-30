@@ -184,8 +184,6 @@ js-interp|host/a host static that changes|answers threw Cannot call Float.getTim
 js-interp|loose host/a host static that changes|answers threw Cannot call Float.getTime [script loose4584: Cannot call Float.getTime]
 js-interp|host/haxe.Json round trip|answers threw Null access to field stringify
 js-interp|loose host/haxe.Json round trip|answers threw Null access to field stringify [script loose4601: Null access to field stringify]
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/gaps.Reads.ofMaybesInTypeParameters|a compiled object does not know that null is given for its type parameter, so a gap in its list of numbers holds 0
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/gaps.Reads.ofMaybesInTypeParameters (interpreted: gaps.Reads)|a compiled object does not know that null is given for its type parameter, so a gap in its list of numbers holds 0
 eval-interp|twins/handed.Eased.variables|the host cannot ask an interpreted object for its own fields by name on eval
 eval-interp|twins/handed.Eased.properties|the host cannot ask an interpreted object for its own fields by name on eval
 eval-interp|twins/handed.Eased.methods|the host cannot ask an interpreted object for its own fields by name on eval

@@ -412,6 +412,9 @@ typedef Asks = {
 	 */
 	var isNamed:Bool;
 
+	/** Whether only its lists ask, for what they have where nothing was put, which compiled code found out. */
+	var ?isGapped:Bool;
+
 	/** What each of them is constrained to, or null. */
 	var bounds:Array<Null<CType>>;
 }

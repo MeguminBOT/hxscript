@@ -682,13 +682,18 @@ class Compiled {
 	}
 
 	/** See `Givens.received`. */
-	public static function received(f:String, home:String, text:String, of:Dynamic, args:Array<Dynamic>):Dynamic {
-		return Givens.received(f, home, text, of, args);
+	public static function received(f:String, home:String, text:String, of:Dynamic, args:Array<Dynamic>, isAsked:Bool):Dynamic {
+		return Givens.received(f, home, text, of, args, isAsked);
 	}
 
 	/** See `Givens.begun`. */
-	public static function begun(held:Dynamic, home:String, text:String, args:Array<Dynamic>):Dynamic {
-		return Givens.begun(held, home, text, args);
+	public static function begun(held:Dynamic, home:String, text:String, args:Array<Dynamic>, isAsked:Bool):Dynamic {
+		return Givens.begun(held, home, text, args, isAsked);
+	}
+
+	/** See `Givens.gap`. */
+	public static function gapOf(by:Dynamic, from:String, name:String):Int {
+		return Givens.gap(by, from, name);
 	}
 
 	/**

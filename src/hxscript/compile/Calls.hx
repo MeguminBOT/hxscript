@@ -1266,9 +1266,10 @@ class Calls {
 	 * @param path The type, as it is written.
 	 * @param args What its constructor is given.
 	 * @param want What is wanted in this place, if that is known.
+	 * @param e The whole of it as it is written, of which its uses tell what it does not say itself.
 	 * @return The instance.
 	 */
-	public function construct(path:String, args:Array<Expr>, want:Null<Kind>):Term {
+	public function construct(path:String, args:Array<Expr>, want:Null<Kind>, ?e:Expr):Term {
 		var scope = body.shape.scope;
 		if (body.given.has(path)) {
 			var given:Given = open(args, []);
@@ -1295,7 +1296,7 @@ class Calls {
 			}
 		if (type == null)
 			throw new Unsupported('$path, which is no type', body.at);
-		return constructOf(type, path, args, want);
+		return constructOf(type, path, args, want, e);
 	}
 
 	/**
@@ -1305,13 +1306,14 @@ class Calls {
 	 * @param path What the script calls it.
 	 * @param args The arguments.
 	 * @param want What is wanted in this place, or null.
+	 * @param e See `construct`.
 	 * @return The new value.
 	 */
-	public function constructOf(type:Dynamic, path:String, args:Array<Expr>, want:Null<Kind>):Term {
+	public function constructOf(type:Dynamic, path:String, args:Array<Expr>, want:Null<Kind>, ?e:Expr):Term {
 		if (type is ScriptedAbstract)
 			return body.abstracts.construct(cast type, args, want);
 		if (type is ScriptedClass)
-			return ofClass(cast type, args, want);
+			return ofClass(cast type, args, want, e);
 		if (!TypeTools.isClass(type))
 			throw new Unsupported('new $path', body.at);
 
@@ -1362,7 +1364,7 @@ class Calls {
 	}
 
 	/** Makes an instance of a script's class. */
-	function ofClass(type:ScriptedClass, args:Array<Expr>, want:Null<Kind>):Term {
+	function ofClass(type:ScriptedClass, args:Array<Expr>, want:Null<Kind>, ?e:Expr):Term {
 		if (type.decl.isAbstract == true)
 			throw new Unsupported('new ${type.path}', body.at);
 
@@ -1409,9 +1411,13 @@ class Calls {
 				written != KUnknown && !(Types.isFree(written) && told != KUnknown) ? written : told.match(KParameter(_)) ? KUnknown : told;
 			}
 		];
-		var isHanded:Bool = body.given.making(shape, [
-			for (i => param in params) param == KUnknown && wanted != null && i < wanted.length ? wanted[i] : param
-		], given);
+		var known:Array<Kind> = [for (i => param in params) param == KUnknown && wanted != null && i < wanted.length ? wanted[i] : param];
+		if (e != null && body.world.keepsGiven(shape))
+			switch (body.world.opened(e, KClass(type, known), body.frame, true)) {
+				case KClass(_, all): known = all;
+				case _:
+			}
+		var isHanded:Bool = body.given.making(shape, known, given);
 		var made:Term = body.make(ENew(name, together(given)), KClass(type, params));
 		return isHanded ? body.hold(made) : made;
 	}

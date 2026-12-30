@@ -186,6 +186,9 @@ class Lower {
 		if (world.declaresGiven(shape))
 			fields.push({name: Params.HELD, meta: [], access: [APublic], kind: KVar({get: null, set: null, expr: null, type: null, isFinal: null})});
 
+		for (name in world.gapsOf(c))
+			fields.push({name: name + Params.GAP, meta: [], access: [APublic], kind: KVar({get: null, set: null, expr: null, type: CTPath(['Int'], null), isFinal: null})});
+
 		if (shape.isSeating() && (shape.above == null || !shape.above.isSeating()))
 			fields.push({name: IS_SEATED, meta: [], access: [APublic], kind: KVar({get: null, set: null, expr: null, type: null, isFinal: null})});
 
@@ -232,7 +235,7 @@ class Lower {
 		var params:Array<Parameter> = world.parameters(args, shape.scope);
 		function compose(body:Body):Composed {
 			var made:Composed = body.settled(expr, () -> body.literals.compose(args, params, expr, gives, null, isMaker ? () -> body.literals.unmade(fn.args[0], gives) : null));
-			return body.given.isAsking ? beginning(made, body.given.receiving(field.name, fn, made.args)) : made;
+			return body.given.isAsking ? beginning(made, [body.given.receiving(field.name, fn, made.args)].concat(body.given.gaps())) : made;
 		}
 
 		body.isLoose = false;
@@ -302,8 +305,8 @@ class Lower {
 	}
 
 	/** @return A function that does something first. */
-	static function beginning(composed:Composed, first:Expr):Composed {
-		return {args: composed.args, e: {e: EBlock([first, composed.e]), pos: composed.e.pos}, gives: composed.gives};
+	static function beginning(composed:Composed, first:Array<Expr>):Composed {
+		return {args: composed.args, e: {e: EBlock(first.concat([composed.e])), pos: composed.e.pos}, gives: composed.gives};
 	}
 
 	/** Lets a method the host calls report what it throws, for objects of a class that is marked `@:safe`. */
@@ -533,9 +536,9 @@ class Lower {
 
 		append(fields, body.frame.statics);
 		if (world.keepsGiven(shape))
-			composed = beginning(composed, body.given.beginning(fn, composed.args));
+			composed = beginning(composed, [body.given.beginning(fn, composed.args)].concat(body.given.gaps()));
 		if (shape.isSeating())
-			composed = beginning(composed, seating(shape, fields, pos));
+			composed = beginning(composed, [seating(shape, fields, pos)]);
 		if (world.isSafe(shape))
 			composed = reporting(body, 'new', composed, KVoid);
 		return {

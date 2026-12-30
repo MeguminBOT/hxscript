@@ -296,6 +296,10 @@ class Interp {
 		return typeArgs != null && Shapes.waits && TypeParams.mentionsAny(typeArgs) ? typeArgs = [for (t in typeArgs) t == null ? null : Shapes.resolved(t)] : typeArgs;
 	}
 
+	/** Where the instance this runs for is made, as written, and what reads that, for a class with type parameters. */
+	var builtAt:Null<Expr> = null;
+	var builtBy:Null<Interp> = null;
+
 	/**
 	 * The scripted class whose names the running code sees, or null when they are this interpreter's own.
 	 *
@@ -4727,12 +4731,47 @@ class Interp {
 		var gap:Gap = isRead ? place.read : place.fill;
 		if (gap == GUnasked)
 			gap = tellGap(place, placeOf(owner), isRead, new Origin(this, viewed ?? ownerClass));
-		if (gap != GUntold)
+		if (gap != GUntold && (gap != GShown || stack.first().takes == null && builtAt == null))
 			return gap;
 
 		var t:Null<CType> = heldType(owner, list);
-		return t == null ? GUntold : gapFor(writtenIn.absolute(t));
+		if (t == null)
+			return gap;
+
+		t = writtenIn.absolute(t);
+		#if target.static
+		if (gapFor(t) == GShown) {
+			var frame:StackFrame = stack.first();
+			if (frame.takes != null)
+				t = calledFor(t, frame);
+			if (builtAt != null && gapFor(t) == GShown)
+				switch (builtBy.typeTold(builtAt)) {
+					case CTPath(_, params):
+						var given:Null<Array<CType>> = typeArgs;
+						typeArgs = params;
+						t = writtenIn.absolute(heldType(owner, list));
+						typeArgs = given;
+					case _:
+				}
+		}
+		#end
+		return gapFor(t);
 	}
+
+	#if target.static
+	/** @return A type with what stands for the type parameters of the function that runs in a frame, by what it was called with as that is written. */
+	function calledFor(t:CType, frame:StackFrame):CType {
+		var by:Interp = frame.calledBy;
+		var names:Array<String> = namesIn(t);
+		var given:Array<Null<CType>> = [for (_ in names) null];
+		for (i => arg in frame.calledWith) {
+			var takes:Null<CType> = i < frame.takes.length ? frame.takes[i].t : null;
+			if (arg != null && TypeParams.mentions(takes))
+				TypeParams.compare(absolute(takes), by.stood(by.typeTold(arg)), names, given, false, true);
+		}
+		return TypeParams.filled(t, names, given);
+	}
+	#end
 
 	/** @return What a script reads from a list at an index where that has null, which stays where it was put there. */
 	@:noinline function outside(owner:Expr, index:Expr, list:Array<Dynamic>, at:Dynamic):Dynamic {
@@ -6741,6 +6780,9 @@ class Interp {
 		var types:Array<Null<CType>> = params.map(parameterType);
 		var hasRest:Bool = false, wantsPosition:Bool = false, minParams:Int = 0;
 
+		/** Whether some name a type parameter. */
+		var isOpen:Bool = Lambda.exists(types, TypeParams.mentions);
+
 		/** Which parameters are a `Float` because their default is one, or null when none is. */
 		var guessed:Null<Array<Bool>> = null;
 
@@ -6843,6 +6885,12 @@ class Interp {
 
 				arriving = (given != null && given.length == args.length) ? given : null;
 				arrivingFrom = arriving == null ? null : writtenBy;
+				if (isOpen && arriving != null) {
+					var frame:StackFrame = stack.first();
+					frame.takes = params;
+					frame.calledWith = given;
+					frame.calledBy = writtenBy;
+				}
 
 				if (isShort) {
 					if (isUntold) {
@@ -7007,16 +7055,31 @@ class Interp {
 			return;
 
 		var names:Array<String> = fn.params;
-		var given:Array<Null<CType>> = [for (name in names) learned == null ? null : learned.given[learned.names.indexOf(name)]];
+		var given:Array<Null<CType>> = toldFor(cast of, names, i -> parameterAt(fn.args, i), params, args, learned);
+		if (given.contains(null) && t != null && fn.ret != null)
+			TypeParams.compare((cast of : ScriptedClass).interp.absolute(fn.ret), stood(absolute(t)), names, given, false, true);
+		TypeParams.hand(calledName, given.map(stood));
+	}
+
+	/**
+	 * @param of The class something called belongs to.
+	 * @param names The type parameters asked for.
+	 * @param takes Tells the type it takes in a place, as that class writes it, or null.
+	 * @param params What it is called with, as written.
+	 * @param args The values of that.
+	 * @param learned What the arguments told, or null.
+	 * @return What is given for each, null where nothing tells. Whether null may lie beside a number is told only by what is written.
+	 */
+	function toldFor(of:ScriptedClass, names:Array<String>, takes:Int->Null<CType>, params:Array<Expr>, args:Array<Dynamic>, learned:Null<Told>):Array<Null<CType>> {
+		var known:Array<Null<CType>> = [for (name in names) learned == null ? null : learned.given[learned.names.indexOf(name)]];
+		var given:Array<Null<CType>> = [for (t in known) t != null && gapFor(t) == GNull ? t : null];
 		if (given.contains(null) && params.length == args.length)
 			for (i => arg in args) {
-				var takes:Null<CType> = parameterAt(fn.args, i);
-				if (takes != null && TypeParams.mentions(takes))
-					TypeParams.compare((cast of : ScriptedClass).interp.absolute(takes), fullType(params[i]) ?? Ways.shownBy(arg), names, given);
+				var t:Null<CType> = takes(i);
+				if (t != null && TypeParams.mentions(t))
+					TypeParams.compare(of.interp.absolute(t), fullType(params[i]) ?? #if target.static typeTold(params[i]) ?? #end Ways.shownBy(arg), names, given, false, true);
 			}
-		if (given.contains(null) && t != null && fn.ret != null)
-			TypeParams.compare((cast of : ScriptedClass).interp.absolute(fn.ret), stood(absolute(t)), names, given);
-		TypeParams.hand(calledName, given.map(stood));
+		return [for (i => t in given) t ?? known[i]];
 	}
 
 	/** What the arguments of the constructor called next tell of the type parameters of its class. */
@@ -7029,14 +7092,7 @@ class Interp {
 		if (names == null || names.length == 0)
 			return;
 
-		var given:Array<Null<CType>> = [for (name in names) learned == null ? null : learned.given[learned.names.indexOf(name)]];
-		if (given.contains(null) && params.length == args.length)
-			for (i => arg in args) {
-				var takes:Null<CType> = of.argumentType('new', i);
-				if (takes != null && TypeParams.mentions(takes))
-					TypeParams.compare(of.interp.absolute(takes), fullType(params[i]) ?? Ways.shownBy(arg), names, given);
-			}
-		given = given.map(stood);
+		var given:Array<Null<CType>> = toldFor(of, names, i -> of.argumentType('new', i), params, args, learned).map(stood);
 		if (Lambda.exists(given, one -> one != null))
 			offered = {of: of, given: given};
 	}
@@ -8544,7 +8600,19 @@ class Interp {
 			Shapes.note(made, hosted);
 		if (Shapes.any && t == null && made is IScriptedInstance)
 			leaveOpen(e, cast made);
+		#if target.static
+		if (TypeParams.any && made is IScriptedInstance)
+			keepPlace(e, @:privateAccess (cast made : IScriptedInstance).__interp);
+		#end
 		return made;
+	}
+
+	/** Notes where an object of a class with type parameters is made, which tells what is given for them where nothing else does. */
+	function keepPlace(e:Expr, of:Null<Interp>):Void {
+		if (of == null || of.ownerClass == null || !of.ownerClass.hasParams())
+			return;
+		of.builtAt = e;
+		of.builtBy = (viewed ?? ownerClass)?.interp ?? this;
 	}
 
 	/** @return The names of the type parameters of a class of a script. */

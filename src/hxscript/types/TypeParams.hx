@@ -31,7 +31,7 @@ class TypeParams {
 
 	/** Takes note of a declaration that may do so, see `FunctionDecl.asks`. */
 	public static inline function ask(by:Null<Asks>):Void {
-		if (by != null && by.isNamed)
+		if (by != null && (by.isNamed || by.isGapped == true))
 			asks = true;
 	}
 
@@ -62,6 +62,11 @@ class TypeParams {
 		handed = null;
 		handedTo = null;
 		return given;
+	}
+
+	/** @return Whether something was handed to a function of that name, which has not taken it yet. */
+	public static inline function isHanded(f:String):Bool {
+		return handedTo == f;
 	}
 
 	/** Takes note that a script has a literal whose type only its first use tells, see `Shapes.unknown`. */

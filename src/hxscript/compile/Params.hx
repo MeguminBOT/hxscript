@@ -20,11 +20,17 @@ class Params {
 	/** What holds what is given: a variable of a function, and one of an object. */
 	public static inline var HELD:String = 'given@';
 
+	/** What holds what lists of a type parameter have where nothing was put, behind the name of that. */
+	public static inline var GAP:String = '@gap';
+
 	/** The function it works for. */
 	var body:Body;
 
 	/** Whether that asks what its own type parameters stand for. */
 	public var isAsking:Bool = false;
+
+	/** The function as it is declared, or null for a constructor. */
+	public var fn:Null<FunctionDecl> = null;
 
 	/** @param body The function it works for. */
 	public function new(body:Body) {
@@ -33,7 +39,7 @@ class Params {
 
 	/** @return Whether a class or a function has to be told what is given for its type parameters, by what it says about that. */
 	public static function areAsked(asks:Null<Asks>):Bool {
-		return asks != null && (asks.isNamed || TypeParams.asks);
+		return asks != null && (asks.isNamed || TypeParams.asks && asks.isGapped != true);
 	}
 
 	/** @return Whether a name is that of a type parameter in reach. */
@@ -77,6 +83,41 @@ class Params {
 		return Types.isBasic(kind) || kind == KText ? body.convert.to(made, kind) : made;
 	}
 
+	/** @return What lists of a type parameter have where nothing was put, or null where nothing tells that. */
+	public function gapOf(name:String):Null<Term> {
+		if (!isGapKept(name))
+			return null;
+		return body.make(body.params.contains(name) ? EIdent(name + GAP) : EField(body.mk(EIdent('this')), name + GAP, false), KInt);
+	}
+
+	/** @return Whether a type parameter is one of those of which that is known. If it only has to be, that is noted for the next round. */
+	function isGapKept(name:String):Bool {
+		var isOwn:Bool = body.params.contains(name);
+		if (isOwn ? fn == null : body.isStatic || body.shape.declaration().params?.contains(name) != true)
+			return false;
+
+		var by:{} = isOwn ? fn : body.shape.declaration();
+		if (body.world.gapsOf(by).contains(name))
+			return true;
+		body.world.needGap(by, name);
+		if (isOwn) {
+			fn.asks ??= {isNamed: false, isGapped: true, bounds: [for (_ in fn.params) null]};
+			TypeParams.ask(fn.asks);
+		}
+		return false;
+	}
+
+	/** @return What a function does first, or a constructor: it works out what lists of its type parameters have where nothing was put. */
+	public function gaps():Array<Expr> {
+		return fn == null ? [
+			for (name in body.world.gapsOf(body.shape.declaration()))
+				body.mk(EBinop('=', body.mk(EField(body.mk(EIdent('this')), name + GAP, false)), body.helper('gapOf', [ofObject(), home(), body.text(name)], KInt).e))
+		] : [
+			for (name in body.world.gapsOf(fn))
+				body.mk(EVar(name + GAP, CTPath(['Int'], null), body.helper('gapOf', [held(), home(), body.text(name)], KInt).e))
+		];
+	}
+
 	/**
 	 * @param f The name of the function.
 	 * @param fn The function, which asks what its type parameters stand for.
@@ -85,7 +126,8 @@ class Params {
 	 */
 	public function receiving(f:String, fn:FunctionDecl, args:Array<Argument>):Expr {
 		var declared:String = declare(fn.params, fn.asks, fn.args, null);
-		return body.mk(EVar(HELD, null, body.helper('received', [body.text(f), home(), body.text(declared), ofObject(), listed(args)], KUnknown, false).e));
+		return body.mk(EVar(HELD, null, body.helper('received',
+			[body.text(f), home(), body.text(declared), ofObject(), listed(args), body.truth(areAsked(fn.asks))], KUnknown, false).e));
 	}
 
 	/**
@@ -97,7 +139,8 @@ class Params {
 		var type:ScriptedClass = body.shape.type;
 		var declared:String = declare(type.decl.params ?? [], type.decl.asks, fn == null ? [] : fn.args, body.shape.above == null ? null : TypeParams.above(type, null));
 		var held:Term = ofObject();
-		return body.mk(EBinop('=', held.e, body.helper('begun', [held, home(), body.text(declared), listed(args)], KUnknown, false).e));
+		var isAsked:Bool = body.shape.above != null || areAsked(type.decl.asks);
+		return body.mk(EBinop('=', held.e, body.helper('begun', [held, home(), body.text(declared), listed(args), body.truth(isAsked)], KUnknown, false).e));
 	}
 
 	function listed(args:Array<Argument>):Term {
@@ -134,7 +177,7 @@ class Params {
 	 * @return Whether there was anything to hand on.
 	 */
 	public function hand(f:String, fn:FunctionDecl, owner:Null<Array<Term>>, given:Given, gives:Kind, want:Null<Kind>):Bool {
-		if (!areAsked(fn.asks))
+		if (!areAsked(fn.asks) && body.world.gapsOf(fn).length == 0)
 			return false;
 
 		if (want != null) {
@@ -144,7 +187,7 @@ class Params {
 				if (found.exists(name) && isUntold(given.bound.get(name)))
 					given.bound.set(name, found.get(name));
 		}
-		return give('hand', f, [for (name in fn.params) given.bound.get(name)], owner, given);
+		return give('hand', f, [for (name in fn.params) given.bound.get(name)], owner, given, areAsked(fn.asks));
 	}
 
 	/**
@@ -156,11 +199,18 @@ class Params {
 	 * @return Whether there was anything to hand on.
 	 */
 	public function making(shape:Shape, params:Array<Kind>, given:Given):Bool {
-		return body.world.keepsGiven(shape) && give('making', shape.type.path, params, null, given);
+		return body.world.keepsGiven(shape) && give('making', shape.type.path, params, null, given, areAsked(shape.declaration().asks) || shape.above != null);
 	}
 
-	function give(by:String, to:String, params:Array<Kind>, owner:Null<Array<Term>>, given:Given):Bool {
-		var types:Array<Null<CType>> = [for (kind in params) isUntold(kind) ? null : plain(Types.told(Types.solid(kind)))];
+	function give(by:String, to:String, params:Array<Kind>, owner:Null<Array<Term>>, given:Given, isAsked:Bool):Bool {
+		var types:Array<Null<CType>> = [
+			for (param in params)
+				switch (toldOf(param)) {
+					case KParameter(name, _) if (!isAsked): isGapKept(name) ? Types.told(param) : null;
+					case KNull(of = KInt | KFloat | KBool): CTPath(['Null'], [Types.told(of)]);
+					case kind: isUntold(kind) || !isAsked && !Types.isBasic(kind) ? null : plain(Types.told(Types.solid(kind)));
+				}
+		];
 		if (!Lambda.exists(types, t -> t != null))
 			return false;
 
@@ -172,6 +222,15 @@ class Params {
 			given.spread = kept(given.spread);
 		body.out.push(body.helper(by, [body.text(to), body.text(Serializer.run(types)), TypeParams.mentionsAny(types) ? held() : body.nothing(), home()], KVoid).e);
 		return true;
+	}
+
+	/** @return What is given for a type parameter by all that is known now, also by what is put first where that stands. */
+	static function toldOf(kind:Null<Kind>):Kind {
+		return switch (kind) {
+			case null: KUnknown;
+			case KOpen(slot) if (slot.kind == null): slot.begun() ?? KUnknown;
+			case _: Types.known(kind);
+		}
 	}
 
 	/** @return An expression in a form that can be read later. */

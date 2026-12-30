@@ -126,7 +126,7 @@ class Origin {
 			case ETry(e, _, _, caught, more): joined([at.at(e), at.at(caught)].concat([for (one in more ?? []) at.at(one.expr)]));
 			case EArrayDecl(parts): list(at, parts);
 			case EObject(fields): CTAnon([for (field in fields) {name: field.name, t: part(field.e) ?? LEFT}]);
-			case ENew(path, _): made(at, path);
+			case ENew(path, args): made(at, path, args);
 			case EField(owner, f, _): field(at, owner, f);
 			case EArray(owner, _): indexed(part(owner));
 			case ECall(callee, args): answer(at, callee, args);
@@ -427,13 +427,83 @@ class Origin {
 	}
 
 	/** @return The type of a new object. */
-	function made(at:Spot, path:String):Null<CType> {
-		return switch (path) {
-			case 'Array': opened(at, ['Array']);
-			case 'haxe.ds.Vector': opened(at, ['haxe', 'ds', 'Vector']);
+	function made(at:Spot, path:String, args:Array<Expr>):Null<CType> {
+		switch (path) {
+			case 'Array':
+				return opened(at, ['Array']);
+			case 'haxe.ds.Vector':
+				return opened(at, ['haxe', 'ds', 'Vector']);
 			case _:
-				var t:CType = full(CTPath(path.split('.'), null));
-				t.match(CTPath(['haxe', 'ds', 'Vector'], _)) ? opened(at, ['haxe', 'ds', 'Vector']) : t;
+		}
+
+		var t:CType = full(CTPath(path.split('.'), null));
+		if (t.match(CTPath(['haxe', 'ds', 'Vector'], _)))
+			return opened(at, ['haxe', 'ds', 'Vector']);
+		var type:Dynamic = reader.typeNamed(path);
+		return type is ScriptedClass && (cast type : ScriptedClass).hasParams() ? CTPath((cast type : ScriptedClass).path.split('.'), givenTo(at, cast type, args)) : t;
+	}
+
+	/** @return What is given for the type parameters of a class where an object is made of it: by what is wanted, by what its constructor gets, or by what is done with it first. */
+	function givenTo(at:Spot, type:ScriptedClass, args:Array<Expr>):Array<CType> {
+		var names:Array<String> = type.decl.params;
+		switch (solid(wanted(at))) {
+			case CTPath(path, params) if (params != null && params.length == names.length && path.join('.') == type.path):
+				return params;
+			case _:
+		}
+
+		var own:Array<CType> = [for (name in names) CTPath(['Dynamic'], [CTNamed(name, ANY)])];
+		var given:Array<Null<CType>> = [for (_ in names) null];
+		function tell(t:Null<CType>, f:String, from:Spot):Void {
+			t = t == null ? null : TypeParams.seen(t, TypeParams.home(type, f), type, own);
+			if (TypeParams.mentions(t))
+				TypeParams.compare(t, of(from), names, given, false, true);
+		}
+		function hand(f:String, args:Array<Expr>, from:Spot):Void {
+			var t:Null<CType> = inside(type, f);
+			for (i => arg in args)
+				tell(Interp.takenAt(t, i), f, from.at(arg));
+		}
+
+		hand('new', args, at);
+		if (given.contains(null))
+			begun(at, (by, name) -> uses(by, name, function(use:Spot):Bool {
+				var place:Spot = use.out(1);
+				switch (place.e.e) {
+					case EField(owner, f, _) if (owner == use.e):
+						var by:Spot = place.out(1);
+						switch (by.e.e) {
+							case ECall(callee, args) if (callee == place.e): hand(f, args, by);
+							case EBinop('=', a, v) if (a == place.e): tell(inside(type, f), f, by.at(v));
+							case _:
+						}
+					case _:
+				}
+				return !given.contains(null);
+			}));
+		return [for (t in given) t ?? LEFT];
+	}
+
+	/** Goes on with the variable without a type that something is the first value of, or is put into, if it is. */
+	function begun(at:Spot, go:(by:Spot, name:String) -> Void):Void {
+		if (at.path.length < 2)
+			return;
+
+		var outer:Spot = at.out(1);
+		switch (outer.e.e) {
+			case EParent(_) | EMeta(_, _, _):
+				begun(outer, go);
+			case EVar(name, null, _, _, _, _, _):
+				go(outer, name);
+			case EBinop('=', {e: EIdent(name)}, _):
+				switch (outer.declaration(name)) {
+					case DVariable(by) if (by.e.e.match(EVar(_, null, _, _, _, _, _))): go(by, name);
+					case null if (isMember(name)): go(root(name), name);
+					case _:
+				}
+			case EBinop('=', {e: EField({e: EIdent('this')}, name, _)}, _):
+				go(root(name), name);
+			case _:
 		}
 	}
 
@@ -443,26 +513,8 @@ class Origin {
 		if (asked != null)
 			return isWalked(asked) ? CTPath(path, [held(asked) ?? LEFT]) : asked;
 
-		if (at.path.length < 2)
-			return null;
-
-		var outer:Spot = at.out(1);
-		var t:Null<CType> = switch (outer.e.e) {
-			case EParent(_) | EMeta(_, _, _):
-				return opened(outer, path);
-			case EVar(name, null, _, _, _, _, _):
-				firstIn(outer, name, path.length > 1);
-			case EBinop('=', {e: EIdent(name)}, _):
-				switch (outer.declaration(name)) {
-					case DVariable(by) if (by.e.e.match(EVar(_, null, _, _, _, _, _))): firstIn(by, name, path.length > 1);
-					case null if (isMember(name)): firstIn(root(name), name, path.length > 1);
-					case _: null;
-				}
-			case EBinop('=', {e: EField({e: EIdent('this')}, name, _)}, _):
-				firstIn(root(name), name, path.length > 1);
-			case _:
-				null;
-		}
+		var t:Null<CType> = null;
+		begun(at, (by, name) -> t = firstIn(by, name, path.length > 1));
 		return t == null ? null : CTPath(path, [t]);
 	}
 
