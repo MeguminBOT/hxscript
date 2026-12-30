@@ -24,6 +24,7 @@ package hxscript.runtime;
 
 import hxscript.syntax.Expr;
 import hxscript.syntax.Site;
+import hxscript.syntax.Spot;
 import hxscript.runtime.Reference;
 import hxscript.types.Defer;
 import hxscript.error.Blame;
@@ -6507,6 +6508,10 @@ class Interp {
 		/** Which parameters are a `Float` because their default is one, or null when none is. */
 		var guessed:Null<Array<Bool>> = null;
 
+		/** Whether some may be a source position without saying so, and which are, once one of them was left out. */
+		var isUntold:Bool = false;
+		var places:Null<Array<Bool>> = null;
+
 		for (i => p in params) {
 			if (p.rest || isRestType(p.t))
 				hasRest = true;
@@ -6514,6 +6519,8 @@ class Interp {
 				minParams++;
 			else if (isPosInfos(p.t))
 				wantsPosition = true;
+			else if (p.t == null && p.value == null)
+				isUntold = true;
 
 			if (p.t == null && p.value != null && p.value.e.match(EConst(CFloat(_)))) {
 				guessed ??= [];
@@ -6562,7 +6569,8 @@ class Interp {
 					error(ECustom(short));
 				}
 
-				var calledFrom:PosInfos = (wantsPosition && callerInterp != null) ? callerInterp.posInfos() : null;
+				var isShort:Bool = args.length < params.length;
+				var calledFrom:PosInfos = (wantsPosition || isUntold && isShort) && callerInterp != null ? callerInterp.posInfos() : null;
 				if (names != caller)
 					see(names);
 
@@ -6600,9 +6608,14 @@ class Interp {
 				arriving = (given != null && given.length == args.length) ? given : null;
 				arrivingFrom = arriving == null ? null : writtenBy;
 
-				var isShort:Bool = args.length < params.length;
-				if (isShort)
+				if (isShort) {
+					if (isUntold) {
+						isUntold = false;
+						places = [for (i in 0...params.length) isPlace(params, fexpr, i)];
+						wantsPosition = wantsPosition || places.contains(true);
+					}
 					args = place(params, args, minParams, hasRest);
+				}
 				ownArgs = own == null || !TypeParams.asks ? around : received(name, own, params, args);
 
 				for (i in 0...params.length) {
@@ -6621,7 +6634,7 @@ class Interp {
 							var made:Null<ScriptedAbstractValue> = arg == null ? null : madeOf(arg, p.t);
 							if (made != null)
 								arg = made;
-						} else if (wantsPosition && isShort && isPosInfos(p.t))
+						} else if (wantsPosition && isShort && (places == null ? isPosInfos(p.t) : places[i]))
 							arg = calledFrom;
 						else if (blanks != null)
 							arg = blanks.takes[i];
@@ -6698,7 +6711,9 @@ class Interp {
 
 		if (name != null && !isMethod) {
 			if (stack.length > 1) {
-				var ref:Variable = new LocalFunction(f, params.length, at -> parameterAt(params, at), ret);
+				var ref:LocalFunction = new LocalFunction(f, params.length, at -> parameterAt(params, at), ret);
+				ref.args = params;
+				ref.body = fexpr;
 				if (Numbers.VAGUE && ret != null)
 					noteLiteral(ref, {e: EFunction(params, fexpr, name, ret, id), pos: fexpr.pos}, fexpr);
 				declare(name, ref);
@@ -6869,6 +6884,86 @@ class Interp {
 			case CTOpt(inner) | CTParent(inner) | CTPath(['Null'], [inner]): isPosInfos(inner);
 			case _: false;
 		}
+	}
+
+	/**
+	 * @param params The parameters of a function whose names are seen here.
+	 * @param body What it does, or null when that is not known.
+	 * @param at One of the parameters.
+	 * @param seen Those that are being asked already, or null for none.
+	 * @return Whether it is a source position that a call fills in: one it is declared as, or one that is handed on as such
+	 *         before anything else is done with it, which tells the type of a parameter without one.
+	 */
+	function isPlace(params:Array<Argument>, body:Null<Expr>, at:Int, ?seen:Array<Argument>):Bool {
+		var p:Null<Argument> = params[at];
+		if (p == null || !p.opt || p.t != null || p.value != null || body == null || seen != null && seen.contains(p))
+			return p != null && p.opt && isPosInfos(p.t);
+		if (p.isPlace != null)
+			return p.isPlace;
+
+		var isFirst:Bool = seen == null;
+		seen = seen ?? [];
+		seen.push(p);
+		var root:Expr = {e: EFunction(params, body), pos: body.pos};
+		var isIt:Bool = false;
+		new Spot([root]).visit(function(use:Spot):Bool {
+			switch (use.e.e) {
+				case EIdent(name) if (name == p.name):
+				case _:
+					return false;
+			}
+			switch (use.declaration(p.name)) {
+				case DArgument(_, by) if (by.e == root):
+				case _:
+					return false;
+			}
+
+			var by:Spot = use.out(1);
+			switch (by.e.e) {
+				case EBinop('==' | '!=', _, _):
+					return false;
+				case ECall(callee, args) if (callee != use.e):
+					isIt = takesPlace(by, callee, args.indexOf(use.e), seen);
+				case ENew(_, args):
+					isIt = isPosInfos(argumentType(by.e, args.indexOf(use.e)));
+				case _:
+			}
+			return true;
+		});
+		if (isIt || isFirst)
+			p.isPlace = isIt;
+		return isIt;
+	}
+
+	/** @return Whether a function that is called somewhere in one whose names are seen here takes a source position there, see `isPlace`. */
+	function takesPlace(call:Spot, callee:Expr, at:Int, seen:Array<Argument>):Bool {
+		switch (callee.e) {
+			case EIdent(name):
+				var held:Null<Variable> = slot(name);
+				switch (call.declaration(name)) {
+					case DFunction({e: {e: EFunction(params, body, _, _, _)}}) | DVariable({e: {e: EVar(_, null, {e: EFunction(params, body, _, _, _)}, _, _, _, _)}}):
+						return isPlace(params, body, at, seen);
+					case null if (held is LocalFunction && (cast held : LocalFunction).args != null):
+						return isPlace((cast held : LocalFunction).args, (cast held : LocalFunction).body, at, seen);
+					case _:
+				}
+			case EField({e: EIdent(name)}, f, _):
+				switch (call.declaration(name)) {
+					case DArgument({t: t}, _) | DVariable({e: {e: EVar(_, t, _, _, _, _, _)}}) if (t != null):
+						writtenIn = this;
+						return isPosInfos(takenAt(fieldType(absolute(t), f), at));
+					case _:
+				}
+			case _:
+		}
+
+		var t:Null<CType> = argumentType(callee, at);
+		if (t != null)
+			return isPosInfos(t);
+
+		var of:Dynamic = calledOf(callee, null);
+		var fn:Null<FunctionDecl> = of is ScriptedClass && calledName != null ? (cast of : ScriptedClass).functionDeclared(calledName) : null;
+		return fn != null && (cast of : ScriptedClass).interp.isPlace(fn.args, fn.expr, at, seen);
 	}
 
 	/**
@@ -8494,8 +8589,11 @@ class Interp {
 	 */
 	function functionOf(v:Dynamic, init:Expr):Null<LocalFunction> {
 		switch (init.e) {
-			case EFunction(params, _, _, ret, _):
-				return new LocalFunction(v, params.length, at -> parameterAt(params, at), ret);
+			case EFunction(params, body, _, ret, _):
+				var made:LocalFunction = new LocalFunction(v, params.length, at -> parameterAt(params, at), ret);
+				made.args = params;
+				made.body = body;
+				return made;
 
 			case EField(owner, f, _) if (Reflect.isFunction(v)):
 				var holder:Dynamic = holderOf(owner, f);

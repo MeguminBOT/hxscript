@@ -1191,14 +1191,20 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 
 	/** @return A function of this class, or of one it extends, that asks what its type parameters stand for while it runs, or null. */
 	public function askingFunction(name:String):Null<FunctionDecl> {
+		var fun:Null<FunctionDecl> = functionDeclared(name);
+		return fun == null || fun.asks == null ? null : fun;
+	}
+
+	/** @return How a function of this class, or of one it extends, is declared, or null when it has none of that name. */
+	public function functionDeclared(name:String):Null<FunctionDecl> {
 		for (field in decl.fields)
 			if (field.name == name)
 				return switch (field.kind) {
-					case KFunction(fun) if (fun.asks != null): fun;
-					case _: null;
+					case KFunction(fun): fun;
+					case KVar(_): null;
 				}
 
-		return extending is ScriptedClass ? (cast extending : ScriptedClass).askingFunction(name) : null;
+		return extending is ScriptedClass ? (cast extending : ScriptedClass).functionDeclared(name) : null;
 	}
 
 	/** @return Whether it has type parameters itself. */

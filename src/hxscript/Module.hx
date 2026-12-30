@@ -190,6 +190,11 @@ class Module {
 		}
 	}
 
+	/** @return The types it declares in the order they are written in, the class that holds its fields behind them. */
+	public function inOrder():Array<IScriptedType> {
+		return moduleFields == null ? declared : declared.concat([moduleFields]);
+	}
+
 	/**
 	 * Takes over what the `import.hx` files around this module import, in front of what it imports itself.
 	 *

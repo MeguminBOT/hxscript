@@ -15,6 +15,11 @@ class LocalFunction extends Variable {
 	/** The type of what the function answers, or null when it does not say. */
 	public var gives(default, null):Null<CType>;
 
+	/** Its arguments and its body, or null when it was not written where the variable is declared. */
+	public var args:Null<Array<Argument>> = null;
+
+	public var body:Null<Expr> = null;
+
 	/**
 	 * @param f The function.
 	 * @param count How many arguments it is written with.

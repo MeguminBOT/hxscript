@@ -94,7 +94,15 @@ class Literals {
 		}
 
 		if (param.opt) {
-			body.declare(arg.name, {id: id, kind: Types.loosened(param.kind), isSure: isKnown, from: arg, isWritten: isWritten, isSteady: !body.frame.changes(arg.name)});
+			body.declare(arg.name, {
+				id: id,
+				kind: Types.loosened(param.kind),
+				isSure: isKnown,
+				from: arg,
+				isWritten: isWritten,
+				isLeft: !isWritten && arg.value == null,
+				isSteady: !body.frame.changes(arg.name)
+			});
 			return {name: id, opt: true};
 		}
 

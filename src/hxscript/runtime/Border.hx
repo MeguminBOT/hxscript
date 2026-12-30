@@ -176,7 +176,7 @@ class Border {
 		var by:Null<ScriptedClass> = declaring(name);
 		return switch (by == null ? null : declared(by, name).kind) {
 			case KVar(v): Crossing.ofVariable(by.interp, v.type ?? heldBy(by, name, v.expr));
-			case KFunction(fn): Crossing.ofFunction(by.interp, fn.args, fn.ret ?? told.get(by.path + ' ' + name), by.receivers?.exists(name) == true);
+			case KFunction(fn): Crossing.ofFunction(by.interp, fn.args, fn.ret ?? told.get(by.path + ' ' + name), by.receivers?.exists(name) == true, fn.expr);
 			case _: null;
 		}
 	}
@@ -270,8 +270,8 @@ class Crossing {
 	/** Whether an argument is of an abstract. */
 	var isTaking:Bool = false;
 
-	/** Whether one is told where the call is written when it is left out. */
-	var isPlaced:Bool = false;
+	/** Which of them are told where the call is written when they are left out, or null when none is. */
+	var places:Null<Array<Bool>> = null;
 
 	/** The type of each parameter, null for one that says nothing. A variable has only one. */
 	var types:Array<Null<CType>> = [];
@@ -348,9 +348,10 @@ class Crossing {
 	 * @param params What it takes.
 	 * @param gives What it answers, or null when it does not say.
 	 * @param isReceiving Whether the first argument is what lies underneath the value of an abstract it is a member of.
+	 * @param body What it does, or null when that is not known.
 	 * @return How what it takes and gives goes over, or null when nothing says what it takes and gives.
 	 */
-	public static function ofFunction(reader:Interp, params:Array<Argument>, gives:Null<CType>, isReceiving:Bool = false):Null<Crossing> {
+	public static function ofFunction(reader:Interp, params:Array<Argument>, gives:Null<CType>, isReceiving:Bool = false, ?body:Expr):Null<Crossing> {
 		var made:Crossing = new Crossing(reader);
 		made.isFunction = true;
 		made.params = params;
@@ -373,7 +374,10 @@ class Crossing {
 			made.takes.push(of);
 			made.types.push(t);
 			made.isTaking = made.isTaking || of != null;
-			made.isPlaced = made.isPlaced || param.opt && Interp.isPosInfos(param.t);
+			if (param.opt && reader.isPlace(params, body, i)) {
+				made.places = made.places ?? [for (_ in params) false];
+				made.places[i] = true;
+			}
 			if (made.required < i)
 				made.isSkipping = true;
 			if (isRest)
@@ -381,7 +385,7 @@ class Crossing {
 			else if (!param.opt)
 				made.required++;
 		}
-		made.isPlain = !(made.gives != null || made.isTaking || made.isSkipping || made.isPlaced || isGuarded || made.unfilled != null);
+		made.isPlain = !(made.gives != null || made.isTaking || made.isSkipping || made.places != null || isGuarded || made.unfilled != null);
 		return made.isPlain && !Lambda.exists(made.types, t -> t != null) ? null : made;
 	}
 
@@ -503,9 +507,9 @@ class Crossing {
 			given = reader.place(params, args, required, hasRest);
 			from = reader.arriving;
 			reader.arriving = was;
-			if (isPlaced && isCalled && Interp.running != null)
-				for (i => param in params)
-					if (i < given.length && given[i] == null && Interp.isPosInfos(param.t))
+			if (places != null && isCalled && Interp.running != null)
+				for (i => isPlace in places)
+					if (isPlace && i < given.length && given[i] == null)
 						given[i] = Interp.running.posInfos();
 		} else
 			given = args.copy();
