@@ -379,11 +379,16 @@ class Access {
 				var kind:Kind = body.world.held(holder, field);
 				var isSure:Bool = v.type != null && !Types.isUnplaced(kind);
 				var base:Expr = body.mk(EIdent('super'));
-				return new Place(body, [], kind, function(parts:Array<Term>):Term {
-					return v.get == 'get' ? body.make(ECall(body.mk(EField(base, 'get_$name', false)), []), kind, isSure) : ofInstance(body.self(), holder, field, body.paramsAt(holder)).read();
+				var made:Place = null;
+				made = new Place(body, [], kind, function(parts:Array<Term>):Term {
+					made.isGot = v.get == 'get';
+					return made.isGot ? body.make(ECall(body.mk(EField(base, 'get_$name', false)), []), kind, isSure) : ofInstance(body.self(), holder, field, body.paramsAt(holder)).read();
 				}, function(parts:Array<Term>, given:Term):Term {
+					if (made.isLeft)
+						return ofInstance(body.self(), holder, field, body.paramsAt(holder)).leave(given);
 					return v.set == 'set' ? body.make(ECall(body.mk(EField(base, 'set_$name', false)), [given.e]), kind, isSure) : ofInstance(body.self(), holder, field, body.paramsAt(holder)).write(given);
 				});
+				return made;
 			case KFunction(_):
 				throw new Unsupported('super.$name as a value', body.at);
 		}
@@ -474,12 +479,23 @@ class Access {
 		if (known == null && !Types.isOpen(owner.kind) && body.calls.isBrought(owner.kind, name))
 			return fixed(body.calls.brought(owner, name));
 
-		var kind:Kind = known ?? told(Known.hosted(owner.kind, name, body.shape.scope)) ?? Types.within(owner.kind);
+		var kind:Kind = known ?? told(Known.hosted(owner.kind, name, body.shape.scope), Known.isFilled(owner.kind)) ?? Types.within(owner.kind);
 		var made:Place = null;
 		made = new Place(body, [owner], kind, parts -> isPacking(name, kind) && !made.isBare ? body.helper('valueOf', [parts[0], body.text(name)], kind, false)
 			: straight(made, body.make(EField(parts[0].e, name, false), kind, false)),
-			(parts, v) -> made.isBare ? body.make(EBinop('=', straight(made, body.make(EField(parts[0].e, name, false), v.kind)).e, v.e), v.kind, v.isSure) : store(parts[0], name, v, KUnknown));
+			(parts, v) -> made.isBare && !(made.isLeft && isGiven(owner.kind, name))
+				? body.make(EBinop('=', straight(made, body.make(EField(parts[0].e, name, false), v.kind)).e, v.e), v.kind, v.isSure)
+				: store(parts[0], name, v, KUnknown));
 		return made;
+	}
+
+	/** @return Whether a member of an object of the host comes from a getter. */
+	function isGiven(kind:Kind, name:String):Bool {
+		return switch (Types.solid(kind)) {
+			case KHost(path, _): Calls.hasHosted(Type.resolveClass(path), 'get_$name');
+			case KClass(type, _): Calls.hasHosted(body.world.shapeOf(type).host, 'get_$name');
+			case _: false;
+		}
 	}
 
 	/** @return Whether a member may be a function of the host that takes any number of arguments. */
@@ -487,9 +503,13 @@ class Access {
 		return ArgumentTools.gathers(name) && (Types.isOpen(kind) || Types.solid(kind).match(KCallable(_, _)));
 	}
 
-	/** @return What a member of the host holds, as far as a script can go by that: a type parameter tells nothing. */
-	static function told(kind:Null<Kind>):Null<Kind> {
-		return kind == null || Types.isFree(kind) ? null : Types.loosened(kind);
+	/**
+	 * @param kind What a member of the host holds, or null.
+	 * @param isFilled Whether it is told what its class has for type parameters.
+	 * @return That, as far as a script can go by it: a type parameter of the host tells nothing.
+	 */
+	static function told(kind:Null<Kind>, isFilled:Bool = false):Null<Kind> {
+		return kind == null || Types.isFree(kind) && !(isFilled && !kind.match(KCallable(_, _) | KParameter(_, _))) ? null : Types.loosened(kind);
 	}
 
 	/** Writes a field of something that only the value itself knows, which must not be null. */
@@ -557,6 +577,7 @@ class Access {
 				var made:Place = null;
 				made = new Place(body, [owner], kind, function(parts:Array<Term>):Term {
 					if ((v.get == 'get' || v.get == 'dynamic') && !isAccessor(made, 'get_', name, isOwn)) {
+						made.isGot = true;
 						var alone:Null<Expr> = body.calls.alone(parts[0], 'get_$name', []);
 						return alone != null ? body.make(alone.e, Types.loosened(kind), isSure) : guarded(parts[0], o -> body.make(ECall(body.mk(EField(o.e, 'get_$name', false)), []), Types.loosened(kind), isSure));
 					}
@@ -569,7 +590,7 @@ class Access {
 					if ((v.set == 'set' || v.set == 'dynamic') && !isAccessor(made, 'set_', name, isOwn))
 						return body.make((body.calls.alone(parts[0], 'set_$name', [given.e]) ?? body.mk(ECall(body.mk(EField(parts[0].e, 'set_$name', false)), [given.e]))).e,
 							Types.loosened(kind), isSure);
-					if (v.set == 'never' || v.set == 'null' && !isAllowed(holder, name) || v.isFinal == true && body.name != 'new')
+					if (!made.isLeft && (v.set == 'never' || v.set == 'null' && !isAllowed(holder, name)) || v.isFinal == true && body.name != 'new')
 						throw new Unsupported('$name cannot be written here', body.at);
 					if (!isStored)
 						throw new Unsupported('$name has nothing behind it', body.at);
@@ -649,15 +670,17 @@ class Access {
 
 				var made:Place = null;
 				made = new Place(body, [], kind, function(parts:Array<Term>):Term {
-					if ((v.get == 'get' || v.get == 'dynamic') && !isAccessor(made, 'get_', name, isOwn))
+					if ((v.get == 'get' || v.get == 'dynamic') && !isAccessor(made, 'get_', name, isOwn)) {
+						made.isGot = true;
 						return body.make(ECall(body.mk(EField(owner, 'get_$name', false)), []), Types.loosened(kind), isSure);
+					}
 					if (v.get == 'never' || v.get == 'null' && !isOwn && !isAllowed(holder, name) || !isStored)
 						throw new Unsupported('$name cannot be read here', body.at);
 					return direct(body.make(EField(owner, name, false), kind, isSure), v.get);
 				}, function(parts:Array<Term>, given:Term):Term {
 					if ((v.set == 'set' || v.set == 'dynamic') && !isAccessor(made, 'set_', name, isOwn))
 						return body.make(ECall(body.mk(EField(owner, 'set_$name', false)), [given.e]), Types.loosened(kind), isSure);
-					if (isConstant || v.set == 'null' && !isOwn && !isAllowed(holder, name) || !isStored)
+					if (isConstant || !made.isLeft && v.set == 'null' && !isOwn && !isAllowed(holder, name) || !isStored)
 						throw new Unsupported('$name cannot be written here', body.at);
 					if (Types.isLoose(given.kind, kind))
 						body.world.loosen(holder, field);
@@ -686,7 +709,12 @@ class Access {
 		var made:Place = null;
 		made = new Place(body, [], known == null ? kind : KUnknown, parts -> isPacking(name, kind) && !made.isBare ? body.helper('valueOf', [typeTerm(type), body.text(name)], kind, false)
 			: straight(made, body.make(EField(owner, name, false), kind, known != null)),
-			(parts, v) -> body.make(EBinop('=', straight(made, body.make(EField(owner, name, false), v.kind)).e, v.e), v.kind, v.isSure));
+			(parts, v) -> {
+				var at:Term = body.make(EField(owner, name, false), v.kind);
+				if (!(made.isLeft && Type.getClassFields(type).contains('get_$name')))
+					at = straight(made, at);
+				body.make(EBinop('=', at.e, v.e), v.kind, v.isSure);
+			});
 		return made;
 	}
 

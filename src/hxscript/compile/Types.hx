@@ -7,6 +7,7 @@ import hxscript.runtime.Shapes;
 import hxscript.syntax.Expr;
 import hxscript.syntax.ExprTools;
 import hxscript.types.IScriptedType;
+import hxscript.types.Members;
 import hxscript.types.ScriptedAbstract;
 import hxscript.types.ScriptedClass;
 import hxscript.types.ScriptedEnum;
@@ -816,6 +817,22 @@ class Types {
 		}
 
 		return params;
+	}
+
+	/**
+	 * @param type A class.
+	 * @param params What is given for its type parameters.
+	 * @return What that gives for the type parameters of the class of the host it extends, by their names, or null for none.
+	 */
+	public static function hostGiven(type:ScriptedClass, params:Array<Kind>):Null<Map<String, Kind>> {
+		var at:ScriptedClass = type;
+		while (at.extending is ScriptedClass) {
+			params = baseParams(at, params);
+			at = cast at.extending;
+		}
+
+		var names:Array<String> = at.extending is Class ? Members.paramsOf(cast at.extending) : [];
+		return names.length == 0 ? null : bind(names, [for (param in baseParams(at, params)) kept(param)]);
 	}
 
 	/** What a class gives for the type parameters of its base. */

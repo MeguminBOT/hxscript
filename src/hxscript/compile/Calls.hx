@@ -1246,7 +1246,7 @@ class Calls {
 
 		var infos:Null<Array<TypeInfo>> = TypeCollection.main.fromCompilePath(Type.getClassName(host));
 		var shape:Null<String> = infos == null || infos.length == 0 ? null : infos[0].ctorSkip;
-		var given:Given = forHost(host, null, shape == null || shape == '' ? null : readShape(shape), args);
+		var given:Given = forHost(host, null, shape == null || shape == '' ? null : readShape(shape), args, Types.hostGiven(body.shape.type, body.paramsAt(body.shape)));
 		if (given.spread != null)
 			throw new Unsupported('a list handed on to super()', body.at);
 		return body.make(ECall(callee, completed(host, null, given)), KVoid);
@@ -1271,10 +1271,12 @@ class Calls {
 			}
 
 			var shape:Null<Array<Parameter>> = skipShape(body.shape.host, name);
-			var given:Given = forHost(body.shape.host, name, shape, args);
+			var bound:Null<Map<String, Kind>> = Types.hostGiven(body.shape.type, body.paramsAt(body.shape));
+			var given:Given = forHost(body.shape.host, name, shape, args, bound);
 			if (given.spread != null)
 				throw new Unsupported('a list handed on to super.$name', body.at);
-			return body.make(ECall(body.mk(callee), completed(body.shape.host, name, given)), KUnknown, false);
+			return body.make(ECall(body.mk(callee), completed(body.shape.host, name, given)),
+				Known.given(Known.hostedBy(body.shape.host, name, false, body.shape.scope, bound)), false);
 		}
 
 		var field:FieldDecl = holder.members.get(name);
@@ -1409,11 +1411,15 @@ class Calls {
 
 			var infos:Null<Array<TypeInfo>> = TypeCollection.main.fromCompilePath(Type.getClassName(shape.host));
 			var written:Null<String> = infos == null || infos.length == 0 ? null : infos[0].ctorSkip;
-			var given:Given = forHost(shape.host, null, written == null || written == '' ? null : readShape(written), args);
+			var wanted:Array<Kind> = switch (want == null ? KUnknown : Types.solid(want)) {
+				case KClass(other, params) if (other == type && params.length == names.length): params;
+				case _: [for (param in names) KUnknown];
+			}
+			var given:Given = forHost(shape.host, null, written == null || written == '' ? null : readShape(written), args, Types.hostGiven(type, wanted));
 			if (given.spread != null)
 				throw new Unsupported('a list handed on to the constructor of ${type.path}', body.at);
 			given.args = completed(shape.host, null, given);
-			return body.make(ENew(name, given.args), KClass(type, [for (param in names) KUnknown]));
+			return body.make(ENew(name, given.args), KClass(type, wanted));
 		}
 
 		var fn:FunctionDecl = switch (holder.members.get('new').kind) {

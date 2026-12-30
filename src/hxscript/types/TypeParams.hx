@@ -429,6 +429,24 @@ class TypeParams {
 		}
 	}
 
+	/**
+	 * @param t The type of a member of the class of the host that a class extends, directly or not.
+	 * @param from The class.
+	 * @param given What is given for its type parameters, with full paths, or null.
+	 * @return The type as it is there.
+	 */
+	public static function hosted(t:CType, from:ScriptedClass, given:Null<Array<CType>>):CType {
+		var at:ScriptedClass = from;
+		while (at.extending is ScriptedClass) {
+			given = above(at, given);
+			at = cast at.extending;
+		}
+
+		var held:Null<Array<CType>> = above(at, given);
+		var names:Array<String> = held == null ? [] : Members.paramsOf(cast at.extending);
+		return names.length == 0 || names.length != held.length ? t : filled(t, names, held);
+	}
+
 	/** @return Whether a class has type parameters, or extends one of a script that has. */
 	public static function isIn(type:ScriptedClass):Bool {
 		var at:Dynamic = type;

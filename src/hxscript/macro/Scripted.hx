@@ -2518,7 +2518,7 @@ class Scripted {
 							std.Reflect.setField(this, field, value);
 							return std.Reflect.field(this, field);
 						} else if (__vars.exists(field)) {
-							return __vars.get(field).r = value;
+							return __interp.keepIn(__vars.get(field), value);
 						}
 						return null;
 					},

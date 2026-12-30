@@ -26,6 +26,12 @@ class Place {
 	/** Whether it is read and written without its accessors, which `@:bypassAccessor` asks for. */
 	public var isBare:Bool = false;
 
+	/** Whether what it holds came from a getter. */
+	public var isGot:Bool = false;
+
+	/** Whether what is written is what a function left in the place of the value it was called on, see `leave`. */
+	public var isLeft(default, null):Bool = false;
+
 	var body:Body;
 	var reader:Array<Term>->Term;
 	var writer:Null<(Array<Term>, Term)->Term>;
@@ -58,6 +64,26 @@ class Place {
 		if (writer == null)
 			throw new Unsupported('an assignment to something that cannot be assigned to', body.at);
 		return writer(parts, v);
+	}
+
+	/**
+	 * Puts back what a function left in the place of the value it was called on. That is no assignment: a setter does not
+	 * hear of it, and nobody is kept from it. What a getter gives Haxe has nothing changed in, so there it is one.
+	 *
+	 * @param v What to put there.
+	 * @return What that gives.
+	 */
+	public function leave(v:Term):Term {
+		if (isGot)
+			return write(v);
+
+		var wasBare:Bool = isBare;
+		isBare = true;
+		isLeft = true;
+		var made:Term = write(v);
+		isBare = wasBare;
+		isLeft = false;
+		return made;
 	}
 
 	/**
