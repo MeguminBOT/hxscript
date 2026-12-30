@@ -240,6 +240,19 @@ class Environment {
 		return null;
 	}
 
+	/** @return The `import.hx` files of this world that import for a module, the outermost first. */
+	@:allow(hxscript.Module)
+	function sharedBy(module:Module):Array<Module> {
+		var found:Array<Module> = [];
+		var pack:Array<String> = module.pack ?? [];
+		for (at in 0...pack.length + 1) {
+			var one:Null<Module> = modules.get(TypeTools.pathToString('import', pack.slice(0, at)));
+			if (one != null && one.isShared)
+				found.push(one);
+		}
+		return found;
+	}
+
 	/** @return The modules in the order they were added, the same on every platform. */
 	function inOrder():Array<Module> {
 		if (ordered == null) {

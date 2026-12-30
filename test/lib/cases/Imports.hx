@@ -70,6 +70,41 @@ class Imports {
 				using world.ext.Many;
 				class User { public static function answer():Dynamic return "a".one() + "b".two(); }'
 		], 'a1b2');
+		world('import.hx imports for its folder and those below', [
+			'package world.base;
+				class Tools { public static function name():String return "tools"; public static var count:Int = 4; }
+				class Lens { public static function twice(s:String):String return s + s; }
+				enum Kind { Small; Large(n:Int); }',
+			'//! world.mods.import
+				import world.base.Tools;
+				import world.base.Tools.count as howMany;
+				using world.base.Tools.Lens;',
+			'package world.mods;
+				class First { public static function run():String return Tools.name().twice() + howMany + (switch (Large(3)) { case Large(n): n; case Small: 0; }); }',
+			'package world.mods.deep.deeper;
+				class Second { public static function run():String return "x".twice() + Tools.name() + (Small == Kind.Small); }',
+			'package world.other;
+				class User { public static function answer():Dynamic return world.mods.First.run() + "," + world.mods.deep.deeper.Second.run(); }'
+		], 'toolstools43,xxtoolstrue');
+		world('the inner import.hx is in front of the outer one, and own imports of both', [
+			'package world;
+				class Things {}
+				class A { public static function who():String return "a"; }
+				class B { public static function who():String return "b"; }
+				class C { public static function who():String return "c"; }',
+			'//! world.mods.import
+				import world.Things.A as Thing;
+				import world.Things.A as Outer;',
+			'//! world.mods.deep.import
+				import world.Things.B as Thing;',
+			'package world.mods.deep;
+				class Far { public static function run():String return Thing.who() + Outer.who(); }',
+			'package world.mods.deep;
+				import world.Things.C as Thing;
+				class Own { public static function run():String return Thing.who() + Outer.who(); }',
+			'package world.mods;
+				class User { public static function answer():Dynamic return Thing.who() + Outer.who() + "," + world.mods.deep.Far.run() + "," + world.mods.deep.Own.run(); }'
+		], 'aa,ba,ca');
 		world('map import stays in its module', [
 			'package world.before;
 				class User { var seen:Map<String, Int> = new Map(); public function new() {} public function run():Int { seen.set("a", 1); return seen.get("a"); } public static function answer():Dynamic return new User().run(); }',

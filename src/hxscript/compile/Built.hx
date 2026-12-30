@@ -59,7 +59,7 @@ class Built {
 	 *         without a way for its statics to go on with what they hold by now.
 	 */
 	public static function isOutdated(modules:Array<Module>):Bool {
-		return Lambda.exists(modules, module -> module != null && texts.exists(module.path) && (texts.get(module.path) != module.text || isStranded(module)));
+		return Lambda.exists(modules, module -> module != null && texts.exists(module.path) && (texts.get(module.path) != module.wholeText() || isStranded(module)));
 	}
 
 	/** @return Whether a module was started in a world that has no classes for it, and those compiled before cannot take over what its statics hold. */
@@ -257,7 +257,7 @@ class Built {
 		}
 
 		for (module in modules)
-			texts.set(module.path, module.text);
+			texts.set(module.path, module.wholeText());
 		for (path => type in made)
 			classes.set(path, type);
 		#if hxscript_hl

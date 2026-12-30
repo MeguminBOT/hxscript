@@ -41,6 +41,15 @@ class Module {
 	/** The source it was parsed from, or null when it was handed its declarations. */
 	public var text(default, null):Null<String> = null;
 
+	/** Whether this is an `import.hx`, which imports for every module of its package and of those below it. */
+	public var isShared(get, never):Bool;
+
+	/** The `import.hx` files that import for this module, the outermost first. */
+	var shared:Array<Module> = [];
+
+	/** How many of the declarations are those of `shared`. */
+	var lent:Int = 0;
+
 	/** Types declared by this module, keyed by their fully-qualified path. */
 	public var types:Map<String, IScriptedType> = [];
 
@@ -73,6 +82,11 @@ class Module {
 
 	/** The interpreter's variable table (module-level values). */
 	public var variables(get, never):hxscript.runtime.Bindings;
+
+	/** @return Whether this is an `import.hx`. */
+	inline function get_isShared():Bool {
+		return name == 'import' && !(this is ImportModule);
+	}
 
 	/** @return The interpreter's variable table. */
 	inline function get_variables():hxscript.runtime.Bindings {
@@ -137,7 +151,7 @@ class Module {
 		hxscript.error.Sources.remember(origin, string);
 
 		try {
-			load(parser.parseModule(string, origin, pack));
+			load(parser.parseModule(string, origin, pack, isShared));
 		} catch (e:haxe.Exception) {
 			hxscript.error.Sink.caught(e, PParse);
 			onParsingError(e);
@@ -154,6 +168,7 @@ class Module {
 	 */
 	public function load(list:Array<ModuleDecl>):Void {
 		text = null;
+		lent = 0;
 		decls.resize(0);
 		types.clear();
 		declared.resize(0);
@@ -168,6 +183,27 @@ class Module {
 				declared.push(type);
 			}
 		}
+	}
+
+	/**
+	 * Takes over what the `import.hx` files around this module import, in front of what it imports itself.
+	 *
+	 * @param modules Those, the outermost first.
+	 */
+	function share(modules:Array<Module>):Void {
+		var at:Int = decls.length > 0 && decls[0].d.match(DPackage(_)) ? 1 : 0;
+		decls.splice(at, lent);
+		shared = modules;
+		lent = 0;
+		for (module in modules)
+			for (decl in module.decls)
+				if (!decl.d.match(DPackage(_)))
+					decls.insert(at + lent++, decl);
+	}
+
+	/** @return Everything it was parsed from, what `import.hx` files give it included, or null when it was handed its declarations. */
+	public function wholeText():Null<String> {
+		return text == null || shared.length == 0 ? text : [for (module in shared) module.text ?? ''].concat([text]).join('\n');
 	}
 
 	/**
@@ -239,6 +275,8 @@ class Module {
 	 */
 	public function init(?environment:Environment):Void {
 		interp.environment = environment;
+		if (environment != null && !isShared)
+			share(environment.sharedBy(this));
 		setDefaults();
 
 		if (environment != null) {
