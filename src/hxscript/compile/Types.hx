@@ -138,6 +138,30 @@ class Types {
 		}
 	}
 
+	/**
+	 * @param kind A type parameter of a function that nothing the function is given tells, or null of it.
+	 * @param t What is written for it.
+	 * @param within The interpreter of the type that declares the function.
+	 * @param bound What is put in for the other type parameters.
+	 * @return It with what it is constrained to then. One whose constraint names something that is not known says nothing.
+	 */
+	public static function constrained(kind:Kind, t:Null<CType>, within:Interp, bound:Map<String, Kind>):Kind {
+		return switch ([kind, t]) {
+			case [KParameter(name, by), CTPath(['Dynamic'], [CTNamed(_, written)])] if (by != null && !bound.exists(name)):
+				KParameter(name, isKnown(written, within, bound) ? constraint(written, within, bound) : null);
+			case [KNull(of), CTPath(['Null'], [inner])]: nullable(constrained(of, inner, within, bound));
+			case _: kind;
+		}
+	}
+
+	/** @return Whether everything a constraint names is known. */
+	static function isKnown(t:CType, within:Interp, bound:Map<String, Kind>):Bool {
+		return switch (t) {
+			case CTIntersect(types): !Lambda.exists(types, one -> !isKnown(one, within, bound));
+			case _: !solid(kindOf(t, within, bound)).match(KUnknown | KAny | KParameter(_));
+		}
+	}
+
 	/** @return What a value of a type parameter is by what that is constrained to, or null for any other kind and where that says nothing. */
 	public static function constraintOf(kind:Kind):Null<Kind> {
 		return switch (kind) {
@@ -429,8 +453,8 @@ class Types {
 	/** @return What it is by what was told so far, where that is left open as a whole. */
 	public static function known(kind:Kind):Kind {
 		return switch (kind) {
-			case KOpen(slot): slot.kind == null ? KUnknown : known(slot.kind);
-			case KNull(KOpen(slot)): slot.kind == null ? KUnknown : nullable(known(slot.kind));
+			case KOpen(slot): slot.kind == null ? (slot.isAnswer ? kind : KUnknown) : known(slot.kind);
+			case KNull(KOpen(slot)): slot.kind == null ? (slot.isAnswer ? kind : KUnknown) : nullable(known(slot.kind));
 			case _: kind;
 		}
 	}

@@ -365,7 +365,7 @@ class HostClasses {
 		], '[<sub1Aytrue]|3|11|[<sub1Aytrue]');
 		world('library base, a map', [
 			'package world;
-				class T { public static function answer():Dynamic { var o = new Own(); var k = {a: 1}; o.set(k, 3); o.set(k, 4); var m:haxe.ds.ObjectMap<Dynamic, Int> = o; m.set({a: 2}, 5); return o.get(k) + "|" + o.sets + "|" + m.exists(k) + "|" + Lambda.count(o); } }
+				class T { public static function answer():Dynamic { var o = new Own(); var k = {a: 1}; o.set(k, 3); o.set(k, 4); o.set({a: 2}, 5); var m:haxe.ds.ObjectMap<Dynamic, Int> = o; return m.get(k) + "|" + o.sets + "|" + m.exists(k) + "|" + Lambda.count(o); } }
 				class Own extends haxe.ds.ObjectMap<Dynamic, Int> { public var sets:Int = 0; override public function set(k:Dynamic, v:Int):Void { sets += v; super.set(k, v); } }'
 		], '4|12|true|2');
 	}

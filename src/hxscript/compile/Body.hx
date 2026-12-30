@@ -103,6 +103,12 @@ class Body {
 	/** What it answers, as far as it was read. */
 	var answers:Kind = KNever;
 
+	/** What stands for the answer of the outermost function while that is worked out, or null. */
+	public var asked:Null<Slot> = null;
+
+	/** How many functions are around what is read, with the outermost. */
+	var inside:Int = 0;
+
 	/** Whether what it answers is of that kind in any case. */
 	var isAnswerSure:Bool = true;
 
@@ -173,6 +179,7 @@ class Body {
 			gives = null;
 			returned = null;
 			looping = 0;
+			inside = 0;
 			locals = [];
 			declared = [];
 			steady = [];
@@ -250,7 +257,9 @@ class Body {
 		isAnswerSure = true;
 		returned = bare;
 		looping = 0;
+		inside++;
 		work();
+		inside--;
 
 		var found:Finding = {kind: answered(), isSure: isAnswerSure};
 		gives = givesBefore;
@@ -604,6 +613,8 @@ class Body {
 	function note(kind:Kind, isSure:Bool):Void {
 		answers = answers == KVoid && kind != KVoid ? Types.nullable(kind) : (kind == KVoid && answers != KNever && answers != KVoid ? Types.nullable(answers) : Types.join(answers, kind));
 		isAnswerSure = isAnswerSure && isSure;
+		if (asked != null && inside == 1)
+			asked.tell(answers);
 	}
 
 	/** Reads the declaration of a local. */

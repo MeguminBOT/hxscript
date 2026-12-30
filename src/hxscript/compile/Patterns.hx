@@ -603,24 +603,46 @@ class Patterns {
 				throw new Unsupported('${of.path} has no constructor $name', callee.pos);
 			var bound:Map<String, Kind> = Types.bind(of.decl.params, given);
 			takes = Types.parameters(of.constructs.get(name).arguments ?? [], of.module?.interp, bound);
-			if (params.length > 0 && params.length < takes.length && params[params.length - 1].e.match(EIdent('_')))
-				params = params.slice(0, params.length - 1);
-			else if (takes.length != params.length)
-				throw new Unsupported('$name takes ${takes.length} values', callee.pos);
 		} else if (type != null && Externs.enumOf(type) != null) {
 			takes = Known.takesOf(type, name, Types.bind(Externs.enumOf(type).params, given));
-			if (takes.length != params.length)
-				throw new Unsupported('$name takes ${takes.length} values', callee.pos);
 		} else if (type is Enum) {
 			takes = Known.constructed(cast type, name, body.shape.scope);
-			if (takes != null && takes.length != params.length)
+		}
+
+		if (takes != null) {
+			var looked:Null<Array<Expr>> = lookedAt(params, takes);
+			if (looked != null)
+				params = looked;
+			else if (type is Enum && Externs.enumOf(type) == null)
 				takes = null;
+			else
+				throw new Unsupported('$name takes ${takes.length} values', callee.pos);
 		}
 
 		for (i => param in params) {
 			body.at = param.pos;
 			fit(param, body.helper('parameter', [body.convert.open(v), body.whole(i)], takes == null ? KUnknown : takes[i].kind, false), captures, into);
 		}
+	}
+
+	/**
+	 * @param params The patterns written for the values of a constructor.
+	 * @param takes What the constructor takes.
+	 * @return Those that look at a value, or null when their number is wrong: a last `_` stands for all that is left, and what may
+	 * be left out of a call may be left out here too.
+	 */
+	static function lookedAt(params:Array<Expr>, takes:Array<Parameter>):Null<Array<Expr>> {
+		if (params.length > takes.length)
+			return null;
+		if (params.length == takes.length)
+			return params;
+		if (params.length > 0 && params[params.length - 1].e.match(EIdent('_')))
+			return params.slice(0, params.length - 1);
+		for (i in params.length...takes.length)
+			if (!takes[i].opt)
+				return null;
+
+		return params;
 	}
 
 	/** @return Whether a `switch` only compares a number or a text with some that are written down. */

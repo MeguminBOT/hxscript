@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Builds the haxelib submission zip from a committed ref, and optionally submits it.
 #
-# The package is the library only: src/, extraParams.hxml, the manifest, the readme and the licence.
+# The package is the library only: src/, extraParams.hxml, the manifest, the readme, the licence, and
+# patches/, which holds the fixes for a project that builds with hxcpp and not with libhxcpp.
 # No examples, no tests, no docs tooling -- those are worth having in the repository and are dead
 # weight in every install of the library.
 #
@@ -59,7 +60,7 @@ version=$(git show "$ref:$manifest" | grep -o '"version"[[:space:]]*:[[:space:]]
 
 # Everything the package ships. Anything missing from the ref is a mistake worth stopping for
 # rather than silently shipping a package without a licence.
-files="src extraParams.hxml $manifest README.md LICENSE"
+files="src patches extraParams.hxml $manifest README.md LICENSE"
 for f in $files; do
 	git cat-file -e "$ref:$f" 2>/dev/null || { echo "missing from $ref: $f" >&2; exit 1; }
 done

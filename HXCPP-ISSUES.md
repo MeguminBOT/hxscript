@@ -36,7 +36,8 @@ Nothing else about it diverges from upstream, so this is the ordinary hxcpp with
 The trade is the usual one for tracking a fork: `haxelib upgrade` will not move it, so it wants
 pulling by hand when upstream moves.
 
-**Or patch the hxcpp you already have.**
+**Or patch the hxcpp you already have.** The script is in the library's package too, so it is at
+`$(haxelib libpath hxscript)/patches/apply-hxcpp.py` where the library is installed.
 
 ```sh
 python patches/apply-hxcpp.py            # apply, and say what was already there

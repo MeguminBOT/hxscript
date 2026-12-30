@@ -163,8 +163,6 @@ js-interp|host classes/host method, arguments left out in the middle|answers a:u
 js-interp|host classes/host static function imported, arguments left out|answers 1xfalse world.T.answer:true anullt a2undefined a2z
 js-interp|host classes/abstract with a class for every type, by the type of the values|answers wholes3,fractions2,flags1,functions0,objects2,0,7,0.5,true,a,,3
 js-interp|overrides/arguments the host leaves out, optional in the script|answers null/null/null/null/true 1/null/null/null/true 1/2.5/false/null/true null/null/true/d/false|undefined,undefined,null,undefined,truetrue 1,undefined,null,undefined,truetrue 1,2.5,false,undef...
-hl-interp,hlvm-interp|overrides/arguments the host leaves out, with default values of the script|which Bool a call leaves out cannot be told on HashLink
-hl-interp,hlvm-interp|overrides/flags the host leaves out|which Bool a call leaves out cannot be told on HashLink
 js-interp|overrides/super with arguments left out at the end|answers undefined,undefined,null,undefined,true 1,undefined,null,undefined,true 1,2.5,null,undefined,true 3,1.5,true,d 9,1.5,true,d 9,0.5,false,d 8,1.5,true,d 3,1.5,true,d
 js-interp|borders/enum value as a result|answers 3 2 two Halt Go(1,)
 js-interp|borders/any value thrown there|answers intintintint
@@ -195,7 +193,6 @@ eval-interp|twins/handed.Statics.objectsAsStructures|the host cannot ask an inte
 hl-interp,hlvm-interp|twins/handed.Statics.objectsAsStructures|on HashLink the host cannot write a field an interpreted object adds through a structure
 hl-bytecode|twins/handed.Statics.objectsAsStructures (interpreted: handed.Place)|on HashLink the host cannot write a field an interpreted object adds through a structure
 eval-interp|haxe tests/TestBasetypes.testString|ends the process
-eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|haxe tests/TestEReg.test|escapes of a regular expression are read the way scripts always had them
 eval-interp|haxe issues/Issue10073.test|answers fails at 38-39: 39 for 72
 eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|haxe issues/Issue3753.test|its second half is a macro
 eval-interp|haxe issues/Issue6215.test|answers fails at 6: "threw Invalid operation: null + null" for "an answer"

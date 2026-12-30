@@ -74,10 +74,13 @@ A column is one way of running a script on one target, see [`Columns.hx`](lib/Co
 case also has to have been compiled: a module the compiler refuses is interpreted without a word, which answers
 right and is not what that column is about.
 
-Two lists stand beside the cases:
+Three lists stand beside the cases:
 
 - [`lib/differences.txt`](lib/differences.txt): where a script answers differently from Haxe on purpose, and why.
   These hold for every column alike.
+- [`lib/limits.txt`](lib/limits.txt): what stays another way than in Haxe in some columns, because a platform makes it
+  impossible or because one of Haxe's own tests asks for something that is another way on purpose. A line whose case
+  answers right fails the run.
 - [`known-failing.txt`](known-failing.txt): what is wrong today, one case per line. A failure it does not name fails
   the run, and so does a line whose case answers right, so it only gets shorter. After a fix,
   `HXS_RECORD=1 haxe test/lib/table.hxml` takes the lines out. What is wrong on one system only names it behind
