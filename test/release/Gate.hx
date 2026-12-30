@@ -36,14 +36,17 @@ typedef Runs = {
  * hxPush runs this as the `beforeCommand` of `.hxpush.json`, after its own checks and before it changes
  * anything, and stops when it fails. It asks four things: whether the workflow `tests` has passed on GitHub for
  * exactly this commit, whether `test/known-failing.txt` names nothing on hxcpp, HashLink/C or JavaScript, whether
- * the package holds the library alone and works, and whether the changelog names the version.
+ * the package holds the library and the fixes for hxcpp and works, and whether the changelog names the version.
  *
  *     haxe test/release.hxml
  *     HXS_RELEASE_WITHOUT="heaps sandbox" haxe test/release.hxml    leaves a job out by name, which it then says
  */
 class Gate {
 	/** What a package holds at its root, and nothing else. */
-	static final PACKAGE:Array<String> = ['LICENSE', 'README.md', 'extraParams.hxml', 'haxelib.json', 'src'];
+	static final PACKAGE:Array<String> = ['LICENSE', 'README.md', 'extraParams.hxml', 'haxelib.json', 'patches', 'src'];
+
+	/** The folders of it that have to be there as they are. */
+	static final WHOLE:Array<String> = ['patches', 'src'];
 
 	static inline final DIR:String = 'bin_test/release';
 
@@ -172,7 +175,7 @@ class Gate {
 		return Json.parse(body);
 	}
 
-	/** The package, made as hxPush makes it, is the library alone, and a host needs nothing beside it. */
+	/** The package, made as hxPush makes it, is the library with the fixes for hxcpp, and a host needs nothing beside it. */
 	static function packaged():Void {
 		clear(DIR);
 		FileSystem.createDirectory(DIR);
@@ -201,9 +204,11 @@ class Gate {
 			if (!roots.contains(name))
 				problems.push('the package would not hold $name: see .gitattributes');
 
-		var committed:Array<String> = Results.git(['ls-tree', '-r', '--name-only', 'HEAD', 'src']).split('\n');
-		if ([for (name in names) if (name.startsWith('src/')) name].length != committed.length)
-			problems.push('the package would not hold all of src: see .gitattributes');
+		for (folder in WHOLE) {
+			var committed:Array<String> = Results.git(['ls-tree', '-r', '--name-only', 'HEAD', folder]).split('\n');
+			if ([for (name in names) if (name.startsWith('$folder/')) name].length != committed.length)
+				problems.push('the package would not hold all of $folder: see .gitattributes');
+		}
 
 		if (problems.length > found)
 			return;
