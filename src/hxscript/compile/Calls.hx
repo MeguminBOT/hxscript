@@ -1035,7 +1035,7 @@ class Calls {
 			var given:Term = body.value(args[at], kind);
 			body.at = from;
 			if (isPosition(kind) && Types.isUnknown(given.kind))
-				given = placed(given);
+				tellPlace(args[at], kind);
 			if (param.opt && !isTaken(given, param.hint ?? kind)) {
 				body.out.resize(mark);
 				terms.push(blank(param));
@@ -1097,10 +1097,14 @@ class Calls {
 		return true;
 	}
 
-	/** @return A value that says where something is called, or else where this is. */
-	function placed(given:Term):Term {
-		var held:Term = body.hold(given);
-		return body.joined(body.convert.isNull(held), {out: [], term: position()}, {out: [], term: held}, null);
+	/** Takes note that an argument no type is written for is a source position, as it is handed on as one. A call that leaves it out fills it in then. */
+	function tellPlace(arg:Expr, kind:Kind):Void {
+		var held:Null<Frame.Local> = switch (ExprTools.expr(arg)) {
+			case EIdent(name): body.local(name);
+			case _: null;
+		}
+		if (held != null && held.isLeft)
+			body.world.teach(held.from, kind);
 	}
 
 	/** @return Whether an argument that may be left out is meant by a value. */

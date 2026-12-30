@@ -176,9 +176,10 @@ enum ExprDef {
 
 /**
  * A function argument: name, optional type, optionality, default value, and rest (`...`) flag. `bare` is the type parameter
- * that is all the function itself knows of a type which the place it is written in tells.
+ * that is all the function itself knows of a type which the place it is written in tells. `isPlace` is whether one without a
+ * type turned out to be a source position, once that was asked.
  */
-typedef Argument = {name:String, ?t:CType, ?opt:Bool, ?value:Expr, ?rest:Bool, ?bare:CType};
+typedef Argument = {name:String, ?t:CType, ?opt:Bool, ?value:Expr, ?rest:Bool, ?bare:CType, ?isPlace:Bool};
 
 /** A list of metadata entries. */
 typedef Metadata = Array<MetadataEntry>;

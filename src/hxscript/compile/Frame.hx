@@ -26,6 +26,9 @@ class Local {
 	/** Whether its type was written down, so that everything put into it is made to fit that. */
 	public var isWritten:Bool = false;
 
+	/** Whether it is an argument without a type that a call may leave out. */
+	public var isLeft:Bool = false;
+
 	/** Whether nothing is put into it after it was declared. */
 	public var isSteady:Bool = false;
 
