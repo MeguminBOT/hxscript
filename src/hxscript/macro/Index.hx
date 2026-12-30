@@ -112,7 +112,7 @@ class Index {
 
 						switch (Context.follow(field.type)) {
 							case TFun(args, _) if (args.length > 0):
-								var own:{info:TypeInfo, key:String} = {info: find(cls.module, cls.name), key: takenBy(args[0].t)};
+								var own:{info:TypeInfo, key:String} = {info: find(cls.module, cls.name), key: testable(args[0].t)};
 								var other:Null<{info:TypeInfo, key:String}> = first.get(field.name);
 								if (other == null) {
 									first.set(field.name, own);
@@ -126,20 +126,6 @@ class Index {
 					}
 				case _:
 			}
-	}
-
-	/** @return What a value can be tested against to tell whether a function takes it first, see `TypeInfo.taken`. */
-	static function takenBy(t:haxe.macro.Type):String {
-		return switch (t) {
-			case TLazy(f): takenBy(f());
-			case TMono(r): r.get() == null ? '' : takenBy(r.get());
-			case TType(_, _): takenBy(TypeTools.follow(t, true));
-			case TAbstract(_.get() => {name: 'Null', pack: []}, [inner]): takenBy(inner);
-			case TFun(_, _): '()';
-			case TAnonymous(_.get() => shape): '{' + [for (field in shape.fields) if (!field.meta.has(':optional')) field.name].join(',') + '}';
-			case TInst(_.get() => {kind: KTypeParameter([constraint])}, _): takenBy(constraint);
-			case _: testable(t);
-		}
 	}
 
 	/**
@@ -388,49 +374,65 @@ class Index {
 	/**
 	 * What a value can be tested against to decide whether it is one of these.
 	 *
-	 * Deliberately narrow. A wrong answer here moves an argument into a parameter the caller did not
-	 * mean, so anything the runtime cannot decide plainly is left blank and the argument stays where
-	 * the call put it. That covers type parameters, functions, structures and `Dynamic`, and also
-	 * every abstract but the basic ones: an abstract reaches a script as a wrapper around its value
-	 * rather than as itself, so asking whether one is an `h3d.Vector` is a question about this
-	 * library's wrappers rather than about the argument.
+	 * A wrong answer here moves an argument into a parameter the caller did not mean, so anything the
+	 * runtime cannot decide plainly is left blank and the argument stays where the call put it. That
+	 * covers `Dynamic` and type parameters that can be anything.
 	 *
 	 * @param t The parameter's declared type.
-	 * @return A type path to resolve at runtime, `@` for the position of the call, or the empty string
-	 *         for a parameter that takes whatever it is given.
+	 * @param within The abstracts this is asked for, so that one that names itself ends.
+	 * @return What `TypeInfo.ctorSkip` tells of, or the empty string for a parameter that takes whatever
+	 *         it is given.
 	 */
-	static function testable(t:haxe.macro.Type):String {
+	static function testable(t:haxe.macro.Type, ?within:Array<String>):String {
 		return switch (t) {
 			case TLazy(f):
-				testable(f());
+				testable(f(), within);
 			case TType(_.get() => {name: 'PosInfos', pack: ['haxe']}, _):
 				'@';
 			case TType(_, _):
-				testable(Context.follow(t));
+				testable(TypeTools.follow(t, true), within);
 			case TMono(r):
-				r.get() == null ? '' : testable(r.get());
+				r.get() == null ? '' : testable(r.get(), within);
+			case TFun(_, _):
+				'()';
+			case TAnonymous(_.get() => shape):
+				'{' + [for (field in shape.fields) (field.meta.has(':optional') ? '?' : '') + field.name].join(',') + '}';
+			case TInst(_.get() => {kind: KTypeParameter(constraints)}, _):
+				Lambda.find([for (constraint in constraints) testable(constraint, within)], key -> key != '') ?? '';
 			case TInst(r, _):
-				var c = r.get();
-				switch (c.kind) {
-					case KTypeParameter(_): '';
-					case _: (c.pack.length > 0 ? c.pack.join('.') + '.' : '') + c.name;
-				}
+				pathOf(r.get());
 			case TEnum(r, _):
-				var e = r.get();
-				(e.pack.length > 0 ? e.pack.join('.') + '.' : '') + e.name;
+				pathOf(r.get());
 			case TAbstract(r, params):
-				var a = r.get();
-				switch (a.name) {
-					case 'Null': params.length == 1 ? testable(params[0]) : '';
-					case 'Int' | 'Float' | 'Single' | 'Bool': a.name;
-					case _ if (a.pack[0] == 'cpp' || a.pack[0] == 'hl' || a.meta.has(':coreType') || Lambda.exists(a.from, way -> way.field != null)): '';
-					case _:
-						var beneath:String = testable(a.type);
-						['Int', 'Float', 'Bool', 'String'].contains(beneath) ? beneath : '';
+				var a:haxe.macro.Type.AbstractType = r.get();
+				switch (pathOf(a)) {
+					case 'Null': params.length == 1 ? testable(params[0], within) : '';
+					case 'Int' | 'Float' | 'Single' | 'Bool' | 'Class' | 'Enum' | 'EnumValue': a.name;
+					case 'haxe.ds.Map': 'Map';
+					case 'haxe.Function': '()';
+					case _ if (a.pack[0] == 'cpp' || a.pack[0] == 'hl' || a.meta.has(':coreType')): '';
+					case path: within != null && within.contains(path) ? '' : intoAbstract(a, params, (within ?? []).concat([path]));
 				}
 			case _:
 				'';
 		}
+	}
+
+	/** @return What can be given for a value of an abstract: what lies underneath, and whatever becomes one there. */
+	static function intoAbstract(a:haxe.macro.Type.AbstractType, params:Array<haxe.macro.Type>, within:Array<String>):String {
+		var isOnlyGiven:Bool = a.type.match(TDynamic(_)) && a.from.length > 0 && !a.meta.has(':enum')
+			&& !(a.impl != null && Lambda.exists(a.impl.get().statics.get(), field -> field.name == '_new'));
+		var keys:Array<String> = isOnlyGiven ? [] : [testable(TypeTools.applyTypeParameters(a.type, a.params, params), within)];
+		for (way in a.from) {
+			var key:String = testable(TypeTools.applyTypeParameters(way.t, a.params, params), within);
+			if (!keys.contains(key))
+				keys.push(key);
+		}
+		return keys.contains('') ? '' : keys.join('/');
+	}
+
+	static function pathOf(type:haxe.macro.Type.BaseType):String {
+		return type.pack.concat([type.name]).join('.');
 	}
 	#end
 

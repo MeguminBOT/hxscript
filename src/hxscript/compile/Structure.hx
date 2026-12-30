@@ -37,11 +37,15 @@ class Structure {
 
 	/**
 	 * @param held What each field of a literal holds.
+	 * @param spare The fields that a value may lack, or null for none.
 	 * @return The structure with those fields.
 	 */
-	public static function of(held:Array<{name:String, kind:Kind}>):Structure {
+	public static function of(held:Array<{name:String, kind:Kind}>, ?spare:Array<String>):Structure {
 		var kinds:Map<String, Kind> = [for (field in held) field.name => field.kind];
-		return new Structure([for (field in held) {name: field.name, t: null}], null, null, kinds);
+		return new Structure([
+			for (field in held)
+				spare != null && spare.contains(field.name) ? {name: field.name, t: null, meta: [{name: ':optional', params: null}]} : {name: field.name, t: null}
+		], null, null, kinds);
 	}
 
 	/** What `position` answers. */
