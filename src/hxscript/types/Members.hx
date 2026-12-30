@@ -29,7 +29,7 @@ class Members {
 	/** The names of members that give a value of an abstract. */
 	static var boxed(default, never):Map<String, Bool> = [];
 
-	/** The names of members that take or hold a value of an abstract which functions of that can make. */
+	/** The names of members that take or hold a value of an abstract which functions of that can make, or a class. */
 	static var making(default, never):Map<String, Bool> = [];
 
 	/** What was written of each type, by its path. That of a structure begins with `=`. */
@@ -78,7 +78,7 @@ class Members {
 			Shapes.expect();
 	}
 
-	/** @return Whether a member called so, or a constructor for `new`, may take or hold a value of an abstract that is made of what it is given. */
+	/** @return Whether a member called so, or a constructor for `new`, may take or hold what is made of the value it is given. */
 	public static inline function isMaking(name:String):Bool {
 		if (names == null)
 			start();

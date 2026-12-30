@@ -3904,6 +3904,8 @@ class Interp {
 						writtenIn = reader;
 					}
 					v = handedInto(asDeclared(v, held, e2), held);
+					if (v is ScriptedClass && isClassType(held))
+						v = Lending.given(v);
 				}
 				reassigned = null;
 				converting = arr is AbstractValue ? e2 : null;
@@ -5135,9 +5137,9 @@ class Interp {
 			error(ECustom('Null access to element $at'));
 
 		if (at is String && !(held is Array))
-			return Reflect.field(held, at);
+			return Lending.back(Reflect.field(held, at));
 
-		return #if hl Elements.take(held, at) #else held[at] #end;
+		return Lending.back(#if hl Elements.take(held, at) #else held[at] #end);
 	}
 
 	/**
@@ -5717,10 +5719,10 @@ class Interp {
 
 		#if (hxscript_cppia || hxscript_hl)
 		if (environment != null && environment.substituting && (a is IScriptedType || b is IScriptedType))
-			return Type.inForce(a, environment) == Type.inForce(b, environment);
+			return Type.inForce(a, environment) == Type.inForce(b, environment) || Lending.areOne(a, b);
 		#end
 
-		return asNumbers(a, b) ? (a : Float) == (b : Float) : Type.isSame(a, b);
+		return asNumbers(a, b) ? (a : Float) == (b : Float) : Type.isSame(a, b) || Lending.areOne(a, b);
 	}
 
 	/**
@@ -7901,7 +7903,7 @@ class Interp {
 
 	/** Binds what a pattern captures, and notes what it holds where the pattern tells that. */
 	function capture(id:String, v:Dynamic, t:Null<CType>):Void {
-		var l:Variable = bindDeclared(v);
+		var l:Variable = bindDeclared(Lending.back(v));
 		if (t != null && l.castState == -1 && isHolding(v) && holdsAbstracts(t))
 			l.castState = Shapes.stateOf(t);
 		if (untoldKind != null && v is AbstractValue && TypeParams.isName(untoldKind))
@@ -8941,13 +8943,13 @@ class Interp {
 		#end
 	}
 
-	/** @return What stands in front of a dot, which for a compiled type is what the script declares it as. */
+	/** @return What stands in front of a dot, which is what the script declares where the host's type for that is there. */
 	inline function owning(v:Dynamic):Dynamic {
 		#if (hxscript_cppia || hxscript_hl)
-		return environment != null && environment.substituting && (v is Class || v is Enum) ? environment.declared(v) : v;
-		#else
-		return v;
+		if (environment != null && environment.substituting && (v is Class || v is Enum))
+			return environment.declared(v);
 		#end
+		return Lending.back(v);
 	}
 
 	/**
@@ -10097,6 +10099,8 @@ class Interp {
 				var given:Array<Dynamic> = openArguments(params, callee, at -> lent == null ? argumentType(callee, at, on, t) : takenAt(lent, at));
 				if (TypeParams.asks && !unwinding)
 					hand(params, given, callee, on, t, told);
+				if (on != null)
+					lendInto(given, callee, on);
 				return given;
 			}
 		}
@@ -10134,6 +10138,8 @@ class Interp {
 				for (i => p in params)
 					tellPlace(p, args[i], () -> argumentType(callee, i, on, t));
 			handOver(args, params, callee, on, t);
+			if (on != null)
+				lendInto(args, callee, on);
 			switch (callee.e) {
 				case EIdent(id) if (Shapes.any && args.length > 0):
 					var l:Null<Variable> = slot(id);
@@ -10182,6 +10188,16 @@ class Interp {
 		}
 	}
 
+	/** Has a list or a map take a class of a script, or look for it, the way the host has it where classes are declared in there. */
+	function lendInto(args:Array<Dynamic>, callee:Expr, on:Dynamic):Void {
+		for (i => v in args)
+			if (v is ScriptedClass && (on is Array || on is IMap))
+				switch (ExprTools.expr(callee)) {
+					case EField(owner, _) if (isClassType(heldType(owner, on))): args[i] = Lending.within(on, v);
+					case _: return;
+				}
+	}
+
 	/** @return Whether a function that is called is held as a value, so that where it is held says what it takes. */
 	function isHeld(callee:Expr, on:Dynamic):Bool {
 		return switch (ExprTools.expr(callee)) {
@@ -10219,21 +10235,74 @@ class Interp {
 	 * @param v A value of no abstract.
 	 * @param e What it was written as, or null.
 	 * @param t What the host takes for it, or null.
-	 * @return The value of an abstract that functions of that make of it where one is taken, else it. One that is of the type underneath already is
-	 *         only converted when its type is known to be that.
+	 * @return The value of an abstract that functions of that make of it where one is taken, the class the host has for a script's where a class
+	 *         is, else it. One that is of the type underneath already is only converted when its type is known to be that.
 	 */
 	function madeForHost(v:Dynamic, e:Null<Expr>, t:Null<CType>):Dynamic {
 		return switch (t) {
 			case CTPath(['Null'], [inner]) | CTOpt(inner) | CTNamed(_, inner): madeForHost(v, e, inner);
 			case CTPath(path, given):
 				var named:Dynamic = typeNamed(path.join('.'));
-				if (!(named is ScriptedAbstract) || !isReady(cast named) || !(cast named : ScriptedAbstract).isMade())
+				if (!(named is ScriptedAbstract))
+					return lentFor(v, t);
+				if (!isReady(cast named) || !(cast named : ScriptedAbstract).isMade())
 					return v;
 				var kind:Null<CType> = e == null ? null : fullType(e);
 				if (kind == null && (cast named : ScriptedAbstract).isBeneath(v))
 					return v;
 				(cast named : ScriptedAbstract).fromValue(v, given, kind);
+			case _: lentFor(v, t);
+		}
+	}
+
+	/**
+	 * @param v A value for something that is no interpreted script.
+	 * @param t What that takes, or null.
+	 * @return The class the host has for a script's where one is taken, everything else as it is. In a list, a map or a structure they
+	 *         take the place of those of the script, and a function answers them.
+	 */
+	function lentFor(v:Dynamic, t:Null<CType>):Dynamic {
+		return switch (t) {
+			case CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner): lentFor(v, inner);
+			case CTPath(['Class'], _): Lending.given(v);
+			case CTFun(_, ret): isClassType(ret) && Reflect.isFunction(v) ? closure((args, isCalled) -> Lending.given(handOn(null, v, args, isCalled))) : v;
+			case CTAnon(_) | CTPath(_, _):
+				if (isClassType(elementBehind(t)))
+					Lending.filled(v);
+				else if (AbstractTools.isStructure(v))
+					for (name in HaxeReflect.fields(v)) {
+						var held:Dynamic = HaxeReflect.field(v, name);
+						if (held is ScriptedClass && isClassType(memberKind(t, name)))
+							HaxeReflect.setField(v, name, Lending.given(held));
+					}
+				v;
 			case _: v;
+		}
+	}
+
+	/** @return Whether a type is that of a class, of several, of a structure that has one or of a function that answers one. */
+	function holdsClasses(t:Null<CType>):Bool {
+		return switch (t) {
+			case CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner): holdsClasses(inner);
+			case CTPath(['Class'], _): true;
+			case CTPath(['Int'] | ['Float'] | ['Bool'] | ['String'] | ['Dynamic'] | ['Void'] | ['Any'], _): false;
+			case CTFun(_, ret): isClassType(ret);
+			case CTAnon(fields): Lambda.exists(fields, field -> isClassType(field.t));
+			case CTPath(path, _):
+				if (isClassType(elementType(t)))
+					return true;
+				var alias:Null<ScriptedTypedef> = typedefNamed(path.join('.'));
+				alias != null && (alias.stands == null ? Lambda.exists(alias.structFieldTypes ?? [], field -> isClassType(field.t)) : holdsClasses(alias.stands));
+			case _: false;
+		}
+	}
+
+	/** @return Whether a type is that of a class. */
+	static function isClassType(t:Null<CType>):Bool {
+		return switch (t) {
+			case CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner): isClassType(inner);
+			case CTPath(['Class'], _): true;
+			case _: false;
 		}
 	}
 
@@ -10851,8 +10920,10 @@ class Interp {
 	public static function takenAt(t:Null<CType>, at:Int):Null<CType> {
 		return switch (t) {
 			case CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner): takenAt(inner, at);
-			case CTFun(args, _) if (at < args.length):
-				switch (args[at]) {
+			case CTFun(args, _) if (args.length > 0):
+				switch (args[at < args.length ? at : args.length - 1]) {
+					case CTNamed(_, last) | last if (isRestType(last)): elementType(last);
+					case _ if (at >= args.length): null;
 					case CTNamed(name, _) if (Shapes.isUnknown(name)): args[at];
 					case CTNamed(_, CTOpt(inner)) | CTNamed(_, inner) | CTOpt(inner): inner;
 					case inner: inner;
@@ -11346,7 +11417,7 @@ class Interp {
 
 		#if (hxscript_cppia || hxscript_hl)
 		if (v is IScriptedType || with is IScriptedType)
-			return Type.inForce(v) == Type.inForce(with);
+			return Type.inForce(v) == Type.inForce(with) || Lending.areOne(v, with);
 		#end
 
 		if (asNumbers(v, with) ? (v : Float) == (with : Float) : Type.isSame(v, with)) {
@@ -11357,7 +11428,7 @@ class Interp {
 			return Type.enumEq(v, with);
 		}
 
-		return false;
+		return Lending.areOne(v, with);
 	}
 
 	/**
@@ -12163,7 +12234,7 @@ class Interp {
 		declare(n, {ref: null});
 
 		while (items.hasNext()) {
-			var l:Variable = from.bindHeld(items.next(), t, shape);
+			var l:Variable = from.bindHeld(Lending.back(items.next()), t, shape);
 			if (floats)
 				l.castState = Variable.FLOATING;
 			if (bare)
@@ -12347,10 +12418,10 @@ class Interp {
 
 		while (items.hasNext()) {
 			var item:Dynamic = items.next();
-			var k:Variable = fromKey.bindHeld(item.key, tKey, shapeKey);
+			var k:Variable = fromKey.bindHeld(Lending.back(item.key), tKey, shapeKey);
 			if (bareKey)
 				k.t = BARE;
-			var l:Variable = from.bindHeld(item.value, t, shape);
+			var l:Variable = from.bindHeld(Lending.back(item.value), t, shape);
 			if (floats)
 				l.castState = Variable.FLOATING;
 			if (bare)
@@ -12679,7 +12750,7 @@ class Interp {
 			return crossing.isFunction && prop != null && !crossing.isPlain ? crossing.around(o, prop) : crossing.back(boolean(o, f, prop));
 		#end
 
-		return boolean(o, f, prop);
+		return Lending.back(boolean(o, f, prop));
 	}
 
 	/**
@@ -13429,7 +13500,7 @@ class Interp {
 		askedAt = -1;
 		var answer:Dynamic = Reflect.callMethod(o, f, args);
 		written = null;
-		return answer;
+		return Lending.back(answer);
 	}
 
 	/**

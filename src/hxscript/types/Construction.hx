@@ -154,7 +154,7 @@ class Construction {
 		if (base.name != null && !interp.variables.exists(base.name))
 			interp.variables.set(base.name, base);
 
-		var hostClass:Dynamic = Type.getSuperClass(Type.getClass(instance));
+		var hostClass:Dynamic = Type.getSuperClass(base.instanceClass);
 		var hostMethods:Null<Map<String, Variable>> = methodsOf(instance, interp.hosted);
 		if (hostMethods != null)
 			bindSuper(names, members, {ref: RSuper(hostMethods, hostConstructor, hostClass)});

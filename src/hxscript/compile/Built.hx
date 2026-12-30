@@ -258,8 +258,12 @@ class Built {
 
 		for (module in modules)
 			texts.set(module.path, module.wholeText());
-		for (path => type in made)
+		for (path => type in made) {
 			classes.set(path, type);
+			var from:Dynamic = env.resolve(path);
+			if (from is ScriptedClass)
+				hxscript.types.Lending.mark(type, from);
+		}
 		#if hxscript_hl
 		for (path => type in used)
 			shared.set(path, type);

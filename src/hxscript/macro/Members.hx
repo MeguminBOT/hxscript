@@ -11,8 +11,8 @@ import haxe.macro.TypeTools;
  * `FlxAxes` is that constant.
  *
  * The first line holds the names the others mention, by their place. The second holds the names of members that give a
- * value of an abstract, and the third those of members that take or hold one which functions of its abstract can make. Each line
- * after that is one class, enum or structure.
+ * value of an abstract, and the third those of members that take or hold one which functions of its abstract can make, or a class.
+ * Each line after that is one class, enum or structure.
  */
 class Members {
 	static inline var DIGITS:String = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -86,7 +86,7 @@ class Members {
 			return '';
 		if (isBoxed(field.type) || field.type.match(TFun(_, isBoxed(_) => true)))
 			boxed.set(field.name, true);
-		if (isTaking(field.type) || isMade(field.type))
+		if (isTaking(field.type) || field.kind.match(FVar(_, _)) && isMade(field.type))
 			making.set(field.name, true);
 		return field.name + mark + written(field.type);
 	}
@@ -106,7 +106,10 @@ class Members {
 			lines.push('${pathOf(type)};${paramsOf(type)};;$out');
 	}
 
-	/** @return Whether a function takes a value of an abstract that has functions which make one of something else. */
+	/**
+	 * @return Whether a function takes a value of an abstract that has functions which make one of something else, or a class,
+	 *         also in a list, in a structure or from a function.
+	 */
 	static function isTaking(t:Type):Bool {
 		return switch (t) {
 			case TLazy(f): isTaking(f());
@@ -121,7 +124,24 @@ class Members {
 			case TType(_, _): isMade(TypeTools.follow(t, true));
 			case TMono(_.get() => inner) if (inner != null): isMade(inner);
 			case TAbstract(_.get() => {name: 'Null', pack: []}, [inner]): isMade(inner);
+			case TAbstract(_.get() => {name: 'Class', pack: []}, _): true;
+			case TAbstract(_.get() => {name: 'Rest', pack: ['haxe']}, [inner]) | TInst(_.get() => {name: 'Array', pack: []}, [inner]): isClass(inner);
+			case TAbstract(_.get() => {name: 'Map', pack: ['haxe', 'ds']}, [_, inner]): isClass(inner);
 			case TAbstract(_.get() => type, _): isKnown(type) && !PLAIN.contains(pathOf(type)) && Lambda.exists(type.from, one -> one.field != null);
+			case TAnonymous(_.get() => shape): Lambda.exists(shape.fields, field -> isClass(field.type));
+			case TFun(_, ret): isClass(ret);
+			case _: false;
+		}
+	}
+
+	/** @return Whether a type is that of a class. */
+	public static function isClass(t:Type):Bool {
+		return switch (t) {
+			case TLazy(f): isClass(f());
+			case TType(_, _): isClass(TypeTools.follow(t, true));
+			case TMono(_.get() => inner) if (inner != null): isClass(inner);
+			case TAbstract(_.get() => {name: 'Null', pack: []}, [inner]): isClass(inner);
+			case TAbstract(_.get() => {name: 'Class', pack: []}, _): true;
 			case _: false;
 		}
 	}

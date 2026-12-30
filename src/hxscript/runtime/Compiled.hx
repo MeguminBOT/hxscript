@@ -11,6 +11,7 @@ import hxscript.proxy.TypeProxy;
 import hxscript.types.AbstractTools;
 import hxscript.types.ArgumentTools;
 import hxscript.types.IScriptedType;
+import hxscript.types.Lending;
 import hxscript.types.Needs;
 import hxscript.types.ScriptedClass;
 import hxscript.types.ScriptedEnum;
@@ -132,7 +133,7 @@ class Compiled {
 		if (a is ICustomEnumValueType || b is ICustomEnumValueType)
 			return TypeProxy.enumEq(a, b);
 		if (a is IScriptedType || b is IScriptedType)
-			return TypeProxy.inForce(a) == TypeProxy.inForce(b);
+			return TypeProxy.inForce(a) == TypeProxy.inForce(b) || Lending.areOne(a, b);
 		return TypeProxy.isSame(a, b);
 	}
 

@@ -2143,7 +2143,7 @@ class Scripted {
 										__func = '';
 									else if (__vars.exists(__name)) {
 										$run;
-										${isVoid?macro return:macro return cast __result}
+										${isVoid ? macro return : Members.isClass(ret) ? macro return cast hxscript.types.Lending.given(__result) : macro return cast __result}
 									}
 								}
 
@@ -2651,7 +2651,8 @@ class Scripted {
 	#if macro
 	/**
 	 * What lets the host reach the members a script gives an object, see `Shown`. HashLink asks a method of the object for
-	 * a field it has not got. On hxcpp a class behind the bridge does that, which `blank` makes an object of.
+	 * a field it has not got. On hxcpp a class behind the bridge does that, which `blank` makes an object of, and it tells the
+	 * class of the script too, see `Lending`.
 	 */
 	static function showing(cls:ClassType, pos:haxe.macro.Expr.Position):Array<haxe.macro.Expr.Field> {
 		if (Context.defined('hl'))
@@ -2670,6 +2671,7 @@ class Scripted {
 
 		var own:String = cls.name + '_obj';
 		var shown:String = '::hxscript::runtime::Shown_obj';
+		var lending:String = '::hxscript::types::Lending_obj';
 		cls.meta.add(':cppNamespaceCode', [macro $v{'
 class ${cls.name}_shown : public $own
 {
@@ -2685,6 +2687,10 @@ public:
 		if ($shown::has(this, inName)) return $shown::set(this, inName, ::Dynamic(inValue), inCallProp == ::hx::paccAlways);
 		return $own::__SetField(inName, inValue, inCallProp);
 	}
+	::hx::Class __GetClass() const
+	{
+		return $lending::told($own::__GetClass(), (::hx::Object *)this);
+	}
 };
 '}], pos);
 		var made:String = 'new ${cls.name}_shown()';
@@ -2696,7 +2702,7 @@ public:
 			kind: FFun({
 				args: [],
 				expr: macro {
-					if (hxscript.runtime.Shown == null)
+					if (hxscript.runtime.Shown == null || hxscript.types.Lending == null)
 						return null;
 					return untyped __cpp__($v{'::Dynamic($made)'});
 				},

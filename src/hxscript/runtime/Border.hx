@@ -288,6 +288,9 @@ class Crossing {
 	/** The class of a script the variable is of, or null. */
 	var holds:Null<ScriptedClass> = null;
 
+	/** Whether classes go over, for which compiled code has those of the host. */
+	var isLending:Bool = false;
+
 	/** What the function answers where that mentions type parameters which its arguments tell about, or null. */
 	var unfilled:Null<CType> = null;
 
@@ -306,7 +309,8 @@ class Crossing {
 		var made:Crossing = new Crossing(reader);
 		made.gives = made.meant(t);
 		made.holds = made.classOf(t);
-		made.isPlain = made.gives == null && made.holds == null;
+		made.isLending = reader.holdsClasses(t);
+		made.isPlain = made.gives == null && made.holds == null && !made.isLending;
 		made.types.push(t);
 		return t == null ? null : made;
 	}
@@ -365,7 +369,8 @@ class Crossing {
 			var t:Null<CType> = isReceiving && i == 0 ? null : Interp.isRestType(param.t) ? Interp.elementType(param.t) : param.t;
 			var of:Null<CType> = t != null && reader.isAbstractType(t) ? t : null;
 			var type:Null<ScriptedClass> = of == null ? made.classOf(t) : null;
-			isGuarded = isGuarded || type != null || made.meant(t) != null;
+			made.isLending = made.isLending || reader.holdsClasses(t);
+			isGuarded = isGuarded || type != null || made.isLending || made.meant(t) != null;
 			var isTelling:Bool = made.names.length > 0 && t != null && TypeParams.mentions(t);
 			made.telling.push(isTelling ? t : null);
 			if (isTelling)
@@ -426,7 +431,7 @@ class Crossing {
 	 * @return It the way compiled code keeps it.
 	 */
 	public function put(v:Dynamic):Dynamic {
-		var made:Dynamic = if (v == null || gives != null && reader.isAbstractType(gives)) reader.tryCast(v, types[0]) else v is AbstractValue ? reader.leftFor(v, types[0]) : v;
+		var made:Dynamic = if (v == null || gives != null && reader.isAbstractType(gives)) reader.tryCast(v, types[0]) else v is AbstractValue ? reader.leftFor(v, types[0]) : isLending ? reader.lentFor(v, types[0]) : v;
 		return checked(AbstractTools.opened(made), holds);
 	}
 
@@ -452,7 +457,7 @@ class Crossing {
 		if (v == null && (params[at].opt || params[at].value != null))
 			t = CTPath(['Null'], [t]);
 		if (v != null && takes[at] == null)
-			return v is AbstractValue ? reader.leftFor(v, t) : v;
+			return v is AbstractValue ? reader.leftFor(v, t) : isLending ? reader.lentFor(v, t) : v;
 		return from == null || by == null ? reader.tryCast(v, t) : by.placedAs(v, t, from, reader);
 	}
 
