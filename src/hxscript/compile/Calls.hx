@@ -702,7 +702,7 @@ class Calls {
 					case KArray(_, _): body.mk(EIdent('@Array'));
 					case KCallable(_, _): body.mk(EArrayDecl([body.text('()').e]));
 					case KStructure(shape): body.mk(EArrayDecl([for (field in shape.fields) if (!shape.isOptional(field.name)) body.text(field.name).e]));
-					case KUnknown | KAny | KParameter(_): body.nothing().e;
+					case KUnknown | KAny | KSealed | KParameter(_): body.nothing().e;
 					case known:
 						var type:Null<String> = Convert.typeNameOf(known);
 						if (type == null)
@@ -806,7 +806,7 @@ class Calls {
 		if (into != null && kind != null)
 			Types.infer(kind, given.kind, into);
 		if (kind == null || Types.isOpen(kind))
-			return given;
+			return body.convert.loosely(given, kind);
 
 		if (Types.isAbstract(given.kind) ? Types.isSameAbstract(given.kind, kind) : !body.abstracts.isMade(given.kind, kind))
 			return given;
@@ -1142,7 +1142,7 @@ class Calls {
 				var given:Given = arrange(params, args, held, true);
 				return handOn(body.nothing(), held[0], given, Types.substitute(gives, given.bound));
 
-			case KUnknown | KAny | KNothing | KParameter(_):
+			case KUnknown | KAny | KSealed | KNothing | KParameter(_):
 				var given:Given = open(args, held);
 				return handOn(body.nothing(), held[0], given, Types.within(callee.kind));
 

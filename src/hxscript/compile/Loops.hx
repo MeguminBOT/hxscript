@@ -310,7 +310,7 @@ class Loops {
 				} else if (!kind.match(KStructure(_)))
 					return body.calls.ofMethod(walked, name, [], walked.e);
 
-			case KHost(_, _) | KUnknown | KAny | KParameter(_) | KCaught(_) | KInt | KFloat | KBool | KText | KEnum(_, _) | KType(_) | KCallable(_, _):
+			case KHost(_, _) | KUnknown | KAny | KSealed | KParameter(_) | KCaught(_) | KInt | KFloat | KBool | KText | KEnum(_, _) | KType(_) | KCallable(_, _):
 				holders = body.calls.holdersOf(kind, name);
 				if (kind == KText)
 					holders.remove(StringTools);

@@ -289,6 +289,7 @@ class Members {
 			case 'b': CTPath(['Bool'], null);
 			case 's': CTPath(['String'], null);
 			case 'v': CTPath(['Void'], null);
+			case 'y': CTPath(['Any'], null);
 			case 'n': CTPath(['Null'], [next()]);
 			case 'a': CTPath(['Array'], [next()]);
 			case 'c': CTPath(name().split('.'), null);

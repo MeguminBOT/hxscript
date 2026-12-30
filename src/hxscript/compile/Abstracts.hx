@@ -239,7 +239,7 @@ class Abstracts {
 		var b:Kind = Types.solid(to);
 		if (a == KVoid || b == KVoid)
 			return a == b ? Yes : No;
-		if (a == KAny || b == KAny || Types.isSameAbstract(a, b))
+		if (Types.isAnything(a) || Types.isAnything(b) || Types.isSameAbstract(a, b))
 			return Yes;
 
 		if (Types.isAbstract(a) || Types.isAbstract(b)) {
@@ -313,7 +313,7 @@ class Abstracts {
 		var anyway:Null<FieldDecl> = Types.solid(term.kind) == KAny ? anyMaker(rules) : null;
 		if (anyway != null)
 			return apply(rules, anyway, [term]);
-		if (term.kind == KNothing || Types.solid(term.kind) == KAny || Types.isSameAbstract(term.kind, kind))
+		if (term.kind == KNothing || Types.isAnything(term.kind) || Types.isSameAbstract(term.kind, kind))
 			return asItIs(term, kind);
 		if (Types.isOpen(term.kind))
 			return guessed(term, kind, rules);
@@ -603,7 +603,7 @@ class Abstracts {
 
 	/** @return How surely a parameter of an operator takes an operand. */
 	function takesOperand(rules:Rules, term:Term, t:Null<CType>):Fit {
-		return t == null || Types.solid(term.kind) == KAny ? Yes : fits(term.kind, Types.kindOf(t, rules.shape.scope));
+		return t == null || Types.isAnything(term.kind) ? Yes : fits(term.kind, Types.kindOf(t, rules.shape.scope));
 	}
 
 	/** @return Whether an operator stands in the very function that serves it, on what that was given. */
@@ -664,6 +664,8 @@ class Abstracts {
 		var from:Kind = Types.solid(term.kind);
 		var to:Kind = Types.solid(kind);
 		if (Types.isSameAbstract(from, to) || !Types.isAbstract(from) && !Types.isAbstract(to))
+			return term;
+		if (from == KSealed || to == KSealed)
 			return term;
 		if (to == KAny)
 			return asDynamic(term);

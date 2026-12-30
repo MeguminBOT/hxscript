@@ -182,7 +182,7 @@ class Params {
 	/** @return Whether a kind says nothing about what is given for a type parameter. */
 	static function isUntold(kind:Null<Kind>):Bool {
 		return kind == null || switch (Types.solid(Types.known(kind))) {
-			case KUnknown | KAny | KNothing | KNever | KVoid | KOpen(_) | KCaught(_) | KType(_): true;
+			case KUnknown | KAny | KSealed | KNothing | KNever | KVoid | KOpen(_) | KCaught(_) | KType(_): true;
 			case _: false;
 		}
 	}

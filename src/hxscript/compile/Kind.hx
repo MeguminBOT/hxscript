@@ -12,8 +12,11 @@ enum Kind {
 	/** Nothing was written down about it, so only the value itself tells. */
 	KUnknown;
 
-	/** The script says that it may be anything: `Dynamic`, `Any` or a bare `cast`. */
+	/** The script says that it may be anything: `Dynamic` or a bare `cast`. */
 	KAny;
+
+	/** Declared `Any`, which may hold anything as well. Haxe converts nothing into it and nothing out of it. */
+	KSealed;
 
 	/** The word `null`. */
 	KNothing;

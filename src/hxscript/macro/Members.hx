@@ -209,7 +209,8 @@ class Members {
 			case 'Float' | 'Single': 'f';
 			case 'Bool': 'b';
 			case 'Void': 'v';
-			case 'Dynamic' | 'Any': 'd';
+			case 'Dynamic': 'd';
+			case 'Any': 'y';
 			case 'Null': 'n' + written(params[0]);
 			case 'haxe.ds.Map': named('c', 'Map', params);
 			case path: isKnown(type) || PLAIN.contains(path) ? named('c', path, params) : 'd';

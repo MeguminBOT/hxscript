@@ -124,7 +124,7 @@ class Operators {
 		if (isFirmNumber(x) && isFirmNumber(y))
 			return native('+', x, y);
 
-		var gives:Kind = Types.solid(a.kind) == KAny || Types.solid(b.kind) == KAny ? KAny : numberOf(a, b);
+		var gives:Kind = Types.isAnything(a.kind) || Types.isAnything(b.kind) ? KAny : numberOf(a, b);
 		a = body.convert.open(a);
 		b = body.convert.open(b);
 		return body.helper(isFloat(a) || isFloat(b) ? 'addBroken' : 'add', [a, b], gives, false);
