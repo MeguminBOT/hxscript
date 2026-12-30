@@ -1149,7 +1149,7 @@ class Abstracts {
 			case KClass(type, _):
 				var shape:Shape = body.world.shapeOf(type);
 				shape.holderOf(name) != null || shape.host != null && Calls.hasHosted(shape.host, name);
-			case KInterface(type, _): body.world.required(type, name) != null;
+			case KInterface(type, _): type.required(name) != null;
 			case KStructure(shape): shape.kindOf(name) != null;
 			case KHost(path, _): Known.fieldOf(kind, name) != null || Type.resolveEnum(path) != null || Type.resolveClass(path) == null || Calls.hasHosted(Type.resolveClass(path), name);
 			case KArray(_, _) | KMap(_, _) | KText: Known.fieldOf(kind, name) != null;

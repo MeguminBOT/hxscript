@@ -1759,6 +1759,8 @@ class Parser extends Lexer {
 			if (!name.isTypeIdentifier())
 				error(ECustom('Type parameter name should start with an uppercase letter'), tokenMin, tokenMax);
 			params.push(name);
+			openTypeParams.push(name);
+			openBounds.push(null);
 
 			if (maybe(TDoubleDot)) {
 				/** Several constraints stand in brackets, which is also how a function type begins. */
@@ -1775,8 +1777,7 @@ class Parser extends Lexer {
 
 			if (maybe(TOp("=")))
 				parseType();
-			openTypeParams.push(name);
-			openBounds.push(found[params.length - 1]);
+			openBounds[openBounds.length - 1] = found[params.length - 1];
 
 			var t = token();
 			switch (t) {

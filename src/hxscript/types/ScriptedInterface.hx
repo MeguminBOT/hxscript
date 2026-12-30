@@ -126,6 +126,25 @@ class ScriptedInterface implements IScriptedType implements ICustomReflection {
 	}
 
 	/**
+	 * @param name A member.
+	 * @return The interface that declares it, which may be one this one extends, and the declaration, or null.
+	 */
+	public function required(name:String):Null<{by:ScriptedInterface, field:FieldDecl}> {
+		for (field in decl.fields)
+			if (field.name == name)
+				return {by: this, field: field};
+
+		for (parent in parents)
+			if (parent is ScriptedInterface) {
+				var above:Null<{by:ScriptedInterface, field:FieldDecl}> = (cast parent : ScriptedInterface).required(name);
+				if (above != null)
+					return above;
+			}
+
+		return null;
+	}
+
+	/**
 	 * Member names this interface requires, including everything inherited from parents.
 	 *
 	 * @return The required (non-static) member names.

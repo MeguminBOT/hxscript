@@ -67,6 +67,8 @@ class Operators {
 	 * @return What comes out.
 	 */
 	public function apply(op:String, a:Term, b:Term):Term {
+		a = operand(a);
+		b = operand(b);
 		if (a.kind == KNever || b.kind == KNever)
 			return body.make(EIdent('null'), KNever);
 
@@ -77,6 +79,14 @@ class Operators {
 		}
 
 		return plainly(op, a, b);
+	}
+
+	/** @return A value that is calculated with, as a number or a text when its type parameter is constrained to such. */
+	static function operand(term:Term):Term {
+		return switch (Types.solid(Types.constraintOf(term.kind) ?? KUnknown)) {
+			case KInt | KFloat | KBool | KText: term.bounded();
+			case _: term;
+		}
 	}
 
 	/** Works out an operator on values none of which is an abstract's, or whose abstract does not say anything about it. */
@@ -358,7 +368,7 @@ class Operators {
 		if (op == '++' || op == '--')
 			return body.access.step(e, isPrefix, op == '++' ? 1 : -1);
 
-		var given:Term = body.value(e, op == '-' ? want : null);
+		var given:Term = operand(body.value(e, op == '-' ? want : null));
 		body.at = from;
 		if (given.kind == KNever)
 			return given;

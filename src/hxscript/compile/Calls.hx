@@ -200,7 +200,7 @@ class Calls {
 				return extension(owner, name, args) ?? throw new Unsupported('${type.path} has no field $name', body.at);
 
 			case KInterface(type, params):
-				var found = body.world.required(type, name);
+				var found = type.required(name);
 				if (found == null)
 					return extension(owner, name, args) ?? ofHosted(owner, null, name, args);
 
@@ -219,7 +219,7 @@ class Calls {
 				return body.abstracts.call(owner, name, args, from);
 
 			case KParameter(_, by) if (by != null):
-				return body.abstracts.call(owner.as(by, owner.isSure), name, args, from);
+				return ofMethod(owner.bounded(), name, args, from, want);
 
 			case KStructure(shape):
 				if (shape.kindOf(name) != null)
@@ -448,7 +448,7 @@ class Calls {
 				if (isAlone)
 					given.args.unshift(held[0].e);
 				var made:Term = finish(isAlone ? body.mk(EIdent(World.nameOf(holder.declared))) : held[0].e, isAlone ? field.name + Inlined.ALONE : field.name, given,
-					untold(fn, gives, given), body.world.isGiven(holder, field));
+					untold(fn, gives, given, holder), body.world.isGiven(holder, field));
 				return isHanded && made.kind != KVoid ? body.hold(made) : made;
 		}
 	}
@@ -490,15 +490,17 @@ class Calls {
 				var owner:Expr = body.mk(EIdent(World.nameOf(holder.declared)));
 				var gives:Kind = body.world.gives(holder, field);
 				var isHanded:Bool = body.given.hand(field.name, fn, null, given, gives, want);
-				var made:Term = finish(owner, field.name, given, untold(fn, gives, given), body.world.isGiven(holder, field));
+				var made:Term = finish(owner, field.name, given, untold(fn, gives, given, holder), body.world.isGiven(holder, field));
 				return isHanded && made.kind != KVoid ? body.hold(made) : made;
 		}
 	}
 
 	/** @return What a function answers, in which a type parameter of its own that no argument tells is one its uses tell. */
-	static function untold(fn:FunctionDecl, gives:Kind, given:Given):Kind {
-		if (fn.params == null || fn.params.length == 0 || gives.match(KParameter(_) | KNull(KParameter(_))))
+	static function untold(fn:FunctionDecl, gives:Kind, given:Given, holder:Shape):Kind {
+		if (fn.params == null || fn.params.length == 0)
 			return gives;
+		if (gives.match(KParameter(_) | KNull(KParameter(_))))
+			return Types.constrained(gives, fn.ret, holder.scope, given.bound);
 		return Types.substitute(gives, [for (name in fn.params) if (!given.bound.exists(name)) name => KNever]);
 	}
 
@@ -1147,6 +1149,7 @@ class Calls {
 
 	/** Calls a value. */
 	public function ofValue(callee:Term, args:Array<Expr>):Term {
+		callee = callee.bounded();
 		if (callee.kind == KNever)
 			return callee;
 		if (Types.isAbstract(callee.kind)) {

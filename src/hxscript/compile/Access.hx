@@ -444,7 +444,7 @@ class Access {
 			case KAbstract(_, _):
 				return body.abstracts.member(owner, name);
 			case KParameter(_, by) if (by != null):
-				return body.abstracts.member(owner.as(by, owner.isSure), name);
+				return memberOf(owner.bounded(), name);
 			case KNothing:
 				return fixed(body.nothing());
 			case KVoid:
@@ -608,15 +608,10 @@ class Access {
 
 	/** @return A member an interface asks for. */
 	function ofInterface(owner:Term, type:ScriptedInterface, params:Array<Kind>, name:String):Place {
-		var found:Null<{by:ScriptedInterface, field:FieldDecl}> = body.world.required(type, name);
-		if (found == null)
+		var kind:Null<Kind> = Types.memberKind(type, params, name);
+		if (kind == null)
 			return open(owner, name);
 
-		var bound:Map<String, Kind> = found.by == type ? Types.bind(type.decl.params, params) : [];
-		var kind:Kind = switch (found.field.kind) {
-			case KVar(v): Types.substitute(Types.kindOf(v.type, found.by.interp), bound);
-			case KFunction(fn): Types.substitute(KCallable(Types.parameters(fn.args, found.by.interp), Types.kindOf(fn.ret, found.by.interp)), bound);
-		}
 		return new Place(body, [owner], kind, parts -> body.make(EField(parts[0].e, name, false), kind, false), (parts, v) -> store(parts[0], name, v, kind));
 	}
 
@@ -830,6 +825,7 @@ class Access {
 	 * @return The place that leads to.
 	 */
 	public function elementOf(owner:Term, index:Term, ?list:Expr, ?at:Expr):Place {
+		owner = owner.bounded();
 		if (Types.isAbstract(owner.kind)) {
 			var found:Null<Place> = body.abstracts.element(owner, index);
 			return found ?? elementOf(body.convert.below(owner), index, list, at);

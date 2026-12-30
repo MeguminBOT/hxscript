@@ -2467,7 +2467,7 @@ class Interp {
 	 */
 	function fieldType(t:Null<CType>, f:String):Null<CType> {
 		switch (t) {
-			case CTPath(['Null'], [inner]) | CTParent(inner) | CTOpt(inner) | CTNamed(_, inner):
+			case CTPath(['Null'], [inner]) | CTParent(inner) | CTOpt(inner) | CTNamed(_, inner) | CTPath(['Dynamic'], [CTNamed(_, inner)]):
 				return fieldType(inner, f);
 
 			case CTAnon(fields):
