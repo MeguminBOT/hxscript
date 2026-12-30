@@ -28,7 +28,8 @@ typedef Known = {
  * question itself leaves partly interpreted.
  *
  * `test/known-failing.txt` lists what is known to be wrong. A wrong answer it does not name fails the run,
- * and so does a line whose question answers right, so that the list only ever gets shorter.
+ * and so does a line whose question answers right, so that the list only ever gets shorter. What stays the way
+ * it is in some columns is in `test/lib/limits.txt` instead, which is read the same way.
  *
  *     haxe test/lib/table.hxml
  *     HXS_RECORD=1 haxe test/lib/table.hxml    write the failures of the collected columns into the list
@@ -41,6 +42,8 @@ class Table {
 	static inline final LIST:String = 'test/known-failing.txt';
 
 	static inline final DIFFERENCES:String = 'test/lib/differences.txt';
+
+	static inline final LIMITS:String = 'test/lib/limits.txt';
 
 	/** The name a failure of a whole column goes by. */
 	static inline final WHOLE:String = '*';
@@ -59,6 +62,9 @@ class Table {
 		for (fields in Listing.read(DIFFERENCES))
 			if (fields[2] == Judge.REFUSED) fields[0]
 	];
+
+	/** What stays the way it is in some columns. */
+	static var limits:Array<Known> = list(LIMITS);
 
 	static var rows:Map<String, Map<String, Row>> = [];
 
@@ -90,7 +96,7 @@ class Table {
 
 		grid(columns);
 
-		var known:Array<Known> = list();
+		var known:Array<Known> = list(LIST);
 
 		if (Sys.getEnv('HXS_RECORD') == '1') {
 			known = record(columns, known);
@@ -229,10 +235,10 @@ class Table {
 		return null;
 	}
 
-	/** @return The list as it is on disk. */
-	static function list():Array<Known> {
+	/** @return A list as it is on disk. */
+	static function list(path:String):Array<Known> {
 		return [
-			for (fields in Listing.read(LIST))
+			for (fields in Listing.read(path))
 				{columns: fields[0].split(','), id: fields[1], reason: fields[2]}
 		];
 	}
@@ -243,9 +249,10 @@ class Table {
 		if (own.exists(WHOLE))
 			return unanswered(column, own.get(WHOLE), known, source);
 
-		var lines:Array<Known> = known.filter(line -> covers(line, column.name));
+		var lines:Array<Known> = known.concat(limits).filter(line -> covers(line, column.name));
 		var fresh:Array<String> = [];
 		var listed:Int = 0;
+		var kept:Int = 0;
 
 		for (id => what in own) {
 			var line:Null<Known> = lines.find(line -> Listing.names(line.id, id));
@@ -255,7 +262,7 @@ class Table {
 				continue;
 			}
 
-			listed++;
+			limits.contains(line) ? kept++ : listed++;
 			var known:Array<Int> = places(line.reason);
 			var more:Array<Int> = places(what).filter(at -> !known.contains(at));
 			if (known.length > 0 && more.length > 0)
@@ -287,7 +294,7 @@ class Table {
 				source: made,
 				passed: fresh.length == 0,
 				listed: listed,
-				summary: '$total cases, ${total - listed - fresh.length} right, $listed known to fail, ${fresh.length} to look at'
+				summary: '$total cases, ${total - listed - kept - fresh.length} right, $listed known to fail, $kept that stay so, ${fresh.length} to look at'
 			});
 
 		return fresh.length;
@@ -389,7 +396,8 @@ class Table {
 
 			for (name in names) {
 				var what:Null<String> = wrong.get(name).get(id);
-				if (what == null || known.exists(line -> line.columns.contains(here(name)) && Listing.names(line.id, id)))
+				if (what == null || limits.exists(line -> covers(line, name) && Listing.names(line.id, id))
+					|| known.exists(line -> line.columns.contains(here(name)) && Listing.names(line.id, id)))
 					continue;
 
 				var before:Null<Known> = known.find(line -> line.columns.contains(name) && Listing.names(line.id, id));
@@ -487,6 +495,12 @@ class Table {
 
 		for (fields in kept)
 			out.add('| ${cell(fields[0])} | ${cell(fields[1])} | ${cell(cut(fields[2], 120))} |\n');
+
+		out.add('\n## What stays another way than in Haxe in some columns\n\n');
+		out.add('| case | columns | why |\n| --- | --- | --- |\n');
+
+		for (line in limits)
+			out.add('| ${cell(line.id)} | ${line.columns.join(', ')} | ${cell(line.reason)} |\n');
 
 		File.saveContent(PAGE, out.toString());
 		Sys.println('  wrote $PAGE');

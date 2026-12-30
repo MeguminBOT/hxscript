@@ -1,0 +1,9 @@
+# Where a script does not answer what Haxe does in some columns, and that stays so: <columns>|<case>|<why>
+#
+# Columns and cases are named as in ../known-failing.txt. Here is what a platform makes impossible, and what one of Haxe's
+# own tests asks that is another way on purpose. What is the other way on purpose in a case of our own is in
+# differences.txt. A line whose case answers right fails the run, as it does there.
+
+hl-interp,hlvm-interp|overrides/arguments the host leaves out, with default values of the script|which Bool a call of the host leaves out cannot be told on HashLink: it arrives as false
+hl-interp,hlvm-interp|overrides/flags the host leaves out|which Bool a call of the host leaves out cannot be told on HashLink: it arrives as false
+eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|haxe tests/TestEReg.test|two backslashes in front of an escape of a regular expression are read as one, as scripts always had it

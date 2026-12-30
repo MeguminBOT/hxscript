@@ -34,7 +34,7 @@ class Results {
 	static final PATHS:Array<String> = ['src', 'test', 'extraParams.hxml'];
 
 	/** What lies in those and changes no answer. */
-	static final WITHOUT:Array<String> = ['test/README.md', 'test/known-failing.txt'];
+	static final WITHOUT:Array<String> = ['test/README.md', 'test/known-failing.txt', 'test/lib/limits.txt'];
 
 	public static function main():Void {
 		var args:Array<String> = Sys.args();
