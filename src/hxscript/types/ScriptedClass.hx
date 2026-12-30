@@ -181,6 +181,12 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		path = TypeTools.pathToString(name, pack);
 		StructInit.note(decl);
 		TypeParams.note(decl.params);
+		TypeParams.ask(decl.asks);
+		for (field in decl.fields)
+			switch (field.kind) {
+				case KFunction(fun): TypeParams.ask(fun.asks);
+				case KVar(_):
+			}
 
 		interp = Type.createInstance(Config.interpClass, []);
 		interp.canDefer = true;
@@ -334,7 +340,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 			switch (field.kind) {
 				case KFunction(fun):
 					var body:Expr = fun.expr ?? Construction.unimplemented(this, field.name, interp);
-					__vars.set(field.name, {ref: interp.buildFunction(field.name, fun.args, body, fun.ret, __vars)});
+					__vars.set(field.name, {ref: interp.buildFunction(field.name, fun.args, body, fun.ret, __vars, fun.asks == null ? null : fun.params)});
 				case KVar(_):
 			}
 		}
@@ -915,6 +921,18 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 				}
 		}
 		return openFunctions.get(name) ?? (extending is ScriptedClass && (cast extending : ScriptedClass).isOpenFunction(name));
+	}
+
+	/** @return A function of this class, or of one it extends, that asks what its type parameters stand for while it runs, or null. */
+	public function askingFunction(name:String):Null<FunctionDecl> {
+		for (field in decl.fields)
+			if (field.name == name)
+				return switch (field.kind) {
+					case KFunction(fun) if (fun.asks != null): fun;
+					case _: null;
+				}
+
+		return extending is ScriptedClass ? (cast extending : ScriptedClass).askingFunction(name) : null;
 	}
 
 	/** @return Whether it has type parameters itself. */

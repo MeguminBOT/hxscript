@@ -173,6 +173,9 @@ class Lower {
 		for (name in world.ownNames(shape))
 			fields.push({name: name + World.OWN, meta: [], access: [APublic], kind: KVar({get: null, set: null, expr: null, type: null, isFinal: null})});
 
+		if (world.declaresGiven(shape))
+			fields.push({name: Params.HELD, meta: [], access: [APublic], kind: KVar({get: null, set: null, expr: null, type: null, isFinal: null})});
+
 		if (isUnordered(shape))
 			throw new Unsupported('first values that name members of the instance, in more than one class', pos);
 		for (field in type.firstValues.fields)
@@ -210,18 +213,20 @@ class Lower {
 			args = args.slice(1);
 
 		var body:Body = new Body(world, shape, isStatic, field.name);
-		body.params = fn.params ?? [];
+		body.open(fn);
 		var gives:Null<Kind> = world.written(shape, field);
 		var ret:Null<CType> = gives == null ? null : Types.written(Types.loosened(gives));
 		var params:Array<Parameter> = world.parameters(args, shape.scope);
-		inline function compose(body:Body):Composed
-			return body.settled(expr, () -> body.literals.compose(args, params, expr, gives, null, isMaker ? () -> body.literals.unmade(fn.args[0], gives) : null));
+		function compose(body:Body):Composed {
+			var made:Composed = body.settled(expr, () -> body.literals.compose(args, params, expr, gives, null, isMaker ? () -> body.literals.unmade(fn.args[0], gives) : null));
+			return body.given.isAsking ? beginning(made, body.given.receiving(field.name, fn, made.args)) : made;
+		}
 
 		body.isLoose = false;
 		var composed:Composed = compose(body);
 		if (body.packed.length > 0) {
 			var loose:Body = new Body(world, shape, isStatic, field.name);
-			loose.params = body.params;
+			loose.open(fn);
 			var other:Composed = compose(loose);
 			append(fields, loose.frame.statics);
 			composed = guarded(shape, field, gives, ret, composed, other, body.packed, fields);
@@ -261,6 +266,11 @@ class Lower {
 		});
 		if (!isStatic)
 			filled.push({name: field.name, meta: [], access: [], kind: KVar({get: null, set: null, expr: gathered, type: null, isFinal: true})});
+	}
+
+	/** @return A function that does something first. */
+	static function beginning(composed:Composed, first:Expr):Composed {
+		return {args: composed.args, e: {e: EBlock([first, composed.e]), pos: composed.e.pos}, gives: composed.gives};
 	}
 
 	/** Lets a method the host calls report what it throws, for objects of a class that is marked `@:safe`. */
@@ -462,6 +472,8 @@ class Lower {
 		}
 
 		append(fields, body.frame.statics);
+		if (world.keepsGiven(shape))
+			composed = beginning(composed, body.given.beginning(fn, composed.args));
 		if (world.isSafe(shape))
 			composed = reporting(body, 'new', composed, KVoid);
 		return {

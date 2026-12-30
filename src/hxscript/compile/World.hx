@@ -220,6 +220,24 @@ class World {
 		return names;
 	}
 
+	/** @return Whether the objects of a class keep what is given for type parameters, as the class or one of its bases asks for that. */
+	public function keepsGiven(shape:Shape):Bool {
+		return asksGiven(shape) || shape.above != null && keepsGiven(shape.above);
+	}
+
+	/** @return Whether a class is the one that declares where its objects keep that. */
+	public function declaresGiven(shape:Shape):Bool {
+		return keepsGiven(shape) && (shape.above == null || !keepsGiven(shape.above));
+	}
+
+	function asksGiven(shape:Shape):Bool {
+		if (together.get(shape.type.path) == shape.type)
+			return Params.areAsked(shape.declaration().asks);
+
+		var made:Null<Class<Dynamic>> = shape.scope.environment?.compiled.get(shape.type.path);
+		return made != null && Type.getInstanceFields(made).indexOf(Params.HELD) >= 0;
+	}
+
 	/** @return Whether some objects a class is part of report what a method throws that the host calls. */
 	public function isSafe(shape:Shape):Bool {
 		return Lambda.exists(together, type -> type.safe && type.isOrExtends(shape.type));
@@ -411,8 +429,8 @@ class World {
 			case KFunction(fn):
 				written(holder, field) ?? (fn.expr == null ? KUnknown : ask(holder, field, function():Kind {
 					var body:Body = new Body(this, holder, field.access.contains(AStatic), field.name);
-				body.params = fn.params ?? [];
-				return body.answerOf(fn);
+					body.open(fn);
+					return body.answerOf(fn);
 				}));
 		}
 	}

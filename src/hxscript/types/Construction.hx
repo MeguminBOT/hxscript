@@ -315,7 +315,8 @@ class Construction {
 
 					/** A backend that compiled this method hands back a closure bound to this instance. */
 					var slot:Variable = {
-						ref: t.boundMember(f, instance) ?? interp.buildFunction(f, fun.args, fun.expr ?? unimplemented(t, f, interp), fun.ret, table)
+						ref: t.boundMember(f, instance) ?? interp.buildFunction(f, fun.args, fun.expr ?? unimplemented(t, f, interp), fun.ret, table,
+							fun.asks == null ? null : fun.params)
 					};
 					names.set(f, slot);
 					table.set(f, slot);

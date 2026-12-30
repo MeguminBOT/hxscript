@@ -47,7 +47,7 @@ class Emitter {
 		'haxe.rtti.Meta' => ['getType', 'getStatics', 'getFields'],
 		'haxe.Unserializer' => ['run', 'new'],
 		'Reflect' => ['hasField', 'fields'],
-		HELPER => ['kept', 'failed']
+		HELPER => ['kept', 'failed', 'received', 'begun', 'make', 'constant']
 	];
 
 	/** The class that holds copies of names the host has put into reach. */

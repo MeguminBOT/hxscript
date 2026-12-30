@@ -117,7 +117,7 @@ class Types {
 				], kindOf(ret, within, bound));
 			case CTAnon(fields): KStructure(new Structure(fields, within, bound));
 			case CTIntersect(types): intersection(types, within, bound);
-			case CTExpr(_): KUnknown;
+			case CTExpr(e): KConstant(e);
 		}
 	}
 
@@ -738,6 +738,7 @@ class Types {
 			case [KParameter(x, _), KParameter(y, _)]: x == y;
 			case [KOpen(x), KOpen(y)]: x == y;
 			case [KType(x), KType(y)]: x == y;
+			case [KConstant(x), KConstant(y)]: isSameConstant(x, y);
 			case [KCallable(p, x), KCallable(q, y)]:
 				var alike:Bool = p.length == q.length && same(x, y);
 				for (i => one in p)
@@ -746,6 +747,13 @@ class Types {
 			case [KStructure(x), KStructure(y)]: x == y || sameShape(x, y);
 			case [KCaught(_), KCaught(_)]: false;
 			case _: a.getIndex() == b.getIndex();
+		}
+	}
+
+	static function isSameConstant(a:Expr, b:Expr):Bool {
+		return switch ([a.e, b.e]) {
+			case [EConst(x), EConst(y)]: Type.enumEq(x, y);
+			case _: false;
 		}
 	}
 
@@ -762,6 +770,7 @@ class Types {
 			case [KNever | KNothing | KOpen(_), _] | [_, KParameter(_) | KOpen(_)] | [KAny, KAny]: Yes;
 			case [_, KAny]: takesAll ? Yes : No;
 			case [KUnknown | KParameter(_) | KCaught(_), _] | [_, KUnknown | KCaught(_)]: Maybe;
+			case [KConstant(x), KConstant(y)]: isSameConstant(x, y) ? Yes : Maybe;
 			case [KArray(x, _), KArray(y, _)]: equal(x, y, takesAll);
 			case [KMap(k, x), KMap(l, y)]: equal(k, l, takesAll).and(equal(x, y, takesAll));
 			case [KCallable(p, x), KCallable(q, y)]:
@@ -1076,6 +1085,7 @@ class Types {
 			case KAbstract(type, params): toldPath(type.path, params, depth);
 			case KHost(path, params): toldPath(path, params, depth);
 			case KParameter(name, by): CTPath(['Dynamic'], [CTNamed(name, by == null ? CTPath(['Dynamic'], null) : told(by, depth))]);
+			case KConstant(e): CTExpr(e);
 			case _: written(kind);
 		}
 	}

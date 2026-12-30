@@ -251,12 +251,27 @@ class Parser extends Lexer {
 		return mk(EParent(se));
 	}
 
-	/** Takes note of a name a script reads something by, see `Members.meet`. */
-	static inline function meet(name:String):String {
+	/** Takes note of a name a script reads something by, see `Members.meet`, which may be a type parameter. */
+	inline function meet(name:String):String {
 		#if !macro
 		hxscript.types.Members.meet(name);
 		#end
+		if (openTypeParams.length > 0)
+			ask(name);
 		return name;
+	}
+
+	/** Takes note that a running script is asked what a type parameter stands for, if a name is one. */
+	function ask(name:String):Void {
+		var at:Int = openTypeParams.lastIndexOf(name);
+		if (at < 0 || openAsked[at])
+			return;
+
+		openAsked[at] = true;
+		switch (openBounds[at]) {
+			case CTPath(['Dynamic'], [CTNamed(by, _)]): ask(by);
+			case _:
+		}
 	}
 
 	/**
@@ -763,6 +778,8 @@ class Parser extends Lexer {
 				var args = parseExprList(TPClose);
 				var made = mk(ENew(mapClassFor(a.join("."), targs), args), p1);
 				var of:Null<CType> = targs != null ? CTPath(a, targs) : a.length == 1 ? typeParam(a[0]) : null;
+				if (of != null && targs == null)
+					ask(a[0]);
 				of == null ? made : mk(ECheckType(made, of), p1);
 			case "throw":
 				var e = parseExpr();
@@ -1179,9 +1196,10 @@ class Parser extends Lexer {
 	 * Parses a function's arguments, optional return type, and body.
 	 *
 	 * @param allowNoBody Whether a bodyless signature (interface/extern) is permitted.
+	 * @param meta The metadata in front of it, or null.
 	 * @return The parsed arguments, return type, and body expression.
 	 */
-	function parseFunctionDecl(allowNoBody:Bool = false) {
+	function parseFunctionDecl(allowNoBody:Bool = false, ?meta:Metadata) {
 		var params = parseParams();
 		var outer = openParams(params);
 
@@ -1202,16 +1220,18 @@ class Parser extends Lexer {
 				args: args,
 				ret: ret,
 				params: params,
+				asks: null,
 				body: null
 			};
 		}
 
 		var body = parseExpr();
-		closeParams(outer);
+		var asks:Null<Asks> = closeParams(outer, meta);
 		return {
 			args: args,
 			ret: ret,
 			params: params,
+			asks: asks,
 			body: body
 		};
 	}
@@ -1233,6 +1253,9 @@ class Parser extends Lexer {
 	/** What each of them is constrained to, or null, see `bounds`. */
 	var openBounds:Array<Null<CType>> = [];
 
+	/** Whether each of them is named where only a running script can answer, see `FunctionDecl.asks`. */
+	var openAsked:Array<Bool> = [];
+
 	/** What each of the type parameters read last is constrained to, or null. */
 	var bounds:Array<Null<CType>> = [];
 
@@ -1248,6 +1271,7 @@ class Parser extends Lexer {
 		for (i => p in params) {
 			openTypeParams.push(p);
 			openBounds.push(bounds[i]);
+			openAsked.push(false);
 		}
 		bounds = [];
 
@@ -1258,12 +1282,16 @@ class Parser extends Lexer {
 	 * Takes them out again.
 	 *
 	 * @param was What `openParams` answered.
+	 * @param meta The metadata of what declares them, or null.
+	 * @return What that has to know of them while it runs.
 	 */
-	function closeParams(was:Int):Void {
-		while (openTypeParams.length > was) {
-			openTypeParams.pop();
-			openBounds.pop();
-		}
+	function closeParams(was:Int, ?meta:Metadata):Null<Asks> {
+		var bounds:Array<Null<CType>> = openBounds.slice(was);
+		var isNamed:Bool = openAsked.indexOf(true, was) >= 0;
+		openTypeParams.resize(was);
+		openBounds.resize(was);
+		openAsked.resize(was);
+		return isNamed || bounds.length > 0 && meta != null && Lambda.exists(meta, entry -> entry.name == ':generic') ? {isNamed: isNamed, bounds: bounds} : null;
 	}
 
 	/**
@@ -1998,7 +2026,7 @@ class Parser extends Lexer {
 				liftStaticLocals(fields);
 				fields = Overloads.ofClass(fields);
 
-				closeParams(outerParams);
+				var asks:Null<Asks> = closeParams(outerParams, meta);
 
 				return mkd(DClass({
 					name: name,
@@ -2011,6 +2039,7 @@ class Parser extends Lexer {
 					isExtern: isExtern,
 					isFinal: isFinal,
 					isAbstract: isAbstract,
+					asks: asks,
 				}), tokenMin, tokenMax);
 			case "interface":
 				if (importModule)
@@ -2245,7 +2274,7 @@ class Parser extends Lexer {
 					meta.push({name: Overloads.MARK, params: []});
 				case "function":
 					var name = getIdent();
-					var inf = parseFunctionDecl(allowNoBody || access.contains(AAbstract) || access.contains(AExtern));
+					var inf = parseFunctionDecl(allowNoBody || access.contains(AAbstract) || access.contains(AExtern), meta);
 					maybe(TSemicolon);
 					return {
 						name: name,
@@ -2255,7 +2284,8 @@ class Parser extends Lexer {
 							args: inf.args,
 							expr: inf.body,
 							ret: inf.ret,
-							params: inf.params
+							params: inf.params,
+							asks: inf.asks
 						}),
 					};
 				case "var", "final":
