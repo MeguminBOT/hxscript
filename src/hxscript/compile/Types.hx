@@ -411,6 +411,17 @@ class Types {
 		}
 	}
 
+	/** @return Whether some of it is not known. */
+	public static function isVague(kind:Kind):Bool {
+		return switch (settled(kind)) {
+			case KUnknown | KOpen(_): true;
+			case KNull(of) | KArray(of, _): isVague(of);
+			case KMap(key, of): isVague(key) || isVague(of);
+			case KCallable(args, gives): isVague(gives) || Lambda.exists(args, arg -> isVague(arg.kind));
+			case _: false;
+		}
+	}
+
 	/** @return Whether it was left open and something was told of it since. */
 	public static function isTold(kind:Kind):Bool {
 		return switch (kind) {

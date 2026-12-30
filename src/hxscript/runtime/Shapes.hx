@@ -242,6 +242,16 @@ class Shapes {
 	/** What was told that converts nothing. Unlike a `Dynamic` that is written it does not say that anything can be there. */
 	public static final PLAIN:CType = CTPath(['Dynamic'], []);
 
+	/** @return Whether a type has such a thing in it. */
+	public static function isPlain(t:CType):Bool {
+		return switch (t) {
+			case CTPath(['Dynamic'], params): params != null && params.length == 0;
+			case CTPath(_, params): params != null && Lambda.exists(params, isPlain);
+			case CTParent(inner) | CTOpt(inner) | CTNamed(_, inner): isPlain(inner);
+			case _: false;
+		}
+	}
+
 	/** @return A type nothing is known of yet, which stands where a type parameter can. What is given for it goes to `tell`. */
 	public static function unknown():CType {
 		waits = true;

@@ -193,7 +193,6 @@ hxcpp-interp|twins/Numbers.productsOfBoth|hxcpp keeps a whole Float from -1 to 2
 hxcpp-interp|twins/Numbers.remainders|hxcpp keeps a whole Float from -1 to 255 without a type as an Int, which has no -0
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/gaps.Reads.ofMaybesInTypeParameters|a compiled object does not know that null is given for its type parameter, so a gap in its list of numbers holds 0
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/gaps.Reads.ofMaybesInTypeParameters (interpreted: gaps.Reads)|a compiled object does not know that null is given for its type parameter, so a gap in its list of numbers holds 0
-hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit|twins/handed.Behind.converted|Haxe refuses null in a cast to an interface on hxcpp, a script gives null like Haxe on the other targets
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/handed.Covered.overridden|is not compiled: joined, which overrides a function of the host that takes any number of arguments
 eval-interp|twins/handed.Eased.variables|the host cannot ask an interpreted object for its own fields by name on eval
 eval-interp|twins/handed.Eased.properties|the host cannot ask an interpreted object for its own fields by name on eval
@@ -212,12 +211,9 @@ eval-interp,hxcpp-interp,hl-interp,hlvm-interp|twins/places.Functions.besideFunc
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/places.Functions.besideFunction (interpreted: places.Till)|a function without types tells what a type parameter stands for only by its first use
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/places.Functions.besideFunction (interpreted: places.Functions)|a function without types tells what a type parameter stands for only by its first use
 hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/untold.Chosen.reckonedAdded|an empty list in a try behind a throw is not told by the list in its catch when a function of the library takes it
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/ways.Functions.withoutTypes|a function written without types is not told apart where an abstract takes several types of functions
-hxcpp-cppia,hxcpp-cppia-jit,hl-bytecode|twins/ways.Maps.besideInterface|IMap and Map are one kind in compiled scripts
 eval-interp|haxe tests/TestBasetypes.testString|ends the process
 eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|haxe tests/TestEReg.test|escapes of a regular expression are read the way scripts always had them
 eval-interp|haxe issues/Issue10073.test|answers fails at 38-39: 39 for 72
-eval-interp,hxcpp-interp,hl-interp,hlvm-interp|haxe issues/Issue10336.testKevin|a value is converted to the type declared, not the values inside of it nor what a function answers
 eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|haxe issues/Issue3753.test|its second half is a macro
 eval-interp,hxcpp-interp,hl-interp,hlvm-interp|haxe issues/Issue5086.test|the host has no bridge for the class
 eval-interp|haxe issues/Issue6215.test|answers fails at 6: "threw Invalid operation: null + null" for "an answer"

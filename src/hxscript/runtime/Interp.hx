@@ -1641,22 +1641,38 @@ class Interp {
 								takes[i] = args[i];
 						if (!isDynamicType(answer))
 							gives ??= answer;
+					#if target.static
+					case t if (t != null && (ret == null || Lambda.exists(params, param -> param.t == null))):
+						var written:Null<CType> = typeTold(e);
+						if (written != null)
+							return written;
+					#end
 					case _:
 				}
 				CTFun([for (i => param in params) param.opt ? CTOpt(takes[i]) : takes[i]], gives ?? givenBy(body, params, takes));
 
-			case EIdent(id) if (slot(id) == null && !variables.exists(id) && (viewed ?? ownerClass) != null && (viewed ?? ownerClass).methodType(id) != null):
-				(viewed ?? ownerClass).methodType(id);
+			case EIdent(id) if (frameLocals.get(id) == null && !variables.exists(id) && (viewed ?? ownerClass) != null && (viewed ?? ownerClass).methodType(id) != null):
+				toldMore(e, (viewed ?? ownerClass).methodType(id), wanted);
 
 			case EIdent(id) if (slot(id) is LocalFunction):
-				absolute((cast slot(id) : LocalFunction).type());
+				toldMore(e, absolute((cast slot(id) : LocalFunction).type()), wanted);
 
 			case _:
 				var t:Null<CType> = declaredType(e);
 				if (t == null && e.e.match(EField(_, _, _)))
 					t = functionNamed(e);
-				t == null || TypeParams.isOpen(t) ? null : writtenIn.absolute(t);
+				toldMore(e, t == null || TypeParams.isOpen(t) ? null : writtenIn.absolute(t), wanted);
 		}
+	}
+
+	/**
+	 * @param e Something as it is written.
+	 * @param t The type it is declared with, or null when nothing declares one.
+	 * @param wanted The abstract it is converted to, or null.
+	 * @return The type. Where an abstract has to choose by it, what is not declared is what all that is written tells.
+	 */
+	inline function toldMore(e:Expr, t:Null<CType>, wanted:Null<CType>):Null<CType> {
+		return #if target.static wanted != null && Origin.isBrought(e) && (t == null || Origin.isLoose(t) || Shapes.isPlain(t)) ? typeTold(e) ?? t : #end t;
 	}
 
 	/** @return The type of a method that is named after what it belongs to, as `writtenIn` reads it, or null. */
@@ -4554,6 +4570,17 @@ class Interp {
 				return at;
 		}
 		return null;
+	}
+
+	/** @return The type of something by all that is written: what it begins with, and what is done with it first. Null when that does not tell. */
+	function typeTold(e:Expr):Null<CType> {
+		var place:Site = siteOf(e, e);
+		if (!place.isAsked) {
+			var at:Null<Spot> = placeOf(e);
+			place.full = at == null ? null : new Origin(this, viewed ?? ownerClass).of(at);
+			place.isAsked = true;
+		}
+		return place.full;
 	}
 
 	/** @return Whether a script compares with null what the member answers that a piece of a script is. */
