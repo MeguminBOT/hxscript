@@ -822,7 +822,7 @@ class Abstracts {
 			made = body.hold(made);
 
 		if (at != null) {
-			body.drop(at.write(body.make(EArray(cell.e, body.whole(0).e), now.kind, now.isSure)));
+			body.drop(at.leave(body.make(EArray(cell.e, body.whole(0).e), now.kind, now.isSure)));
 			if (at.local != null)
 				body.frame.change(at.local.name);
 		}

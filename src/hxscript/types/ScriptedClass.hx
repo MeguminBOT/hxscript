@@ -1904,7 +1904,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 			return value;
 		}
 		#end
-		return slot.a != null ? interp.storeBoxed(slot, value) : slot.r = value;
+		return interp.keepIn(slot, value);
 	}
 
 	/**

@@ -37,7 +37,7 @@ class HostWide {
 	}
 
 	/** @return The sum of its arguments, of which some are kept in half the room. */
-	public static function halves(a:Single, b:Int, c:Single, d:Single, e:Int, f:Single, g:Single, h:Float, i:Single, j:Single, k:Single, l:Single):Single {
+	public static function halves(a:HostHalf, b:Int, c:HostHalf, d:HostHalf, e:Int, f:HostHalf, g:HostHalf, h:Float, i:HostHalf, j:HostHalf, k:HostHalf, l:HostHalf):HostHalf {
 		return a + b * 2 + c * 3 + d * 4 + e * 5 + f * 6 + g * 7 + h * 8 + i * 9 + j * 10 + k * 11 + l * 12;
 	}
 
@@ -56,3 +56,6 @@ class HostWide {
 		return f(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
 	}
 }
+
+/** A number kept in half the room where the target has such. */
+private typedef HostHalf = #if (cpp || hl) Single #else Float #end;

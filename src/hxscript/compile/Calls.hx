@@ -798,19 +798,61 @@ class Calls {
 				var isOptional:Bool = part.charAt(0) == '?';
 				var isRest:Bool = part.substr(0, 3) == '...';
 				var key:String = isOptional ? part.substr(1) : isRest ? part.substr(3) : part;
-				var kind:Kind = switch (key) {
-					case '': KUnknown;
-					case 'Int': KInt;
-					case 'Float' | 'Single': KFloat;
-					case 'Bool': KBool;
-					case 'String': KText;
-					case 'Array': KArray(KUnknown, false);
-					case '@': KHost('haxe.PosInfos', []);
-					case path: KHost(path, []);
-				}
-				{name: 'arg$i', kind: kind, opt: isOptional, rest: isRest};
+				{name: 'arg$i', kind: kindBy(key), opt: isOptional, rest: isRest, key: key};
 			}
 		];
+	}
+
+	/**
+	 * @param key A type as the build wrote it down.
+	 * @param isWhole Whether every field of a structure has to be there.
+	 * @return What it is, as far as one kind says it.
+	 */
+	static function kindBy(key:String, isWhole:Bool = false):Kind {
+		return switch (key) {
+			case '': KUnknown;
+			case 'Int': KInt;
+			case 'Float' | 'Single': KFloat;
+			case 'Bool': KBool;
+			case 'String': KText;
+			case 'Array': KArray(KUnknown, false);
+			case 'Map': KMap(KUnknown, KUnknown);
+			case '()': KCallable([], KUnknown);
+			case '@': KHost('haxe.PosInfos', []);
+			case _ if (key.indexOf('/') > 0): KUnknown;
+			case _ if (key.charAt(0) == '{'):
+				var names:Array<String> = key.length == 2 ? [] : key.substring(1, key.length - 1).split(',');
+				var spare:Array<String> = [for (name in names) if (name.charAt(0) == '?') name.substr(1)];
+				KStructure(Structure.of([for (name in names) {name: name.charAt(0) == '?' ? name.substr(1) : name, kind: KUnknown}], isWhole ? null : spare));
+			case path: KHost(path, []);
+		}
+	}
+
+	/**
+	 * @param kind What is given.
+	 * @param key What a function of the host takes, as the build wrote it down.
+	 * @return How surely it can be given.
+	 */
+	static function suits(kind:Kind, key:String):Fit {
+		if (key.indexOf('/') > 0) {
+			var best:Fit = No;
+			for (one in key.split('/'))
+				switch (suits(kind, one)) {
+					case Yes: return Yes;
+					case Maybe: best = Maybe;
+					case No:
+				}
+			return best;
+		}
+
+		return switch ([Types.solid(kind), key]) {
+			case [KCallable(_, _), '()']: Yes;
+			case [KType(type), 'Class']: TypeTools.isClass(type) || type is ScriptedClass || type is ScriptedInterface ? Yes : No;
+			case [KType(type), 'Enum']: TypeTools.isEnumType(type) || type is ScriptedEnum ? Yes : No;
+			case [KType(_), '()' | 'Map' | 'EnumValue']: No;
+			case [KHost(path, _), 'EnumValue'] if (Type.resolveEnum(path) != null): Yes;
+			case [known, _]: Types.fits(known, kindBy(key, !known.match(KStructure(_))));
+		}
 	}
 
 	/** Where what the arguments of a constructor of the host tell of its type parameters goes while they are read, or null. */
@@ -911,7 +953,7 @@ class Calls {
 				continue;
 			}
 
-			var fit:Fit = given[at].kind == KNothing ? Yes : Types.fits(given[at].kind, part.kind);
+			var fit:Fit = given[at].kind == KNothing ? Yes : suits(given[at].kind, part.key);
 			if (fit == Yes && !given[at].isSure && !Types.isOpen(part.kind))
 				fit = Maybe;
 
@@ -1246,7 +1288,7 @@ class Calls {
 
 		var infos:Null<Array<TypeInfo>> = TypeCollection.main.fromCompilePath(Type.getClassName(host));
 		var shape:Null<String> = infos == null || infos.length == 0 ? null : infos[0].ctorSkip;
-		var given:Given = forHost(host, null, shape == null || shape == '' ? null : readShape(shape), args);
+		var given:Given = forHost(host, null, shape == null || shape == '' ? null : readShape(shape), args, Types.hostGiven(body.shape.type, body.paramsAt(body.shape)));
 		if (given.spread != null)
 			throw new Unsupported('a list handed on to super()', body.at);
 		return body.make(ECall(callee, completed(host, null, given)), KVoid);
@@ -1271,10 +1313,12 @@ class Calls {
 			}
 
 			var shape:Null<Array<Parameter>> = skipShape(body.shape.host, name);
-			var given:Given = forHost(body.shape.host, name, shape, args);
+			var bound:Null<Map<String, Kind>> = Types.hostGiven(body.shape.type, body.paramsAt(body.shape));
+			var given:Given = forHost(body.shape.host, name, shape, args, bound);
 			if (given.spread != null)
 				throw new Unsupported('a list handed on to super.$name', body.at);
-			return body.make(ECall(body.mk(callee), completed(body.shape.host, name, given)), KUnknown, false);
+			return body.make(ECall(body.mk(callee), completed(body.shape.host, name, given)),
+				Known.given(Known.hostedBy(body.shape.host, name, false, body.shape.scope, bound)), false);
 		}
 
 		var field:FieldDecl = holder.members.get(name);
@@ -1409,11 +1453,15 @@ class Calls {
 
 			var infos:Null<Array<TypeInfo>> = TypeCollection.main.fromCompilePath(Type.getClassName(shape.host));
 			var written:Null<String> = infos == null || infos.length == 0 ? null : infos[0].ctorSkip;
-			var given:Given = forHost(shape.host, null, written == null || written == '' ? null : readShape(written), args);
+			var wanted:Array<Kind> = switch (want == null ? KUnknown : Types.solid(want)) {
+				case KClass(other, params) if (other == type && params.length == names.length): params;
+				case _: [for (param in names) KUnknown];
+			}
+			var given:Given = forHost(shape.host, null, written == null || written == '' ? null : readShape(written), args, Types.hostGiven(type, wanted));
 			if (given.spread != null)
 				throw new Unsupported('a list handed on to the constructor of ${type.path}', body.at);
 			given.args = completed(shape.host, null, given);
-			return body.make(ENew(name, given.args), KClass(type, [for (param in names) KUnknown]));
+			return body.make(ENew(name, given.args), KClass(type, wanted));
 		}
 
 		var fn:FunctionDecl = switch (holder.members.get('new').kind) {
@@ -1554,9 +1602,7 @@ class Calls {
 		var key:Null<String> = ArgumentTools.takenFirst(type, name);
 		return switch (key) {
 			case null | '' | '@': null;
-			case '()': KCallable([], KUnknown);
-			case _ if (key.charAt(0) == '{'): KStructure(Structure.of([for (field in key.substring(1, key.length - 1).split(',')) if (field != '') {name: field, kind: KUnknown}]));
-			case _: readShape(key)[0].kind;
+			case _: kindBy(key);
 		}
 	}
 

@@ -107,5 +107,8 @@ typedef Parameter = {
 
 	/** What the value it has when it is left out says about it, when no type is written there. */
 	var ?hint:Kind;
+
+	/** What the build wrote down of the type it has in the host, see `TypeInfo.ctorSkip`. */
+	var ?key:String;
 }
 #end

@@ -47,9 +47,18 @@ class Known {
 			case KHost(path, params):
 				var bound:Map<String, Kind> = Types.bind(Members.params(path), [for (param in params) Types.kept(param)]);
 				told(Members.member(path, name, false), within, bound);
-			case KClass(type, _): ofBase(type, name, within);
+			case KClass(type, params): ofBase(type, params, name, within);
 			case KInterface(type, _): behind(type, name, within);
 			case _: null;
+		}
+	}
+
+	/** @return Whether it is told what a value of a class of the host with type parameters has for them. */
+	public static function isFilled(kind:Kind):Bool {
+		return switch (Types.solid(kind)) {
+			case KHost(path, params): params.length > 0 && params.length == Members.params(path).length;
+			case KClass(type, params): Types.hostGiven(type, params) != null;
+			case _: false;
 		}
 	}
 
@@ -66,11 +75,11 @@ class Known {
 	}
 
 	/** @return What a member holds that a class of a script has from the class of the host it extends, or null when that is not known. */
-	static function ofBase(type:hxscript.types.ScriptedClass, name:String, within:Interp):Null<Kind> {
+	static function ofBase(type:hxscript.types.ScriptedClass, params:Array<Kind>, name:String, within:Interp):Null<Kind> {
 		var above:Dynamic = type;
 		while (above is hxscript.types.ScriptedClass)
 			above = (cast above : hxscript.types.ScriptedClass).extending;
-		return above is Class ? hostedBy(cast above, name, false, within) : null;
+		return above is Class ? hostedBy(cast above, name, false, within, Types.hostGiven(type, params)) : null;
 	}
 
 	/**

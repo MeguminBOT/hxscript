@@ -391,6 +391,9 @@ class Scripted {
 		var constructorExpr:Expr = null;
 		var hasConstructor:Bool = false;
 
+		/** The host's constructor as a value. */
+		var constructing:Expr = macro __constructSuper;
+
 		/** Set when the base must be constructed by Haxe rather than rebuilt, and with what arguments. */
 		var nativeSuper:Bool = false;
 		var nativeSuperArgs:Array<{name:String, opt:Bool, t:Type}> = null;
@@ -1943,6 +1946,15 @@ class Scripted {
 					case EFunction(_, fun):
 						hasConstructor = true;
 
+						/** neko has no function kept as a value that takes more than five arguments. */
+						if (Context.defined('neko') && fun.args.length > 5) {
+							var given:Array<Expr> = [for (i in 0...fun.args.length) macro __given[$v{i}]];
+							constructing = macro std.Reflect.makeVarArgs(function(__given:Array<Dynamic>):Dynamic {
+								__constructSuper($a{given});
+								return null;
+							});
+						}
+
 						fields.push({
 							pos: pos,
 							meta: [{pos: pos, name: ':privateAccess'}],
@@ -2331,7 +2343,7 @@ class Scripted {
 			__safe = base.safe;
 			__interp = std.Type.createInstance(hxscript.Config.interpClass, [base.interp.environment, this]);
 
-			var entry:Dynamic = hxscript.types.Construction.bind(this, base, __interp, __vars, __fields, __constructSuper, arguments != null);
+			var entry:Dynamic = hxscript.types.Construction.bind(this, base, __interp, __vars, __fields, $constructing, arguments != null);
 
 			/** Built before the constructor runs, so a compiled constructor body can reach a slot too. */
 			if (hxscript.types.ScriptedTools.wantsSlots)
@@ -2506,7 +2518,7 @@ class Scripted {
 							std.Reflect.setField(this, field, value);
 							return std.Reflect.field(this, field);
 						} else if (__vars.exists(field)) {
-							return __vars.get(field).r = value;
+							return __interp.keepIn(__vars.get(field), value);
 						}
 						return null;
 					},

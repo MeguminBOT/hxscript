@@ -374,8 +374,18 @@ class ArgumentTools {
 				return Type.typeof(v).match(TObject) && Reflect.hasField(v, 'lineNumber');
 			case '()':
 				return Reflect.isFunction(v);
+			case 'Class':
+				return TypeTools.isClass(v) || v is ScriptedClass || v is ScriptedInterface;
+			case 'Enum':
+				return TypeTools.isEnumType(v) || v is ScriptedEnum;
+			case 'EnumValue':
+				return Reflect.isEnumValue(v);
+			case 'Map':
+				return (v is haxe.Constraints.IMap);
+			case _ if (key.indexOf('/') > 0):
+				return Lambda.exists(key.split('/'), one -> accepts(one, v));
 			case _ if (key.charAt(0) == '{'):
-				return key.length == 2 || Lambda.foreach(key.substring(1, key.length - 1).split(','), name -> !TypeTools.lacks(v, name));
+				return hasAll(v, key.substring(1, key.length - 1));
 			case _:
 		}
 
@@ -399,6 +409,26 @@ class ArgumentTools {
 		}
 
 		return Std.isOfType(v, t);
+	}
+
+	/**
+	 * @param v A value.
+	 * @param names The fields of a structure, with `?` in front of those it may lack.
+	 * @return Whether the value can be given for the structure. One that is none itself has to have every field.
+	 */
+	static function hasAll(v:Dynamic, names:String):Bool {
+		if (v is Float || v is Bool || Reflect.isFunction(v) || Reflect.isEnumValue(v))
+			return false;
+		if (names.length == 0)
+			return true;
+
+		var isStructure:Bool = AbstractTools.isStructure(v);
+		for (name in names.split(',')) {
+			var isLeft:Bool = name.charAt(0) == '?';
+			if (!(isLeft && isStructure) && TypeTools.lacks(v, isLeft ? name.substr(1) : name))
+				return false;
+		}
+		return true;
 	}
 
 	/**

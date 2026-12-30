@@ -52,7 +52,9 @@ typedef TypeInfo = {
 	 *
 	 * `?` for an optional parameter and then a type to test a value against, one per parameter,
 	 * separated by `|`. An empty type accepts anything, which is what a parameter is given when
-	 * nothing at runtime can answer whether a value is one.
+	 * nothing at runtime can answer whether a value is one. `()` stands for any function, `{a,?b}`
+	 * for a structure with those fields, `Class`, `Enum`, `EnumValue` and `Map` for any of these, and
+	 * several types with `/` between them for a value of one of them.
 	 *
 	 * Only written when the constructor has an optional parameter with another parameter after it,
 	 * because that is the only shape a call can be short of in the middle rather than at the end, or
@@ -66,10 +68,7 @@ typedef TypeInfo = {
 
 	/**
 	 * What static functions take first, by name, for those another class of the build has one of the same name as: only
-	 * that tells which of them a `using` means.
-	 *
-	 * A type to test a value against, as in `ctorSkip`, or `{a,b}` for a structure, which has to have those fields, or
-	 * `()` for a function.
+	 * that tells which of them a `using` means. Types are written as in `ctorSkip`.
 	 */
 	var ?taken:Map<String, String>;
 

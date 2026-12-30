@@ -156,6 +156,18 @@ class Members {
 		return find(path)?.params ?? [];
 	}
 
+	/** @return The type parameters of a class of the host, or of the one that a class made for scripts stands for. */
+	public static function paramsOf(type:Class<Dynamic>):Array<String> {
+		var above:Null<Class<Dynamic>> = type;
+		while (above != null) {
+			var known:Null<Known> = find(Type.getClassName(above));
+			if (known != null)
+				return known.params;
+			above = Type.getSuperClass(above);
+		}
+		return [];
+	}
+
 	/** Adds an interface of the host and those it extends, by their paths, to a list that has not got them. */
 	public static function gather(path:String, into:Array<String>):Void {
 		if (into.contains(path))
