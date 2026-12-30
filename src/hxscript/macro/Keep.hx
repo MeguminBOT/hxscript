@@ -3,6 +3,7 @@ package hxscript.macro;
 #if macro
 import haxe.macro.Compiler;
 import haxe.macro.Context;
+import haxe.macro.Type;
 #end
 
 /**
@@ -149,10 +150,37 @@ class Keep {
 		Context.onAfterInitMacros(function():Void {
 			for (path in types) {
 				try {
-					Context.getModule(path);
+					for (type in Context.getModule(path))
+						mark(type);
 				} catch (e:Dynamic) {}
 			}
 		});
 		#end
 	}
+
+	#if macro
+	/**
+	 * Marks the fields of a class the compiler had loaded before `run` could ask for the metadata, as it does with
+	 * `haxe.Exception`.
+	 */
+	static function mark(type:Type):Void {
+		var cls:Null<ClassType> = switch (type) {
+			case TInst(ref, _): ref.get();
+			default: null;
+		};
+
+		if (cls == null || cls.isExtern || cls.meta.has(':keep'))
+			return;
+
+		cls.meta.add(':keep', [], cls.pos);
+		var fields:Array<ClassField> = cls.statics.get().concat(cls.fields.get());
+		if (cls.constructor != null)
+			fields.push(cls.constructor.get());
+
+		for (field in fields) {
+			if (!field.meta.has(':keep'))
+				field.meta.add(':keep', [], field.pos);
+		}
+	}
+	#end
 }

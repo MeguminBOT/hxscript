@@ -233,11 +233,11 @@ class Names {
 		return hasStatic(type, name) ? NField(type, name) : null;
 	}
 
-	/** Whether a class of the host has a static, stored or behind accessors. */
+	/** Whether a class of the host has a static, stored or behind accessors. hxcpp has some in `Math` that it does not list. */
 	static function hasStatic(type:Class<Dynamic>, name:String):Bool {
 		var fields:Array<String> = Type.getClassFields(type);
 		return fields.indexOf(name) >= 0 || fields.indexOf('get_$name') >= 0 || fields.indexOf('set_$name') >= 0
-			|| TypeCollection.constant(type, name) != null;
+			|| TypeCollection.constant(type, name) != null #if cpp || type == Math && Reflect.field(type, name) != null #end;
 	}
 
 	/**
