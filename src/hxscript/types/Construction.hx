@@ -5,6 +5,7 @@ import hxscript.runtime.Reference;
 import hxscript.runtime.ScriptStack.StackItem;
 import hxscript.runtime.HostMethod;
 import hxscript.runtime.Variable;
+import hxscript.runtime.Wide;
 import hxscript.syntax.Expr;
 
 /**
@@ -35,7 +36,7 @@ class Construction {
 	public static function constructed(base:ScriptedClass, bridge:Dynamic, arguments:Array<Dynamic>):Dynamic {
 		var own:Opening = open(base, arguments);
 		opening = own;
-		var instance:IScriptedInstance = Type.createInstance(bridge, ArgumentTools.forConstructor(bridge, own.passed, Interp.running));
+		var instance:IScriptedInstance = Wide.create(bridge, ArgumentTools.forConstructor(bridge, own.passed, Interp.running));
 		opening = null;
 
 		try {
@@ -100,7 +101,7 @@ class Construction {
 	 */
 	public static function construct(instance:Dynamic, args:Array<Dynamic>):Void {
 		var own:hl.BaseType.Class = cast Type.getClass(instance);
-		Reflect.callMethod(null, hl.Api.noClosure(own.__constructor__), [instance].concat(args));
+		Wide.run(null, hl.Api.noClosure(own.__constructor__), [instance].concat(args));
 	}
 	#end
 
@@ -252,7 +253,7 @@ class Construction {
 			if (declared != null || above != null)
 				return Interp.handOn(null, declared ?? above, args, isCalled);
 			Interp.unboxed(args);
-			return host == null ? null : Reflect.callMethod(null, host, isPlaced ? args : ArgumentTools.forConstructor(hostClass, args, interp));
+			return host == null ? null : Wide.run(null, host, isPlaced ? args : ArgumentTools.forConstructor(hostClass, args, interp));
 		});
 	}
 
@@ -494,7 +495,7 @@ class Construction {
 		var failure:Null<haxe.Exception> = null;
 
 		try {
-			answer = Reflect.callMethod(receiver, instance.__interp.getLocal(name, instance.__vars), args);
+			answer = Wide.run(receiver, instance.__interp.getLocal(name, instance.__vars), args);
 		} catch (e:haxe.Exception) {
 			failure = e;
 		}

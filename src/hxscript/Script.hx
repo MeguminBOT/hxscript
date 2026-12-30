@@ -2,6 +2,7 @@ package hxscript;
 
 import hxscript.syntax.Parser;
 import hxscript.runtime.Interp;
+import hxscript.runtime.Wide;
 import hxscript.syntax.Expr;
 
 /**
@@ -124,7 +125,7 @@ class Script {
 			return null;
 		}
 
-		return Reflect.callMethod(interp, fun, args ?? []);
+		return Wide.run(interp, fun, args ?? []);
 	}
 
 	/** Resets the interpreter to its defaults and re-binds `this`, `script`, and `interp`. */

@@ -7,3 +7,4 @@
 hl-interp,hlvm-interp|overrides/arguments the host leaves out, with default values of the script|which Bool a call of the host leaves out cannot be told on HashLink: it arrives as false
 hl-interp,hlvm-interp|overrides/flags the host leaves out|which Bool a call of the host leaves out cannot be told on HashLink: it arrives as false
 eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|haxe tests/TestEReg.test|two backslashes in front of an escape of a regular expression are read as one, as scripts always had it
+hlvm-interp|twins/calls.Wide.*|HashLink hands at most nine arguments on to a function it has as a value, and this program has not got the native module that gets around that

@@ -304,7 +304,7 @@ class Elements {
 		var made:Dynamic = Reflect.makeVarArgs(function(args:Array<Dynamic>):Dynamic {
 			for (i => arg in args)
 				args[i] = opened(arg);
-			return Reflect.callMethod(null, v, args);
+			return Wide.run(null, v, args);
 		});
 		keep(v, made);
 		return made;

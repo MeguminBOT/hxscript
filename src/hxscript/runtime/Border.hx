@@ -115,7 +115,7 @@ class Border {
 			return crossing.around(null, f);
 		return Reflect.makeVarArgs(function(args:Array<Dynamic>):Dynamic {
 			Interp.takePassing();
-			return of.interp.boolean(home, name, Reflect.callMethod(null, f, args.map(AbstractTools.opened)));
+			return of.interp.boolean(home, name, Wide.run(null, f, args.map(AbstractTools.opened)));
 		});
 	}
 
@@ -130,7 +130,7 @@ class Border {
 	 */
 	static function asDeclared(name:String, f:Dynamic, isChanging:Bool):Dynamic {
 		if (name == ScriptedAbstract.CTOR)
-			return Reflect.makeVarArgs(args -> Reflect.callMethod(null, f, args.slice(1)));
+			return Reflect.makeVarArgs(args -> Wide.run(null, f, args.slice(1)));
 		if (!isChanging)
 			return f;
 
@@ -138,7 +138,7 @@ class Border {
 			var was:Dynamic = args[0];
 			var held:Array<Dynamic> = [was];
 			args[0] = held;
-			var answer:Dynamic = Reflect.callMethod(null, f, args);
+			var answer:Dynamic = Wide.run(null, f, args);
 			Interp.reassigned = TypeProxy.isSame(held[0], was) ? null : {ref: held[0]};
 			return answer;
 		});
@@ -477,7 +477,7 @@ class Crossing {
 	 * @return It as a function the host can call.
 	 */
 	public function open(f:Dynamic):Dynamic {
-		return Reflect.makeVarArgs(args -> Reflect.callMethod(null, f, handed(args)));
+		return Reflect.makeVarArgs(args -> Wide.run(null, f, handed(args)));
 	}
 
 	/**
@@ -573,7 +573,7 @@ class Crossing {
 	public function around(o:Dynamic, f:Dynamic):Dynamic {
 		return Interp.closure(function(args:Array<Dynamic>, isCalled:Bool):Dynamic {
 			var told:Null<CType> = answered(args);
-			return back(Reflect.callMethod(o, #if hl ReflectProxy.uncast(f) #else f #end, into(args, isCalled)), told);
+			return back(Wide.run(o, #if hl ReflectProxy.uncast(f) #else f #end, into(args, isCalled)), told);
 		});
 	}
 }

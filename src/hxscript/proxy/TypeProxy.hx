@@ -4,6 +4,7 @@ import hxscript.types.*;
 import hxscript.Config;
 import hxscript.runtime.AnyMap;
 import hxscript.runtime.ScriptedEnumMap;
+import hxscript.runtime.Wide;
 import Type.ValueType;
 
 /**
@@ -221,9 +222,9 @@ class TypeProxy {
 			return cl.typeCreateInstance(args);
 		} else {
 			#if (hxscript_cppia || hxscript_hl)
-			return Type.createInstance(cl, environment != null && environment.substituting && cl is Class ? gathered(cl, args) : args);
+			return Wide.create(cl, environment != null && environment.substituting && cl is Class ? gathered(cl, args) : args);
 			#else
-			return Type.createInstance(cl, args);
+			return Wide.create(cl, args);
 			#end
 		}
 	}

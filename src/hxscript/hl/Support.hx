@@ -206,7 +206,7 @@ class Support {
 	/** Runs the constructor of a class of the host on an object of a script's class that extends it. */
 	public static function begin(self:Dynamic, type:hl.BaseType.Class, args:Array<Dynamic>):Void {
 		if (type.__constructor__ != null)
-			Reflect.callMethod(null, hl.Api.noClosure(type.__constructor__), [self].concat(args));
+			ReflectProxy.callMethod(null, hl.Api.noClosure(type.__constructor__), [self].concat(args));
 	}
 
 	/** @return A value as what the host takes it for, which declares it as a type of its own. */

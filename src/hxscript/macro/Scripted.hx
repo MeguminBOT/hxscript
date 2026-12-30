@@ -2325,13 +2325,13 @@ class Scripted {
 
 			if (__safe) {
 				try {
-					std.Reflect.callMethod(this, entry, arguments);
+					hxscript.runtime.Wide.run(this, entry, arguments);
 				} catch (e:Dynamic) {
 					base.threw(e, 'new');
 					base.onInstanceError(e, 'new', this);
 				}
 			} else {
-				std.Reflect.callMethod(this, entry, arguments);
+				hxscript.runtime.Wide.run(this, entry, arguments);
 			}
 		};
 		fields.push({
