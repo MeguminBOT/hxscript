@@ -6760,7 +6760,9 @@ class Interp {
 				if (takes != null && TypeParams.mentions(takes))
 					TypeParams.compare(of.interp.absolute(takes), fullType(params[i]) ?? Ways.shownBy(arg), names, given);
 			}
-		offered = {of: of, given: given.map(stood)};
+		given = given.map(stood);
+		if (Lambda.exists(given, one -> one != null))
+			offered = {of: of, given: given};
 	}
 
 	/** @return A type with what is known here in the place of the type parameters in it, or null for one that is nothing but such a one nothing is known of. */
@@ -8178,7 +8180,7 @@ class Interp {
 			]);
 		#if (hxscript_cppia || hxscript_hl)
 		else if (learned != null && !(made is IScriptedInstance))
-			noteMade(made, learned);
+			noteMade(e, made, learned, t);
 		#end
 		if (hosted != null)
 			Shapes.note(made, hosted);
@@ -8196,11 +8198,12 @@ class Interp {
 	function leaveOpen(e:Expr, made:IScriptedInstance):Void {
 		var of:Dynamic = declaring(made);
 		var own:Null<Interp> = @:privateAccess made.__interp;
-		if (own == null || own.typeArgs != null || !(of is ScriptedClass) || !(cast of : ScriptedClass).hasParams())
+		var told:Null<Array<CType>> = own?.typeArgs;
+		if (own == null || told != null && !told.contains(null) || !(of is ScriptedClass) || !(cast of : ScriptedClass).hasParams())
 			return;
 		var names:Array<String> = typeParams(cast of);
 		switch (openAt(e, () -> CTPath(['Dynamic', ''], [for (_ in names) Shapes.unknown()]))) {
-			case CTPath(_, params): own.typeArgs = params;
+			case CTPath(_, params): own.typeArgs = told == null ? params : [for (i => one in told) one ?? params[i]];
 			case _:
 		}
 	}
@@ -8244,20 +8247,33 @@ class Interp {
 
 	#if (hxscript_cppia || hxscript_hl)
 	/**
-	 * Notes what is given for the type parameters of a compiled class whose objects do not keep that themselves.
+	 * Notes what is given for the type parameters of a compiled class whose objects do not keep that themselves. What
+	 * nothing tells is left open.
 	 *
-	 * @param made An object just made.
+	 * @param e What makes the object, as it is written.
+	 * @param made The object.
 	 * @param learned What the arguments of the constructor told.
+	 * @param t The type expected of it, or null.
 	 */
-	function noteMade(made:Dynamic, learned:Told):Void {
+	function noteMade(e:Expr, made:Dynamic, learned:Told, t:Null<CType>):Void {
 		var of:Dynamic = declaring(made);
 		var names:Null<Array<String>> = of is ScriptedClass ? @:privateAccess (cast of : ScriptedClass).decl.params : null;
 		if (names == null || names.length == 0)
 			return;
 
 		var given:Array<Null<CType>> = [for (name in names) learned.names.contains(name) ? learned.given[learned.names.indexOf(name)] : null];
-		if (Lambda.exists(given, one -> one != null))
-			Shapes.note(made, CTPath((cast of : ScriptedClass).path.split('.'), [for (one in given) one ?? CTPath(['Dynamic'], null)]));
+		if (!Lambda.exists(given, one -> one != null))
+			return;
+
+		var rest:Null<Array<CType>> = null;
+		if (t != null)
+			rest = classGiven(t, of);
+		else if (given.contains(null))
+			switch (openAt(e, () -> CTPath(['Dynamic', ''], [for (_ in names) Shapes.unknown()]))) {
+				case CTPath(_, params): rest = params;
+				case _:
+			}
+		Shapes.note(made, CTPath((cast of : ScriptedClass).path.split('.'), [for (i => one in given) one ?? (rest == null ? CTPath(['Dynamic'], null) : rest[i])]));
 	}
 	#end
 
