@@ -66,7 +66,7 @@ class Expr {
 	public var pos:Position;
 
 	/** What its value is, where a compiler has worked that out. */
-	public var t:CType = null;
+	public var t:Null<CType> = null;
 
 	/** What the interpreter has worked out about it. */
 	public var site:Site = null;

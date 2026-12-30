@@ -63,6 +63,26 @@ class Filled {
 		Say.that({ var t:Tills = Till.make(2.5); t.v = 1; t.v.show(); });
 	}
 
+	public static function comparing():Void {
+		var low:Gen<Int> = new Gen<Int>(2);
+		var high:Gen<Int> = new Gen<Int>(5);
+		var half:Gen<Float> = new Gen<Float>(2.5);
+		var text:Gen<String> = new Gen<String>('b');
+		var three:Int = 3;
+		Say.that([three < low.v, three > low.v, low.v < three, low.v <= 2, 2 >= low.v, low.v < high.v, high.v <= low.v].join(' '));
+		Say.that([three < half.v, half.v < three, half.v >= low.v, low.v > half.v, half.v == 2.5, low.v == 2, high.v != 5].join(' '));
+		Say.that([text.v < 'c', 'a' > text.v, text.v == 'b', text.v <= text.v].join(' '));
+		Say.that([least([high, low]), least([low, high]), least([])].join(' '));
+	}
+
+	static function least(all:Array<Gen<Int>>):Int {
+		var found:Int = 100;
+		for (one in all)
+			if (one.v < found)
+				found = one.v;
+		return found;
+	}
+
 	public static function functions():Void {
 		Say.that(new Till().same((2.5 : Cents)).show());
 		Say.that({ var c:Cents = new Till().same(2.5); c.show(); });
