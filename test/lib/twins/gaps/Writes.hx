@@ -91,6 +91,28 @@ class Writes {
 		Say.that(a[25]);
 	}
 
+	/** The C++ compiler chooses on hxcpp whether the index or the value comes first. */
+	@:judges(hl)
+	public static function inOrder():Void {
+		var log:Array<String> = [];
+		var a = [1];
+		var of = function(l:Array<Int>):Array<Int> {
+			log.push("l");
+			return l;
+		};
+		var at = function(i:Int):Int {
+			log.push("i" + i);
+			return i;
+		};
+		var to = function(v:Int):Int {
+			log.push("v" + v);
+			return v;
+		};
+		Say.that(of(a)[at(3)] = to(4));
+		Say.that(a);
+		Say.that(log);
+	}
+
 	@:judges(cpp, hl)
 	public static function onceEach():Void {
 		var log:Array<String> = [];
@@ -107,7 +129,7 @@ class Writes {
 			log.push("v" + v);
 			return v;
 		};
-		Say.that(of(a)[at(3)] = to(4));
+		Say.that(of(a)[at(3)] = 4);
 		Say.that(of(a)[at(5)] += to(4));
 		Say.that(of(a)[at(7)]++);
 		Say.that(++of(a)[at(9)]);

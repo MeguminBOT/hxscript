@@ -915,8 +915,14 @@ class Access {
 	 * @return What does it, or null where the list does that by itself.
 	 */
 	public function resized(owner:Term, length:Expr, list:Expr, at:Expr):Null<Term> {
-		var gap:Gap = owner.isSure && Types.isPacked(owner.kind) ? GNull : gapOf(list, at, Types.elementOf(owner.kind), false);
-		return gap == GNull ? null : indexing('resize', [owner, new Term(length.e, length.pos, KUnknown, false), body.whole(gap)], KVoid, true);
+		if (owner.isSure && Types.isPacked(owner.kind))
+			return null;
+		var gap:Gap = gapOf(list, at, Types.elementOf(owner.kind), false);
+		#if !cpp
+		if (gap == GNull)
+			return null;
+		#end
+		return indexing('resize', [owner, new Term(length.e, length.pos, KUnknown, false), body.whole(gap)], KVoid, true);
 	}
 
 	/** @return What a new vector of that length has as its elements, which its first use tells where it does not say what it will hold. */

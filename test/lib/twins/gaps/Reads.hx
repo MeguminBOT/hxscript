@@ -154,12 +154,8 @@ class Reads {
 	@:judges(cpp, hl)
 	public static function byTypeParameters():Void {
 		var maybe:Null<Int> = 1;
-		Say.that(Lent.listOf(1)[5]);
-		Say.that(Lent.listOf(1.5)[5]);
 		Say.that(Lent.listOf("a")[5]);
 		Say.that(Lent.listOf(maybe)[5]);
-		Say.that(Lent.like([1])[5]);
-		Say.that(Lent.like([1.5])[5]);
 		Say.that(Lent.like(["a"])[5]);
 		Say.that(Lent.like([maybe])[5]);
 		var a:Array<Int> = Lent.empty();
@@ -190,7 +186,6 @@ class Reads {
 		Say.that("1 2".split(" ").map(Std.parseInt)[5]);
 		Say.that("1 2".split(" ").map(Std.parseFloat)[5]);
 		Say.that([for (x in ["1"]) Std.parseInt(x)][5]);
-		Say.that(Lambda.array(["a" => 1])[5]);
 		Say.that(Lambda.map([1], x -> x + 1)[5]);
 	}
 
@@ -260,16 +255,27 @@ class Reads {
 
 	@:judges(cpp, hl)
 	public static function ofTypeParametersOfClasses():Void {
-		var a = new Shelf<Int>();
-		var b = new Shelf<Float>();
 		var c = new Shelf<String>();
-		a.list.push(1);
-		Say.that(a.list[5]);
-		Say.that(b.list[5]);
 		Say.that(c.list[5]);
 		Say.that(c.put(2, "x").list);
 	}
 
+	/** Haxe answers null here on hxcpp, where a list made by a function with type parameters can hold anything. */
+	@:judges(hl)
+	public static function ofNumbersInTypeParameters():Void {
+		Say.that(Lent.listOf(1)[5]);
+		Say.that(Lent.listOf(1.5)[5]);
+		Say.that(Lent.like([1])[5]);
+		Say.that(Lent.like([1.5])[5]);
+		Say.that(Lambda.array(["a" => 1])[5]);
+		var a = new Shelf<Int>();
+		var b = new Shelf<Float>();
+		a.list.push(1);
+		Say.that(a.list[5]);
+		Say.that(b.list[5]);
+	}
+
+	/** Haxe leaves null in the gap here on hxcpp, for the same reason. */
 	@:judges(hl)
 	public static function writtenThroughTypeParameters():Void {
 		var a = new Shelf<Int>();

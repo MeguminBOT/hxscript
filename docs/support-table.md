@@ -7,7 +7,6 @@ checked against Haxe itself, see [`test/lib/Judge.hx`](../test/lib/Judge.hx).
 
 | column | target | how the script runs |
 | --- | --- | --- |
-| `eval-interp` | Haxe eval | interpreter |
 | `hxcpp-interp` | hxcpp | interpreter |
 | `hxcpp-cppia` | hxcpp | cppia bytecode, JIT off |
 | `hxcpp-cppia-jit` | hxcpp | cppia bytecode, JIT on |
@@ -21,56 +20,59 @@ checked against Haxe itself, see [`test/lib/Judge.hx`](../test/lib/Judge.hx).
 some of them left interpreted, and an interpreted one is asked loose scripts. **Bold** marks a part with
 something wrong in it.
 
-| part | eval-interp | hxcpp-interp | hxcpp-cppia | hxcpp-cppia-jit | hl-interp | hl-bytecode | hlvm-interp | js-interp | neko-interp |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| basics | 23/23 | 23/23 | 23/23 | 23/23 | 23/23 | 23/23 | 23/23 | 23/23 | 23/23 |
-| loose scripts | **801/802** | 814/814 | - | - | 808/808 | - | **805/808** | **754/802** | **797/802** |
-| closures | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 |
-| enums | 59/59 | 59/59 | 59/59 | 59/59 | 59/59 | 59/59 | 59/59 | **58/59** | **58/59** |
-| abstracts | 60/60 | 60/60 | 60/60 | 60/60 | 60/60 | 60/60 | 60/60 | 60/60 | 60/60 |
-| host | 66/66 | 66/66 | 66/66 | 66/66 | 66/66 | 66/66 | 66/66 | **64/66** | 66/66 |
-| modules | 9/9 | 9/9 | 9/9 | 9/9 | 9/9 | 9/9 | 9/9 | 9/9 | 9/9 |
-| fields | 22/22 | 22/22 | 22/22 | 22/22 | 22/22 | 22/22 | 22/22 | 22/22 | 22/22 |
-| collections | 80/80 | 80/80 | 80/80 | 80/80 | 80/80 | 80/80 | 80/80 | **79/80** | 80/80 |
-| stdlib | 82/82 | 82/82 | 82/82 | 82/82 | 82/82 | 82/82 | 82/82 | **74/82** | 82/82 |
-| matching | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | **11/13** | 13/13 |
-| controlflow | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 |
-| numbers | 75/75 | 75/75 | 75/75 | 75/75 | 75/75 | 75/75 | 75/75 | **56/75** | 75/75 |
-| syntax | 82/82 | 82/82 | 82/82 | 82/82 | 82/82 | 82/82 | 82/82 | **81/82** | 82/82 |
-| inheritance | 114/114 | 114/114 | 446/446 | 446/446 | 114/114 | 446/446 | 114/114 | 114/114 | 114/114 |
-| shapes | 28/28 | 28/28 | 28/28 | 28/28 | 28/28 | 28/28 | 28/28 | 28/28 | 28/28 |
-| arguments | 48/48 | 48/48 | 48/48 | 48/48 | 48/48 | 48/48 | 48/48 | 48/48 | 48/48 |
-| operators | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 |
-| strings | 39/39 | 39/39 | 39/39 | 39/39 | 39/39 | 39/39 | 39/39 | **37/39** | **36/39** |
-| arrays | **38/39** | 39/39 | 39/39 | 39/39 | 39/39 | 39/39 | 39/39 | **35/39** | 39/39 |
-| maps | 26/26 | 26/26 | 26/26 | 26/26 | 26/26 | 26/26 | 26/26 | 26/26 | 26/26 |
-| flow | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 |
-| functions | 55/55 | 55/55 | 55/55 | 55/55 | 55/55 | 55/55 | **54/55** | **53/55** | **54/55** |
-| classes | 47/47 | 47/47 | 47/47 | 47/47 | 47/47 | 47/47 | 47/47 | 47/47 | 47/47 |
-| properties | 18/18 | 18/18 | 18/18 | 18/18 | 18/18 | 18/18 | 18/18 | 18/18 | 18/18 |
-| structures | **49/50** | 50/50 | 50/50 | 50/50 | 50/50 | 50/50 | 50/50 | **49/50** | **49/50** |
-| reflection | 41/41 | 41/41 | 41/41 | 41/41 | 41/41 | 41/41 | 41/41 | 41/41 | 41/41 |
-| exceptions | 40/40 | 40/40 | 40/40 | 40/40 | 40/40 | 40/40 | 40/40 | **31/40** | 40/40 |
-| extensions | 11/11 | 11/11 | 11/11 | 11/11 | 11/11 | 11/11 | 11/11 | 11/11 | 11/11 |
-| generics | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 |
-| sizes | 17/17 | 17/17 | 17/17 | 17/17 | 17/17 | 17/17 | **11/17** | **12/17** | 17/17 |
-| places | 75/75 | 75/75 | 75/75 | 75/75 | 75/75 | 75/75 | 75/75 | 75/75 | 75/75 |
-| nulls | 41/41 | 41/41 | 41/41 | 41/41 | 41/41 | 41/41 | 41/41 | 41/41 | 41/41 |
-| loosened | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 |
-| reach | 66/66 | 66/66 | 66/66 | 66/66 | 66/66 | 66/66 | 66/66 | **58/66** | **65/66** |
-| host arrays | 504/504 | 572/572 | 572/572 | 572/572 | 538/538 | 538/538 | 538/538 | **502/504** | 504/504 |
-| script arrays | 353/353 | 363/363 | 363/363 | 363/363 | 363/363 | 363/363 | 363/363 | 353/353 | 353/353 |
-| imports | 94/94 | 94/94 | 362/362 | 362/362 | 94/94 | 362/362 | 94/94 | **93/94** | 94/94 |
-| host classes | **53/57** | **53/57** | 105/105 | 105/105 | **53/57** | 105/105 | **53/57** | **50/57** | **53/57** |
-| overrides | 102/102 | 102/102 | 104/104 | 104/104 | **100/102** | 104/104 | **100/102** | **100/102** | 102/102 |
-| host statics | 94/94 | 94/94 | 94/94 | 94/94 | 94/94 | 94/94 | 94/94 | 94/94 | 94/94 |
-| statics | 82/82 | 82/82 | 184/184 | 184/184 | 82/82 | 184/184 | 82/82 | 82/82 | 82/82 |
-| borders | 88/88 | 88/88 | 264/264 | 264/264 | 88/88 | 264/264 | 88/88 | **85/88** | 88/88 |
-| refusals | 25/25 | 25/25 | 25/25 | 25/25 | 25/25 | 25/25 | 25/25 | 25/25 | 25/25 |
-| twins | **1418/1426** | **1411/1417** | **3827/3837** | **3827/3837** | **1419/1423** | **3848/3859** | **1430/1434** | - | - |
-| haxe tests | **188/190** | **189/190** | **170/190** | **170/190** | **189/190** | **159/190** | **189/190** | - | - |
-| haxe issues | **860/868** | **856/861** | **855/861** | **855/861** | **857/864** | **856/864** | **858/864** | - | - |
-| haxe library | **53/57** | **57/60** | **58/60** | **58/60** | **57/60** | **58/60** | **54/60** | - | - |
+| part | hxcpp-interp | hxcpp-cppia | hxcpp-cppia-jit | hl-interp | hl-bytecode | hlvm-interp | js-interp | neko-interp |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| basics | 23/23 | 23/23 | 23/23 | 23/23 | 23/23 | 23/23 | 23/23 | 23/23 |
+| loose scripts | 814/814 | - | - | 808/808 | - | **805/808** | **754/802** | **797/802** |
+| closures | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 |
+| enums | 59/59 | 59/59 | 59/59 | 59/59 | 59/59 | 59/59 | **58/59** | **58/59** |
+| abstracts | 60/60 | 60/60 | 60/60 | 60/60 | 60/60 | 60/60 | 60/60 | 60/60 |
+| host | 66/66 | 66/66 | 66/66 | 66/66 | 66/66 | 66/66 | **64/66** | 66/66 |
+| modules | 9/9 | 9/9 | 9/9 | 9/9 | 9/9 | 9/9 | 9/9 | 9/9 |
+| fields | 22/22 | 22/22 | 22/22 | 22/22 | 22/22 | 22/22 | 22/22 | 22/22 |
+| collections | 80/80 | 80/80 | 80/80 | 80/80 | 80/80 | 80/80 | **79/80** | 80/80 |
+| stdlib | 82/82 | 82/82 | 82/82 | 82/82 | 82/82 | 82/82 | **74/82** | 82/82 |
+| matching | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | **11/13** | 13/13 |
+| controlflow | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 | 13/13 |
+| numbers | 75/75 | 75/75 | 75/75 | 75/75 | 75/75 | 75/75 | **56/75** | 75/75 |
+| syntax | 82/82 | 82/82 | 82/82 | 82/82 | 82/82 | 82/82 | **81/82** | 82/82 |
+| inheritance | 114/114 | 446/446 | 446/446 | 114/114 | 446/446 | 114/114 | 114/114 | 114/114 |
+| shapes | 28/28 | 28/28 | 28/28 | 28/28 | 28/28 | 28/28 | 28/28 | 28/28 |
+| arguments | 48/48 | 48/48 | 48/48 | 48/48 | 48/48 | 48/48 | 48/48 | 48/48 |
+| operators | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 |
+| strings | 39/39 | 39/39 | 39/39 | 39/39 | 39/39 | 39/39 | **37/39** | **36/39** |
+| arrays | 39/39 | 39/39 | 39/39 | 39/39 | 39/39 | 39/39 | **35/39** | 39/39 |
+| maps | 26/26 | 26/26 | 26/26 | 26/26 | 26/26 | 26/26 | 26/26 | 26/26 |
+| flow | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 |
+| functions | 55/55 | 55/55 | 55/55 | 55/55 | 55/55 | **54/55** | **53/55** | **54/55** |
+| classes | 47/47 | 47/47 | 47/47 | 47/47 | 47/47 | 47/47 | 47/47 | 47/47 |
+| properties | 18/18 | 18/18 | 18/18 | 18/18 | 18/18 | 18/18 | 18/18 | 18/18 |
+| structures | 50/50 | 50/50 | 50/50 | 50/50 | 50/50 | 50/50 | **49/50** | **49/50** |
+| reflection | 41/41 | 41/41 | 41/41 | 41/41 | 41/41 | 41/41 | 41/41 | 41/41 |
+| exceptions | 40/40 | 40/40 | 40/40 | 40/40 | 40/40 | 40/40 | **31/40** | 40/40 |
+| extensions | 11/11 | 11/11 | 11/11 | 11/11 | 11/11 | 11/11 | 11/11 | 11/11 |
+| generics | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 |
+| sizes | 17/17 | 17/17 | 17/17 | 17/17 | 17/17 | **11/17** | **12/17** | 17/17 |
+| places | 75/75 | 75/75 | 75/75 | 75/75 | 75/75 | 75/75 | 75/75 | 75/75 |
+| nulls | 41/41 | 41/41 | 41/41 | 41/41 | 41/41 | 41/41 | 41/41 | 41/41 |
+| loosened | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 |
+| reach | 66/66 | 66/66 | 66/66 | 66/66 | 66/66 | 66/66 | **58/66** | **65/66** |
+| host arrays | 572/572 | 572/572 | 572/572 | 538/538 | 538/538 | 538/538 | **502/504** | 504/504 |
+| script arrays | 363/363 | 363/363 | 363/363 | 363/363 | 363/363 | 363/363 | 353/353 | 353/353 |
+| imports | 96/96 | 456/456 | 456/456 | 96/96 | 456/456 | 96/96 | **95/96** | 96/96 |
+| names | 34/34 | 138/138 | 138/138 | 34/34 | 138/138 | 34/34 | 34/34 | 34/34 |
+| host classes | **53/57** | 105/105 | 105/105 | **53/57** | 105/105 | **53/57** | **50/57** | **53/57** |
+| overrides | 102/102 | 104/104 | 104/104 | **100/102** | 104/104 | **100/102** | **100/102** | 102/102 |
+| host statics | 94/94 | 94/94 | 94/94 | 94/94 | 94/94 | 94/94 | 94/94 | 94/94 |
+| statics | 82/82 | 184/184 | 184/184 | 82/82 | 184/184 | 82/82 | 82/82 | 82/82 |
+| first values | 26/26 | 128/128 | 128/128 | 26/26 | 128/128 | 26/26 | 23/23 | 23/23 |
+| started first | - | 128/128 | 128/128 | - | 128/128 | - | - | - |
+| borders | 88/88 | 264/264 | 264/264 | 88/88 | 264/264 | 88/88 | **85/88** | 88/88 |
+| refusals | 25/25 | 25/25 | 25/25 | 25/25 | 25/25 | 25/25 | 25/25 | 25/25 |
+| twins | **1574/1580** | **4356/4368** | **4356/4368** | **1585/1589** | **4386/4399** | **1596/1600** | - | - |
+| haxe tests | **189/190** | **189/190** | **189/190** | **189/190** | **189/190** | **189/190** | - | - |
+| haxe issues | **857/861** | **860/861** | **860/861** | **858/863** | **861/863** | **859/864** | - | - |
+| haxe library | 60/60 | 60/60 | 60/60 | 60/60 | 60/60 | 57/57 | - | - |
 
 ## Known to be wrong
 
@@ -123,7 +125,6 @@ something wrong in it.
 | `arrays/vector` | js-interp | `answers threw hxscript.lib.stdlib.Vectors has no field length` |
 | `loose arrays/vector` | js-interp | `answers threw hxscript.lib.stdlib.Vectors has no field length [script loose850: hxscript.lib.stdlib.Vectors has no fi...` |
 | `arrays/vector from an array` | eval-interp, js-interp | `Haxe does the same on eval, which has no such cast yet` |
-| `loose arrays/vector from an array` | eval-interp | `answers threw not yet supported [script loose852: not yet supported]` |
 | `loose arrays/vector from an array` | js-interp | `answers threw array.copy is not a function [script loose852: array.copy is not a function]` |
 | `functions/bind a method` | js-interp | `answers threw TypeError: Cannot convert undefined or null to object` |
 | `functions/bind a method` | neko-interp | `answers threw Invalid field access : length` |
@@ -231,16 +232,12 @@ something wrong in it.
 | `twins/Numbers.productsOfFloats` | hxcpp-interp | `hxcpp keeps a whole Float from -1 to 255 without a type as an Int, which has no -0` |
 | `twins/Numbers.productsOfBoth` | hxcpp-interp | `hxcpp keeps a whole Float from -1 to 255 without a type as an Int, which has no -0` |
 | `twins/Numbers.remainders` | hxcpp-interp | `hxcpp keeps a whole Float from -1 to 255 without a type as an Int, which has no -0` |
+| `twins/gaps.Reads.ofMaybesInTypeParameters` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `a compiled object does not know that null is given for its type parameter, so a gap in its list of numbers holds 0` |
+| `twins/gaps.Reads.ofMaybesInTypeParameters (interpreted: gaps.Reads)` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `a compiled object does not know that null is given for its type parameter, so a gap in its list of numbers holds 0` |
 | `twins/handed.Behind.converted` | hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit | `Haxe refuses null in a cast to an interface on hxcpp, a script gives null like Haxe on the other targets` |
 | `twins/handed.Covered.overridden` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `is not compiled: joined, which overrides a function of the host that takes any number of arguments` |
-| `twins/handed.Eased.variables` | eval-interp | `the host cannot ask an interpreted object for its own fields by name on eval` |
-| `twins/handed.Eased.properties` | eval-interp | `the host cannot ask an interpreted object for its own fields by name on eval` |
-| `twins/handed.Eased.methods` | eval-interp | `the host cannot ask an interpreted object for its own fields by name on eval` |
-| `twins/handed.Eased.overHost` | eval-interp | `the host cannot ask an interpreted object for its own fields by name on eval` |
-| `twins/handed.Methods.objectsAsStructures` | eval-interp | `the host cannot ask an interpreted object for its own fields by name on eval` |
 | `twins/handed.Methods.objectsAsStructures` | hl-interp, hlvm-interp | `on HashLink the host cannot write a field an interpreted object adds through a structure` |
 | `twins/handed.Methods.objectsAsStructures (interpreted: handed.Place)` | hl-bytecode | `on HashLink the host cannot write a field an interpreted object adds through a structure` |
-| `twins/handed.Statics.objectsAsStructures` | eval-interp | `the host cannot ask an interpreted object for its own fields by name on eval` |
 | `twins/handed.Statics.objectsAsStructures` | hl-interp, hlvm-interp | `on HashLink the host cannot write a field an interpreted object adds through a structure` |
 | `twins/handed.Statics.objectsAsStructures (interpreted: handed.Place)` | hl-bytecode | `on HashLink the host cannot write a field an interpreted object adds through a structure` |
 | `twins/left.Leaving.asAny` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp | `a place declared Any is taken for one declared Dynamic` |
@@ -252,63 +249,12 @@ something wrong in it.
 | `twins/untold.Chosen.reckonedAdded` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `an empty list in a try behind a throw is not told by the list in its catch when a function of the library takes it` |
 | `twins/ways.Functions.withoutTypes` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `a function written without types is not told apart where an abstract takes several types of functions` |
 | `twins/ways.Maps.besideInterface` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `IMap and Map are one kind in compiled scripts` |
-| `haxe tests/TestBasetypes.testString` | eval-interp | `ends the process` |
 | `haxe tests/TestEReg.test` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp | `escapes of a regular expression are read the way scripts always had them` |
-| `haxe tests/TestExceptions.testWildCardCatch` | hl-bytecode | `is not compiled: haxe.Exception has no field thrown` |
-| `haxe tests/TestExceptions.testWildCardCatch_rethrow` | hl-bytecode | `is not compiled: haxe.Exception has no field thrown` |
-| `haxe tests/TestExceptions.testSpecificCatch_propagatesUnrelatedExceptions` | hl-bytecode | `is not compiled: haxe.Exception has no field thrown` |
-| `haxe tests/TestExceptions.testCatchAbstract` | hl-bytecode | `is not compiled: haxe.Exception has no field thrown` |
-| `haxe tests/TestExceptions.testValueException` | hl-bytecode | `is not compiled: haxe.Exception has no field thrown` |
-| `haxe tests/TestExceptions.testCustomNativeException` | hl-bytecode | `is not compiled: haxe.Exception has no field thrown` |
-| `haxe tests/TestExceptions.testCustomNativeException_thrownAsDynamic` | hl-bytecode | `is not compiled: haxe.Exception has no field thrown` |
-| `haxe tests/TestExceptions.testCustomHaxeException` | hl-bytecode | `is not compiled: haxe.Exception has no field thrown` |
-| `haxe tests/TestExceptions.testCustomHaxeException_thrownAsDynamic` | hl-bytecode | `is not compiled: haxe.Exception has no field thrown` |
-| `haxe tests/TestExceptions.testCatchValueException` | hl-bytecode | `is not compiled: haxe.Exception has no field thrown` |
-| `haxe tests/TestExceptions.testNotImplemented` | hl-bytecode | `is not compiled: haxe.Exception has no field thrown` |
-| `haxe tests/TestExceptions.testArgumentException` | hl-bytecode | `is not compiled: haxe.Exception has no field thrown` |
-| `haxe tests/TestInterface.test` | hxcpp-cppia, hxcpp-cppia-jit | `is not compiled: world.unit.TestInterface, which is interpreted, extends world.unit.Test` |
-| `haxe tests/TestType.testFields` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `is not compiled: new A, whose type every use of it tells` |
-| `haxe tests/TestType.testEnumEq` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `is not compiled: new A, whose type every use of it tells` |
-| `haxe tests/TestType.testPossibleBug` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `is not compiled: new A, whose type every use of it tells` |
-| `haxe tests/TestType.testAllField` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `is not compiled: new A, whose type every use of it tells` |
-| `haxe tests/TestType.testWiderVisibility` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `is not compiled: new A, whose type every use of it tells` |
-| `haxe tests/TestType.testInlineCast` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `is not compiled: new A, whose type every use of it tells` |
-| `haxe tests/TestType.testInitFields` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `is not compiled: new A, whose type every use of it tells` |
-| `haxe tests/TestType.testReturnFlow` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `is not compiled: new A, whose type every use of it tells` |
-| `haxe tests/TestType.testParamConstraints` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `is not compiled: new A, whose type every use of it tells` |
-| `haxe tests/TestType.testInlineInit` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `is not compiled: new A, whose type every use of it tells` |
-| `haxe tests/TestType.testSuperPropAccess` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `is not compiled: new A, whose type every use of it tells` |
-| `haxe tests/TestType.testVoidFunc` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `is not compiled: new A, whose type every use of it tells` |
-| `haxe tests/TestType.testAbstractGeneric` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `is not compiled: new A, whose type every use of it tells` |
-| `haxe tests/TestType.testMapComprehension` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `is not compiled: new A, whose type every use of it tells` |
-| `haxe tests/TestType.testCustomArrayAccess` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `is not compiled: new A, whose type every use of it tells` |
-| `haxe tests/TestType.testAbstractClosure` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `is not compiled: new A, whose type every use of it tells` |
-| `haxe tests/TestType.testAbstractTypeParameterVariance` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `is not compiled: new A, whose type every use of it tells` |
-| `haxe tests/TestType.testExposingAbstract` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `is not compiled: new A, whose type every use of it tells` |
-| `haxe issues/Issue10073.test` | eval-interp | `answers fails at 38-39: 39 for 72` |
 | `haxe issues/Issue10336.testKevin` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `a value is converted to the type declared, not the values inside of it nor what a function answers` |
-| `haxe issues/Issue3450.test` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `is not compiled: world.unit.spec.T as a value` |
 | `haxe issues/Issue3753.test` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp | `its second half is a macro` |
-| `haxe issues/Issue4668.test` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `is not compiled: new S, whose type every use of it tells` |
 | `haxe issues/Issue5086.test` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `the host has no bridge for the class` |
-| `haxe issues/Issue6215.test` | eval-interp | `answers fails at 6: "threw Invalid operation: null + null" for "an answer"` |
 | `haxe issues/Issue6446.test` | eval-interp, hxcpp-interp, hl-interp, hlvm-interp | `the host has no bridge for the class` |
-| `haxe issues/Issue6674.test` | eval-interp | `answers fails at 6: "threw Unexpected value , expected Array" for "an answer"` |
 | `haxe issues/Issue6674.test` | hl-interp, hl-bytecode, hlvm-interp | `a text called with an index is no function` |
-| `haxe issues/Issue6952.test` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `is not compiled: world.unit.spec.T as a value` |
-| `haxe issues/Issue8075.test` | hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp | `the element type of an array is not known from what is put in later` |
-| `haxe issues/Issue9149.test` | hxcpp-cppia, hxcpp-cppia-jit, hl-bytecode | `is not compiled: Unknown identifier: Root` |
-| `haxe issues/Issue9678.test` | hl-interp, hl-bytecode | `gives no answer` |
-| `haxe issues/Issue9744.testExternProperty` | eval-interp | `answers fails at 6: "threw Extern function world.unit.issues.NativeVirtualArray.new is not implemented" for "an answer"` |
-| `haxe library/Unicode` | eval-interp | `a constructor is named bare where only the function of the host says which enum is wanted` |
-| `haxe library/UnicodeString` | hxcpp-interp, hl-interp, hlvm-interp | `a constructor is named bare where only the function of the host says which enum is wanted` |
-| `haxe library/haxe.Utf8` | eval-interp | `ends the process` |
-| `haxe library/haxe.ds.EnumValueMap` | eval-interp, hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp | `a constructor is named bare where only the function of the host says which enum is wanted` |
-| `haxe library/haxe.ds.Vector` | hxcpp-interp, hxcpp-cppia, hxcpp-cppia-jit, hl-interp, hl-bytecode, hlvm-interp | `the element type of a Vector is not known from a later use` |
-| `haxe library/haxe.io.BytesBuffer` | eval-interp | `answers fails at 39: false for true` |
-| `haxe library/haxe.atomic.AtomicBool` | hlvm-interp | `gives no answer` |
-| `haxe library/haxe.atomic.AtomicInt` | hlvm-interp | `gives no answer` |
-| `haxe library/haxe.atomic.AtomicObject` | hlvm-interp | `two equal texts written in a script are two objects` |
 
 ## Where a script is not what Haxe is, on purpose
 
@@ -433,7 +379,13 @@ The same in every column. Haxe's own answer is on the right.
 | `overrides/parameters of every kind, the others typed` | `an override that leaves a type out has the one the base wrote` | `does not compile` |
 | `overrides/a base with a type parameter, without types` | `an override that leaves a type out has the one the base wrote` | `does not compile` |
 | `statics/first values of two classes that need each other in turn` | `first values that need each other are given as soon as they can be` | `does not compile` |
+| `first values/two classes that need each other` | `a static that is read before its turn has its first value then` | `late null early own 3 \| 1 2 3 3 on eval, late 0 early own 3 \| 1 2 3 3 on hxcpp` |
+| `first values/static locals of functions and methods` | `a static that is read before its turn has its first value then` | `local member null before after Zed.z answer \| 1,2,2,3,4 \| 3,4 on eval, local member 0 before after Zed.z answer \| 1,2...` |
+| `first values/__init__ that needs another class` | `a static that is read before its turn has its first value then` | `Base.b Base.init Two.x Two.init One.y One.init 3 Sub.s Sub.init \| 5,3,7,1 on eval, Base.init Two.init One.init 0 Sub....` |
+| `first values/a dynamic function that is replaced` | `what __init__ puts in the place of a dynamic function stays there, as on HashLink` | `second1 second2 first3 third47 third57 first6 on eval, first1 first2 first3 third47 third57 first6 on hxcpp` |
 | `host classes/a safe class, *` | `@:safe is of this library, Haxe throws what a method throws` | `threw x` |
 | `host classes/a safe class over one that is not, and one that is not over a safe one` | `@:safe is of this library, Haxe throws what a method throws` | `xxx` |
 | `properties/??= on a property that holds something` | `??= reads its place once and writes only where null is, Haxe 4.3 calls the setter every time` | `5:get,get,set:5` |
 | `loosened/*` | `a type the first use of a place told refuses nothing in a script` | `does not compile` |
+| `names/a constructor in front of what only the type has` | `a name in front of a dot is the type where the value has no such member` | `does not compile` |
+| `names/public types of two modules called alike` | `modules with a public type of the same path stay interpreted, each with its own` | `does not compile` |
