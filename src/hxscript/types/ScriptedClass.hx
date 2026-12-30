@@ -263,6 +263,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		firstValues = null;
 		boundResolved = false;
 		staticFailure = null;
+		untouched = null;
 		usable = false;
 		unfilled = null;
 
@@ -366,7 +367,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 					l.access = field.access;
 				case KVar(v):
 					if (isStored(field, v))
-						l.ref = Interp.unset(v.type);
+						l.ref = interp.unsetHere(v.type);
 					if (v.get != null) {
 						l.get = v.get;
 						Interp.noteAccessor(v.get);
@@ -1654,6 +1655,20 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 			if (f.name == name && f.access.indexOf(AStatic) >= 0)
 				return isConstantField(f);
 		return false;
+	}
+
+	/** What `beforeSet` answered. */
+	var untouched:Null<Array<Dynamic>> = null;
+
+	/** @return What each field of an object reads before anything was written to it, in the order they are declared. */
+	public function beforeSet():Array<Dynamic> {
+		return untouched ??= [
+			for (field in decl.fields)
+				switch (field.kind) {
+					case KVar(v) if (!field.access.contains(AStatic) && isStored(field, v)): interp.unsetHere(v.type);
+					case _: null;
+				}
+		];
 	}
 
 	/**

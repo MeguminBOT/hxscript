@@ -304,9 +304,7 @@ class Conformance {
 	/** Adds one function of a file that is a script and a part of this program both. */
 	static function twinned(twin:Twins.Twin, test:Twins.TwinTest, code:String, whose:String):Void {
 		function moved(code:String):String {
-			for (before in ['package ', 'using ', 'import ', '@:allow('])
-				code = StringTools.replace(code, '${before}twins', '${before}world');
-			return code;
+			return StringTools.replace(StringTools.replace(code, 'package twins;', 'package world;'), 'twins.', 'world.');
 		}
 
 		var modules:Array<Source> = [for (file in twin.beside) {path: 'world.${file.name}', code: moved(file.code)}];

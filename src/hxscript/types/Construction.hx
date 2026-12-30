@@ -258,7 +258,8 @@ class Construction {
 	 * @param names The members bound by the classes above it, to which its own are added.
 	 */
 	static function declare(t:ScriptedClass, names:Map<String, Variable>):Void {
-		for (field in t.decl.fields) {
+		var before:Array<Dynamic> = t.beforeSet();
+		for (i => field in t.decl.fields) {
 			if (field.name == 'new' || field.access.contains(AStatic))
 				continue;
 
@@ -272,7 +273,7 @@ class Construction {
 					 */
 					Interp.noteAccessor(v.get);
 					Interp.noteAccessor(v.set);
-					names.set(field.name, {ref: ScriptedClass.isStored(field, v) ? Interp.unset(v.type) : null, get: v.get, set: v.set});
+					names.set(field.name, {ref: before[i], get: v.get, set: v.set});
 			}
 		}
 	}

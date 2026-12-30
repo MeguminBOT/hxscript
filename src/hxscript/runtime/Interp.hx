@@ -404,6 +404,7 @@ class Interp {
 		viewed = t;
 		outer = (t == ownerClass) ? null : ownerClass.interp;
 		usings = names.usings;
+		typedefs = names.typedefs;
 		imports.fallback = names.imports;
 		variables.fallback = names.variables;
 	}
@@ -4497,9 +4498,20 @@ class Interp {
 	public static function unset(t:Null<CType>):Dynamic {
 		return switch (t) {
 			case CTPath(['Int'], _) | CTPath(['UInt'], _): 0;
-			case CTPath(['Float'], _): 0.0;
+			case CTPath(['Float'] | ['Single'], _): 0.0;
 			case CTPath(['Bool'], _): false;
 			case CTParent(inner): unset(inner);
+			case _: null;
+		}
+	}
+
+	/** @return The same for a type written with the names seen here, which may be a typedef for a number or a truth value. */
+	public function unsetHere(t:Null<CType>):Dynamic {
+		return switch (t) {
+			case CTPath(['Int'] | ['UInt'] | ['Float'] | ['Single'] | ['Bool'], _): unset(t);
+			case CTPath(['Null'] | ['Dynamic'] | ['Any'] | ['String'] | ['Array'] | ['Map'], _): null;
+			case CTPath(_, _): unset(behind(t));
+			case CTParent(inner) | CTNamed(_, inner): unsetHere(inner);
 			case _: null;
 		}
 	}
@@ -4510,8 +4522,8 @@ class Interp {
 	 * @param t The type.
 	 * @return 0 or false on the platforms whose variables of such a type cannot hold null, null on the others.
 	 */
-	static inline function filled(t:CType):Dynamic {
-		return #if target.static unset(t) #else null #end;
+	inline function filled(t:CType):Dynamic {
+		return #if target.static unsetHere(t) #else null #end;
 	}
 
 	/**
@@ -9266,17 +9278,17 @@ class Interp {
 	 * @param gives What it is expected to answer, or null when it says that itself.
 	 * @return What null becomes in those that do not say what they take and in its answer, or null when it stays null in all of them.
 	 */
-	static function blanksOf(params:Array<Argument>, takes:Array<CType>, gives:Null<CType>):Null<Blanks> {
+	function blanksOf(params:Array<Argument>, takes:Array<CType>, gives:Null<CType>):Null<Blanks> {
 		var blanks:Null<Blanks> = null;
 		for (i => p in params) {
-			var blank:Dynamic = p.t != null || p.opt || p.value != null || i >= takes.length ? null : unset(takes[i]);
+			var blank:Dynamic = p.t != null || p.opt || p.value != null || i >= takes.length ? null : unsetHere(takes[i]);
 			if (blank != null) {
 				blanks ??= {takes: [], gives: null};
 				blanks.takes[i] = blank;
 			}
 		}
 
-		var answer:Dynamic = unset(gives);
+		var answer:Dynamic = unsetHere(gives);
 		if (answer != null) {
 			blanks ??= {takes: [], gives: null};
 			blanks.gives = answer;

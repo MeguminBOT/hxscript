@@ -611,7 +611,7 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 	/** @return What null is where this abstract is declared: 0 or false in its box over a type that cannot hold null. */
 	public function empty():Null<ScriptedAbstractValue> {
 		#if target.static
-		var held:Dynamic = Interp.unset(underlying);
+		var held:Dynamic = impl.interp.unsetHere(underlying);
 		if (held != null)
 			return new ScriptedAbstractValue(held, this);
 		#end
