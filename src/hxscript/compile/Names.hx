@@ -198,7 +198,7 @@ class Names {
 
 		if (type is IScriptedType) {
 			var main:IScriptedType = cast type;
-			if (main.module != null && main.module.path == main.path)
+			if (main.module != null && main.module.name == main.name)
 				fields = main.module.moduleFields;
 		} else if (TypeTools.isClass(type) || TypeTools.isEnumType(type))
 			fields = scope.getFieldsClass(TypeTools.pathOf(type));

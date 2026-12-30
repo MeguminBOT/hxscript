@@ -351,7 +351,7 @@ class Patterns {
 				add(() -> isValue(v, body.value(e, v.kind)), captures, into);
 
 			case EField(owner, name, _):
-				var type:Dynamic = body.access.typeNamedBy(owner);
+				var type:Dynamic = body.access.typeNamedBy(owner, name);
 				var found:Null<Named> = type == null ? null : body.names.staticOf(Access.unalias(type), name);
 				switch (found) {
 					case NConstructor(of, constructor) if (Types.isOpen(v.kind) || isOf(v.kind, of)):
@@ -589,7 +589,7 @@ class Patterns {
 			}
 		} else if (type == null) {
 			switch (callee.e) {
-				case EField(owner, _, _): type = body.access.typeNamedBy(owner);
+				case EField(owner, behind, _): type = body.access.typeNamedBy(owner, behind);
 				case _:
 			}
 		}

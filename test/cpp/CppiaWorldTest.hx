@@ -547,7 +547,7 @@ class ShapeEntry {
 				continue;
 			}
 
-			for (declared in Backend.declaredPaths(decls))
+			for (declared in Backend.declaredPaths(decls, source.name))
 				outside.push(declared);
 		}
 
@@ -559,16 +559,12 @@ class ShapeEntry {
 		loaded.boot();
 
 		#if hxscript_cppia
-		var declared:Array<hxscript.syntax.Expr.ModuleDecl> = [];
 		for (input in inputs)
-			for (d in input.decls)
-				declared.push(d);
-
-		for (path in Backend.declaredPaths(declared)) {
-			var cls:Class<Dynamic> = loaded.resolveClass(path);
-			if (cls != null)
-				env.compiled.set(path, cls);
-		}
+			for (path in Backend.declaredPaths(input.decls, input.name)) {
+				var cls:Class<Dynamic> = loaded.resolveClass(path);
+				if (cls != null)
+					env.compiled.set(path, cls);
+			}
 
 		env.substituting = env.compiled.keys().hasNext();
 		#end

@@ -133,6 +133,17 @@ class TypeTools {
 	}
 
 	/**
+	 * @param module The module that declares a type, if any.
+	 * @param isPrivate Whether the type is `private`.
+	 * @return The package the type is in. The private types of a module have one of their own, as in Haxe, so that those
+	 *         of two modules may be called the same.
+	 */
+	public static function packOf(module:Null<Module>, isPrivate:Bool):Array<String> {
+		var pack:Array<String> = module?.pack ?? [];
+		return module == null || !isPrivate ? pack : pack.concat(['_' + module.name]);
+	}
+
+	/**
 	 * Heuristic for whether an identifier names a type (starts with an upper-case letter).
 	 *
 	 * @param id The identifier.
@@ -173,7 +184,7 @@ class TypeTools {
 			hops++;
 		}
 
-		var type:Dynamic = env?.resolve(path);
+		var type:Dynamic = env?.typeAt(path);
 		type ??= Abstracts.resolve(path);
 
 		if (type != null)

@@ -50,7 +50,10 @@ class Module {
 	/** How many of the declarations are those of `shared`. */
 	var lent:Int = 0;
 
-	/** Types declared by this module, keyed by their fully-qualified path. */
+	/**
+	 * Types declared by this module, keyed by their fully-qualified path. The one the module is named after has the path of
+	 * the module as well when it is `private`.
+	 */
 	public var types:Map<String, IScriptedType> = [];
 
 	/** The same types in source order, which is the order they start in. */
@@ -77,8 +80,8 @@ class Module {
 	/** What stopped the module-level program, or null. */
 	public var failure(default, null):Null<String> = null;
 
-	/** Whether the module-level fields have been initialized since the program last ran. */
-	var fieldsStarted:Bool = false;
+	/** Whether the typedefs and the module-level fields have been initialized since the program last ran. */
+	var namesStarted:Bool = false;
 
 	/** The interpreter's variable table (module-level values). */
 	public var variables(get, never):hxscript.runtime.Bindings;
@@ -179,7 +182,9 @@ class Module {
 			var type:IScriptedType = loadType(decl);
 
 			if (type != null) {
-				types.set(TypeTools.pathToString(type.name, pack), type);
+				types.set(type.path, type);
+				if (type.name == name)
+					types.set(TypeTools.pathToString(name, pack), type);
 				declared.push(type);
 			}
 		}
@@ -285,18 +290,7 @@ class Module {
 					variables.set(k, v);
 		}
 
-		for (type in types)
-			interp.imports.set(type.name, type);
-
-		for (type in declared) {
-			if (type is ScriptedEnum) {
-				var e:ScriptedEnum = cast type;
-
-				for (i => v in e.constructNames())
-					interp.bindConstructor(v, REnumValue(e, i));
-			} else if (type is ScriptedAbstract)
-				interp.bindConstants(cast type);
-		}
+		interp.hold(moduleFields == null ? declared : declared.concat([moduleFields]));
 	}
 
 	/**
@@ -323,9 +317,7 @@ class Module {
 					for (u in module.interp.usings.concat(before))
 						if (!interp.usings.contains(u))
 							interp.usings.push(u);
-					for (n => i in module.interp.imports)
-						interp.imports.set(n, i);
-					interp.typedefs = module.interp.typedefs?.copy();
+					interp.share(module.interp);
 				} else {
 					var mainType:IScriptedType = module.types.get(module.path);
 
@@ -365,7 +357,7 @@ class Module {
 		if (!started)
 			start(environment);
 
-		startFields(environment);
+		startNames(environment);
 		if (type.initializing || type.initialized || type.failed)
 			return type;
 
@@ -397,18 +389,31 @@ class Module {
 	}
 
 	/**
-	 * Initializes the module-level fields and exposes them unqualified. Every type of the module sees them, so this comes
-	 * before the first of them, whichever module asks for it.
+	 * Initializes the typedefs and the module-level fields and exposes these unqualified. Every type of the module sees
+	 * them, so this comes before the first of the others, whichever module asks for it.
 	 *
 	 * @param environment The world they initialize against; may be null.
 	 */
-	function startFields(?environment:Environment):Void {
-		if (moduleFields == null || fieldsStarted)
+	function startNames(?environment:Environment):Void {
+		if (namesStarted)
 			return;
 
-		fieldsStarted = true;
+		namesStarted = true;
+		var isBringing:Bool = false;
+		for (type in declared)
+			if (type is ScriptedTypedef) {
+				startType(environment, type);
+				interp.adopt(cast type);
+				isBringing = true;
+			}
+		if (isBringing)
+			for (type in declared)
+				interp.bindBrought(type);
+
+		if (moduleFields == null)
+			return;
 		for (field in @:privateAccess moduleFields.decl.fields)
-			interp.imports.set(field.name, RProperty(moduleFields, field.name));
+			interp.bindValue(field.name, RProperty(moduleFields, field.name));
 		startType(environment, moduleFields);
 	}
 
@@ -423,8 +428,8 @@ class Module {
 		var starter:Starter = environment == null ? this.starter : environment.starter;
 		starter.begin();
 
-		fieldsStarted = false;
-		startFields(environment);
+		namesStarted = false;
+		startNames(environment);
 
 		for (type in declared)
 			startType(environment, type);

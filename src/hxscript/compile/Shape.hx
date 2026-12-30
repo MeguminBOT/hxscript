@@ -57,9 +57,8 @@ class Shape {
 	}
 
 	/** @return Whether a function or a property of an abstract is asked of one of its values. */
-	public function isReceiver(name:String):Bool {
-		var receivers:Null<Map<String, Bool>> = type.receivers;
-		return receivers != null && (receivers.exists(name) || receivers.exists('get_$name') || receivers.exists('set_$name'));
+	public inline function isReceiver(name:String):Bool {
+		return type.isReceiver(name);
 	}
 
 	function get_declared():IScriptedType {

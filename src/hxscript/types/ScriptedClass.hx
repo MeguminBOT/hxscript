@@ -97,6 +97,11 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	 */
 	public var receivers(default, null):Null<Map<String, Bool>> = null;
 
+	/** @return Whether a function or a property of an abstract is asked of one of its values. */
+	public function isReceiver(name:String):Bool {
+		return receivers != null && (receivers.exists(name) || receivers.exists('get_$name') || receivers.exists('set_$name'));
+	}
+
 	/**
 	 * What `@:allow` names, by the member it sits on, `''` for one on the class itself. Null when the
 	 * class has none.
@@ -203,7 +208,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	 */
 	public function new(decl:ClassDecl, ?module:Module) {
 		this.name = decl.name;
-		this.pack = (module?.pack ?? []);
+		this.pack = TypeTools.packOf(module, decl.isPrivate);
 		this.module = module;
 		this.decl = decl;
 

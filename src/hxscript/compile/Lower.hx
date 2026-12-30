@@ -85,7 +85,7 @@ class Lower {
 				case DEnum(e):
 					enumOf(cast find(e.name), e, decl.pos);
 				case DAbstract(a):
-					abstractOf(cast find(a.name), a.name, a.isPrivate, decl.pos);
+					abstractOf(cast find(a.name), a.isPrivate, decl.pos);
 				case DField(_):
 					hasFields = true;
 					from ??= decl.pos;
@@ -99,13 +99,18 @@ class Lower {
 
 	/** @return The type a declaration of the module stands for. */
 	function find(name:String):IScriptedType {
-		var type:Null<IScriptedType> = module.types.get(TypeTools.pathToString(name, module.pack));
+		var type:Null<IScriptedType> = Lambda.find(module.declared, type -> type.name == name);
 		if (type == null)
 			throw new Unsupported('$name, which the module does not know');
 		var holder:Null<ScriptedClass> = Needs.classOf(type);
 		if (type.failed || !(holder == null ? type.initialized : holder.usable))
 			throw new Unsupported('$name, which did not start');
 		return type;
+	}
+
+	/** @return What a type is called within the package of its module: a `private` one is in a package of its own there. */
+	function called(type:IScriptedType):String {
+		return type.pack.slice(module.pack.length).concat([type.name]).join('.');
 	}
 
 	/** @return A type as the compilers read it. */
@@ -122,7 +127,7 @@ class Lower {
 	}
 
 	/** Makes an abstract ready, which becomes the class of its functions. Its values are what lies underneath them. */
-	function abstractOf(type:ScriptedAbstract, name:String, isPrivate:Bool, pos:Position):Void {
+	function abstractOf(type:ScriptedAbstract, isPrivate:Bool, pos:Position):Void {
 		var shape:Shape = world.rulesOf(type).shape;
 		var fields:Array<FieldDecl> = [];
 		for (field in shape.declaration().fields)
@@ -137,7 +142,7 @@ class Lower {
 
 		made.push({
 			d: DClass({
-				name: name,
+				name: called(type),
 				params: [],
 				meta: [],
 				isPrivate: isPrivate,
@@ -190,7 +195,7 @@ class Lower {
 
 		made.push({
 			d: DClass({
-				name: c.name,
+				name: type == module.moduleFields ? c.name : called(type),
 				params: [],
 				meta: c.meta,
 				isPrivate: c.isPrivate,
@@ -646,7 +651,7 @@ class Lower {
 
 		made.push({
 			d: DInterface({
-				name: c.name,
+				name: called(type),
 				params: [],
 				meta: c.meta,
 				isPrivate: c.isPrivate,
@@ -675,7 +680,7 @@ class Lower {
 
 		made.push({
 			d: DEnum({
-				name: e.name,
+				name: called(type),
 				params: [],
 				meta: e.meta,
 				isPrivate: e.isPrivate,

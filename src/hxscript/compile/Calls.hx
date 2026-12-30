@@ -115,7 +115,7 @@ class Calls {
 	/** Calls what stands behind a dot. */
 	function byField(owner:Expr, name:String, args:Array<Expr>, want:Null<Kind>):Term {
 		var from:Position = body.at;
-		var type:Dynamic = body.access.typeNamedBy(owner);
+		var type:Dynamic = body.access.typeNamedBy(owner, name);
 		if (type != null) {
 			body.takeBare();
 			return ofType(type, name, args, owner, want);

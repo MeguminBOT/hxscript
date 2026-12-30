@@ -116,6 +116,8 @@ class Conformance {
 
 		section('imports');
 		Imports.run(world);
+		section('names');
+		Names.run(world, whole);
 		section('inheritance');
 		Inheritance.run(world);
 		section('host classes');
@@ -234,6 +236,23 @@ class Conformance {
 
 	/** Adds a world, and for the compiled columns every way of leaving some of its modules interpreted. */
 	static function world(label:String, sources:Array<String>, want:String):Void {
+		put(label, sources, want, true);
+	}
+
+	/** Adds a world of more modules than there could be a question for every mix of. */
+	static function whole(label:String, sources:Array<String>, want:String):Void {
+		put(label, sources, want, false);
+	}
+
+	/**
+	 * Adds a world.
+	 *
+	 * @param label How to name it in the report.
+	 * @param sources The source of each module.
+	 * @param want What it answers.
+	 * @param isMixed Whether the compiled columns are asked every way of leaving some of its modules interpreted too.
+	 */
+	static function put(label:String, sources:Array<String>, want:String, isMixed:Bool):Void {
 		var modules:Array<Source> = [for (code in sources) {path: pathOf(code), code: code}];
 		var entry:Null<String> = null;
 
@@ -244,18 +263,25 @@ class Conformance {
 		if (entry == null)
 			throw '$part/$label has no $ANSWER()';
 
-		mixed(modules, (left:Array<String>, mix:String) -> add({
-			id: '$part/$label$mix',
-			part: part,
-			want: want,
-			modules: modules,
-			entry: entry,
-			method: ANSWER,
-			interpreted: left,
-			asked: left.length == 0 && !isStarted ? Everywhere : Compiled,
-			targets: targets,
-			isStarted: isStarted
-		}));
+		function ask(left:Array<String>, mix:String):Void {
+			add({
+				id: '$part/$label$mix',
+				part: part,
+				want: want,
+				modules: modules,
+				entry: entry,
+				method: ANSWER,
+				interpreted: left,
+				asked: left.length == 0 && !isStarted ? Everywhere : Compiled,
+				targets: targets,
+				isStarted: isStarted
+			});
+		}
+
+		if (isMixed)
+			mixed(modules, ask);
+		else
+			ask([], '');
 	}
 
 	/**

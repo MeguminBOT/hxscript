@@ -8,6 +8,7 @@ import hxscript.syntax.Expr;
 import hxscript.types.IScriptedType;
 import hxscript.types.ScriptedAbstract;
 import hxscript.types.ScriptedClass;
+import hxscript.types.TypeTools;
 
 /** What is left of a batch once everything in it can be written. */
 typedef Settled = {
@@ -19,6 +20,8 @@ typedef Settled = {
 }
 
 /** Finds out which modules of a batch can be compiled together. */
+@:access(hxscript.Environment)
+@:access(hxscript.Module)
 class Assembly {
 	/**
 	 * What one module is written like depends on the others, and one that cannot be written takes along those that name
@@ -38,8 +41,8 @@ class Assembly {
 		var missing:Map<String, Null<String>> = [for (path in external) path => null];
 		var world:Null<Environment> = inputs.length == 0 ? null : inputs[0].module.interp.environment;
 
-		function leave(name:String, decls:Array<ModuleDecl>, why:Skip, isShown:Bool):Void {
-			for (path in declaredPaths(decls))
+		function leave(name:String, paths:Array<String>, why:Skip, isShown:Bool):Void {
+			for (path in paths)
 				missing.set(path, why.reason);
 			if (isShown)
 				skipped.push(why);
@@ -51,7 +54,8 @@ class Assembly {
 			if (made.decls != null)
 				ready.push({name: input.name, decls: made.decls, scope: input.scope, key: input.key, module: input.module});
 			else
-				leave(input.name, input.decls, made.reason == null ? {name: input.name, reason: input.skip} : Skip.from(input.name, made.reason), true);
+				leave(input.name, declaredPaths(input.decls, input.module.name),
+					made.reason == null ? {name: input.name, reason: input.skip} : Skip.from(input.name, made.reason), true);
 		}
 
 		for (path => made in batch.library) {
@@ -78,7 +82,7 @@ class Assembly {
 				if (failure == null)
 					kept.push(input);
 				else
-					leave(input.name, input.decls, failure, !isLibrary(input));
+					leave(input.name, declaredPaths(input.decls), failure, !isLibrary(input));
 			}
 
 			if (kept.length == ready.length)
@@ -103,6 +107,7 @@ class Assembly {
 
 	/** @return Modules the way they are handed to a compiler. */
 	public static function units(modules:Array<Module>):Array<Unit> {
+		var doubled:Map<String, String> = modules.length == 0 ? [] : doubledIn(modules[0].interp.environment);
 		return [
 			for (module in modules)
 				{
@@ -111,7 +116,7 @@ class Assembly {
 					scope: module.interp,
 					key: module.path,
 					module: module,
-					skip: stranger(module)
+					skip: stranger(module) ?? doubled.get(module.path)
 				}
 		];
 	}
@@ -130,27 +135,30 @@ class Assembly {
 	 * Dotted paths of every type a module declares.
 	 *
 	 * @param decls The module's declarations.
+	 * @param name What the module is called, for its `private` types, or null for declarations that are ready, which have that in their names.
 	 * @return The class, interface and enum paths it defines.
 	 */
-	public static function declaredPaths(decls:Array<ModuleDecl>):Array<String> {
-		var pack:String = '';
+	public static function declaredPaths(decls:Array<ModuleDecl>, ?name:String):Array<String> {
+		var pack:Array<String> = [];
 		var paths:Array<String> = [];
 
 		for (decl in decls) {
 			switch (decl.d) {
 				case DPackage(path):
-					pack = path.join('.');
-				case DClass(c) | DInterface(c):
-					paths.push(pack.length > 0 ? pack + '.' + c.name : c.name);
-				case DAbstract(a):
-					paths.push(pack.length > 0 ? pack + '.' + a.name : a.name);
-				case DEnum(en):
-					paths.push(pack.length > 0 ? pack + '.' + en.name : en.name);
+					pack = path;
+				case DClass({name: called, isPrivate: isPrivate}) | DInterface({name: called, isPrivate: isPrivate}) | DAbstract({name: called, isPrivate: isPrivate})
+					| DEnum({name: called, isPrivate: isPrivate}):
+					paths.push(TypeTools.pathToString(called, isPrivate && name != null ? pack.concat(['_' + name]) : pack));
 				case _:
 			}
 		}
 
 		return paths;
+	}
+
+	/** @return The paths of every class, interface, enum and abstract a module declares. */
+	public static inline function pathsOf(module:Module):Array<String> {
+		return declaredPaths(module.decls, module.name);
 	}
 
 	/**
@@ -168,6 +176,25 @@ class Assembly {
 		return null;
 	}
 
+	/** @return The modules of a world with a type whose path one of another module has too, which Haxe refuses, each with the reason why it has to stay interpreted. */
+	static function doubledIn(world:Null<Environment>):Map<String, String> {
+		var owners:Map<String, Module> = [];
+		var found:Map<String, String> = [];
+		if (world != null)
+			for (module in world.inOrder())
+				for (type in module.declared) {
+					var owner:Null<Module> = owners.get(type.path);
+					if (owner == null)
+						owners.set(type.path, module);
+					else {
+						found.set(module.path, '${type.path} is declared in the module ${owner.path} as well');
+						if (!found.exists(owner.path))
+							found.set(owner.path, '${type.path} is declared in the module ${module.path} as well');
+					}
+				}
+		return found;
+	}
+
 	/**
 	 * @param world A world.
 	 * @param ready What is about to be compiled.
@@ -179,7 +206,7 @@ class Assembly {
 		return [
 			for (module in world.modules)
 				if (module.decls != null && !Lambda.exists(ready, input -> input.module == module)
-					&& !Lambda.exists(declaredPaths(module.decls), world.isCompiled))
+					&& !Lambda.exists(pathsOf(module), world.isCompiled))
 					module
 		];
 	}
@@ -209,7 +236,7 @@ class Assembly {
 	 * @param env The world holding its types.
 	 */
 	public static function bindGlobals(module:Module, env:Environment):Void {
-		for (path in declaredPaths(module.decls)) {
+		for (path in pathsOf(module)) {
 			var declared:IScriptedType = env.resolve(path);
 
 			if (declared is ScriptedAbstract)

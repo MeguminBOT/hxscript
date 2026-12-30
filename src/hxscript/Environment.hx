@@ -143,7 +143,7 @@ class Environment {
 			if (!module.types.exists(path))
 				continue;
 
-			for (declared => members in Backend.booleans(module.decls))
+			for (declared => members in Backend.booleans(module.decls, module.name))
 				booleans.set(declared, members);
 
 			break;
@@ -200,17 +200,34 @@ class Environment {
 	}
 
 	/**
-	 * Looks up a type by its fully-qualified path across all modules.
+	 * Looks up a type by its fully-qualified path across all modules. A `private` one is also found by the path it would
+	 * have without that, when nothing else has it.
 	 *
 	 * @param path The type path to resolve.
 	 * @return The matching type, or null if no module declares it.
 	 */
 	public function resolve(path:String):IScriptedType {
-		for (module in modules) {
+		var found:Null<IScriptedType> = typeAt(path);
+		if (found != null)
+			return found;
+
+		var infos:Null<Array<TypeInfo>> = types?.fromCompilePath(path);
+		var own:String = infos == null ? path : TypeCollection.compilePath(infos[0]);
+		return own == path ? null : typeAt(own);
+	}
+
+	/**
+	 * @param path A path.
+	 * @return The type of a script that has exactly that path, or null.
+	 */
+	public function typeAt(path:String):Null<IScriptedType> {
+		var home:Null<Module> = modules.get(path);
+		if (home != null && home.types.exists(path))
+			return home.types.get(path);
+
+		for (module in modules)
 			if (module.types.exists(path))
 				return module.types.get(path);
-		}
-
 		return null;
 	}
 
@@ -328,6 +345,13 @@ class Environment {
 			all: []
 		};
 
+		/** Gives a path to a type, unless the one that has it comes first: the one its module is named after, then others that are not private. */
+		function put(path:String, info:TypeInfo):Void {
+			var there:Null<Array<TypeInfo>> = map.byCompilePath[path];
+			if (there == null || standing(info) >= standing(there[0]))
+				map.byCompilePath[path] = [info];
+		}
+
 		/**
 		 * Records every type a module declares, so other modules in this environment can name them.
 		 *
@@ -336,7 +360,10 @@ class Environment {
 		function makeTypeInfo(module:Module) {
 			var pack:String = module.pack.join('.');
 
-			for (type in module.types) {
+			for (path => type in module.types) {
+				if (path != type.path)
+					continue;
+
 				var k:String = 'class';
 				var isInterface:Bool = false;
 				var structural:Bool = false;
@@ -357,14 +384,14 @@ class Environment {
 					name: type.name,
 					isInterface: isInterface,
 					structural: structural,
+					isPrivate: type.pack.length > module.pack.length && type != module.moduleFields
 				};
-
-				var tp:Array<String> = info.pack.copy();
-				tp.push(info.name);
 
 				map.all.push(info);
 
-				map.byCompilePath[tp.join('.')] = [info];
+				put(TypeTools.pathToString(info.name, info.pack), info);
+				if (info.isPrivate)
+					put(TypeTools.pathToString(info.name, module.pack), info);
 				map.byPath[info.module + (info.module.length == 0 ? '' : '.') + info.name] = [info];
 
 				map.byModule[info.module] ??= [];
@@ -375,9 +402,14 @@ class Environment {
 			}
 		}
 
-		for (module in modules)
+		for (module in inOrder())
 			makeTypeInfo(module);
 
 		return types = new TypeCollection(map);
+	}
+
+	/** @return Which of two types with one path it is that has it, the higher one. */
+	static function standing(info:TypeInfo):Int {
+		return info.isPrivate ? 0 : StringTools.endsWith('.' + info.module, '.' + info.name) ? 2 : 1;
 	}
 }

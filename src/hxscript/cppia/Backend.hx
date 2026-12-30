@@ -35,6 +35,7 @@ import hxscript.compile.Assembly;
 import hxscript.compile.Built;
 import hxscript.compile.Step;
 import hxscript.compile.World;
+import hxscript.types.TypeTools;
 #end
 
 /**
@@ -95,8 +96,8 @@ class Backend {
 	 * @param decls The declarations of a module.
 	 * @return The paths of the types it declares.
 	 */
-	public static inline function declaredPaths(decls:Array<ModuleDecl>):Array<String> {
-		return Assembly.declaredPaths(decls);
+	public static inline function declaredPaths(decls:Array<ModuleDecl>, ?name:String):Array<String> {
+		return Assembly.declaredPaths(decls, name);
 	}
 
 	/**
@@ -105,14 +106,14 @@ class Backend {
 	 * @param decls The module's declarations.
 	 * @return Class path to the set of its member names declared `Bool`, omitting classes with none.
 	 */
-	public static function booleans(decls:Array<ModuleDecl>):Map<String, Map<String, Bool>> {
-		var pack:String = '';
+	public static function booleans(decls:Array<ModuleDecl>, ?name:String):Map<String, Map<String, Bool>> {
+		var pack:Array<String> = [];
 		var found:Map<String, Map<String, Bool>> = [];
 
 		for (decl in decls) {
 			switch (decl.d) {
 				case DPackage(path):
-					pack = path.join('.');
+					pack = path;
 				case DClass(c) | DInterface(c):
 					var members:Map<String, Bool> = [];
 
@@ -127,7 +128,7 @@ class Backend {
 					}
 
 					if (members.keys().hasNext())
-						found.set(pack.length > 0 ? pack + '.' + c.name : c.name, members);
+						found.set(TypeTools.pathToString(c.name, c.isPrivate && name != null ? pack.concat(['_' + name]) : pack), members);
 				case _:
 			}
 		}
@@ -287,7 +288,7 @@ class Backend {
 	static function expect(modules:Array<Module>, env:Environment):Int {
 		var paths:Map<String, String> = [];
 		for (module in modules) {
-			for (path in Assembly.declaredPaths(module.decls))
+			for (path in Assembly.pathsOf(module))
 				paths.set(path, path);
 			if (module.moduleFields != null)
 				paths.set(module.moduleFields.path, World.pathOf(module.moduleFields));
