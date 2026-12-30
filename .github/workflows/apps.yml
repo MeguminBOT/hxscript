@@ -10,12 +10,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: applications-${{ (contains(github.event.head_commit.message || '', '[try]') || contains(github.event.head_commit.message || '', '[hl]') || contains(github.event.head_commit.message || '', '[bench]') || contains(github.event.head_commit.message || '', '[stock]') || contains(github.event.head_commit.message || '', '[trace]') || contains(github.event.head_commit.message || '', '[fork]')) && 'part' || 'all' }}
+  group: applications-${{ (contains(github.event.head_commit.message || '', '[try]') || contains(github.event.head_commit.message || '', '[hl]') || contains(github.event.head_commit.message || '', '[bench]') || contains(github.event.head_commit.message || '', '[stock]') || contains(github.event.head_commit.message || '', '[trace]') || contains(github.event.head_commit.message || '', '[fork]') || contains(github.event.head_commit.message || '', '[trystock]')) && 'part' || 'all' }}
   cancel-in-progress: true
 
 jobs:
   steps:
-    if: ${{ !contains(github.event.head_commit.message || '', '[try]') && !contains(github.event.head_commit.message || '', '[hl]') && !contains(github.event.head_commit.message || '', '[bench]') && !contains(github.event.head_commit.message || '', '[stock]') && !contains(github.event.head_commit.message || '', '[trace]') && !contains(github.event.head_commit.message || '', '[fork]') }}
+    if: ${{ !contains(github.event.head_commit.message || '', '[try]') && !contains(github.event.head_commit.message || '', '[hl]') && !contains(github.event.head_commit.message || '', '[bench]') && !contains(github.event.head_commit.message || '', '[stock]') && !contains(github.event.head_commit.message || '', '[trace]') && !contains(github.event.head_commit.message || '', '[fork]') && !contains(github.event.head_commit.message || '', '[trystock]') }}
     name: Build steps
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -56,7 +56,7 @@ jobs:
             bin_test/results
 
   lime:
-    if: ${{ !contains(github.event.head_commit.message || '', '[try]') && !contains(github.event.head_commit.message || '', '[hl]') && !contains(github.event.head_commit.message || '', '[bench]') && !contains(github.event.head_commit.message || '', '[stock]') && !contains(github.event.head_commit.message || '', '[trace]') && !contains(github.event.head_commit.message || '', '[fork]') }}
+    if: ${{ !contains(github.event.head_commit.message || '', '[try]') && !contains(github.event.head_commit.message || '', '[hl]') && !contains(github.event.head_commit.message || '', '[bench]') && !contains(github.event.head_commit.message || '', '[stock]') && !contains(github.event.head_commit.message || '', '[trace]') && !contains(github.event.head_commit.message || '', '[fork]') && !contains(github.event.head_commit.message || '', '[trystock]') }}
     name: lime sandbox ${{ matrix.tree }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -120,7 +120,7 @@ jobs:
           path: bin_test/sandbox/*.txt
 
   heaps:
-    if: ${{ !contains(github.event.head_commit.message || '', '[try]') && !contains(github.event.head_commit.message || '', '[hl]') && !contains(github.event.head_commit.message || '', '[bench]') && !contains(github.event.head_commit.message || '', '[stock]') && !contains(github.event.head_commit.message || '', '[trace]') && !contains(github.event.head_commit.message || '', '[fork]') }}
+    if: ${{ !contains(github.event.head_commit.message || '', '[try]') && !contains(github.event.head_commit.message || '', '[hl]') && !contains(github.event.head_commit.message || '', '[bench]') && !contains(github.event.head_commit.message || '', '[stock]') && !contains(github.event.head_commit.message || '', '[trace]') && !contains(github.event.head_commit.message || '', '[fork]') && !contains(github.event.head_commit.message || '', '[trystock]') }}
     name: heaps sandbox ${{ matrix.tree }}
     runs-on: ubuntu-latest
     timeout-minutes: 60

@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: try-${{ contains(github.event.head_commit.message || '', '[try]') && 'host' || contains(github.event.head_commit.message || '', '[hl]') && 'hl' || github.sha }}
+  group: try-${{ contains(github.event.head_commit.message || '', '[try]') && 'host' || contains(github.event.head_commit.message || '', '[trystock]') && 'stock' || contains(github.event.head_commit.message || '', '[hl]') && 'hl' || github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -57,6 +57,61 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: try host Windows
+          path: bin_test/try/TryHost.exe
+
+  stockhost:
+    if: contains(github.event.head_commit.message, '[trystock]')
+    name: try host ${{ matrix.version }} Windows
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      HXCPP_CPP17: 1
+      HXCPP_COMPILE_THREADS: 4
+      HXCPP_CACHE_MB: 3000
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [fork, release]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: krdlab/setup-haxe@18e4b483cfffca2fb8881530bf8a6cec39dac8fb # v2.1.1
+        with:
+          haxe-version: 4.3.7
+      - name: Install hxcpp
+        run: |
+          if [ "${{ matrix.version }}" = release ]; then
+            haxelib install hxcpp 4.3.2 --quiet
+          else
+            sh .github/fork.sh
+          fi
+          haxelib path hxcpp
+          mkdir -p "$HOME/hxcpp-cache"
+          echo "HXCPP_COMPILE_CACHE=$(cygpath -m "$HOME/hxcpp-cache")" >> "$GITHUB_ENV"
+      - name: Patch
+        run: python patches/apply-hxcpp.py
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/hxcpp-cache
+          key: trystock-${{ matrix.version }}-${{ github.sha }}
+          restore-keys: |
+            trystock-${{ matrix.version }}-
+      - name: Haxe's own tests
+        run: sh test/lib/haxe-tests.sh
+      - name: Build
+        run: |
+          sh .github/try/shadow.sh "$PWD" .github/try/shadow
+          haxe test/lib/host.hxml -cp .github/try/shadow -cp .github/try/host -main TryHost -D scriptable -dce no -D hxscript_cppia -cpp bin_test/try
+      - uses: actions/cache/save@v6
+        if: always()
+        with:
+          path: ~/hxcpp-cache
+          key: trystock-${{ matrix.version }}-${{ github.sha }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: try host ${{ matrix.version }} Windows
           path: bin_test/try/TryHost.exe
 
   hdll:
