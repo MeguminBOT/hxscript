@@ -161,9 +161,15 @@ method **cannot be overridden** when it is:
 - **`final`**.
 - **`@:generic`**, the compiler emits one specialized field per instantiation, so there is no single
   method to override.
-- **`dynamic`**, `super.f()` is illegal on it; scripts reassign these at runtime instead.
 - signed with a **`private`/inaccessible type**, or a **class type-parameter that couldn't be
   substituted**, such methods fall through to the native `super` silently.
+
+A `dynamic` function is a value each object holds. One a script's class declares in its place is there
+before any constructor runs, for the host's own calls too, and either side can give the object another
+later. `super.f()` on one is an error, as in Haxe.
+
+A base whose chain has no constructor, such as `haxe.io.Output`, is not asked for: a script's
+constructor leaves `super()` out, as in Haxe.
 
 ## 5. No macros or compile-time metaprogramming
 

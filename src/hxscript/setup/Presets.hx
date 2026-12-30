@@ -30,6 +30,49 @@ class Presets {
 		globals: []
 	};
 
+	/** The classes of the standard library a script may extend. `-D hxscript_short_library` leaves them out. */
+	public static final LIBRARY:Library = {
+		define: 'hxscript_library',
+		requires: 'hxscript,!hxscript_short_library',
+		title: 'standard library',
+		roots: [],
+		ignore: [],
+		types: [],
+		bases: [
+			'StringBuf',
+			'haxe.Timer',
+			'haxe.crypto.BaseCode',
+			'haxe.crypto.Hmac',
+			'haxe.ds.BalancedTree',
+			'haxe.ds.IntMap',
+			'haxe.ds.List',
+			'haxe.ds.ObjectMap',
+			'haxe.ds.StringMap',
+			'haxe.exceptions.ArgumentException',
+			'haxe.exceptions.NotImplementedException',
+			'haxe.exceptions.PosException',
+			'haxe.format.JsonParser',
+			'haxe.format.JsonPrinter',
+			'haxe.http.HttpBase',
+			'haxe.io.BufferInput',
+			'haxe.io.BytesInput',
+			'haxe.io.BytesOutput',
+			'haxe.io.Input',
+			'haxe.io.Output',
+			'haxe.io.StringInput',
+			'haxe.zip.Reader',
+			'haxe.zip.Writer',
+			'hxscript.proxy.SerializerProxy',
+			'hxscript.proxy.TemplateProxy',
+			'hxscript.proxy.UnserializerProxy',
+			'hxscript.runtime.ScriptedEnumMap'
+		],
+		abstractPackages: [],
+		abstracts: [],
+		abstractExclude: [],
+		globals: []
+	};
+
 	/** The layer under openfl: windows, input codes and timing rather than anything to draw with. */
 	public static final LIME:Library = {
 		define: 'lime',
@@ -523,6 +566,7 @@ class Presets {
 	/** Every library shipped here, whether or not this build has it. */
 	public static final SHIPPED:Array<Library> = [
 		CORE,
+		LIBRARY,
 		LIME,
 		OPENFL,
 		FLIXEL,

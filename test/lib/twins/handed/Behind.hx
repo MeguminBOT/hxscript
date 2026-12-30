@@ -57,10 +57,20 @@ class Behind {
 	public static function converted():Void {
 		var kept:Array<String> = [];
 		for (one in all())
-			kept.push(try { var as:IAimed = cast(one, IAimed); as == null ? "null" : "as"; } catch (e:Dynamic) "no");
+			if (one != null)
+				kept.push(try { var as:IAimed = cast(one, IAimed); as == null ? "null" : "as"; } catch (e:Dynamic) "no");
 		for (one in all())
-			kept.push(try { var as:IMarked = cast(one, IMarked); as == null ? "null" : as.mark(); } catch (e:Dynamic) "no");
+			if (one != null)
+				kept.push(try { var as:IMarked = cast(one, IMarked); as == null ? "null" : as.mark(); } catch (e:Dynamic) "no");
 		Say.that(kept);
+	}
+
+	/** Haxe refuses null there on hxcpp, and gives null everywhere else. */
+	@:judges(hl)
+	public static function nothingConverted():Void {
+		var nothing:Dynamic = null;
+		Say.that(try { var as:IAimed = cast(nothing, IAimed); as == null ? "null" : "as"; } catch (e:Dynamic) "no");
+		Say.that(try { var as:IMarked = cast(nothing, IMarked); as == null ? "null" : as.mark(); } catch (e:Dynamic) "no");
 	}
 
 	public static function called():Void {

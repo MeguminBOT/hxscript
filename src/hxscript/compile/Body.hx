@@ -3,6 +3,7 @@ package hxscript.compile;
 #if (hxscript_cppia || hxscript_hl)
 import hxscript.compile.Frame;
 import hxscript.compile.Kind;
+import hxscript.runtime.Origin;
 import hxscript.syntax.Expr;
 import hxscript.syntax.ExprTools;
 import hxscript.syntax.Spot;
@@ -381,6 +382,13 @@ class Body {
 		return frame.placeOf(e, shape.type.pieces());
 	}
 
+	/** @return What something is by all that is written, or null when that does not tell. */
+	function told(e:Expr):Null<Kind> {
+		var at:Null<Spot> = placeOf(e);
+		var t:Null<CType> = at == null ? null : shape.origin.of(at);
+		return t == null ? null : Types.kindOf(t, shape.scope);
+	}
+
 	/** @return Whether reading a term again, or later, gives the same. */
 	public function isSteady(term:Term):Bool {
 		return switch (term.e.e) {
@@ -723,7 +731,14 @@ class Body {
 		at = e.pos;
 		var made:Term = read(e, want);
 		at = from;
-		return want == null || !made.kind.match(KCallable(_, _)) || !Types.isFree(made.kind) ? made : tuned(made, want);
+		return switch (made.kind) {
+			case _ if (want == null): made;
+			case KCallable(_, _) if (Types.isFree(made.kind)): tuned(made, want);
+			case _ if (Types.isAbstract(want) && Types.isVague(made.kind) && Origin.isBrought(e)):
+				var more:Null<Kind> = told(e);
+				more == null ? made : made.beside(more);
+			case _: made;
+		}
 	}
 
 	/** @return A function with type parameters of its own as one that takes and gives what is wanted in its place. */
@@ -766,9 +781,10 @@ class Body {
 			case EArrayDecl(list): left(e, literals.list(list, abstracts.wishedList(want)), false);
 			case EObject(fields): literals.structure(fields, abstracts.wish(want, kind -> kind.match(KStructure(_))));
 			case EFunction(args, body, name, ret):
-				if (name == null)
-					literals.closure(args, body, ret, abstracts.wish(want, kind -> kind.match(KCallable(_, _))));
-				else {
+				if (name == null) {
+					var wished:Null<Kind> = abstracts.wish(want, kind -> kind.match(KCallable(_, _)));
+					literals.closure(args, body, ret, want != null && wished == null ? told(e) : wished);
+				} else {
 					run(e);
 					access.local(local(name)).read();
 				}

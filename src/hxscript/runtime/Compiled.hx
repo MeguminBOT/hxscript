@@ -489,9 +489,12 @@ class Compiled {
 	 * @param takes The types that are taken as they are, and then what each function takes. Null is anything, or when it is
 	 *        the only one what has no type that can be asked for.
 	 * @param count How many of them are taken as they are.
+	 * @param told Which one it is by the types that are written, or -1 when those do not tell.
 	 * @return Which one it is, or -1 when the value is taken as it is.
 	 */
-	public static function wayFor(v:Dynamic, takes:Array<Dynamic>, count:Int):Int {
+	public static function wayFor(v:Dynamic, takes:Array<Dynamic>, count:Int, told:Int):Int {
+		if (told >= 0 && (v == null || takes[told] != null && StdProxy.isOfType(v, takes[told])))
+			return told;
 		if (v == null)
 			return -1;
 

@@ -35,7 +35,7 @@ class Construction {
 	public static function constructed(base:ScriptedClass, bridge:Dynamic, arguments:Array<Dynamic>):Dynamic {
 		var own:Opening = open(base, arguments);
 		opening = own;
-		var instance:IScriptedInstance = Type.createInstance(bridge, ArgumentTools.forConstructor(bridge, own.passed));
+		var instance:IScriptedInstance = Type.createInstance(bridge, ArgumentTools.forConstructor(bridge, own.passed, Interp.running));
 		opening = null;
 
 		try {
@@ -215,7 +215,8 @@ class Construction {
 
 	/**
 	 * Makes the constructor of one class of an instance give the variables of that class their first values before it does
-	 * anything else. One that never runs the constructor above it gives those of the classes above theirs too.
+	 * anything else. One that never runs the constructor above it gives those of the classes above theirs too, and those
+	 * of a host class without a constructor.
 	 *
 	 * @param interp The interpreter the values are evaluated on.
 	 * @param lineage The script's classes from the topmost down.
@@ -235,7 +236,8 @@ class Construction {
 		while (at-- > last)
 			if (lineage[at].firstValues.fields.length > 0)
 				levels.push(at);
-		if (levels.length == 0)
+		var isLast:Bool = lineage[level].isOverBare && last == 0 && (declared ?? above) != null && !lineage[level].firstValues.asksAbove;
+		if (levels.length == 0 && !isLast)
 			return null;
 
 		return Interp.closure(function(args:Array<Dynamic>, isCalled:Bool):Dynamic {
@@ -243,6 +245,8 @@ class Construction {
 				for (at in levels)
 					interp.fillAll(lineage[at], tables[at]);
 			});
+			if (isLast)
+				Reflect.callMethod(null, host, []);
 
 			if (declared != null || above != null)
 				return Interp.handOn(null, declared ?? above, args, isCalled);
@@ -316,10 +320,14 @@ class Construction {
 					}
 
 					/** A backend that compiled this method hands back a closure bound to this instance. */
-					var slot:Variable = {
-						ref: t.boundMember(f, instance) ?? interp.buildFunction(f, fun.args, fun.expr ?? unimplemented(t, f, interp), fun.ret, table,
-							fun.asks == null ? null : fun.params)
-					};
+					var made:Dynamic = t.boundMember(f, instance) ?? interp.buildFunction(f, fun.args, fun.expr ?? unimplemented(t, f, interp),
+						fun.ret, table, fun.asks == null ? null : fun.params);
+					if (interp.hosted != null && interp.hosted.get(f) == false) {
+						interp.set(instance, f, made);
+						continue;
+					}
+
+					var slot:Variable = {ref: made};
 					names.set(f, slot);
 					table.set(f, slot);
 					members.set(f, slot);
@@ -421,7 +429,7 @@ class Construction {
 
 	/**
 	 * @param bridge The bridge of the host class the topmost script class extends, or null when it extends none.
-	 * @return The names of the host class's members, or null.
+	 * @return The names of the host class's members, or null. A `dynamic` function is noted with false.
 	 */
 	static function membersOf(bridge:Dynamic):Null<Map<String, Bool>> {
 		var listed:Null<Array<String>> = (bridge == null) ? null : bridge.instanceFields;
@@ -433,9 +441,10 @@ class Construction {
 
 		if (known == null) {
 			known = new Map();
+			var host:Class<Dynamic> = Type.getSuperClass(bridge);
 			for (field in listed)
 				if (!hxscript.macro.Scripted.ignoreFields.contains(field))
-					known.set(field, true);
+					known.set(field, !TypeCollection.isReplaceable(host, field));
 			hostMembers.set(name, known);
 		}
 
@@ -452,7 +461,9 @@ class Construction {
 			return null;
 
 		var methods:Map<String, Variable> = new Map();
-		for (name in hosted.keys()) {
+		for (name => isFixed in hosted) {
+			if (!isFixed)
+				continue;
 			var method:Dynamic = Reflect.field(instance, name);
 			if (Reflect.isFunction(method))
 				methods.set(name, new HostMethod(method, instance));
@@ -463,8 +474,6 @@ class Construction {
 
 	/**
 	 * Runs the script's override of a host method the host has called.
-	 *
-	 * The method is noted as the one running, so that a `super` call inside it reaches the host's own.
 	 *
 	 * @param instance The instance.
 	 * @param receiver What the override is called on.
@@ -480,10 +489,8 @@ class Construction {
 				if (out & (1 << i) != 0 && instance.__base.isOptional(name, i))
 					args[i] = null;
 
-		var before:String = instance.__func;
 		var answer:Dynamic = null;
 		var failure:Null<haxe.Exception> = null;
-		instance.__func = name;
 
 		try {
 			answer = Reflect.callMethod(receiver, instance.__interp.getLocal(name, instance.__vars), args);
@@ -491,7 +498,6 @@ class Construction {
 			failure = e;
 		}
 
-		instance.__func = before;
 		if (failure == null)
 			return answer;
 

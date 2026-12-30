@@ -10,8 +10,8 @@ whatever `haxelib path hxcpp` reports, which is not always the one being read.
 ## Applying the fixes
 
 **libhxcpp, which hxScript asks for.** [libhxcpp](https://github.com/openfl/libhxcpp) is the
-continuation of hxcpp, and carries the fixes for issues 1, 2, 3, 7, 9 and 10 in code of its own rather
-than the texts below. Issue 11 it never had. Its setup points the name `hxcpp` at it, so the compiler, `-lib hxcpp`
+continuation of hxcpp, and carries the fixes for issues 1, 2, 3, 7, 9, 10, 12 and 13 in code of its own
+rather than the texts below. Issue 11 it never had. Its setup points the name `hxcpp` at it, so the compiler, `-lib hxcpp`
 and every library that depends on hxcpp use it with no other change:
 
 ```sh
@@ -54,7 +54,7 @@ what "covered" means.
 **hxcpp compiles its runtime into each project** either way, so anything built before applying keeps
 the old behaviour until it is rebuilt. Delete the binary rather than trusting a rebuild to notice.
 
-Issues 1, 2, 3, 7, 9, 10 and 11 are covered by libhxcpp, by the fork and by the script, which knows hxcpp
+Issues 1, 2, 3, 7 and 9 to 13 are covered by libhxcpp, by the fork and by the script, which knows hxcpp
 4.3.2 and git master. The rest have no patch yet.
 
 **Issue 1's fix is required, not optional.** This library declares a `Bool` field with its real type
@@ -78,6 +78,8 @@ stock hxcpp and agreement only while interpreting.
 | 9 | A value of one enum passes for a value of every enum | fixed in libhxcpp, patched on the fork |
 | 10 | A class passes for an `Enum` and an enum for a `Class` | fixed in libhxcpp, patched on the fork |
 | 11 | A setter over a field that holds an object calls itself without end | in git master from March to November 2026 only, patched on the fork |
+| 12 | A script that uses null ends the process | fixed in libhxcpp, patched on the fork |
+| 13 | Whole numbers of a script leave 32 bits where a `Float` or a `Dynamic` is wanted | fixed in libhxcpp, patched on the fork |
 
 Everything listed here has been reproduced. Something suspected and not yet pinned down does not go
 in this file, because a wrong entry costs more than a missing one.
@@ -432,3 +434,60 @@ The process ended or hung, in any compiled class with a setter over an object, a
 ### The patch
 
 Upstream's own: such a field is reached at its place again, except for Haxe 5.
+
+---
+
+## 12. A script that uses null ends the process
+
+**`src/hx/cppia/Cppia.h`, `Cppia.cpp`, `ArrayBuiltin.cpp` and `ArrayVirtual.cpp`, `include/hx/Scriptable.h`.**
+
+Cppia asks whether an object is null before it writes to it or calls it only in a program built with
+`HXCPP_CHECK_POINTER`, which slows down the whole host, and for lists it never asks:
+
+```haxe
+try {
+	var list:Array<Int> = null;
+	list.push(1);          // the process ends here
+} catch (e) {}
+```
+
+### The patch
+
+`HXCPP_CPPIA_CHECK_POINTER`, a define libhxcpp has as well, has scripts alone ask: before a field is written,
+before a method is called, and before a list, a text or a map is worked with, in jitted code too. What is
+raised can be caught. hxScript sets it in every build with `-D hxscript_cppia`.
+
+### Confirmed by building it
+
+The same uses of null, each in a program of its own, on hxcpp 4.3.2 and on the fork, with the JIT off and on:
+writes to fields and properties, calls of methods, functions of lists, texts and maps, elements read and
+written. They ended the process before and are caught now.
+
+---
+
+## 13. Whole numbers leave 32 bits where a `Float` or a `Dynamic` is wanted
+
+**`src/Dynamic.cpp`, `src/hx/cppia/Cppia.cpp`, `Cppia.h` and `GlobalBuiltin.cpp`, `include/hx/StdLibs.h` and
+`Variant.h`.**
+
+Two `Int` added, subtracted or multiplied are an `Int`, which wraps, wherever the result goes. Cppia works
+such an operation out as a `Float` when a `Float` or a `Dynamic` is wanted, and `Dynamic + Dynamic` does it
+with two `Int` as well:
+
+```haxe
+var most = 2147483647;
+var sum:Float = most + 1;        // 2147483648, Haxe says -2147483648
+```
+
+The other way round, a `Float` beyond the `Int` turned into one is whatever the processor makes of it.
+
+### The patch
+
+Two `Int` are worked out as an `Int` and then turned into what is wanted, in jitted code too, and a `Float`
+is made an `Int` in one place that wraps it.
+
+### Confirmed by building it
+
+The tests about sums, negations and counting at the ends of the 32 bits, in variables, fields, properties and
+lists, on hxcpp 4.3.2 and on hxcpp's own `master`, interpreted and compiled, with the JIT off and on: they
+answered otherwise before and agree with Haxe now.

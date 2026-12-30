@@ -7,10 +7,14 @@ import hxscript.syntax.Expr;
 import hxscript.types.IScriptedType;
 import hxscript.types.ScriptedAbstract;
 import hxscript.types.ScriptedClass;
+import hxscript.types.TypeCollection;
 
 /** What a class of a script declares, ordered the way a compiler asks for it. */
 @:access(hxscript.types.ScriptedClass)
 class Shape {
+	/** What the name of one of those functions ends in that are put into an object as values. */
+	public static inline var SEATED:String = '@seated';
+
 	/** The class. For an abstract, the one that holds its functions. */
 	public var type(default, null):ScriptedClass;
 
@@ -35,6 +39,9 @@ class Shape {
 	/** The base, when it is a script's class too. */
 	public var above(default, null):Null<Shape>;
 
+	/** The functions it declares that take the place of a `dynamic` one of the host's, which an object holds as a value. */
+	public var seated(default, null):Array<String> = [];
+
 	/** The class of the host at the end of the line of bases, or null. */
 	public var host(default, null):Null<Class<Dynamic>>;
 
@@ -58,7 +65,31 @@ class Shape {
 		origin = new Origin(scope, type);
 
 		for (field in type.decl.fields)
-			(field.access.contains(AStatic) ? statics : members).set(field.name, field);
+			if (field.access.contains(AStatic))
+				statics.set(field.name, field);
+			else {
+				var own:FieldDecl = seatedAs(field);
+				members.set(own.name, own);
+			}
+	}
+
+	/** @return A declaration of a member, under a name of its own where it takes the place of a value of the host's. */
+	function seatedAs(field:FieldDecl):FieldDecl {
+		if (host == null || !field.kind.match(KFunction(_)) || !TypeCollection.isReplaceable(host, field.name))
+			return field;
+
+		seated.push(field.name);
+		return {name: field.name + SEATED, meta: field.meta, access: [APublic], kind: field.kind};
+	}
+
+	/** @return The member of the compiled class that a declaration of the script stands for. */
+	public function memberOf(field:FieldDecl):FieldDecl {
+		return field.access.contains(AStatic) || !seated.contains(field.name) ? field : members.get(field.name + SEATED);
+	}
+
+	/** @return Whether an object of this class is given such functions before any constructor runs. */
+	public function isSeating():Bool {
+		return seated.length > 0 || above != null && above.isSeating();
 	}
 
 	/** @return Whether a function or a property of an abstract is asked of one of its values. */

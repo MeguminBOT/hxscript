@@ -17,6 +17,9 @@ class Term {
 	 */
 	public var isSure(default, null):Bool;
 
+	/** What its value is by the rest of the script, where the kind leaves that open. Only a conversion is chosen by it. */
+	public var told(default, null):Null<Kind> = null;
+
 	/**
 	 * @param def What the expression does.
 	 * @param pos Where it was written.
@@ -37,6 +40,16 @@ class Term {
 	 */
 	public inline function as(kind:Kind, isSure:Bool):Term {
 		return new Term(e.e, e.pos, kind, isSure);
+	}
+
+	/**
+	 * @param told What its value is by the rest of the script.
+	 * @return The same expression, with that beside its kind.
+	 */
+	public function beside(told:Kind):Term {
+		var made:Term = as(kind, isSure);
+		made.told = told;
+		return made;
 	}
 }
 #end

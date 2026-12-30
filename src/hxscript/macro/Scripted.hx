@@ -105,6 +105,14 @@ class Scripted {
 		var inlinedFields:Array<String> = [];
 		var omittedFields:Array<String> = [];
 
+		/** The `dynamic` functions, which are values an object holds: one of a script takes their place in it. */
+		var dynamicFields:Array<String> = [];
+
+		/** @return Whether a variable of a class's objects has a value to begin with. */
+		function beginsWithValues(type:ClassType):Bool {
+			return type.fields.get().exists(field -> field.kind.match(FVar(_, _)) && field.expr() != null);
+		}
+
 		/**
 		 * A type's readable path, without repeating the module when the type is its main one.
 		 *
@@ -440,7 +448,7 @@ class Scripted {
 				}
 			}
 
-			if (!hasConstructor && (type.constructor != null || type.superClass != null)) {
+			if (!hasConstructor && (type.constructor != null || type.superClass != null || beginsWithValues(type))) {
 				/**
 				 * The dotted path a static must be reached through, module-qualified so sub-module and
 				 * abstract-impl types keep the right name (`flixel.math.FlxRect`, not `FlxRect_Impl_`).
@@ -754,6 +762,9 @@ class Scripted {
 					/** Private typedefs by the name `getTypedExpr` prints, with the type each stands for. */
 					var privateAliases:Map<String, TypePath> = [];
 
+					/** The same for those that stand for a structure or a function, which has no path. */
+					var privateShapes:Map<String, ComplexType> = [];
+
 					/**
 					 * Records a private typedef under the name `getTypedExpr` prints for it.
 					 *
@@ -773,6 +784,8 @@ class Scripted {
 									var path:Null<TypePath> = pathOfType(t.follow());
 									if (path != null && !privateAliases.exists(def.name))
 										privateAliases.set(def.name, path);
+									else if (path == null && params.length == 0 && !privateShapes.exists(def.name))
+										privateShapes.set(def.name, t.follow().toComplexType() ?? macro :Dynamic);
 								}
 								for (p in params)
 									rememberType(p);
@@ -799,6 +812,8 @@ class Scripted {
 							 */
 							case TPath(p) if (p.pack.length == 0 && p.sub == null && p.params.length == 0 && boundFor(p.name) != null):
 								t;
+							case TPath(p) if (p.pack.length == 0 && p.sub == null && privateShapes.exists(p.name)):
+								privateShapes.get(p.name);
 							case TPath(p) if (p.pack.length == 0 && p.sub == null && privateAliases.exists(p.name)):
 								var q:TypePath = privateAliases.get(p.name);
 								TPath({
@@ -1971,7 +1986,7 @@ class Scripted {
 						if (field.name == 'toString')
 							hasToString = true;
 
-						if (omittedFields.contains(field.name))
+						if (omittedFields.contains(field.name) || dynamicFields.contains(field.name))
 							continue;
 
 						if (field.meta.has(':generic')) {
@@ -1980,7 +1995,7 @@ class Scripted {
 						}
 
 						if (kind.match(MethDynamic)) {
-							omittedFields.push(field.name);
+							dynamicFields.push(field.name);
 							continue;
 						}
 
@@ -2078,9 +2093,13 @@ class Scripted {
 
 							expr = macro {
 								var __name:String = $v{f};
-								if (__vars != null && __func != __name && __vars.exists(__name)) {
-									$run;
-									${isVoid?macro return:macro return cast __result}
+								if (__vars != null) {
+									if (__func == __name)
+										__func = '';
+									else if (__vars.exists(__name)) {
+										$run;
+										${isVoid?macro return:macro return cast __result}
+									}
 								}
 
 								if (__safe) {
@@ -2644,7 +2663,8 @@ public:
 
 	/**
 	 * Collects every generated bridge class at compile time and emits runtime code that maps each
-	 * native base class to the bridge that makes it scriptable.
+	 * native base class to the bridge that makes it scriptable. One the host wrote goes before one
+	 * the setup made.
 	 *
 	 * @return An expression evaluating to a `Map` from native base class to its bridge class.
 	 */
@@ -2679,7 +2699,9 @@ public:
 
 			for (cls in meta) {
 				var scripted:Dynamic = std.Type.resolveClass(cls);
-				map.set(scripted.getBaseClass(), cast scripted);
+				var base:String = scripted.getBaseClass();
+				if (!map.exists(base) || !StringTools.startsWith(cls, 'hxscript.wired.'))
+					map.set(base, cast scripted);
 			}
 
 			cast map;

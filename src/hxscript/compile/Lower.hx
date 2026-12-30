@@ -60,6 +60,9 @@ class Lower {
 		return new Lower(world, module).work();
 	}
 
+	/** Where an object notes that it has been given its functions that take the place of values of the host's. */
+	static inline var IS_SEATED:String = 'seated@';
+
 	/** What the name of a function ends in that takes lists stored in another way than their types say. */
 	public static inline var LOOSE:String = '@loose';
 
@@ -168,7 +171,7 @@ class Lower {
 			switch (field.kind) {
 				case KFunction(fn):
 					if (field.name != 'new')
-						method(shape, field, fn, fields, filled, pos);
+						method(shape, shape.memberOf(field), fn, fields, filled, pos);
 				case KVar(v):
 					if (field.access.contains(AStatic))
 						kept(shape, field, v, fields, pos);
@@ -182,6 +185,9 @@ class Lower {
 
 		if (world.declaresGiven(shape))
 			fields.push({name: Params.HELD, meta: [], access: [APublic], kind: KVar({get: null, set: null, expr: null, type: null, isFinal: null})});
+
+		if (shape.isSeating() && (shape.above == null || !shape.above.isSeating()))
+			fields.push({name: IS_SEATED, meta: [], access: [APublic], kind: KVar({get: null, set: null, expr: null, type: null, isFinal: null})});
 
 		if (isUnordered(shape))
 			throw new Unsupported('first values that name members of the instance, in more than one class', pos);
@@ -488,8 +494,9 @@ class Lower {
 			if (fn.expr == null && !shape.type.decl.isExtern)
 				throw new Unsupported('a constructor that does nothing', pos);
 			var does:Expr = fn.expr ?? unimplemented(shape, 'new', pos);
-			var isUnasked:Bool = shape.above != null && !shape.type.firstValues.asksAbove;
-			if (isUnasked && Calls.constructorOf(shape.above) != null)
+			var isUnasked:Bool = !shape.type.firstValues.asksAbove
+				&& (shape.above != null || shape.host != null && TypeCollection.isBare(shape.host) && TypeCollection.constructorArgs(shape.host) == 0);
+			if (isUnasked && shape.above != null && Calls.constructorOf(shape.above) != null)
 				throw new Unsupported('a constructor that leaves out super()', pos);
 			composed = body.settled(outline(does, filled), () -> body.literals.compose(fn.args, params, does, KVoid, null, function():Void {
 				fill(body, shape, filled, pos);
@@ -500,7 +507,7 @@ class Lower {
 			var args:Array<Argument> = passed(shape, pos);
 			composed = body.settled(outline(null, filled), function():Composed {
 				var list:Array<Expr> = body.aside(() -> fill(body, shape, filled, pos));
-				if (shape.above != null || shape.host != null)
+				if (shape.above != null || shape.host != null && TypeCollection.constructorArgs(shape.host) != -1)
 					list.push({e: ECall({e: EIdent('super'), pos: pos}, [for (arg in args) {e: EIdent(arg.name), pos: pos}]), pos: pos});
 				return {args: args, e: {e: EBlock(list), pos: pos}, gives: {kind: KVoid, isSure: true}};
 			});
@@ -509,6 +516,8 @@ class Lower {
 		append(fields, body.frame.statics);
 		if (world.keepsGiven(shape))
 			composed = beginning(composed, body.given.beginning(fn, composed.args));
+		if (shape.isSeating())
+			composed = beginning(composed, seating(shape, fields, pos));
 		if (world.isSafe(shape))
 			composed = reporting(body, 'new', composed, KVoid);
 		return {
@@ -517,6 +526,37 @@ class Lower {
 			access: [APublic],
 			kind: KFunction({args: composed.args, expr: composed.e, ret: null})
 		};
+	}
+
+	/**
+	 * @param shape A class.
+	 * @param fields Gets the functions made for that.
+	 * @param pos Where the class stands.
+	 * @return What the first constructor that runs for an object does before anything else: it puts the functions into it
+	 *         that take the place of `dynamic` ones of the host's.
+	 */
+	function seating(shape:Shape, fields:Array<FieldDecl>, pos:Position):Expr {
+		inline function mk(def:ExprDef):Expr
+			return {e: def, pos: pos};
+
+		inline function own(name:String):Expr
+			return mk(EField(mk(EIdent('this')), name, false));
+
+		var names:Array<String> = [];
+		var at:Null<Shape> = shape;
+		while (at != null) {
+			for (name in at.seated)
+				if (!names.contains(name))
+					names.push(name);
+			at = at.above;
+		}
+
+		var body:Body = new Body(world, shape, false, 'new');
+		var all:Expr = mk(EBlock([for (name in names) mk(EBinop('=', own(name), own(name + Shape.SEATED)))]));
+		var does:Array<Expr> = body.settled(all, () -> body.aside(() -> body.run(all)));
+		append(fields, body.frame.statics);
+		var noted:Expr = mk(EBinop('=', own(IS_SEATED), body.truth(true).e));
+		return mk(EIf(mk(EBinop('==', own(IS_SEATED), mk(EIdent('null')))), mk(EBlock([noted].concat(does))), null));
 	}
 
 	/**
@@ -624,8 +664,7 @@ class Lower {
 		if (shape.host == null)
 			return [];
 
-		var infos:Null<Array<TypeInfo>> = TypeCollection.main.fromCompilePath(Type.getClassName(shape.host));
-		var count:Null<Int> = infos == null || infos.length == 0 ? null : infos[0].ctorArgs;
+		var count:Null<Int> = TypeCollection.constructorArgs(shape.host);
 		if (count == null)
 			throw new Unsupported('no constructor of its own, over ${Type.getClassName(shape.host)}, whose constructor shape is unknown', pos);
 		return [for (i in 0...count) {name: 'passed@$i', opt: true}];

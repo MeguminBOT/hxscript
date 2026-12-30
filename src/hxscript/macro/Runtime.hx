@@ -104,13 +104,15 @@ class Runtime {
 	/** What `isPatched` answered, or null as long as it was not asked. */
 	static var patched:Null<Bool> = null;
 
-	/** @return Whether the hxcpp of this build has the fixes put in: those for issues 9 and 11 are there last. */
+	/** @return Whether the hxcpp of this build has the fixes put in: those for issues 11, 12 and 13 are there last. */
 	static function isPatched():Bool {
 		if (patched == null) {
 			var root:Null<String> = library == 'hxcpp' ? haxelibPath('hxcpp') : null;
 			patched = root != null
 				&& holds('$root/include/hx/Macros.h', '_hx_isEnumValueOf')
-				&& holds('$root/src/hx/cppia/Cppia.cpp', 'MemReference<hx::Object *,locObj>');
+				&& holds('$root/src/hx/cppia/Cppia.cpp', 'MemReference<hx::Object *,locObj>')
+				&& holds('$root/src/hx/cppia/Cppia.h', 'CPPIA_CHECKS_NULL')
+				&& holds('$root/include/hx/StdLibs.h', 'DoubleToInt');
 		}
 		return patched;
 	}

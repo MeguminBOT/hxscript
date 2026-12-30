@@ -134,6 +134,7 @@ class Abstracts {
 		];
 		var takes:Array<Kind> = into == null ? [] : [for (maker in into.makers) isInside(into) && maker.name == body.name ? KNever : takenBy(into, maker)];
 
+		var isMap:Bool = from.match(KMap(_, _));
 		var perhaps:Null<Conversion> = null;
 		for (isExact in [true, false]) {
 			for (i => kind in left)
@@ -143,7 +144,7 @@ class Abstracts {
 					case No:
 				}
 			for (i => kind in right)
-				switch (isAnything(into.from[i]) ? No : isExact ? Types.equal(from, kind, true) : unifies(from, kind)) {
+				switch (isAnything(into.from[i]) || isMap && isMaps(into.from[i]) ? No : isExact ? Types.equal(toldBy(from, kind), kind, true) : unifies(toldBy(from, kind), kind)) {
 					case Yes: return {fit: Yes, by: null, rules: into};
 					case Maybe: perhaps ??= {fit: Maybe, by: null, rules: into};
 					case No:
@@ -154,12 +155,14 @@ class Abstracts {
 					case Maybe: perhaps ??= {fit: Maybe, by: out.givers[i], rules: out};
 					case No:
 				}
-			for (i => kind in takes)
-				switch (kind == KNever || isAnything(functionOf(into.makers[i]).args[0]?.t) ? No : isExact ? Types.equal(from, kind, false) : unifies(from, kind)) {
+			for (i => kind in takes) {
+				var written:Null<CType> = functionOf(into.makers[i]).args[0]?.t;
+				switch (kind == KNever || isAnything(written) || isMap && isMaps(written) ? No : isExact ? Types.equal(toldBy(from, kind), kind, false) : unifies(toldBy(from, kind), kind)) {
 					case Yes: return {fit: Yes, by: into.makers[i], rules: into};
 					case Maybe: perhaps ??= {fit: Maybe, by: into.makers[i], rules: into};
 					case No:
 				}
+			}
 		}
 
 		for (i => kind in gives)
@@ -192,6 +195,32 @@ class Abstracts {
 				return {fit: Yes, by: null, rules: out, through: kind};
 
 		return perhaps ?? {fit: No, by: null, rules: null};
+	}
+
+	/** @return A function, with the types its arguments have where it is wanted for those nothing is known of. */
+	static function toldBy(from:Kind, wanted:Kind):Kind {
+		switch ([from, wanted]) {
+			case [KCallable(takes, _), KCallable(given, _)] if (takes.length == given.length):
+				var put:Null<Map<String, Kind>> = null;
+				for (i => one in takes)
+					switch (one.kind) {
+						case KParameter(name, null):
+							put ??= [];
+							put[name] = given[i].kind;
+						case _:
+					}
+				return put == null ? from : Types.substitute(from, put);
+			case _:
+				return from;
+		}
+	}
+
+	/** @return Whether a type is the interface of all maps, which a `Map` is not where Haxe looks for a conversion. */
+	static function isMaps(t:Null<CType>):Bool {
+		return switch (t) {
+			case CTPath(path, _): path[path.length - 1] == 'IMap';
+			case _: false;
+		}
 	}
 
 	/** @return Whether a type is `Any`, which Haxe takes for a type of its own where it looks for a conversion. */
@@ -289,7 +318,9 @@ class Abstracts {
 		if (Types.isOpen(term.kind))
 			return guessed(term, kind, rules);
 
-		var way:Conversion = conversion(Types.solid(term.kind), kind);
+		var way:Conversion = conversion(Types.solid(term.told ?? term.kind), kind);
+		if (way.fit == No && term.told != null)
+			way = conversion(Types.solid(term.kind), kind);
 		if (way.fit == Maybe && !Types.isAbstract(term.kind))
 			return guessed(term, kind, rules);
 		if (way.fit == No)
@@ -322,7 +353,10 @@ class Abstracts {
 			types.push(testOf(takenBy(rules, maker)));
 
 		var count:Int = rules.from.length;
-		var at:Term = body.hold(body.helper('wayFor', [held, body.make(EArrayDecl(types), KUnknown, false), body.whole(count)], KInt));
+		var way:Null<Conversion> = term.told == null || Types.isOpen(term.told) ? null : conversion(Types.solid(term.told), kind);
+		var first:Int = way == null || way.by == null || way.rules != rules ? -1 : rules.makers.indexOf(way.by);
+		var at:Term = body.hold(body.helper('wayFor',
+			[held, body.make(EArrayDecl(types), KUnknown, false), body.whole(count), body.whole(first < 0 ? -1 : count + first)], KInt));
 
 		function by(i:Int):Term {
 			if (i == rules.makers.length)
@@ -497,7 +531,7 @@ class Abstracts {
 				if (takesOperand(rules, term, t) == Yes)
 					continue;
 				var type:Expr = testOf(Types.solid(Types.plain(Types.kindOf(t, rules.shape.scope))));
-				var way:Term = body.helper('wayFor', [body.convert.open(term), body.make(EArrayDecl([type]), KUnknown, false), body.whole(1)], KInt);
+				var way:Term = body.helper('wayFor', [body.convert.open(term), body.make(EArrayDecl([type]), KUnknown, false), body.whole(1), body.whole(-1)], KInt);
 				var isTaken:Expr = body.make(EBinop('==', way.e, body.whole(0).e), KBool).e;
 				test = test == null ? isTaken : body.make(EBinop('&&', test, isTaken), KBool).e;
 			}

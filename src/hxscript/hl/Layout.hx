@@ -26,7 +26,7 @@ class Layout extends hxscript.compile.Layout {
 	/** @return What a class of the host is to HashLink, or null when there is none of that path. */
 	public function typeOf(path:String):Null<hl.Type> {
 		if (!shapes.exists(path)) {
-			var type:Null<Class<Dynamic>> = Type.resolveClass(path);
+			var type:Null<Class<Dynamic>> = hxscript.Config.typeProxy.get(path) ?? Type.resolveClass(path);
 			shapes.set(path, type == null ? null : (cast type : hl.BaseType.Class).__type__);
 		}
 		return shapes.get(path);
