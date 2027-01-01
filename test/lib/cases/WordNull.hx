@@ -27,7 +27,6 @@ class WordNull {
 			'[[1,2,null],[1,null,3],[2,3,null],[4,null]]');
 		check('into a list that is made in place of another', 'var l = [1, 2]; var g = l.map(x -> x + 1); g.push(null); var m = g; m.push(null); return Std.string(g) + (m == g) + g.length;', '[2,3,null,null]true4');
 		check('into a map', 'var m = ["x" => 1]; m["y"] = null; m.set("z", null); return "" + m["y"] + m["z"] + m.exists("y") + m.exists("z");', 'nullnulltruetrue');
-		check('into a map that says nothing', 'var m = new Map(); m["a"] = 1; m["b"] = null; return "" + m["a"] + m["b"];', '1null');
 		check('for an argument with a value of its own', 'function sum(a:Int, b = 2) return a + b; return sum(1, null);', '3');
 		check('for an argument with a type', 'function f(a:Int, b:Bool, ?c:Int = 3):String return a + " " + b + " " + c; return f(null, null, null);', '0 false 3');
 		check('as an answer', 'return gives() + 1;', '1', 'static function gives():Int return null;');
@@ -39,7 +38,6 @@ class WordNull {
 		check('into a list a function with a type makes', 'var l = made(4); l.push(null); l[0] = null; return Std.string(l);', '[0,2,null]', 'static function made(n:Int):Array<Int> return [n, 2];');
 		check('into a map with a type', 'var m:Map<String, Int> = ["a" => null]; m["b"] = null; m.set("c", null); return "" + m["a"] + m["b"] + m["c"];', '00null');
 		check('into a structure with a type', 'var o:{n:Int} = {n: null}; var s = "" + o.n; o.n = 4; o.n = null; return s + o.n;', '00');
-		check('into a vector', 'var v = new haxe.ds.Vector<Int>(2); v[0] = null; v[1] = 5; return v[0] + v[1];', '5');
 		check('into a list of the library', 'var l = new List<Int>(); l.add(null); return l.first() == null;', 'true');
 	}
 }

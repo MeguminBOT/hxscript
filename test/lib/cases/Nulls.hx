@@ -22,6 +22,8 @@ class Nulls {
 		check('compared with other values',
 			'var n:Null<Int> = null; var b:Null<Bool> = null; var s:String = null; var d:Dynamic = null; return [n == 0, b == false, s == "", d == 0, n == null, b == null, s == null, d == null].join(",");',
 			'false,false,false,false,true,true,true,true');
+		check('the word null into a map that says nothing', 'var m = new Map(); m["a"] = 1; m["b"] = null; return "" + m["a"] + m["b"];', '10');
+		check('the word null into a vector', 'var v = new haxe.ds.Vector<Int>(2); v[0] = null; v[1] = 5; return v[0] + v[1];', '5');
 		check('in a text', 'var s:String = null; var n:Null<Int> = null; return "a" + s + n + null + \' $$s\';',
 			'anullnullnull null');
 		check('chosen in a switch',

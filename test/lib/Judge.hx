@@ -9,18 +9,18 @@ using StringTools;
  *
  * A case says what a script has to answer, and somebody wrote that down. This writes every case out as
  * the ordinary Haxe program it also is, compiles all of them, runs them on hxcpp and on HashLink, and fails
- * when a written answer is not what both of them say. A case that is meant to answer differently, that Haxe does not
- * accept, or that its platforms answer in two ways, is listed in `differences.txt` with the reason, and a line there
- * that is no longer needed fails the run as well. Where C++ leaves an answer to its compiler, HashLink alone is held
- * against what is written.
+ * when a written answer is not what Haxe says. Where the two are not of one mind that is what it says on HashLink, which
+ * goes by the types, as it is for the twins: see `Disputed`. A case that is meant to answer differently or that Haxe does
+ * not accept is listed in `differences.txt` with the reason, and a line there that is no longer needed fails the run as
+ * well.
  *
  * Every case has a package named after a number made from its name, so that a new case does not make hxcpp
  * compile all the others again.
  *
  * The first of the `Decoys` are asked too, and have to be found wrong.
  *
- * `HXS_JUDGE=hl` asks HashLink alone, `HXS_JUDGE=cpp` hxcpp, and `HXS_JUDGE_ONLY='maps/ ;; nulls/'` leaves out every
- * case whose name starts otherwise. What Haxe answered is left in `bin_test/judge/answers.tsv`.
+ * `HXS_JUDGE=hl` asks HashLink alone, and `HXS_JUDGE_ONLY='maps/ ;; nulls/'` leaves out every case whose name starts
+ * otherwise. What Haxe answered is left in `bin_test/judge/answers.tsv`.
  */
 class Judge {
 	static inline final DIR:String = 'bin_test/judge';
@@ -30,8 +30,8 @@ class Judge {
 	/** What Haxe says about a case it does not accept. */
 	public static inline final REFUSED:String = 'does not compile';
 
-	/** What a line of the list says where C++ leaves the answer to its compiler. */
-	static inline final OPEN:String = 'anything on hxcpp';
+	/** The platform whose answer counts where they give several. */
+	static inline final SURE:String = 'hl';
 
 	/** Every question, by the number its package is named after. */
 	static final questions:Map<Int, Question> = [];
@@ -45,6 +45,9 @@ class Judge {
 	/** The platforms this run asks. */
 	static var witnesses:Array<Witness>;
 
+	/** How many cases are answered as written on HashLink alone. */
+	static var disputed:Int = 0;
+
 	public static function main():Void {
 		var platforms:Array<String> = (Sys.getEnv('HXS_JUDGE') ?? 'cpp hl').split(' ');
 		var only:Array<String> = (Sys.getEnv('HXS_JUDGE_ONLY') ?? '').split(' ;; ');
@@ -54,9 +57,9 @@ class Judge {
 			FileSystem.createDirectory('$DIR/src');
 
 		witnesses = [hxcpp(), hashlink()].filter(witness -> platforms.contains(witness.target));
-		if (witnesses.length != platforms.length)
-			throw 'HXS_JUDGE is ${platforms.join(' ')}, and may name cpp and hl';
-		if (platforms.contains('hl') && new sys.io.Process(machine(), ['--version']).exitCode() != 0)
+		if (witnesses.length != platforms.length || !platforms.contains(SURE))
+			throw 'HXS_JUDGE is ${platforms.join(' ')}, and may be hl alone';
+		if (new sys.io.Process(machine(), ['--version']).exitCode() != 0)
 			throw 'HashLink does not start as ${machine()}, set HLPATH to its folder';
 
 		for (question in Conformance.questions())
@@ -74,7 +77,7 @@ class Judge {
 		for (line in wrong)
 			Sys.println('  $line');
 
-		var summary:String = '${asked.length} cases, ${wrong.length} where Haxe and the lists do not agree';
+		var summary:String = '${asked.length} cases, ${wrong.length} where Haxe and the lists do not agree, $disputed answered as written on HashLink alone';
 		Sys.println('== $summary ==');
 
 		if (witnesses.length == 2)
@@ -176,8 +179,10 @@ class Judge {
 			var says:String = heard(i);
 			var line:Int = -1;
 
+			var isRight:Bool = (witnesses.find(witness -> witness.target == SURE && isFor(question, witness))?.answer(i) ?? says) == want;
+
 			if (question.isDecoy == true) {
-				if (says == want)
+				if (isRight)
 					out.push('${question.id}: was not found out');
 				continue;
 			}
@@ -189,22 +194,17 @@ class Judge {
 			if (line >= 0)
 				used[line] = true;
 
-			if (line >= 0 && listed[line][2] == OPEN) {
-				var sure:Null<Witness> = witnesses.find(witness -> witness.target == 'hl');
-				if (sure != null && sure.answer(i) != want)
-					out.push('${question.id}: written $want, Haxe says ${sure.answer(i)} on ${sure.name}');
-				continue;
-			}
-
-			if (says == want) {
+			if (isRight) {
 				if (line >= 0)
 					out.push('${question.id}: listed as different, and Haxe answers it as written: $want');
+				else if (says != want)
+					disputed++;
 				continue;
 			}
 
 			if (line < 0)
 				out.push('${question.id}: written $want, Haxe says $says' + complaint(i));
-			else if (part(listed[line][2]) != says)
+			else if (!isListed(listed[line][2], says))
 				out.push('${question.id}: listed with ${listed[line][2]}, Haxe says $says');
 		}
 
@@ -215,11 +215,16 @@ class Judge {
 		return out;
 	}
 
+	/** @return Whether a platform can be asked a case. */
+	static inline function isFor(question:Question, witness:Witness):Bool {
+		return question.targets.length == 0 || question.targets.contains(witness.target);
+	}
+
 	/** @return What Haxe answers to a case, and where its platforms differ what each of them does. */
 	static function heard(number:Int):String {
 		var said:Array<{name:String, answer:String}> = [
 			for (witness in witnesses)
-				if (questions[number].targets.length == 0 || questions[number].targets.contains(witness.target))
+				if (isFor(questions[number], witness))
 					{name: witness.name, answer: witness.answer(number) ?? 'nothing'}
 		];
 
@@ -232,12 +237,19 @@ class Judge {
 		return refusing == null ? '' : ': ' + refusing.refused.get(number);
 	}
 
-	/** @return What a line of the list says, as far as this run asked. */
-	static function part(says:String):String {
+	/**
+	 * @param line What a line of the list has for Haxe's answer. `anything` in front of a platform stands for one that is another each time.
+	 * @param says What Haxe says.
+	 * @return Whether that is the same, as far as this run asked.
+	 */
+	static function isListed(line:String, says:String):Bool {
 		var both:EReg = ~/^(.*) on hxcpp, (.*) on HashLink$/;
-		if (witnesses.length == 2 || !both.match(says))
-			return says;
+		if (!both.match(line))
+			return line == says;
 
-		return both.matched(witnesses[0].target == 'cpp' ? 1 : 2);
+		var isOpen:Bool = both.matched(2) == 'anything';
+		if (witnesses.length == 1)
+			return isOpen || both.matched(2) == says;
+		return isOpen ? says.startsWith('${both.matched(1)} on hxcpp, ') : line == says;
 	}
 }

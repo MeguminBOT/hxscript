@@ -99,7 +99,7 @@ echo Building (%MODE%) ...
 set "OWN="
 if "%TESTS%"=="1" (
 	if exist "export\own" rmdir /s /q "export\own"
-	set OWN=-cp ../../test/apps -D sandbox_tests --macro "Own.add('test/projects', 'export/own', '', 'function cases()')"
+	set OWN=-cp ../../test/apps -D sandbox_tests --macro "Own.add('test/projects', 'export/own', 'import host.Api.*; import host.Project; import host.Probe;', 'function cases()')"
 )
 if "%MODE%"=="debug" ( call haxe sandbox.hxml -debug %OWN% ) else ( call haxe sandbox.hxml %OWN% )
 if errorlevel 1 exit /b 1

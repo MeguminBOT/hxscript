@@ -1185,7 +1185,7 @@ class Interp {
 		var made:Null<ScriptedAbstract> = builtin;
 		var u:Dynamic = AbstractTools.underlying(v);
 		var raw:Dynamic = switch (op) {
-			case "u!": !Compiled.holds(u);
+			case "u!": !Numbers.holds(u);
 			case "u~": ~Numbers.toBits(u);
 			default: Numbers.kind(u) == Numbers.INT ? (-(u : Int) : Dynamic) : (-(u : Float) : Dynamic);
 		}
@@ -1820,9 +1820,15 @@ class Interp {
 		return isReleasing || (converting != null ? convertingFrom.isReleased(converting) : arriving != null && isArgumentUnchecked(arrivingAt));
 	}
 
-	/** @return Whether an expression is declared as `Dynamic`, or is that by all that is written. */
+	/** @return Whether an expression is declared as `Dynamic`, or is that by all that is written, or reads what may hold such a value. */
 	function isFromDynamic(e:Expr):Bool {
-		return isDynamic(e) || isDynamicType(typeTold(e));
+		return isDynamic(e) || isDynamicType(typeTold(e)) || isGivenAnything(e);
+	}
+
+	/** @return Whether a value out of `Dynamic` may be read there that is not of the type Haxe has for it, see `Origin.isGivenAnything`. */
+	function isGivenAnything(e:Expr):Bool {
+		var at:Null<Spot> = Origin.isBrought(e) ? placeOf(e) : null;
+		return at != null && telling(at).isGivenAnything(at);
 	}
 
 	/**
@@ -9894,7 +9900,7 @@ class Interp {
 	 *         abstract is read as the `Bool` it converts to, and out of `Dynamic` as what lies underneath.
 	 */
 	@:noinline function isMet(v:Dynamic, e:Expr):Bool {
-		return Compiled.holds(v is AbstractValue ? (isReleased(e) ? null : AbstractTools.openTo(v, 'Bool')) ?? AbstractTools.underlying(v) : v);
+		return Numbers.holds(v is AbstractValue ? (isReleased(e) ? null : AbstractTools.openTo(v, 'Bool')) ?? AbstractTools.underlying(v) : v);
 	}
 
 	/**
@@ -10016,7 +10022,7 @@ class Interp {
 							return abstractUnop("u-", v);
 						#if target.static
 						if (v == null)
-							return isFloat(e, false) ? (Numbers.turned(null) : Dynamic) : (0 : Dynamic);
+							return isFloat(e, false) || goesPast(e) ? (Numbers.turned(null) : Dynamic) : (0 : Dynamic);
 						#end
 						return -(v : Float);
 				}

@@ -1,0 +1,415 @@
+-- functions
+static var m1 = null;
+static var m2 = null;
+static var m3 = null;
+static var m4 = null;
+static var m5 = null;
+static var m6 = null;
+static var m7 = null;
+static var m8 = null;
+static var m9 = null;
+static var m10 = null;
+static var m11 = null;
+static var m12 = null;
+static var m13 = null;
+static var m14 = null;
+static var m15 = null;
+static var m16 = null;
+static var m17 = null;
+static var m18 = null;
+static var m19 = null;
+static var m20 = null;
+static var m21 = null;
+static var m22 = null;
+static var m23 = null;
+static var m24 = null;
+static var m25 = null;
+static var m26 = null;
+static var m27 = null;
+static var m28 = null;
+static var m29 = null;
+static var m30 = null;
+static var m31 = null;
+static var m32 = null;
+static var m33 = null;
+static var m34 = null;
+static var m35 = null;
+static var m36 = null;
+static var m37 = null;
+static var m38 = null;
+static var m39 = null;
+static var m40 = null;
+static var m41 = null;
+static var m42 = null;
+static var m43 = null;
+static var m44 = null;
+static var m45 = null;
+static var m46 = null;
+static var m47 = null;
+static var m48 = null;
+static var m49 = null;
+static var m50 = null;
+static var m51 = null;
+static var m52 = null;
+static var m53 = null;
+static var m54 = null;
+static var m55 = null;
+static var m56 = null;
+static var m57 = null;
+static var m58 = null;
+static var m59 = null;
+static var m60 = null;
+static var m61 = null;
+static var m62 = [null];
+static var m63 = [null];
+static var m64 = [null];
+static var m65 = [null];
+static var m66 = [null];
+static var m67 = [null];
+static var m68 = [null];
+static var m69 = [null];
+static var m70 = [null];
+static var m71 = [null];
+static var m72 = [null];
+static var m73 = [null];
+static var m74 = [null];
+static var m75 = [null];
+static var m76 = [null];
+static var m77 = [null];
+static var m78 = [null];
+static var m79 = [null];
+static var m80 = [null];
+static var m81 = [null];
+static var m82 = [null];
+static var m83 = [null];
+static var m84 = [null];
+static var m85 = [null];
+static var m86 = [null];
+static var m87 = [null];
+static var m88 = [null];
+static var m89 = [null];
+static var m90 = [null];
+static var m91 = [null];
+static var m92 = [null];
+static var m93 = [null];
+static var m94 = [null];
+static var m95 = [null];
+static var m96 = [null];
+static var m97 = [null];
+static var m98 = [null];
+static var m99 = [null];
+static var m100 = [null];
+static var m101 = [null];
+static var m102 = [null];
+static var m103 = [null];
+static var m104 = [null];
+static var m105 = [null];
+static var m106 = null;
+static var m107 = null;
+static var m108 = null;
+static var m109 = null;
+static var m110 = null;
+static var m111 = null;
+static var m112 = null;
+static var m113 = null;
+static var m114 = null;
+static var m115 = null;
+static var m116 = null;
+static var m117 = null;
+static var m118 = null;
+static var m119 = null;
+static var m120 = null;
+static var m121 = null;
+static var m122 = null;
+static var m123 = null;
+static var m124 = null;
+static var m125 = null;
+static var m126 = null;
+static var m127 = null;
+static var m128 = {a: null};
+static var m129 = {a: null};
+static var m130 = {a: null};
+static var m131 = {a: null};
+static var m132 = {a: null};
+static var m133 = {a: null};
+static var m134 = {a: null};
+static var m135 = {a: null};
+static var m136 = {a: null};
+static var m137 = {a: null};
+static var m138 = {a: null};
+static var m139 = {a: null};
+static var m140 = {a: null};
+static var m141 = {a: null};
+static var m142 = {a: null};
+static var m143 = {a: null};
+static var m144 = {a: null};
+static var m145 = {a: null};
+static var m146 = {a: null};
+static var m147 = {a: null};
+static var m148 = {a: null};
+static var m149 = {a: null};
+static var m150 = ['a' => null];
+static var m151 = ['a' => null];
+static var m152 = ['a' => null];
+static var m153 = ['a' => null];
+static var m154 = ['a' => null];
+static var m155 = ['a' => null];
+static var m156 = ['a' => null];
+static var m157 = ['a' => null];
+static var m158 = ['a' => null];
+static var m159 = ['a' => null];
+static var m160 = ['a' => null];
+static var m161 = ['a' => null];
+static var m162 = ['a' => null];
+static var m163 = ['a' => null];
+static var m164 = ['a' => null];
+static var m165 = ['a' => null];
+static var m166 = ['a' => null];
+static var m167 = ['a' => null];
+static var m168 = ['a' => null];
+static var m169 = ['a' => null];
+static var m170 = ['a' => null];
+static var m171 = ['a' => null];
+static var m172 = ['a' => null];
+static var m173 = ['a' => null];
+static var m174 = ['a' => null];
+static var m175 = ['a' => null];
+static var m176 = ['a' => null];
+static var m177 = ['a' => null];
+static var m178 = ['a' => null];
+static var m179 = ['a' => null];
+static var m180 = ['a' => null];
+static var m181 = ['a' => null];
+static var m182 = ['a' => null];
+static var m183 = ['a' => null];
+static var m184 = ['a' => null];
+static var m185 = ['a' => null];
+static var m186 = ['a' => null];
+static var m187 = ['a' => null];
+static var m188 = ['a' => null];
+static var m189 = ['a' => null];
+static var m190 = ['a' => null];
+static var m191 = ['a' => null];
+static var m192 = ['a' => null];
+static var m193 = ['a' => null];
+
+-- before
+var dn:Dynamic = null;
+var d:Dynamic = 2.5;
+var whole:Dynamic = 3;
+var o:Dynamic = {n: null, d: 2.5, w: 3};
+var yes = true;
+var no = false;
+var one = 10;
+var n:Null<Float> = 0.25;
+
+-- a static
+null chosen: m1 = yes ? dn : 0.5; | Std.string(m1)
+null beside a truth value chosen: m2 = yes ? dn : true; | Std.string(m2)
+a part beside a whole chosen: m3 = yes ? d : 1; | Std.string(m3)
+null of an if: m4 = if (yes) dn else 0.5; | Std.string(m4)
+null beside a truth value of an if: m5 = if (yes) dn else true; | Std.string(m5)
+a part beside a whole of an if: m6 = if (yes) d else 1; | Std.string(m6)
+null of a switch: m7 = switch (one) { case 2: 0.5; case _: dn; }; | Std.string(m7)
+null beside a truth value of a switch: m8 = switch (one) { case 2: true; case _: dn; }; | Std.string(m8)
+a part beside a whole of a switch: m9 = switch (one) { case 2: 1; case _: d; }; | Std.string(m9)
+null of a try: m10 = try o.n catch (e:Dynamic) 0.5; | Std.string(m10)
+null beside a truth value of a try: m11 = try o.n catch (e:Dynamic) true; | Std.string(m11)
+a part beside a whole of a try: m12 = try o.d catch (e:Dynamic) 1; | Std.string(m12)
+null of a long block: m13 = yes ? { one++; o.n; } : 0.5; | Std.string(m13)
+null beside a truth value of a long block: m14 = yes ? { one++; o.n; } : true; | Std.string(m14)
+a part beside a whole of a long block: m15 = yes ? { one++; o.d; } : 1; | Std.string(m15)
+null chosen beside a word: m16 = yes ? dn : (no ? 0.5 : null); | Std.string(m16)
+null chosen and filled in: m17 = (yes ? dn : 0.5) ?? 0.5; | Std.string(m17)
+null of a try with a long block: m18 = try { one++; o.n; } catch (e:Dynamic) 0.5; | Std.string(m18)
+null chosen in a try: m19 = try (yes ? o.n : 0.5) catch (e:Dynamic) 0.5; | Std.string(m19)
+null of a try at the end of a block: m20 = { one++; try o.n catch (e:Dynamic) 0.5; }; | Std.string(m20)
+null chosen at the end of a block: m21 = { one++; yes ? o.n : 0.5; }; | Std.string(m21)
+null of a try and filled in: m22 = (try o.n catch (e:Dynamic) 0.5) ?? 0.5; | Std.string(m22)
+
+-- a static that had something
+null chosen: m23 = dn; m23 = yes ? dn : 0.5; | Std.string(m23)
+null beside a truth value chosen: m24 = dn; m24 = yes ? dn : true; | Std.string(m24)
+a part beside a whole chosen: m25 = dn; m25 = yes ? d : 1; | Std.string(m25)
+null of an if: m26 = dn; m26 = if (yes) dn else 0.5; | Std.string(m26)
+null beside a truth value of an if: m27 = dn; m27 = if (yes) dn else true; | Std.string(m27)
+a part beside a whole of an if: m28 = dn; m28 = if (yes) d else 1; | Std.string(m28)
+null of a switch: m29 = dn; m29 = switch (one) { case 2: 0.5; case _: dn; }; | Std.string(m29)
+null beside a truth value of a switch: m30 = dn; m30 = switch (one) { case 2: true; case _: dn; }; | Std.string(m30)
+a part beside a whole of a switch: m31 = dn; m31 = switch (one) { case 2: 1; case _: d; }; | Std.string(m31)
+null of a try: m32 = dn; m32 = try o.n catch (e:Dynamic) 0.5; | Std.string(m32)
+null beside a truth value of a try: m33 = dn; m33 = try o.n catch (e:Dynamic) true; | Std.string(m33)
+a part beside a whole of a try: m34 = dn; m34 = try o.d catch (e:Dynamic) 1; | Std.string(m34)
+null of a long block: m35 = dn; m35 = yes ? { one++; o.n; } : 0.5; | Std.string(m35)
+null beside a truth value of a long block: m36 = dn; m36 = yes ? { one++; o.n; } : true; | Std.string(m36)
+a part beside a whole of a long block: m37 = dn; m37 = yes ? { one++; o.d; } : 1; | Std.string(m37)
+null chosen beside a word: m38 = dn; m38 = yes ? dn : (no ? 0.5 : null); | Std.string(m38)
+null chosen and filled in: m39 = dn; m39 = (yes ? dn : 0.5) ?? 0.5; | Std.string(m39)
+null of a try with a long block: m40 = dn; m40 = try { one++; o.n; } catch (e:Dynamic) 0.5; | Std.string(m40)
+null chosen in a try: m41 = dn; m41 = try (yes ? o.n : 0.5) catch (e:Dynamic) 0.5; | Std.string(m41)
+null of a try at the end of a block: m42 = dn; m42 = { one++; try o.n catch (e:Dynamic) 0.5; }; | Std.string(m42)
+null chosen at the end of a block: m43 = dn; m43 = { one++; yes ? o.n : 0.5; }; | Std.string(m43)
+null of a try and filled in: m44 = dn; m44 = (try o.n catch (e:Dynamic) 0.5) ?? 0.5; | Std.string(m44)
+
+-- a static told before
+null chosen: m45 = 1.5; m45 = yes ? dn : 0.5; | Std.string(m45)
+a part beside a whole chosen: m46 = 1.5; m46 = yes ? d : 1; | Std.string(m46)
+null of an if: m47 = 1.5; m47 = if (yes) dn else 0.5; | Std.string(m47)
+a part beside a whole of an if: m48 = 1.5; m48 = if (yes) d else 1; | Std.string(m48)
+null of a switch: m49 = 1.5; m49 = switch (one) { case 2: 0.5; case _: dn; }; | Std.string(m49)
+a part beside a whole of a switch: m50 = 1.5; m50 = switch (one) { case 2: 1; case _: d; }; | Std.string(m50)
+null of a try: m51 = 1.5; m51 = try o.n catch (e:Dynamic) 0.5; | Std.string(m51)
+a part beside a whole of a try: m52 = 1.5; m52 = try o.d catch (e:Dynamic) 1; | Std.string(m52)
+null of a long block: m53 = 1.5; m53 = yes ? { one++; o.n; } : 0.5; | Std.string(m53)
+a part beside a whole of a long block: m54 = 1.5; m54 = yes ? { one++; o.d; } : 1; | Std.string(m54)
+null chosen beside a word: m55 = 1.5; m55 = yes ? dn : (no ? 0.5 : null); | Std.string(m55)
+null chosen and filled in: m56 = 1.5; m56 = (yes ? dn : 0.5) ?? 0.5; | Std.string(m56)
+null of a try with a long block: m57 = 1.5; m57 = try { one++; o.n; } catch (e:Dynamic) 0.5; | Std.string(m57)
+null chosen in a try: m58 = 1.5; m58 = try (yes ? o.n : 0.5) catch (e:Dynamic) 0.5; | Std.string(m58)
+null of a try at the end of a block: m59 = 1.5; m59 = { one++; try o.n catch (e:Dynamic) 0.5; }; | Std.string(m59)
+null chosen at the end of a block: m60 = 1.5; m60 = { one++; yes ? o.n : 0.5; }; | Std.string(m60)
+null of a try and filled in: m61 = 1.5; m61 = (try o.n catch (e:Dynamic) 0.5) ?? 0.5; | Std.string(m61)
+
+-- an element of a static
+null chosen: m62[0] = yes ? dn : 0.5; | Std.string(m62[0])
+null beside a truth value chosen: m63[0] = yes ? dn : true; | Std.string(m63[0])
+a part beside a whole chosen: m64[0] = yes ? d : 1; | Std.string(m64[0])
+null of an if: m65[0] = if (yes) dn else 0.5; | Std.string(m65[0])
+null beside a truth value of an if: m66[0] = if (yes) dn else true; | Std.string(m66[0])
+a part beside a whole of an if: m67[0] = if (yes) d else 1; | Std.string(m67[0])
+null of a switch: m68[0] = switch (one) { case 2: 0.5; case _: dn; }; | Std.string(m68[0])
+null beside a truth value of a switch: m69[0] = switch (one) { case 2: true; case _: dn; }; | Std.string(m69[0])
+a part beside a whole of a switch: m70[0] = switch (one) { case 2: 1; case _: d; }; | Std.string(m70[0])
+null of a try: m71[0] = try o.n catch (e:Dynamic) 0.5; | Std.string(m71[0])
+null beside a truth value of a try: m72[0] = try o.n catch (e:Dynamic) true; | Std.string(m72[0])
+a part beside a whole of a try: m73[0] = try o.d catch (e:Dynamic) 1; | Std.string(m73[0])
+null of a long block: m74[0] = yes ? { one++; o.n; } : 0.5; | Std.string(m74[0])
+null beside a truth value of a long block: m75[0] = yes ? { one++; o.n; } : true; | Std.string(m75[0])
+a part beside a whole of a long block: m76[0] = yes ? { one++; o.d; } : 1; | Std.string(m76[0])
+null chosen beside a word: m77[0] = yes ? dn : (no ? 0.5 : null); | Std.string(m77[0])
+null chosen and filled in: m78[0] = (yes ? dn : 0.5) ?? 0.5; | Std.string(m78[0])
+null of a try with a long block: m79[0] = try { one++; o.n; } catch (e:Dynamic) 0.5; | Std.string(m79[0])
+null chosen in a try: m80[0] = try (yes ? o.n : 0.5) catch (e:Dynamic) 0.5; | Std.string(m80[0])
+null of a try at the end of a block: m81[0] = { one++; try o.n catch (e:Dynamic) 0.5; }; | Std.string(m81[0])
+null chosen at the end of a block: m82[0] = { one++; yes ? o.n : 0.5; }; | Std.string(m82[0])
+null of a try and filled in: m83[0] = (try o.n catch (e:Dynamic) 0.5) ?? 0.5; | Std.string(m83[0])
+
+-- pushed into a static
+null chosen: m84.push(yes ? dn : 0.5); | Std.string(m84[1])
+null beside a truth value chosen: m85.push(yes ? dn : true); | Std.string(m85[1])
+a part beside a whole chosen: m86.push(yes ? d : 1); | Std.string(m86[1])
+null of an if: m87.push(if (yes) dn else 0.5); | Std.string(m87[1])
+null beside a truth value of an if: m88.push(if (yes) dn else true); | Std.string(m88[1])
+a part beside a whole of an if: m89.push(if (yes) d else 1); | Std.string(m89[1])
+null of a switch: m90.push(switch (one) { case 2: 0.5; case _: dn; }); | Std.string(m90[1])
+null beside a truth value of a switch: m91.push(switch (one) { case 2: true; case _: dn; }); | Std.string(m91[1])
+a part beside a whole of a switch: m92.push(switch (one) { case 2: 1; case _: d; }); | Std.string(m92[1])
+null of a try: m93.push(try o.n catch (e:Dynamic) 0.5); | Std.string(m93[1])
+null beside a truth value of a try: m94.push(try o.n catch (e:Dynamic) true); | Std.string(m94[1])
+a part beside a whole of a try: m95.push(try o.d catch (e:Dynamic) 1); | Std.string(m95[1])
+null of a long block: m96.push(yes ? { one++; o.n; } : 0.5); | Std.string(m96[1])
+null beside a truth value of a long block: m97.push(yes ? { one++; o.n; } : true); | Std.string(m97[1])
+a part beside a whole of a long block: m98.push(yes ? { one++; o.d; } : 1); | Std.string(m98[1])
+null chosen beside a word: m99.push(yes ? dn : (no ? 0.5 : null)); | Std.string(m99[1])
+null chosen and filled in: m100.push((yes ? dn : 0.5) ?? 0.5); | Std.string(m100[1])
+null of a try with a long block: m101.push(try { one++; o.n; } catch (e:Dynamic) 0.5); | Std.string(m101[1])
+null chosen in a try: m102.push(try (yes ? o.n : 0.5) catch (e:Dynamic) 0.5); | Std.string(m102[1])
+null of a try at the end of a block: m103.push({ one++; try o.n catch (e:Dynamic) 0.5; }); | Std.string(m103[1])
+null chosen at the end of a block: m104.push({ one++; yes ? o.n : 0.5; }); | Std.string(m104[1])
+null of a try and filled in: m105.push((try o.n catch (e:Dynamic) 0.5) ?? 0.5); | Std.string(m105[1])
+
+-- a static written anew
+null chosen: m106 = [null, yes ? dn : 0.5]; | Std.string(m106[1])
+null beside a truth value chosen: m107 = [null, yes ? dn : true]; | Std.string(m107[1])
+a part beside a whole chosen: m108 = [null, yes ? d : 1]; | Std.string(m108[1])
+null of an if: m109 = [null, if (yes) dn else 0.5]; | Std.string(m109[1])
+null beside a truth value of an if: m110 = [null, if (yes) dn else true]; | Std.string(m110[1])
+a part beside a whole of an if: m111 = [null, if (yes) d else 1]; | Std.string(m111[1])
+null of a switch: m112 = [null, switch (one) { case 2: 0.5; case _: dn; }]; | Std.string(m112[1])
+null beside a truth value of a switch: m113 = [null, switch (one) { case 2: true; case _: dn; }]; | Std.string(m113[1])
+a part beside a whole of a switch: m114 = [null, switch (one) { case 2: 1; case _: d; }]; | Std.string(m114[1])
+null of a try: m115 = [null, try o.n catch (e:Dynamic) 0.5]; | Std.string(m115[1])
+null beside a truth value of a try: m116 = [null, try o.n catch (e:Dynamic) true]; | Std.string(m116[1])
+a part beside a whole of a try: m117 = [null, try o.d catch (e:Dynamic) 1]; | Std.string(m117[1])
+null of a long block: m118 = [null, yes ? { one++; o.n; } : 0.5]; | Std.string(m118[1])
+null beside a truth value of a long block: m119 = [null, yes ? { one++; o.n; } : true]; | Std.string(m119[1])
+a part beside a whole of a long block: m120 = [null, yes ? { one++; o.d; } : 1]; | Std.string(m120[1])
+null chosen beside a word: m121 = [null, yes ? dn : (no ? 0.5 : null)]; | Std.string(m121[1])
+null chosen and filled in: m122 = [null, (yes ? dn : 0.5) ?? 0.5]; | Std.string(m122[1])
+null of a try with a long block: m123 = [null, try { one++; o.n; } catch (e:Dynamic) 0.5]; | Std.string(m123[1])
+null chosen in a try: m124 = [null, try (yes ? o.n : 0.5) catch (e:Dynamic) 0.5]; | Std.string(m124[1])
+null of a try at the end of a block: m125 = [null, { one++; try o.n catch (e:Dynamic) 0.5; }]; | Std.string(m125[1])
+null chosen at the end of a block: m126 = [null, { one++; yes ? o.n : 0.5; }]; | Std.string(m126[1])
+null of a try and filled in: m127 = [null, (try o.n catch (e:Dynamic) 0.5) ?? 0.5]; | Std.string(m127[1])
+
+-- a structure in a static
+null chosen: m128.a = yes ? dn : 0.5; | Std.string(m128.a)
+null beside a truth value chosen: m129.a = yes ? dn : true; | Std.string(m129.a)
+a part beside a whole chosen: m130.a = yes ? d : 1; | Std.string(m130.a)
+null of an if: m131.a = if (yes) dn else 0.5; | Std.string(m131.a)
+null beside a truth value of an if: m132.a = if (yes) dn else true; | Std.string(m132.a)
+a part beside a whole of an if: m133.a = if (yes) d else 1; | Std.string(m133.a)
+null of a switch: m134.a = switch (one) { case 2: 0.5; case _: dn; }; | Std.string(m134.a)
+null beside a truth value of a switch: m135.a = switch (one) { case 2: true; case _: dn; }; | Std.string(m135.a)
+a part beside a whole of a switch: m136.a = switch (one) { case 2: 1; case _: d; }; | Std.string(m136.a)
+null of a try: m137.a = try o.n catch (e:Dynamic) 0.5; | Std.string(m137.a)
+null beside a truth value of a try: m138.a = try o.n catch (e:Dynamic) true; | Std.string(m138.a)
+a part beside a whole of a try: m139.a = try o.d catch (e:Dynamic) 1; | Std.string(m139.a)
+null of a long block: m140.a = yes ? { one++; o.n; } : 0.5; | Std.string(m140.a)
+null beside a truth value of a long block: m141.a = yes ? { one++; o.n; } : true; | Std.string(m141.a)
+a part beside a whole of a long block: m142.a = yes ? { one++; o.d; } : 1; | Std.string(m142.a)
+null chosen beside a word: m143.a = yes ? dn : (no ? 0.5 : null); | Std.string(m143.a)
+null chosen and filled in: m144.a = (yes ? dn : 0.5) ?? 0.5; | Std.string(m144.a)
+null of a try with a long block: m145.a = try { one++; o.n; } catch (e:Dynamic) 0.5; | Std.string(m145.a)
+null chosen in a try: m146.a = try (yes ? o.n : 0.5) catch (e:Dynamic) 0.5; | Std.string(m146.a)
+null of a try at the end of a block: m147.a = { one++; try o.n catch (e:Dynamic) 0.5; }; | Std.string(m147.a)
+null chosen at the end of a block: m148.a = { one++; yes ? o.n : 0.5; }; | Std.string(m148.a)
+null of a try and filled in: m149.a = (try o.n catch (e:Dynamic) 0.5) ?? 0.5; | Std.string(m149.a)
+
+-- a map in a static by its key
+null chosen: m150['a'] = yes ? dn : 0.5; | Std.string(m150['a'])
+null beside a truth value chosen: m151['a'] = yes ? dn : true; | Std.string(m151['a'])
+a part beside a whole chosen: m152['a'] = yes ? d : 1; | Std.string(m152['a'])
+null of an if: m153['a'] = if (yes) dn else 0.5; | Std.string(m153['a'])
+null beside a truth value of an if: m154['a'] = if (yes) dn else true; | Std.string(m154['a'])
+a part beside a whole of an if: m155['a'] = if (yes) d else 1; | Std.string(m155['a'])
+null of a switch: m156['a'] = switch (one) { case 2: 0.5; case _: dn; }; | Std.string(m156['a'])
+null beside a truth value of a switch: m157['a'] = switch (one) { case 2: true; case _: dn; }; | Std.string(m157['a'])
+a part beside a whole of a switch: m158['a'] = switch (one) { case 2: 1; case _: d; }; | Std.string(m158['a'])
+null of a try: m159['a'] = try o.n catch (e:Dynamic) 0.5; | Std.string(m159['a'])
+null beside a truth value of a try: m160['a'] = try o.n catch (e:Dynamic) true; | Std.string(m160['a'])
+a part beside a whole of a try: m161['a'] = try o.d catch (e:Dynamic) 1; | Std.string(m161['a'])
+null of a long block: m162['a'] = yes ? { one++; o.n; } : 0.5; | Std.string(m162['a'])
+null beside a truth value of a long block: m163['a'] = yes ? { one++; o.n; } : true; | Std.string(m163['a'])
+a part beside a whole of a long block: m164['a'] = yes ? { one++; o.d; } : 1; | Std.string(m164['a'])
+null chosen beside a word: m165['a'] = yes ? dn : (no ? 0.5 : null); | Std.string(m165['a'])
+null chosen and filled in: m166['a'] = (yes ? dn : 0.5) ?? 0.5; | Std.string(m166['a'])
+null of a try with a long block: m167['a'] = try { one++; o.n; } catch (e:Dynamic) 0.5; | Std.string(m167['a'])
+null chosen in a try: m168['a'] = try (yes ? o.n : 0.5) catch (e:Dynamic) 0.5; | Std.string(m168['a'])
+null of a try at the end of a block: m169['a'] = { one++; try o.n catch (e:Dynamic) 0.5; }; | Std.string(m169['a'])
+null chosen at the end of a block: m170['a'] = { one++; yes ? o.n : 0.5; }; | Std.string(m170['a'])
+null of a try and filled in: m171['a'] = (try o.n catch (e:Dynamic) 0.5) ?? 0.5; | Std.string(m171['a'])
+
+-- a map in a static by its function
+null chosen: m172.set('a', yes ? dn : 0.5); | Std.string(m172['a'])
+null beside a truth value chosen: m173.set('a', yes ? dn : true); | Std.string(m173['a'])
+a part beside a whole chosen: m174.set('a', yes ? d : 1); | Std.string(m174['a'])
+null of an if: m175.set('a', if (yes) dn else 0.5); | Std.string(m175['a'])
+null beside a truth value of an if: m176.set('a', if (yes) dn else true); | Std.string(m176['a'])
+a part beside a whole of an if: m177.set('a', if (yes) d else 1); | Std.string(m177['a'])
+null of a switch: m178.set('a', switch (one) { case 2: 0.5; case _: dn; }); | Std.string(m178['a'])
+null beside a truth value of a switch: m179.set('a', switch (one) { case 2: true; case _: dn; }); | Std.string(m179['a'])
+a part beside a whole of a switch: m180.set('a', switch (one) { case 2: 1; case _: d; }); | Std.string(m180['a'])
+null of a try: m181.set('a', try o.n catch (e:Dynamic) 0.5); | Std.string(m181['a'])
+null beside a truth value of a try: m182.set('a', try o.n catch (e:Dynamic) true); | Std.string(m182['a'])
+a part beside a whole of a try: m183.set('a', try o.d catch (e:Dynamic) 1); | Std.string(m183['a'])
+null of a long block: m184.set('a', yes ? { one++; o.n; } : 0.5); | Std.string(m184['a'])
+null beside a truth value of a long block: m185.set('a', yes ? { one++; o.n; } : true); | Std.string(m185['a'])
+a part beside a whole of a long block: m186.set('a', yes ? { one++; o.d; } : 1); | Std.string(m186['a'])
+null chosen beside a word: m187.set('a', yes ? dn : (no ? 0.5 : null)); | Std.string(m187['a'])
+null chosen and filled in: m188.set('a', (yes ? dn : 0.5) ?? 0.5); | Std.string(m188['a'])
+null of a try with a long block: m189.set('a', try { one++; o.n; } catch (e:Dynamic) 0.5); | Std.string(m189['a'])
+null chosen in a try: m190.set('a', try (yes ? o.n : 0.5) catch (e:Dynamic) 0.5); | Std.string(m190['a'])
+null of a try at the end of a block: m191.set('a', { one++; try o.n catch (e:Dynamic) 0.5; }); | Std.string(m191['a'])
+null chosen at the end of a block: m192.set('a', { one++; yes ? o.n : 0.5; }); | Std.string(m192['a'])
+null of a try and filled in: m193.set('a', (try o.n catch (e:Dynamic) 0.5) ?? 0.5); | Std.string(m193['a'])

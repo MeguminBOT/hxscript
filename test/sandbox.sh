@@ -129,7 +129,7 @@ own() {
 	tell "$title" "$said"
 }
 
-# What has to be noticed about a project that is wrong on purpose.
+# What has to be noticed about a project that is wrong on purpose, in what is said of the run or in its own complaints.
 noticed() {
 	case "$1" in
 		decoy-throws-*) echo threw ;;
@@ -159,7 +159,7 @@ run() {
 
 	lie=$(noticed "$name")
 	if [ -n "$lie" ]; then
-		case "$said" in
+		case "$said $(grep '^# WRONG' "$OUT/$name.txt" || true)" in
 			*"$lie"*) said= ;;
 			*) said="is wrong on purpose, and all that was noticed is: ${said:-nothing}" ;;
 		esac

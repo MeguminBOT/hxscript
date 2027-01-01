@@ -1,0 +1,113 @@
+-- before
+var dn:Dynamic = null;
+var d:Dynamic = 2.5;
+var whole:Dynamic = 3;
+var o:Dynamic = {n: null, d: 2.5, w: 3};
+var yes = true;
+var no = false;
+var one = 10;
+var n:Null<Float> = 0.25;
+
+-- expressions
+null chosen: yes ? dn : 0.5
+null beside a whole chosen: yes ? dn : 1
+null beside a truth value chosen: yes ? dn : true
+null beside a text chosen: yes ? dn : 't'
+a part beside a whole chosen: yes ? d : 1
+a whole beside a part chosen: yes ? whole : 0.5
+null of an if: if (yes) dn else 0.5
+null beside a whole of an if: if (yes) dn else 1
+null beside a truth value of an if: if (yes) dn else true
+null beside a text of an if: if (yes) dn else 't'
+a part beside a whole of an if: if (yes) d else 1
+a whole beside a part of an if: if (yes) whole else 0.5
+null of a switch: switch (one) { case 2: 0.5; case _: dn; }
+null beside a whole of a switch: switch (one) { case 2: 1; case _: dn; }
+null beside a truth value of a switch: switch (one) { case 2: true; case _: dn; }
+null beside a text of a switch: switch (one) { case 2: 't'; case _: dn; }
+a part beside a whole of a switch: switch (one) { case 2: 1; case _: d; }
+a whole beside a part of a switch: switch (one) { case 2: 0.5; case _: whole; }
+null of a try: try o.n catch (e:Dynamic) 0.5
+null beside a whole of a try: try o.n catch (e:Dynamic) 1
+null beside a truth value of a try: try o.n catch (e:Dynamic) true
+null beside a text of a try: try o.n catch (e:Dynamic) 't'
+a part beside a whole of a try: try o.d catch (e:Dynamic) 1
+a whole beside a part of a try: try o.w catch (e:Dynamic) 0.5
+null of a long block: yes ? { one++; o.n; } : 0.5
+null beside a whole of a long block: yes ? { one++; o.n; } : 1
+null beside a truth value of a long block: yes ? { one++; o.n; } : true
+null beside a text of a long block: yes ? { one++; o.n; } : 't'
+a part beside a whole of a long block: yes ? { one++; o.d; } : 1
+a whole beside a part of a long block: yes ? { one++; o.w; } : 0.5
+null chosen behind it: no ? 0.5 : dn
+null beside a whole chosen behind it: no ? 1 : dn
+null in parentheses: (yes ? dn : 0.5)
+null beside a whole in parentheses: (yes ? dn : 1)
+null chosen twice: yes ? (no ? 0.5 : dn) : 0.5
+null beside a whole chosen twice: yes ? (no ? 1 : dn) : 1
+null chosen beside a word: yes ? dn : (no ? 0.5 : null)
+null beside a whole chosen beside a word: yes ? dn : (no ? 1 : null)
+null chosen in front of a word: yes ? (yes ? dn : 0.5) : null
+null beside a whole chosen in front of a word: yes ? (yes ? dn : 1) : null
+null chosen and filled in: (yes ? dn : 0.5) ?? 0.5
+null beside a whole chosen and filled in: (yes ? dn : 1) ?? 1
+null chosen filling in: dn ?? (yes ? dn : 0.5)
+null beside a whole chosen filling in: dn ?? (yes ? dn : 1)
+null of a block: yes ? { dn; } : { 0.5; }
+null beside a whole of a block: yes ? { dn; } : { 1; }
+null beside a long block: yes ? o.n : { one++; 0.5; }
+null beside a whole beside a long block: yes ? o.n : { one++; 1; }
+null of a switch with long blocks: switch (one) { case 2: one++; 0.5; case _: one++; o.n; }
+null beside a whole of a switch with long blocks: switch (one) { case 2: one++; 1; case _: one++; o.n; }
+null of a try with a long block: try { one++; o.n; } catch (e:Dynamic) 0.5
+null beside a whole of a try with a long block: try { one++; o.n; } catch (e:Dynamic) 1
+null caught: try { if (yes) throw 'x'; 0.5; } catch (e:Dynamic) o.n
+null beside a whole caught: try { if (yes) throw 'x'; 1; } catch (e:Dynamic) o.n
+null chosen in a try: try (yes ? o.n : 0.5) catch (e:Dynamic) 0.5
+null beside a whole chosen in a try: try (yes ? o.n : 1) catch (e:Dynamic) 1
+null chosen at the end of a try: try { one++; yes ? o.n : 0.5; } catch (e:Dynamic) 0.5
+null beside a whole chosen at the end of a try: try { one++; yes ? o.n : 1; } catch (e:Dynamic) 1
+null of a try that is chosen: yes ? (try o.n catch (e:Dynamic) 0.5) : 0.5
+null beside a whole of a try that is chosen: yes ? (try o.n catch (e:Dynamic) 1) : 1
+null of a try in a try: try (try o.n catch (e:Dynamic) 0.5) catch (e:Dynamic) 0.5
+null beside a whole of a try in a try: try (try o.n catch (e:Dynamic) 1) catch (e:Dynamic) 1
+null of a try at the end of a block: { one++; try o.n catch (e:Dynamic) 0.5; }
+null beside a whole of a try at the end of a block: { one++; try o.n catch (e:Dynamic) 1; }
+null chosen at the end of a block: { one++; yes ? o.n : 0.5; }
+null beside a whole chosen at the end of a block: { one++; yes ? o.n : 1; }
+null of a try and filled in: (try o.n catch (e:Dynamic) 0.5) ?? 0.5
+null beside a whole of a try and filled in: (try o.n catch (e:Dynamic) 1) ?? 1
+null chosen beside one that may be null: yes ? dn : n
+null of an if beside one that may be null: if (yes) dn else n
+null of a switch beside one that may be null: switch (one) { case 2: n; case _: dn; }
+null of a try beside one that may be null: try o.n catch (e:Dynamic) n
+null of a long block beside one that may be null: yes ? { one++; o.n; } : n
+
+-- places
+a variable: var x = null; x = %; | Std.string(x)
+a variable of nothing: var x; x = %; | Std.string(x)
+a variable that had something: var x = null; x = dn; x = %; | Std.string(x)
+a variable compared with null: var x = null; x = %; | Std.string(x) + (x == null ? '!' : '')
+a variable in a loop: var y = ''; for (i in 0...2) { var x = null; x = %; y += x; } | y
+a variable filled: var x = null; x ??= %; | Std.string(x)
+a variable another function sees: var x = null; var f = () -> x; x = %; | Std.string(f())
+a variable of another function: var x = null; var f = () -> { x = %; }; f(); | Std.string(x)
+an argument: function f(?q) { q = %; return Std.string(q); } | f()
+an argument with null: function f(q = null) { q = %; return Std.string(q); } | f()
+given: function f(?q) { return Std.string(q); } | f(%)
+given for null: function f(q = null) { return Std.string(q); } | f(%)
+given in a list: function f(a) { return Std.string(a[1]); } | f([null, %])
+answered: function f() { if (no) return null; return %; } | Std.string(f())
+answered by a literal: var f = () -> { if (no) return null; return %; }; | Std.string(f())
+answered beside null: var f = () -> no ? null : %; | Std.string(f())
+an element: var l = [null]; l[0] = %; | Std.string(l[0])
+pushed: var l = [null]; l.push(%); | Std.string(l[1])
+put in first: var l = [null]; l.unshift(%); | Std.string(l[0])
+put in between: var l = [null]; l.insert(0, %); | Std.string(l[0])
+listed behind null: var l = [null, %]; | Std.string(l[1])
+listed in front of null: var l = [%, null]; | Std.string(l[0])
+in a map by its key: var m = ['a' => null]; m['a'] = %; | Std.string(m['a'])
+in a map by its function: var m = ['a' => null]; m.set('a', %); | Std.string(m['a'])
+mapped beside null: var m = ['a' => null, 'b' => %]; | Std.string(m['b'])
+a field of a structure: var s = {a: null}; s.a = %; | Std.string(s.a)
+a structure written anew: var s = {a: null}; s = {a: %}; | Std.string(s.a)

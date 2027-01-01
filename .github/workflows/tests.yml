@@ -205,6 +205,7 @@ jobs:
             bin_test/conformance/*.log
             bin_test/conformance/*.build
             bin_test/conformance/*.types
+            bin_test/conformance/*.haxe
             bin_test/judge/answers.tsv
             bin_test/*.out
             bin_test/*.log

@@ -75,6 +75,9 @@ class ConformanceProbe {
 	/** What `Inferred` wrote, when the program is to hold the library against that and to ask no questions. */
 	static var types:Null<String> = null;
 
+	/** Whether the program is to print what Haxe itself says to the twins, see `Disputed`, and to ask no questions. */
+	static var isWitness:Bool = false;
+
 	/** What the library reported while the current question ran. */
 	static var said:Array<Diagnostic> = [];
 
@@ -97,6 +100,8 @@ class ConformanceProbe {
 		Fresh.start();
 
 		var list:Array<Question> = Conformance.questions();
+		if (isWitness)
+			return witness(list);
 
 		if (rows && from == 0)
 			for (i in 0...list.length)
@@ -136,6 +141,8 @@ class ConformanceProbe {
 					#end
 				case '--types':
 					types = args[++i];
+				case '--haxe':
+					isWitness = true;
 				case '--from':
 					from = Std.parseInt(args[++i]);
 				case '--to':
@@ -148,6 +155,28 @@ class ConformanceProbe {
 
 			i++;
 		}
+	}
+
+	/** Prints each line Haxe itself says in each function of a twin, after the name of that. */
+	static function witness(list:Array<Question>):Void {
+		var told:Map<String, Bool> = [];
+
+		for (i in 0...list.length) {
+			var id:String = functionOf(list[i]);
+			if (list[i].haxe == null || list[i].isDecoy == true || told.exists(id))
+				continue;
+
+			told.set(id, true);
+			for (line in heard(list[i].haxe, i).said)
+				Shell.line('#said\t$id\t${Shell.flat(line)}');
+		}
+
+		Shell.line('#done\t' + list.length);
+	}
+
+	/** @return The function of a twin that a question asks, as `Disputed` names it. */
+	static function functionOf(question:Question):String {
+		return question.entry == null ? '' : question.entry.substr('world.'.length) + '.' + question.method;
 	}
 
 	/** Answers one question. One without a module gets no answer, which is what it is there for. */
@@ -239,7 +268,8 @@ class ConformanceProbe {
 		if (question.haxe != null) {
 			var haxe:Heard = heard(question.haxe, index);
 			var again:Heard = heard(question.haxe, index);
-			say(index, question, status, via, Say.compare(heard(() -> Reflect.callMethod(null, fn, []), index), haxe, again));
+			var disputed:Null<Map<Int, String>> = question.disputed ?? Disputed.of(functionOf(question));
+			say(index, question, status, via, Say.compare(heard(() -> Reflect.callMethod(null, fn, []), index), haxe, again, disputed));
 			return;
 		}
 

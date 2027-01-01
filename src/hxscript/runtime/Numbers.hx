@@ -142,19 +142,20 @@ class Numbers {
 		#end
 	}
 
-	/** @return A number with a part the other way around. Null is 0 there, which HashLink turns around as well and hxcpp does not. */
+	/** @return A number with a part the other way around. Null is a nought there that is turned around too, as HashLink has it. */
 	public static function turned(v:Null<Float>):Float {
-		#if hl
 		var n:Float = v == null ? 0.0 : v;
 		return -n;
-		#else
-		return v == null ? 0.0 : -v;
-		#end
 	}
 
 	/** @return What a `Bool` holds of a number or a truth value out of `Dynamic`: whether anything stands in front of its point. */
 	public static function toBool(v:Dynamic):Bool {
 		return v is Bool ? v : toInt(v) != 0;
+	}
+
+	/** @return Whether a condition holds that gives this: `true` does, and a number unless nothing stands in front of its point. */
+	public static function holds(v:Dynamic):Bool {
+		return v == true || v != null && v != false && isConvertible(v) && toBool(v);
 	}
 
 	/**

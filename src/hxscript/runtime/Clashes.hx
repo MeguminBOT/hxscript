@@ -1,6 +1,7 @@
 package hxscript.runtime;
 
 import hxscript.syntax.Expr;
+import hxscript.syntax.ExprTools;
 import hxscript.syntax.Outline;
 import hxscript.syntax.Overloads;
 import hxscript.syntax.Spot;
@@ -142,7 +143,9 @@ class Clashes {
 			case ETernary(_, a, b) | EIf(_, a, b) if (b != null): isOther(v.at(a), t) || isOther(v.at(b), t);
 			case ESwitch(_, cases, other): Lambda.exists(cases, one -> isOther(v.at(one.expr), t)) || other != null && isOther(v.at(other), t);
 			case ETry(e, _, _, caught, more): isOther(v.at(e), t) || isOther(v.at(caught), t) || Lambda.exists(more ?? [], one -> isOther(v.at(one.expr), t));
-			case EBinop('??', a, b): !Spot.isNothing(a) && isOther(v.at(a), t) || !Spot.isNothing(b) && isOther(v.at(b), t);
+			case EBinop('??', a, b):
+				!Spot.isNothing(a) && isOther(v.at(a), t)
+				|| !Spot.isNothing(b) && !(ExprTools.isChoice(b) && Origin.isAnything(by.of(v.at(a)))) && isOther(v.at(b), t);
 			case EArrayDecl(parts) if (parts.length > 0 && isOfSort(t, LIST, MAP)): isHoldingOther(v, parts, t);
 			case _: Spot.isNothing(v.e) ? isFilled(t) : isApart(by.of(v), t);
 		}

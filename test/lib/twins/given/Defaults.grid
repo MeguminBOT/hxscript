@@ -50,7 +50,7 @@ in a variable: var x = %; x = dn; | x
 in a variable set later: var x; x = %; x = dn; | x
 in a list: var l = [%]; l.push(dn); | l
 in a list filled later: var l = []; l.push(%); l.push(dn); | l
-in a structure: var s = {n: %}; s.n = dn; | s
+in a structure: var s = {n: %}; s.n = dn; | s.n
 in a map: var m = ['a' => %]; m['b'] = dn; | m['b']
 in a list of lists: var l = [[%]]; l[0].push(dn); | l
 answered by a function: function f() return %; var x = f(); x = dn; | x

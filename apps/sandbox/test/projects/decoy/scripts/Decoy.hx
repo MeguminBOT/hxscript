@@ -1,9 +1,9 @@
+import flixel.group.FlxGroup;
+
 /**
  * Does something else as a script than as a part of the program, so that `test/sandbox.sh` can show that it notices.
  */
 class Decoy {
-	function new() {}
-
 	/** Says something else. */
 	static function differs():Void {
 		Sys.println(#if decoy 'the script' #else 'the program' #end);
@@ -25,15 +25,11 @@ class Decoy {
 		#end
 	}
 
-	/** Says all of it, and an object of it throws, which the app reports. */
+	/** Says all of it, and the host calls something that throws, which the app reports. */
 	static function reports():Void {
-		new Decoy().act();
+		var group:FlxGroup = new FlxGroup();
+		group.add(new Failing());
+		group.update(0);
 		Sys.println('one');
-	}
-
-	function act():Void {
-		#if decoy
-		throw 'an error on purpose';
-		#end
 	}
 }

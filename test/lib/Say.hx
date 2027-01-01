@@ -15,6 +15,8 @@ typedef Heard = {
 class Say {
 	static var said:Array<String> = [];
 
+	static inline final IS_HASHLINK:Bool = #if hl true #else false #end;
+
 	/**
 	 * Notes one value.
 	 *
@@ -73,9 +75,10 @@ class Say {
 	 * @param script What the script said.
 	 * @param haxe What Haxe's own program said.
 	 * @param again What that said when it ran once more.
+	 * @param disputed What it says on HashLink in the lines in which it says something else on hxcpp, see `Disputed`.
 	 * @return `as Haxe`, or which of the lines differ and the first of them, or why nothing can be compared.
 	 */
-	public static function compare(script:Heard, haxe:Heard, again:Heard):String {
+	public static function compare(script:Heard, haxe:Heard, again:Heard, ?disputed:Map<Int, String>):String {
 		if (haxe.error != null)
 			return 'cannot be compared: Haxe ends with ${haxe.error}';
 		if (haxe.said.length == 0)
@@ -84,18 +87,31 @@ class Say {
 			return 'cannot be compared: Haxe says something else the second time';
 
 		var lines:Array<String> = script.error == null ? script.said : script.said.concat(['threw ' + script.error]);
+		var wanted:Array<String> = haxe.said.copy();
 		var differing:Array<Int> = [];
-		var longer:Int = lines.length > haxe.said.length ? lines.length : haxe.said.length;
+		var settled:Array<Int> = [];
 
-		for (i in 0...longer)
-			if (i >= lines.length || i >= haxe.said.length || lines[i] != haxe.said[i])
+		if (disputed != null)
+			for (at => line in disputed) {
+				if (at > wanted.length || Disputed.isSame(line, Shell.flat(wanted[at - 1])) != IS_HASHLINK)
+					return 'cannot be compared: Haxe says ${wanted[at - 1]} in line $at, and disputed.txt has $line there for HashLink alone';
+				if (IS_HASHLINK)
+					continue;
+				wanted[at - 1] = line;
+				settled.push(at);
+			}
+
+		for (i in 0...(lines.length > wanted.length ? lines.length : wanted.length))
+			if (i >= lines.length || i >= wanted.length || lines[i] != wanted[i] && !(settled.contains(i + 1) && Disputed.isSame(Shell.flat(lines[i]), wanted[i])))
 				differing.push(i + 1);
 
-		if (differing.length == 0)
-			return 'as Haxe';
+		if (differing.length == 0) {
+			settled.sort(Reflect.compare);
+			return settled.length == 0 ? 'as Haxe' : Disputed.SETTLED + ranges(settled);
+		}
 
 		var first:Int = differing[0] - 1;
-		return 'differs at ${ranges(differing)} of ${haxe.said.length}: ${lines[first] ?? 'nothing'} for ${haxe.said[first] ?? 'nothing'}';
+		return 'differs at ${ranges(differing)} of ${wanted.length}: ${lines[first] ?? 'nothing'} for ${wanted[first] ?? 'nothing'}';
 	}
 
 	/** @return Ascending numbers as `1-4,7`. */

@@ -110,7 +110,8 @@ class AbstractTest {
 
 		// The operator-free abstract has none of these, so each falls back to the boxed value.
 		ok("-a falls back", eval("{ var x:OpBare = cast 5; -x; }") == "-5");
-		ok("!a falls back", eval("{ var x:OpBare = cast 5; !x; }") == "true");
+		ok("!a falls back", eval("{ var x:OpBare = cast 5; !x; }") == "false");
+		ok("!a of nought falls back", eval("{ var x:OpBare = cast 0; !x; }") == "true");
 		ok("a[i] falls back", eval("{ var x:OpBare = cast 5; x[3]; }") == "null");
 
 		// A fixture shaped like flixel's FlxColor, which is what a host actually opts in. Inline

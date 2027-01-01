@@ -36,6 +36,9 @@ typedef Question = {
 	/** For a twin, the same function as Haxe compiled it, which is what the script is compared with. */
 	var ?haxe:Void->Void;
 
+	/** What is taken for disputed in it in place of what `Disputed` has. */
+	var ?disputed:Map<Int, String>;
+
 	/** Whether it is a test of Haxe's own, which Haxe answers `ok` already. */
 	var ?borrowed:Bool;
 

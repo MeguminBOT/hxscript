@@ -1,0 +1,4 @@
+# What Haxe answers to a twin on HashLink where it answers something else on hxcpp: <twin>.<function>|<line>|<what it says>
+#
+# A script answers the same on both, and on hxcpp it is held against this. Written by Disputed.hx, see there.
+

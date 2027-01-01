@@ -25,7 +25,8 @@
 # here compares them: `Table` does, and a supported column that is not there counts as a failure.
 #
 # Every program is also asked what it takes the variables of the twins for, which goes into a file that ends in `.types`,
-# beside what Haxe takes them for in haxe.types.
+# beside what Haxe takes them for in haxe.types. The interpreted columns keep what Haxe itself says to the twins as well, in a
+# file that ends in `.haxe`.
 #
 # **A case can end the process rather than throw.** A run that stops early is resumed past whatever stopped
 # it, and that case is recorded as `killed`. A column that does not build or does not start is one row, `-1`,
@@ -231,6 +232,13 @@ inferred() {
 	(cd "$(where "$1")" && HXS_CONFORMANCE="--types $types" limited $(runner "$1")) > "$OUT/$1.types" 2>> "$OUT/$1.log" || true
 }
 
+# What Haxe itself says to the twins in the program of an interpreted column, which Disputed.hx makes its list of.
+witness() {
+	case "$1" in
+		hxcpp-interp|hl-interp) (cd "$(where "$1")" && HXS_CONFORMANCE=--haxe limited $(runner "$1")) > "$OUT/$1.haxe" 2>> "$OUT/$1.log" || true ;;
+	esac
+}
+
 for mode in $MODES; do
 	if [ -z "$(runner "$mode")" ]; then
 		echo "conformance.sh: no column called '$mode'" >&2
@@ -248,12 +256,13 @@ for mode in $MODES; do
 	printf '\n=== %s ===\n' "$mode" >&2
 
 	# The old column goes before the build does, so that a build that fails cannot leave one behind.
-	rm -f "$OUT/$mode.tsv" "$OUT/$mode.list" "$OUT/$mode.again.tsv" "$OUT/$mode.again.list" "$OUT/$mode.types"
+	rm -f "$OUT/$mode.tsv" "$OUT/$mode.list" "$OUT/$mode.again.tsv" "$OUT/$mode.again.list" "$OUT/$mode.types" "$OUT/$mode.haxe"
 
 	if build "$mode" > "$OUT/$mode.build" 2>&1; then
 		collect "$mode" "$mode"
 		collect "$mode" "$mode.again" --after-others
 		inferred "$mode"
+		witness "$mode"
 	else
 		unable "$mode" 'does not build' "$OUT/$mode.build"
 	fi

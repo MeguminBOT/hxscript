@@ -1,5 +1,5 @@
-# Checks the answers written beside the cases against Haxe itself, on hxcpp and on HashLink. Run from the
-# repository root.
+# Checks the answers written beside the cases against Haxe itself, on hxcpp and on HashLink, whose answer counts where the
+# two are not of one mind. Run from the repository root.
 #
 #   haxe test/lib/judge.hxml
 #   HXS_JUDGE=hl haxe test/lib/judge.hxml     HashLink alone, for which no C++ is compiled

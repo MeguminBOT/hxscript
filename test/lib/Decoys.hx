@@ -60,6 +60,14 @@ class Decoys {
 		out.push(twin('twins that end with the same error', () -> throw 'one', 'throw "one";'));
 		out.push(twin('a twin Haxe answers another way each time', () -> Say.that(++left), 'Say.that(1);'));
 
+		var here:Question = twin('a twin that says what Haxe says on this platform alone', () -> Say.that(1), 'Say.that(1);');
+		here.disputed = [1 => '2'];
+		out.push(here);
+		var agreed:Question = twin('a twin with a disputed answer nobody disputes', () -> Say.that(1), 'Say.that(1);');
+		agreed.disputed = [1 => '1'];
+		agreed.targets = ['cpp'];
+		out.push(agreed);
+
 		return out;
 	}
 

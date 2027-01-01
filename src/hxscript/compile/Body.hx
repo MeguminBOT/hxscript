@@ -904,7 +904,7 @@ class Body {
 	public function value(e:Expr, ?want:Kind):Term {
 		var from:Position = at;
 		at = e.pos;
-		var made:Term = read(e, want);
+		var made:Term = asGiven(e, read(e, want));
 		at = from;
 		return switch (made.kind) {
 			case KCallable(_, _) if (want != null && Types.isFree(made.kind)): tuned(made, want);
@@ -913,6 +913,15 @@ class Body {
 			case _ if (Types.isPartly(made.kind) && Origin.speaksFor(e)): made.writtenAs(e);
 			case _: made;
 		}
+	}
+
+	/** @return Something that is read, out of `Dynamic` where it may be such a value that is not of the type Haxe has for it, see `Origin.isGivenAnything`. */
+	function asGiven(e:Expr, made:Term):Term {
+		if (made.isSure || Types.isAnything(made.kind) || !Types.isBasic(Types.solid(made.kind)) && !Types.isOpen(made.kind) || !Origin.isBrought(e))
+			return made;
+
+		var place:Null<Spot> = placeOf(e);
+		return place != null && shape.origin.isGivenAnything(place) ? made.as(KAny, false) : made;
 	}
 
 	/** @return What something is by all that is written, or as far as its kind says it where that does not tell. */

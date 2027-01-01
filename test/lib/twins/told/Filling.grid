@@ -1,0 +1,89 @@
+-- before
+var d:Dynamic = 2.5;
+var yes = true;
+var no = false;
+
+-- expressions
+a variable filled in by a part: x ?? 0.5
+a variable filled in by a whole: x ?? 1
+a variable in parentheses: (x ?? 1)
+a variable in an if: if (yes) x ?? 1
+a variable in an if with an else: if (yes) x ?? 1 else 0
+a variable in an else: if (no) 0 else x ?? 1
+a variable in a choice: yes ? x ?? 1 : 0
+a variable chosen alone: (yes ? x : 1)
+a variable in an if alone: if (yes) x else 1
+a variable in a switch: switch (1) { case 1: x ?? 1; case _: 0; }
+a variable in a switch alone: switch (1) { case 1: x; case _: 1; }
+a variable in a loop: for (i in 0...1) x ?? 1
+a variable in a while: while (no) x ?? 1
+a variable in a try: try x ?? 1 catch (e:Dynamic) 0
+a variable in a try alone: try x catch (e:Dynamic) 1
+a variable in a block: { x ?? 1; }
+a variable in front of another in a block: { x ?? 1; 0.5; }
+a variable filled in twice: (x ?? 1) ?? 0.5
+a variable filled in by a choice: x ?? (yes ? 1 : 0)
+a variable filled in by a block: x ?? { 1; }
+a variable filled in by leaving: if (no) x ?? throw 1
+a variable filled in out of Dynamic: x ?? d
+a variable filling in: 1 ?? x
+a variable filling in out of Dynamic: d ?? x
+a variable in a function: { function g() { x ?? 1; } g(); }
+a variable answered by a function: { var g = () -> x ?? 1; g(); }
+an element filled in by a part: l[0] ?? 0.5
+an element filled in by a whole: l[0] ?? 1
+an element in parentheses: (l[0] ?? 1)
+an element in an if: if (yes) l[0] ?? 1
+an element in an if with an else: if (yes) l[0] ?? 1 else 0
+an element in an else: if (no) 0 else l[0] ?? 1
+an element in a choice: yes ? l[0] ?? 1 : 0
+an element chosen alone: (yes ? l[0] : 1)
+an element in an if alone: if (yes) l[0] else 1
+an element in a switch: switch (1) { case 1: l[0] ?? 1; case _: 0; }
+an element in a switch alone: switch (1) { case 1: l[0]; case _: 1; }
+an element in a loop: for (i in 0...1) l[0] ?? 1
+an element in a while: while (no) l[0] ?? 1
+an element in a try: try l[0] ?? 1 catch (e:Dynamic) 0
+an element in a try alone: try l[0] catch (e:Dynamic) 1
+an element in a block: { l[0] ?? 1; }
+an element in front of another in a block: { l[0] ?? 1; 0.5; }
+an element filled in twice: (l[0] ?? 1) ?? 0.5
+an element filled in by a choice: l[0] ?? (yes ? 1 : 0)
+an element filled in by a block: l[0] ?? { 1; }
+an element filled in by leaving: if (no) l[0] ?? throw 1
+an element filled in out of Dynamic: l[0] ?? d
+an element filling in: 1 ?? l[0]
+an element filling in out of Dynamic: d ?? l[0]
+an element in a function: { function g() { l[0] ?? 1; } g(); }
+an element answered by a function: { var g = () -> l[0] ?? 1; g(); }
+one in a map filled in by a part: m['a'] ?? 0.5
+one in a map filled in by a whole: m['a'] ?? 1
+one in a map in parentheses: (m['a'] ?? 1)
+one in a map in an if: if (yes) m['a'] ?? 1
+one in a map in an if with an else: if (yes) m['a'] ?? 1 else 0
+one in a map in an else: if (no) 0 else m['a'] ?? 1
+one in a map in a choice: yes ? m['a'] ?? 1 : 0
+one in a map chosen alone: (yes ? m['a'] : 1)
+one in a map in an if alone: if (yes) m['a'] else 1
+one in a map in a switch: switch (1) { case 1: m['a'] ?? 1; case _: 0; }
+one in a map in a switch alone: switch (1) { case 1: m['a']; case _: 1; }
+one in a map in a loop: for (i in 0...1) m['a'] ?? 1
+one in a map in a while: while (no) m['a'] ?? 1
+one in a map in a try: try m['a'] ?? 1 catch (e:Dynamic) 0
+one in a map in a try alone: try m['a'] catch (e:Dynamic) 1
+one in a map in a block: { m['a'] ?? 1; }
+one in a map in front of another in a block: { m['a'] ?? 1; 0.5; }
+one in a map filled in twice: (m['a'] ?? 1) ?? 0.5
+one in a map filled in by a choice: m['a'] ?? (yes ? 1 : 0)
+one in a map filled in by a block: m['a'] ?? { 1; }
+one in a map filled in by leaving: if (no) m['a'] ?? throw 1
+one in a map filled in out of Dynamic: m['a'] ?? d
+one in a map filling in: 1 ?? m['a']
+one in a map filling in out of Dynamic: d ?? m['a']
+one in a map in a function: { function g() { m['a'] ?? 1; } g(); }
+one in a map answered by a function: { var g = () -> m['a'] ?? 1; g(); }
+
+-- places
+after null: var x = null; var l = []; var m = new Map(); %; x = d; l.push(d); m['b'] = d; | Std.string(x) + ' ' + Std.string(l[0]) + ' ' + Std.string(m['b'])
+of an argument: var m = new Map(); function f(l) { var x = null; %; x = d; l.push(d); m['b'] = d; return Std.string(x) + ' ' + Std.string(l[0]) + ' ' + Std.string(m['b']); } | f([])
+in an inner function: var x = null; var l = []; var m = new Map(); function f() { %; } f(); x = d; l.push(d); m['b'] = d; | Std.string(x) + ' ' + Std.string(l[0]) + ' ' + Std.string(m['b'])

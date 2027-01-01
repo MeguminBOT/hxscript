@@ -234,6 +234,9 @@ class Origin {
 	/** The value of which `taken` asks what it becomes. Where it is the first in a place it tells the type of that itself. */
 	var asked:Null<Expr>;
 
+	/** Whether what got a value out of `Dynamic` is left open, also where a later use tells its type, see `isGivenAnything`. */
+	var isAsGiven:Bool;
+
 	/** The same for arguments that are written without a type. One nothing tells is a type parameter in its function. */
 	var told:ObjectMap<Argument, Null<CType>>;
 
@@ -254,6 +257,27 @@ class Origin {
 		halved = with == null ? [] : with.halved;
 		making = with == null ? [] : with.making;
 		asked = with == null ? null : with.asked;
+		isAsGiven = with != null && with.isAsGiven;
+	}
+
+	/**
+	 * @param at The place of something that is read.
+	 * @return Whether a script may have a value out of `Dynamic` there that is not of the type Haxe has for it: something without a written type
+	 *         keeps what it gets as it is, and a later use tells its type.
+	 */
+	public function isGivenAnything(at:Spot):Bool {
+		if (reader.environment != null && !reader.environment.isGivenLater)
+			return false;
+
+		var by:Origin = new Origin(reader, around);
+		by.isAsGiven = true;
+		return isAnything(solid(by.of(at)));
+	}
+
+	/** Takes note of that a later use told the type of something that got a value out of `Dynamic` before. */
+	function noteGiven():Void {
+		if (reader.environment != null)
+			reader.environment.isGivenLater = true;
 	}
 
 	/** @return Whether something is being found out, or was when that was broken off. */
@@ -3343,6 +3367,11 @@ class Origin {
 		}
 	}
 
+	/** @return Whether Haxe makes one type of the parts of something: always beside `??`, in a choice only where anybody asks for what it gives. */
+	static function isMade(at:Spot):Bool {
+		return at.e.e.match(EBinop('??', _, _)) || isUsed(at);
+	}
+
 	/** @return Whether something is the word null, or made of other things which Haxe makes one type of. */
 	static function isMadeOne(e:Expr):Bool {
 		return switch (e.e) {
@@ -3616,7 +3645,7 @@ class Origin {
 		function together():Null<CType> {
 			var top:Spot = place;
 			var isFilled:Bool = false;
-			while (isOneOf(top) && !(top.out(1).e.e.match(EIf(_, _, _)) && pushedInto(top) != null)) {
+			while (isOneOf(top) && isMade(top.out(1)) && !(top.out(1).e.e.match(EIf(_, _, _)) && pushedInto(top) != null)) {
 				top = top.out(1);
 				isFilled = isFilled || top.e.e.match(EBinop('??', _, _));
 			}
@@ -3679,7 +3708,7 @@ class Origin {
 				tellingIn = null;
 				nulling = null;
 			}
-			if (t != null && !isFilled || list == null && !isUsed(top))
+			if (!isFilled && (t != null || list == null && !isUsed(top)))
 				return t;
 
 			function others():Null<CType> {
@@ -3839,16 +3868,127 @@ class Origin {
 	 *         a script gives the word `null` or compares with it, which Haxe refuses there.
 	 */
 	public function firm(at:Spot):Null<CType> {
-		if (isMixed(at) || isToldNothing(at))
+		if (isMixed(at) || isToldNothing(at) || isLeftApart(at))
 			return null;
 
-		var t:Null<CType> = firmPut(at);
+		var t:Null<CType> = firmPut(at) ?? firmJoined(at);
 		if (t != null || isKeptEmpty(at) || isFilledIn(at))
 			return t;
 
 		var by:Origin = new Origin(reader, around);
 		by.asked = unwrapped(at.e);
 		return solidIn(known(by.takenBeside(at)), 0);
+	}
+
+	/** @return The same for a branch of a choice that goes where null may go and nothing tells the type by then, so that Haxe makes one of the branches first. */
+	function firmJoined(at:Spot):Null<CType> {
+		var whole:Null<Spot> = choiceAround(at);
+		if (whole == null || whole.e.e.match(EBinop(_, _, _)))
+			return null;
+
+		var top:Spot = whole;
+		var next:Null<Spot> = choiceAround(top);
+		while (next != null) {
+			top = next;
+			next = choiceAround(top);
+		}
+		if (!mayTakeNull(top))
+			return null;
+
+		var by:Origin = new Origin(reader, around);
+		by.asked = putWith(top);
+		return known(by.expecting(whole)) == null ? solidIn(known(by.of(whole)), 0) : null;
+	}
+
+	/** @return What goes somewhere as one with something: that, the block that ends with it, or the list or the map it is written in. */
+	static function putWith(at:Spot):Expr {
+		while (!at.isWhole) {
+			var by:Spot = at.out(1);
+			switch (by.e.e) {
+				case EParent(_) | EMeta(_, _, _) | EBinop('=>', _, _) | EArrayDecl(_):
+				case EBlock(list) if (list[list.length - 1] == at.e):
+				case _: break;
+			}
+			at = by;
+		}
+		return unwrapped(at.e);
+	}
+
+	/** @return Whether null may go where something is put, by the type Haxe has for that in the end. */
+	function mayTakeNull(at:Spot):Bool {
+		if (at.isWhole)
+			return false;
+
+		var by:Spot = at.out(1);
+		var t:Null<CType> = switch (by.e.e) {
+			case EParent(_) | EMeta(_, _, _) | EBlock(_): return mayTakeNull(by);
+			case EBinop(op, target, _) if (target != at.e && (op == '=' || Interp.fillsIn(op))): writtenInto(by.at(target));
+			case EBinop('=>', key, _) if (!by.isWhole): step(of(by.out(1)), key == at.e);
+			case EArrayDecl(_): held(of(by));
+			case EReturn(_): null;
+			case _: wanted(at, true);
+		}
+		return isNullable(t);
+	}
+
+	/** @return Whether a type has null on top, or is that of an argument that may be left out. */
+	static function isNullable(t:Null<CType>):Bool {
+		return t != null && t.match(CTPath(['Null'], _) | CTOpt(_));
+	}
+
+	/** @return Whether a choice has more than a value in one of its branches: something that is done before that, or a `try`. */
+	static function isLong(e:Expr):Bool {
+		return switch (e.e) {
+			case EParent(inner) | EMeta(_, _, inner): isLong(inner);
+			case EBlock(list): list.length > 1 || list.length > 0 && isLong(list[0]);
+			case EIf(_, a, b) | ETernary(_, a, b): isLong(a) || b != null && isLong(b);
+			case ESwitch(_, cases, other): other != null && isLong(other) || Lambda.exists(cases, one -> isLong(one.expr));
+			case ETry(_, _, _, _, _): true;
+			case _: false;
+		}
+	}
+
+	/**
+	 * @param at The place of a choice that has more than a value in a branch.
+	 * @return Whether Haxe has each of its branches go by itself where the choice goes: into a variable of the function around that no other one
+	 *         sees, into what such a one holds, or into a map.
+	 */
+	function isPutApart(at:Spot):Bool {
+		if (at.isWhole)
+			return false;
+
+		var by:Spot = at.out(1);
+		return switch (by.e.e) {
+			case EParent(_) | EMeta(_, _, _) | EBlock(_): isPutApart(by);
+			case EBinop('=>', _, _): true;
+			case EBinop(_, target, _) if (target != at.e): isNear(by.at(target));
+			case EArrayDecl(_): !by.isWhole && by.out(1).e.e.match(EVar(_, _, _, _, _, _, _)) && !by.out(1).isWhole;
+			case ECall(callee = {e: EField(owner, 'set', _)}, _): isOfMap(solid(of(by.at(callee).at(owner))));
+			case _: false;
+		}
+	}
+
+	/** @return Whether something is a variable or an argument of the function around that no other one sees, something in one, or in a map. */
+	function isNear(at:Spot):Bool {
+		return switch (at.e.e) {
+			case EParent(e) | EMeta(_, _, e) | EField(e, _, _): isNear(at.at(e));
+			case EArray(e, _): isOfMap(solid(of(at.at(e)))) || isNear(at.at(e));
+			case EIdent(name):
+				switch (at.declaration(name)) {
+					case DVariable(by) | DArgument(_, by): !isSeenInside(by, name);
+					case _: false;
+				}
+			case _: false;
+		}
+	}
+
+	/** @return Whether a function inside of the one that a variable or an argument belongs to names that. */
+	static function isSeenInside(by:Spot, name:String):Bool {
+		var home:Null<Expr> = by.e.e.match(EFunction(_, _, _, _, _)) ? by.e : by.within()?.e;
+		return (by.isWhole ? by : by.out(1)).named(name, use -> use.within()?.e != home && switch (use.declaration(name)) {
+			case DVariable({e: _ == by.e => true}) | DArgument(_, {e: _ == by.e => true}): true;
+			case _: false;
+		});
 	}
 
 	/** @return Whether a script puts values of several sorts into one place in the class around, or in the program something is in, see `Clashes`. */
@@ -3887,6 +4027,24 @@ class Origin {
 		}
 	}
 
+	/**
+	 * @param at The place of something that is put or given where null may go.
+	 * @return Whether null stays null there in a branch of a choice that has more than a value in one of them: Haxe has each go by itself where the
+	 *         choice goes, and into a variable first where `??` stands behind that.
+	 */
+	function isLeftApart(at:Spot):Bool {
+		var whole:Null<Spot> = choiceAround(at);
+		while (whole != null && isLong(whole.e)) {
+			var next:Null<Spot> = choiceAround(whole);
+			if (next == null)
+				return mayTakeNull(whole) && isPutApart(whole);
+			if (isFilledIn(whole))
+				return true;
+			whole = next;
+		}
+		return false;
+	}
+
 	/** @return Whether a script gives the place something goes to the word `null`, or compares what it gives with that. */
 	function isKeptEmpty(at:Spot):Bool {
 		var depth:Int = 0;
@@ -3907,7 +4065,8 @@ class Origin {
 				case EObject(fields):
 					return isMemberNulled(Nulled.STRUCTURE + Lambda.find(fields, field -> field.e == at.e).name, of(at), depth);
 				case EReturn(_):
-					return by.isResultNulled(() -> isAnswerCompared(by.root));
+					var home:Null<Spot> = by.within();
+					return by.isResultNulled(() -> isAnswerCompared(by.root)) || home != null && isNullable(given(of(home)));
 				case ECall(callee = {e: EField(owner, f, _)}, args) if (f == 'concat' || Interp.taken.exists(f) && args[Interp.taken.get(f)] == at.e):
 					return isNulled(by.at(callee).at(owner), f == 'concat' ? depth : depth + 1);
 				case _:
@@ -5172,8 +5331,8 @@ private class Telling {
 	/** Whether that was found before what is told, which counts where both are at one place. */
 	var isNulledFirst:Bool = false;
 
-	/** Whether one of them has it out of `Dynamic`, which tells nothing and is all that is known where no other one does. */
-	var isLoose:Bool = false;
+	/** Where the first of them is that has it out of `Dynamic`, which tells nothing and is all that is known where no other one does. */
+	var loose:Null<Where> = null;
 
 	public function new(by:Origin) this.by = by;
 
@@ -5206,14 +5365,16 @@ private class Telling {
 		}
 		if (isNull)
 			return;
-		if (Origin.isVery(told, Origin.UNBOUND)) {
-			isLoose = true;
-			return;
-		}
 
 		var isThere:Bool = isHere(by.tellingIn, by.tellingAt);
 		var thereIn:Null<Expr> = isThere ? within : by.tellingIn;
 		var thereAt:Int = isThere ? here : by.tellingAt;
+		if (Origin.isVery(told, Origin.UNBOUND)) {
+			if (loose == null || isBefore(thereIn, thereAt, loose.root, loose.at))
+				loose = {root: thereIn, at: thereAt};
+			return;
+		}
+
 		if (t == null || isBefore(thereIn, thereAt, root, at)) {
 			t = told;
 			root = thereIn;
@@ -5243,8 +5404,16 @@ private class Telling {
 		by.nulling = isNulled && t != null ? nulled : null;
 		by.tellingIn = t == null && isNulled ? nulled.root : root;
 		by.tellingAt = t == null && isNulled ? nulled.at : at;
-		if (t == null && isLoose)
+		if (t == null && loose != null)
 			return Origin.UNBOUND;
+		if (loose != null && isBefore(loose.root, loose.at, root, at)) {
+			if (by.isAsGiven) {
+				by.tellingIn = loose.root;
+				by.tellingAt = loose.at;
+				return Origin.UNBOUND;
+			}
+			by.noteGiven();
+		}
 		return !isNulled || t == Origin.LEFT ? t : t == null ? Origin.NOTHING : Origin.maybe(t);
 	}
 

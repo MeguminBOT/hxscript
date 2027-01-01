@@ -297,7 +297,7 @@ class Table {
 			return 'ends the process';
 
 		var want:String = Shell.flat(question.want);
-		if (row.value != want)
+		if (row.value != want && !isSettled(question, row))
 			return 'answers ' + row.value + (row.note == '' ? '' : ' [${row.note}]');
 
 		if (row.note != Shell.flat(question.said ?? '') && !StringTools.startsWith(want, 'threw '))
@@ -308,6 +308,11 @@ class Table {
 
 		var via:String = column.jitted == true ? 'jit' : 'class';
 		return row.via == 'interp' || row.via == via ? interpreted(question, row, own) : 'runs as ${row.via} and not as $via';
+	}
+
+	/** @return Whether a twin answers what Haxe does on HashLink, where that is not what it does on hxcpp. */
+	static function isSettled(question:Question, row:Row):Bool {
+		return question.haxe != null && StringTools.startsWith(row.value, Disputed.SETTLED);
 	}
 
 	/**
@@ -403,8 +408,8 @@ class Table {
 			}
 
 			limits.contains(line) ? kept++ : listed++;
-			var known:Array<Int> = places(line.reason);
-			var more:Array<Int> = places(what).filter(at -> !known.contains(at));
+			var known:Array<Int> = Listing.places(line.reason);
+			var more:Array<Int> = Listing.places(what).filter(at -> !known.contains(at));
 			if (known.length > 0 && more.length > 0)
 				fresh.push('  ${column.name}: $id: also at ${more.join(', ')}, which the list does not name: $what');
 		}
@@ -447,9 +452,14 @@ class Table {
 
 		var made:String = madeFrom(column.name);
 		var total:Int = 0;
+		var settled:Int = 0;
 		for (question in questions)
-			if (Conformance.asks(question, column.haxe, column.compiled, column.form))
+			if (Conformance.asks(question, column.haxe, column.compiled, column.form)) {
 				total++;
+				var row:Null<Row> = rows.get(column.name).get(question.id);
+				if (row != null && isSettled(question, row))
+					settled++;
+			}
 		if (total == 0) {
 			fresh.push('was asked nothing');
 			Sys.println('  ${column.name}: was asked nothing');
@@ -462,6 +472,7 @@ class Table {
 				passed: fresh.length == 0,
 				listed: listed,
 				summary: '$total cases, ${total - listed - kept - fresh.length} right, $listed known to fail, $kept that stay so, ${fresh.length} to look at'
+					+ (settled == 0 ? '' : '; $settled answer as Haxe does on HashLink and not as it does here')
 			});
 
 		return fresh.length;
@@ -533,21 +544,6 @@ class Table {
 			});
 
 		return isListed ? 0 : 1;
-	}
-
-	/** @return The lines an answer such as `answers fails at 3-5,7: ...` names. */
-	static function places(what:String):Array<Int> {
-		var named:EReg = ~/^answers (?:fails|differs) at ([0-9,-]+)/;
-		var out:Array<Int> = [];
-
-		if (named.match(what))
-			for (range in named.matched(1).split(',')) {
-				var ends:Array<Int> = [for (end in range.split('-')) Std.parseInt(end)];
-				for (at in ends[0]...ends[ends.length - 1] + 1)
-					out.push(at);
-			}
-
-		return out;
 	}
 
 	/** Prints how much of each part every column gets right. */

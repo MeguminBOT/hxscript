@@ -155,7 +155,7 @@ flags=()
 # What Haxe itself answers is part of the program: it compiles the scripts of the conformance projects as well.
 if [ "$tests" = "yes" ]; then
 	rm -rf export/own
-	flags+=(-cp ../../test/apps -D sandbox_tests --macro "Own.add('test/projects', 'export/own', '', 'function cases()')")
+	flags+=(-cp ../../test/apps -D sandbox_tests --macro "Own.add('test/projects', 'export/own', 'import host.Api.*; import host.Project; import host.Probe;', 'function cases()')")
 fi
 
 echo "Building ($mode) ..."

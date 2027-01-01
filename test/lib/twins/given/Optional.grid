@@ -34,7 +34,7 @@ set to null and written out: function f(%) { p = dn; return '' + p; } | f()
 in a variable: function f(%) { var x = p; x = dn; return x; } | f()
 in a variable set later: function f(%) { var x; x = p; x = dn; return x; } | f()
 in a list: function f(%) { var l = [p]; l.push(dn); return l; } | f()
-in a structure: function f(%) { var s = {n: p}; s.n = dn; return s; } | f()
+in a structure: function f(%) { var s = {n: p}; s.n = dn; return s; } | f().n
 in a map: function f(%) { var m = ['a' => p]; m['b'] = dn; return m['b']; } | f()
 in a choice: function f(%) { var x = dn == null ? p : p; x = dn; return x; } | f()
 answered: function f(%) return p; var x = f(); x = dn; | x

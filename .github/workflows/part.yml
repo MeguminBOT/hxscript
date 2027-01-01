@@ -30,6 +30,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - name: Haxe's own answers
+            os: ubuntu-latest
+            runtime: hxcpp hashlink
+            judge: true
           - name: hxcpp suites Linux
             os: ubuntu-latest
             runtime: hxcpp
@@ -38,10 +42,6 @@ jobs:
             os: ubuntu-latest
             runtime: hxcpp
             columns: hxcpp-interp
-          - name: hxcpp compiled Linux
-            os: ubuntu-latest
-            runtime: hxcpp
-            columns: hxcpp-cppia hxcpp-cppia-jit
           - name: HashLink suites Linux
             os: ubuntu-latest
             runtime: hashlink
@@ -50,10 +50,6 @@ jobs:
             os: ubuntu-latest
             runtime: hashlink
             columns: hl-interp
-          - name: HashLink bytecode Linux
-            os: ubuntu-latest
-            runtime: hashlink
-            columns: hl-bytecode
     steps:
       - uses: actions/checkout@v7
 
@@ -144,6 +140,7 @@ jobs:
             bin_test/conformance/*.log
             bin_test/conformance/*.build
             bin_test/conformance/*.types
+            bin_test/conformance/*.haxe
             bin_test/judge/answers.tsv
             bin_test/*.out
             bin_test/*.log

@@ -47,6 +47,10 @@ class Environment {
 	/** How often the set of modules has changed. */
 	public var revision(default, null):Int = 0;
 
+	/** Whether a later use tells the type of anything in its scripts that got a value out of `Dynamic` before, see `Origin.isGivenAnything`. */
+	@:allow(hxscript.runtime.Origin)
+	var isGivenLater:Bool = false;
+
 	/** The names of the functions whose answer some script compares with null, and the revision that was found out at. */
 	var compared:Null<Map<String, Bool>> = null;
 

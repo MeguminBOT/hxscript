@@ -38,4 +38,19 @@ class Listing {
 		return StringTools.endsWith(pattern,
 			'*') ? StringTools.startsWith(id, pattern.substr(0, pattern.length - 1)) : pattern == id;
 	}
+
+	/** @return The lines an answer such as `answers fails at 3-5,7: ...` names. */
+	public static function places(what:String):Array<Int> {
+		var named:EReg = ~/^answers (?:fails|differs) at ([0-9,-]+)/;
+		var out:Array<Int> = [];
+
+		if (named.match(what))
+			for (range in named.matched(1).split(',')) {
+				var ends:Array<Int> = [for (end in range.split('-')) Std.parseInt(end)];
+				for (at in ends[0]...ends[ends.length - 1] + 1)
+					out.push(at);
+			}
+
+		return out;
+	}
 }
