@@ -70,6 +70,9 @@ class Expr {
 
 	/** What the interpreter has worked out about it. */
 	public var site:Site = null;
+
+	/** How many stand before it in what is written there, once that was counted, see `Outline`. */
+	public var number:Int = -1;
 }
 
 /** The shape of every expression the interpreter can evaluate. */
@@ -177,9 +180,10 @@ enum ExprDef {
 /**
  * A function argument: name, optional type, optionality, default value, and rest (`...`) flag. `bare` is the type parameter
  * that is all the function itself knows of a type which the place it is written in tells. `isPlace` is whether one without a
- * type turned out to be a source position, once that was asked.
+ * type turned out to be a source position, once that was asked. `isNulled` is whether one with a default value has a question
+ * mark in front of it as well, which lets it be null later.
  */
-typedef Argument = {name:String, ?t:CType, ?opt:Bool, ?value:Expr, ?rest:Bool, ?bare:CType, ?isPlace:Bool};
+typedef Argument = {name:String, ?t:CType, ?opt:Bool, ?value:Expr, ?rest:Bool, ?bare:CType, ?isPlace:Bool, ?isNulled:Bool};
 
 /** A list of metadata entries. */
 typedef Metadata = Array<MetadataEntry>;

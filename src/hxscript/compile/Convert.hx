@@ -73,13 +73,69 @@ class Convert {
 	/**
 	 * @param term A value for the method of a list or a map that is declared to hold one kind and may hold others.
 	 * @param kind What the method is declared to take.
-	 * @return The value the way it is kept. Null, which no number and no condition is, becomes 0 or false.
+	 * @return The value the way it is kept. Null, which no number and no condition is, becomes 0 or false. One out of `Dynamic`
+	 *         has to be what is declared.
 	 */
 	public function kept(term:Term, kind:Kind):Term {
+		if (Types.isAnything(term.kind))
+			return to(term, kind);
+
 		var made:Term = towards(term, kind);
 		if (!Types.isBasic(kind) || made.kind == KNothing || made.isSure && !made.kind.match(KNull(_)) && !Types.isOpen(made.kind))
 			return made;
 		return body.helper('filled', [made, unset(kind, true)], Types.solid(made.kind), false);
+	}
+
+	/**
+	 * Makes a value fit a place that is only meant for one kind, such as an element of a list, a value of a map or a field of
+	 * a structure. Nobody looks at what is put there, so a script may keep something else in it.
+	 *
+	 * @param term The value.
+	 * @param kind What is declared for the place.
+	 * @param isFixed Whether the platform can hold nothing else there.
+	 * @return The value the way it is kept there. One that is surely something else is refused, as Haxe does it.
+	 */
+	public function stored(term:Term, kind:Kind, isFixed:Bool = false):Term {
+		if (isFixed || term.kind.match(KNothing | KNever | KVoid) || Types.isOpen(kind) || Types.isAbstract(kind) || Types.isAbstract(term.kind)
+			|| Types.isAnything(term.kind) || term.isSure && isSettled(term.kind, kind))
+			return to(term, kind, isFixed);
+
+		switch (Types.solid(kind)) {
+			case KCallable(takes, _): learned(term.kind, takes);
+			case _:
+		}
+		return kept(term, kind);
+	}
+
+	/** @return Whether it is certain that one kind is another, or that it is not. */
+	static function isSettled(from:Kind, to:Kind):Bool {
+		return switch (Types.fits(from, to)) {
+			case Yes: true;
+			case No: Types.fits(to, from) == No;
+			case Maybe: false;
+		}
+	}
+
+	/**
+	 * @param term A value.
+	 * @param kind What a function takes.
+	 * @param param Where it takes that.
+	 * @return The value in the form it is handed over.
+	 */
+	public inline function handed(term:Term, kind:Kind, param:Parameter):Term {
+		return param.isKept == true ? stored(term, kind) : to(term, kind, param.isHosted == true);
+	}
+
+	/**
+	 * @param term A value that may be null.
+	 * @param kind A number or a truth value.
+	 * @return It with 0 or false in the place of null. What is something else stays that.
+	 */
+	public function filled(term:Term, kind:Kind):Term {
+		var from:Kind = Types.solid(term.kind);
+		if (term.isSure && (Types.same(from, kind) || from == KInt && kind == KFloat) || from == KAny || from == KSealed)
+			return to(term, kind);
+		return body.helper('filled', [open(term), unset(kind, true)], from, false);
 	}
 
 	/**
@@ -96,9 +152,11 @@ class Convert {
 	 *
 	 * @param term The value.
 	 * @param kind What the type says.
+	 * @param isHosted Whether the host or the language itself takes it. A number or a truth value becomes the one that is
+	 *        taken there, as it does on every platform for a script that runs interpreted. What a script declares takes its own kind.
 	 * @return The value in the form the place takes, or the same when it fits already.
 	 */
-	public function to(term:Term, kind:Kind):Term {
+	public function to(term:Term, kind:Kind, isHosted:Bool = false):Term {
 		if (term.kind == KNever)
 			return term;
 		if (term.kind == KVoid && kind != KVoid)
@@ -119,24 +177,25 @@ class Convert {
 			case KSealed:
 				return term.as(KSealed, false);
 			case KNull(of):
-				return orNull(term, of);
+				return orNull(term, of, isHosted);
 			case KAbstract(_, _):
 				return body.abstracts.into(term, kind);
 			case _:
 		}
 
 		if (Types.isAbstract(term.kind))
-			return to(body.abstracts.outOf(term, kind), kind);
+			return to(body.abstracts.outOf(term, kind), kind, isHosted);
 		if (term.kind == KNothing)
 			return Types.isBasic(kind) ? unset(kind, true) : term.as(kind, true);
 
+		var isMade:Bool = isHosted || Types.isAnything(term.kind);
 		return switch (kind) {
-			case KInt: basic(term, KInt, 'int');
-			case KFloat: basic(term, KFloat, 'float');
-			case KBool: basic(term, KBool, 'bool');
+			case KInt: basic(term, KInt, isMade ? 'toInt' : 'int', isMade);
+			case KFloat: basic(term, KFloat, isMade ? 'toFloat' : 'float', isMade);
+			case KBool: basic(term, KBool, isMade ? 'toBool' : 'bool', isMade);
 			case KText if (Types.isAnything(term.kind)): body.helper('text', [term], KText);
 			case KText: basic(term, KText, 'string');
-			case KArray(_, _) | KMap(_, _) | KHost(_, _) | KStructure(_) if (Types.isAnything(term.kind)): term.as(Types.loosened(kind), false);
+			case KStructure(_) if (Types.isAnything(term.kind)): term.as(kind, false);
 			case KArray(of, isFixed): list(term, of, isFixed);
 			case KMap(key, _) if (Types.solid(term.kind).match(KMap(KNever | KOpen(_), _)) && !key.match(KNever | KOpen(_) | KUnknown | KAny | KSealed)):
 				body.helper('settled', [term, body.literals.newMap(key)], kind, term.isSure);
@@ -161,20 +220,20 @@ class Convert {
 	}
 
 	/** Makes a value fit where null may stand as well. */
-	function orNull(term:Term, of:Kind):Term {
+	function orNull(term:Term, of:Kind, isHosted:Bool):Term {
 		var wanted:Kind = Types.nullable(of);
 		if (term.kind == KNothing)
 			return term.as(wanted, true);
 		if (!Types.isBasic(of) && !Types.isAbstract(of))
-			return to(term, of);
+			return to(term, of, isHosted);
 		if (term.isSure && (Types.same(Types.solid(term.kind), of) || of == KFloat && Types.solid(term.kind) == KInt && term.kind != KInt))
 			return term.as(wanted, true);
 		if (term.isSure && !Types.isOpen(term.kind) && !term.kind.match(KNull(_)) || body.abstracts.isMade(term.kind, of))
-			return to(term, of).as(wanted, true);
+			return to(term, of, isHosted).as(wanted, true);
 
 		var held:Term = body.hold(term);
 		var made:Null<Term> = null;
-		var out:Array<Expr> = body.aside(() -> made = to(held, of));
+		var out:Array<Expr> = body.aside(() -> made = to(held, of, isHosted));
 		return body.joined(isNull(held), {out: [], term: body.nothing()}, {out: out, term: made}, null).as(wanted, true);
 	}
 
@@ -183,8 +242,8 @@ class Convert {
 		return body.mk(EBinop('==', term.e, body.mk(EIdent('null'))));
 	}
 
-	/** Makes a value a number, a text or a condition. */
-	function basic(term:Term, kind:Kind, by:String):Term {
+	/** Makes a value a number, a text or a condition, by a helper that takes numbers and truth values for each other where `isMade`. */
+	function basic(term:Term, kind:Kind, by:String, isMade:Bool = false):Term {
 		var from:Kind = Types.solid(term.kind);
 		if (term.isSure && Types.same(from, kind) && (kind == KText || !term.kind.match(KNull(_))))
 			return term.as(kind, true);
@@ -199,7 +258,7 @@ class Convert {
 		if (guarded != null)
 			return guarded;
 
-		return body.helper(by, [kind == KInt && from == KFloat ? open(term) : certain(term, kind)], kind);
+		return body.helper(by, [kind == KInt && from == KFloat || isMade && Types.isBasic(from) ? open(term) : certain(term, kind)], kind);
 	}
 
 	/** What is read of something that may be null gives nothing then, where a number or a condition is wanted. */
@@ -276,11 +335,20 @@ class Convert {
 
 	/** Makes sure that a value is of a class, an interface or an enum. */
 	function checked(term:Term, kind:Kind):Term {
-		var fit:Fit = Types.fits(term.kind, kind);
-		if (fit == Yes && term.isSure)
-			return term.kind.match(KNull(_)) ? term.as(Types.solid(term.kind), true) : term;
+		if (Types.fits(term.kind, kind) == Yes && term.isSure)
+			return isOfOne(Types.solid(term.kind), kind) ? (term.kind.match(KNull(_)) ? term.as(Types.solid(term.kind), true) : term) : term.as(kind, true);
 
 		return check(certain(term, kind), kind);
+	}
+
+	/** @return Whether two kinds are the same class, interface or enum, whatever their type parameters are. */
+	static function isOfOne(a:Kind, b:Kind):Bool {
+		return switch ([a, b]) {
+			case [KClass(x, _), KClass(y, _)]: x == y;
+			case [KInterface(x, _), KInterface(y, _)]: x == y;
+			case [KHost(x, _), KHost(y, _)]: x == y;
+			case _: a.getIndex() == b.getIndex();
+		}
 	}
 
 	/** @return A term that raises an error when a value is not of a class, an interface or an enum. */

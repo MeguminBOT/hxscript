@@ -68,7 +68,7 @@ class Iterators {
 		}
 		if (owner.hasField(name))
 			return owner.callField(v.boxed, name, []);
-		return owner.forwards(name) ? (v.below() : Dynamic) ?? v.boxed : null;
+		return owner.forwards(name) ? v.under() : null;
 	}
 
 	/** @return What walks a value of a script's abstract by index, when it has a length and `[]`, or null. */

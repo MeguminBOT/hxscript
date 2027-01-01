@@ -53,6 +53,12 @@ class ScriptedAbstractValue extends AbstractValue {
 		return owner.impl.interp.madeOf(__a, owner.beneath(given));
 	}
 
+	/** @return What it is underneath, which may be a value of another abstract. */
+	public function under():Dynamic {
+		var box:Null<ScriptedAbstractValue> = below();
+		return box == null ? __a : (box : Dynamic);
+	}
+
 	/**
 	 * @return What a function of its abstract runs on: the value underneath, as one of the abstract that is given for the type
 	 *         parameter its own one is declared over where that is so.

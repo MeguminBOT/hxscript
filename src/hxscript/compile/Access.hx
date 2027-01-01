@@ -57,22 +57,55 @@ class Access {
 		}
 	}
 
-	/** Puts a value somewhere. */
-	public function assign(target:Expr, e:Expr):Term {
+	/**
+	 * Puts a value somewhere.
+	 *
+	 * @param target The place as it is written.
+	 * @param e The value.
+	 * @param isDropped Whether nobody asks for what that gives.
+	 * @return What it gives. Null that a map was given is 0 or false there where it holds numbers or truth values, see `Origin.firmBack`.
+	 */
+	public function assign(target:Expr, e:Expr, isDropped:Bool = false):Term {
 		var from:Position = body.at;
 		if (isSafe(target))
 			return safely({e: EBinop('=', target, e), pos: from}, null);
 
 		var place:Place = placeOf(target);
 		var mark:Int = body.out.length;
-		var given:Term = body.value(e, place.takes ?? place.kind);
+		var given:Term = body.value(e, wantedIn(place, e));
 		body.at = from;
 		if (given.kind == KNever)
 			return given;
 
+		var isKeyed:Bool = place.isIndexed || isOfMap(place);
+		if (isBegun(place))
+			given = body.firmed(given, e, false, isKeyed);
+		else if (isKeyed && Types.mayBeNull(given.kind))
+			place.isOpen = place.isOpen || body.isHandedOn(e);
 		given = place.fitted(given);
 		place.keep(mark);
-		return place.write(given);
+		var made:Term = place.write(given);
+		return isKeyed && !isDropped && (place.isOpen || Types.mayBeNull(made.kind)) ? body.withoutNull(made, target, true) : made;
+	}
+
+	/** @return Whether a place is the value of a key in a map. */
+	static inline function isOfMap(place:Place):Bool {
+		return place.parts.length > 0 && Types.solid(place.parts[0].kind).match(KMap(_, _));
+	}
+
+	/**
+	 * @return What is wanted of something that is put in a place. That is nothing for a choice where a map or a function of an
+	 *         abstract takes a value of an abstract: Haxe looks for that function by what is written, and converts it as a whole.
+	 */
+	static function wantedIn(place:Place, e:Expr):Null<Kind> {
+		var wanted:Kind = place.takes ?? place.kind;
+		var isServed:Bool = place.isIndexed || isOfMap(place);
+		return isServed && Types.isAbstract(wanted) && ExprTools.isChoice(e) ? null : wanted;
+	}
+
+	/** @return Whether only what a place began with tells what it holds, and not what is known of it here. */
+	static inline function isBegun(place:Place):Bool {
+		return place.local == null ? Types.isOpen(place.kind) : !place.local.isWritten;
 	}
 
 	/** Works out something with what a place holds, and puts it back there. */
@@ -96,7 +129,13 @@ class Access {
 		body.keep(terms, 1, mark);
 
 		var made:Null<Term> = Types.isAbstract(now.kind) ? body.abstracts.change(op, place, terms) : null;
-		return made ?? place.write(place.fitted(body.operators.apply(op, terms[0], terms[1])));
+		if (made != null)
+			return made;
+
+		made = body.operators.between(op, terms, target, e);
+		if (op == '+' && Types.isAnything(terms[1].kind) && isBegun(place) && Types.solid(body.told(target) ?? KUnknown) == KInt)
+			made = body.convert.to(made.as(KAny, false), KInt);
+		return place.write(place.fitted(made));
 	}
 
 	/** @return What a place that is about to be changed holds. Of two direct accesses the write is the first. */
@@ -117,8 +156,10 @@ class Access {
 		var held:Term = body.hold(now);
 		var made:Null<Term> = null;
 		var out:Array<Expr> = body.aside(function():Void {
-			var given:Term = body.value(e, place.kind);
+			var given:Term = body.value(e, wantedIn(place, e));
 			body.at = from;
+			if (isBegun(place))
+				given = body.firmed(given, e, false, place.isIndexed || isOfMap(place));
 			made = given.kind == KNever ? given : place.write(place.fitted(given));
 		});
 
@@ -146,8 +187,9 @@ class Access {
 
 		if (now.isSure && now.kind.match(KNull(_)))
 			now = body.convert.to(now, Types.solid(now.kind));
+		now = body.operators.counted(now, target);
 		var old:Term = isPrefix ? now : body.hold(now);
-		var next:Term = body.operators.apply(by > 0 ? '+' : '-', old, body.whole(1));
+		var next:Term = body.operators.between(by > 0 ? '+' : '-', [old, body.whole(1)], target, target);
 		var made:Term = place.write(place.fitted(next));
 		if (isPrefix)
 			return made;
@@ -404,9 +446,11 @@ class Access {
 		if (name == 'new')
 			return fixed(body.calls.maker(type));
 		var found:Null<Named> = body.names.staticOf(type, name);
-		if (found == null)
-			throw new Unsupported('${TypeTools.pathOf(type)} has no field $name', body.at);
-		return named(name, found);
+		if (found != null)
+			return named(name, found);
+		if (body.calls.isBrought(KType(type), name))
+			return fixed(body.calls.brought(typeTerm(type), name));
+		throw new Unsupported('${TypeTools.pathOf(type)} has no field $name', body.at);
 	}
 
 	/**
@@ -424,6 +468,18 @@ class Access {
 		return made;
 	}
 
+	/** @return What a member holds that an object of a script's class or behind a script's interface has, or null when it has none. */
+	public function kindIn(owner:Kind, name:String):Null<Kind> {
+		return switch (Types.solid(owner)) {
+			case KClass(type, params):
+				var holder:Null<Shape> = body.world.shapeOf(type).holderOf(name);
+				holder == null ? null : Types.substitute(body.world.held(holder, holder.members.get(name)),
+					Types.bind(holder.declaration().params, Types.asBase(type, params, holder.type) ?? []));
+			case KInterface(type, params): Types.memberKind(type, params, name);
+			case _: null;
+		}
+	}
+
 	/** Finds a field like `member`, for one that is no access of its own. */
 	public function memberOf(owner:Term, name:String):Place {
 		switch (Types.solid(owner.kind)) {
@@ -435,7 +491,7 @@ class Access {
 				var holder:Null<Shape> = body.world.shapeOf(type).holderOf(name);
 				if (holder != null)
 					return ofInstance(owner, holder, holder.members.get(name), Types.asBase(type, params, holder.type) ?? []);
-				if (body.world.shapeOf(type).host == null)
+				if (body.world.shapeOf(type).host == null && !body.calls.isBrought(owner.kind, name))
 					throw new Unsupported('${type.path} has no field $name', body.at);
 				return open(owner, name);
 			case KInterface(type, params):
@@ -444,8 +500,8 @@ class Access {
 				var kind:Null<Kind> = shape.kindOf(name);
 				if (kind == null)
 					return open(owner, name);
-				return new Place(body, [owner], kind, parts -> body.make(EField(parts[0].e, name, false), kind, false),
-					(parts, v) -> store(parts[0], name, v, kind));
+				return kept(new Place(body, [owner], kind, parts -> body.make(EField(parts[0].e, name, false), kind, false),
+					(parts, v) -> store(parts[0], name, v, kind)));
 			case KAbstract(_, _):
 				return body.abstracts.member(owner, name);
 			case KParameter(_, by) if (by != null):
@@ -476,16 +532,20 @@ class Access {
 		if (known != null && owner.isSure)
 			return new Place(body, [owner], known, parts -> guarded(parts[0], o -> body.make(EField(o.e, name, false), known, !Types.isUnplaced(known))), null);
 
-		if (known == null && !Types.isOpen(owner.kind) && body.calls.isBrought(owner.kind, name))
+		var isOpen:Bool = Types.isOpen(owner.kind);
+		var holders:Array<Dynamic> = known == null ? body.calls.holdersOf(owner.kind, name) : [];
+		if (holders.length > 0 && (!isOpen || body.calls.forAnything(owner.kind, name) != null))
 			return fixed(body.calls.brought(owner, name));
 
 		var kind:Kind = known ?? told(Known.hosted(owner.kind, name, body.shape.scope), Known.isFilled(owner.kind)) ?? Types.within(owner.kind);
 		var made:Place = null;
-		made = new Place(body, [owner], kind, parts -> isPacking(name, kind) && !made.isBare ? body.helper('valueOf', [parts[0], body.text(name)], kind, false)
+		made = new Place(body, [owner], kind, parts -> holders.length > 0 ? body.helper('eitherOf', [parts[0], body.text(name)].concat(body.calls.asked(name, holders)), kind, false)
+			: isPacking(name, kind) && !made.isBare ? body.helper('valueOf', [parts[0], body.text(name)], kind, false)
 			: straight(made, body.make(EField(parts[0].e, name, false), kind, false)),
 			(parts, v) -> made.isBare && !(made.isLeft && isGiven(owner.kind, name))
 				? body.make(EBinop('=', straight(made, body.make(EField(parts[0].e, name, false), v.kind)).e, v.e), v.kind, v.isSure)
 				: store(parts[0], name, v, KUnknown));
+		made.isHosted = true;
 		return made;
 	}
 
@@ -715,6 +775,7 @@ class Access {
 					at = straight(made, at);
 				body.make(EBinop('=', at.e, v.e), v.kind, v.isSure);
 			});
+		made.isHosted = true;
 		return made;
 	}
 
@@ -863,7 +924,7 @@ class Access {
 			case KArray(of, isFixed) if (owner.isSure):
 				var isSure:Bool = isFixed && isStoredAs(of);
 				of = Types.kept(of);
-				return new Place(body, [owner, body.convert.to(index, KInt)], of, function(parts:Array<Term>):Term {
+				var made:Place = new Place(body, [owner, body.convert.to(index, KInt, true)], of, function(parts:Array<Term>):Term {
 					var gap:Gap = list == null ? GNull : gapOf(list, at, of, true);
 					if (gap == GNull && list != null && isSure && Types.isBasic(Types.plain(of)))
 						return indexing('sought', parts, Types.nullable(of), true);
@@ -874,17 +935,20 @@ class Access {
 					return gap == GNull ? body.make(EBinop('=', body.mk(EArray(parts[0].e, parts[1].e)), v.e), of, isSure && v.isSure)
 						: indexing('place', [parts[0], parts[1], v, toldOf(gap, of)], of, false);
 				});
+				made.isHosted = isFixed;
+				made.isKept = !(isFixed && isStoredAs(of));
+				return made;
 
 			case KMap(key, of) if (owner.isSure):
 				of = Types.kept(of);
-				return new Place(body, [owner, body.convert.to(index, key)], of,
+				return kept(new Place(body, [owner, body.convert.to(index, key, true)], of,
 					parts -> body.make(ECall(body.mk(EField(parts[0].e, 'get', false)), [parts[1].e]), of, false), function(parts:Array<Term>, v:Term):Term {
 						parts[0] = body.hold(parts[0]);
 						parts[1] = body.hold(parts[1]);
 						var held:Term = body.hold(v);
 						body.put(ECall(body.mk(EField(parts[0].e, 'set', false)), [parts[1].e, held.e]));
 						return held;
-					});
+					}));
 
 			case KNever:
 				return fixed(owner);
@@ -896,15 +960,21 @@ class Access {
 					case _: index;
 				}
 				var isList:Bool = list != null && kind.match(KUnknown | KArray(_, _) | KParameter(_, _));
-				return new Place(body, [owner, body.convert.open(key)], of, function(parts:Array<Term>):Term {
+				return kept(new Place(body, [owner, body.convert.open(key)], of, function(parts:Array<Term>):Term {
 					var gap:Gap = isList ? gapOf(list, at, of, true) : GNull;
 					return gap == GNull ? indexing('get', parts, of, false) : indexing('find', [parts[0], parts[1], toldOf(gap, of)], of, false);
 				}, function(parts:Array<Term>, v:Term):Term {
 					var gap:Gap = isList ? gapOf(list, at, of, false) : GNull;
 					return gap == GNull ? indexing('set', [parts[0], parts[1], v], v.kind, false)
 						: indexing('store', [parts[0], parts[1], v, toldOf(gap, of)], v.kind, false);
-				});
+				}));
 		}
+	}
+
+	/** @return The place, marked as one that only stores what is put there. */
+	static function kept(place:Place):Place {
+		place.isKept = true;
+		return place;
 	}
 
 	/** @return A call of one of the functions of `Indexing`. */

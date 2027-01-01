@@ -19,10 +19,16 @@ class Shapes {
 	public static var any(default, null):Bool = false;
 
 	/** The `Variable.castState` of a variable whose type is the first one in `noted`, the next ones count down from it. */
-	static inline var FIRST:Int = -3;
+	static inline var FIRST:Int = -4;
 
-	/** The types noted on variables. */
+	/** The types noted on variables, with what the literals they began with say of their numbers. */
 	static var noted:Array<CType> = [];
+
+	/** The same without that, which is null where nothing else was noted. */
+	static var plain:Array<Null<CType>> = [];
+
+	/** Whether `typeOf` answers what literals say of their numbers as well, which only tells how those are calculated with. */
+	public static var isCounting:Bool = false;
 
 	/** The type of a variable of which only that is known. */
 	static var FLOAT:CType = CTPath(['Float'], null);
@@ -167,12 +173,12 @@ class Shapes {
 	 * @param v The value.
 	 */
 	public static function keep(l:Variable, v:Dynamic):Void {
-		if (l.t != null || l.castState != -1)
+		if (l.t != null || !isFree(l))
 			return;
 
 		var t:Null<CType> = of(v);
 		if (t != null)
-			l.castState = stateOf(t);
+			mark(l, t);
 	}
 
 	/**
@@ -182,8 +188,13 @@ class Shapes {
 	 * @param t The type, with full paths.
 	 */
 	public static function mark(l:Variable, t:CType):Void {
-		if (l.t == null && l.castState == -1)
-			l.castState = stateOf(t);
+		if (l.t == null && isFree(l))
+			l.castState = l.castState > FIRST ? stateOf(t) : stateFor(t, joined(t, noted[FIRST - l.castState]));
+	}
+
+	/** @return Whether nothing is noted on a variable but what a literal says of its numbers. */
+	public static inline function isFree(l:Variable):Bool {
+		return l.castState == -1 || Numbers.VAGUE && (l.castState == Variable.UNSURE || l.castState <= FIRST && plain[FIRST - l.castState] == null);
 	}
 
 	/** What `join` made of two of them, by where these are in `noted`. */
@@ -202,7 +213,7 @@ class Shapes {
 		var key:Int = (FIRST - l.castState) * 65536 + (FIRST - state);
 		var made:Null<Int> = joins.get(key);
 		if (made == null) {
-			made = stateOf(joined(noted[FIRST - l.castState], noted[FIRST - state]));
+			made = stateFor(plain[FIRST - l.castState], joined(noted[FIRST - l.castState], noted[FIRST - state]));
 			joins.set(key, made);
 		}
 		l.castState = made;
@@ -292,8 +303,11 @@ class Shapes {
 		var names:Array<String> = [name];
 		var given:Array<CType> = [t];
 		for (i => one in noted)
-			if (TypeParams.mentions(one))
+			if (TypeParams.mentions(one)) {
 				noted[i] = TypeParams.filled(one, names, given);
+				if (plain[i] != null)
+					plain[i] = TypeParams.filled(plain[i], names, given);
+			}
 		for (i in 0...KEPT)
 			if (kinds[i] != null && TypeParams.mentions(kinds[i]))
 				kinds[i] = TypeParams.filled(kinds[i], names, given);
@@ -310,7 +324,7 @@ class Shapes {
 
 	/** @return The type noted on a variable that is declared without one, or null. */
 	public static inline function markOf(l:Variable):Null<CType> {
-		return isMarked(l) ? noted[FIRST - l.castState] : null;
+		return isMarked(l) ? plain[FIRST - l.castState] : null;
 	}
 
 	/** The type `stateOf` was asked for last, and what it answered. */
@@ -326,17 +340,41 @@ class Shapes {
 		if (isOne(lastAsked, t))
 			return lastState;
 
-		var printer:Printer = new Printer();
-		printer.isNaming = true;
-		var name:String = printer.typeToString(t);
+		lastAsked = t;
+		return lastState = stateFor(t, t);
+	}
+
+	/**
+	 * @param t What a literal says of its numbers.
+	 * @return The `Variable.castState` of a variable that begins with it, which is known by nothing else.
+	 */
+	public static inline function stateOfNumbers(t:CType):Int {
+		return stateFor(null, t);
+	}
+
+	/**
+	 * @param t The type of a variable, or null when nothing tells it.
+	 * @param full The same with what a literal says of its numbers.
+	 * @return The `Variable.castState` for both.
+	 */
+	static function stateFor(t:Null<CType>, full:CType):Int {
+		var name:String = nameOf(full);
+		if (t != full)
+			name = '$name of ${t == null ? '' : nameOf(t)}';
 		var place:Null<Int> = places.get(name);
 		if (place == null) {
-			place = noted.push(t) - 1;
+			place = noted.push(full) - 1;
+			plain.push(t);
 			places.set(name, place);
 		}
+		return FIRST - place;
+	}
 
-		lastAsked = t;
-		return lastState = FIRST - place;
+	/** @return A type as it is written. */
+	static function nameOf(t:CType):String {
+		var printer:Printer = new Printer();
+		printer.isNaming = true;
+		return printer.typeToString(t);
 	}
 
 	/**
@@ -347,7 +385,7 @@ class Shapes {
 		if (l.t != null)
 			return l.t;
 		if (l.castState <= FIRST)
-			return noted[FIRST - l.castState];
-		return l.castState == Variable.FLOATING ? FLOAT : null;
+			return (isCounting ? noted : plain)[FIRST - l.castState];
+		return l.castState == Variable.FLOATING || isCounting && l.castState == Variable.UNSURE ? FLOAT : null;
 	}
 }

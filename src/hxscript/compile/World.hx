@@ -8,6 +8,7 @@ import hxscript.compile.Kind;
 import hxscript.lib.stdlib.Abstracts;
 import hxscript.runtime.Border;
 import hxscript.runtime.Interp;
+import hxscript.runtime.Nulled;
 import hxscript.runtime.Reference;
 import hxscript.syntax.Expr;
 import hxscript.types.IScriptedType;
@@ -130,40 +131,53 @@ class World {
 	 * @param kind What that is.
 	 * @param frame The function it stands in.
 	 * @param isAll Whether type parameters nothing is known of are left open too, not only what nothing was put in yet.
+	 * @param tell Tells what it is by all that is written, or null where that does not.
 	 * @return It with what its uses tell of what it does not say itself.
 	 */
-	public function opened(e:Expr, kind:Kind, frame:Frame, isAll:Bool):Kind {
+	public function opened(e:Expr, kind:Kind, frame:Frame, isAll:Bool, tell:Void->Null<Kind>):Kind {
 		var all:Null<Array<Slot>> = slots.get(e);
 		var at:Int = 0;
+		var isAsked:Bool = false;
+		var whole:Null<Kind> = null;
 
-		function next():Kind {
+		function next(way:Kind->Null<Kind>):Kind {
 			if (all == null)
 				slots.set(e, all = []);
 			if (at == all.length)
 				all.push(new Slot(this));
+			if (!isAsked) {
+				isAsked = true;
+				whole = tell();
+			}
 			var slot:Slot = all[at++];
-			slot.frame = frame;
+			slot.start(frame);
+			slot.foretell(whole == null ? null : way(whole));
 			return Types.settled(KOpen(slot));
 		}
 
-		function each(kind:Kind):Kind {
+		function each(kind:Kind, way:Kind->Null<Kind>):Kind {
+			inline function part(of:Kind, at:Int):Kind {
+				var step:Kind->Null<Kind> = whole -> Types.paramAt(way(whole), at);
+				return of == KUnknown && isAll ? next(step) : each(of, step);
+			}
+
 			return switch (kind) {
-				case KNever: next();
-				case KNull(of): Types.nullable(each(of));
-				case KArray(of, isFixed): Types.listOf(of, each(of), isFixed);
+				case KNever: next(way);
+				case KNull(of): Types.nullable(each(of, way));
+				case KArray(of, isFixed): Types.listOf(of, each(of, whole -> Types.paramAt(way(whole), 0)), isFixed);
 				case KMap(key, of):
-					var by:Kind = each(key);
-					KMap(by, each(of));
-				case KClass(type, params): KClass(type, [for (param in params) param == KUnknown && isAll ? next() : each(param)]);
-				case KHost(path, params): KHost(path, [for (param in params) param == KUnknown && isAll ? next() : each(param)]);
+					var by:Kind = each(key, whole -> Types.paramAt(way(whole), 0));
+					KMap(by, each(of, whole -> Types.paramAt(way(whole), 1)));
+				case KClass(type, params): KClass(type, [for (i => param in params) part(param, i)]);
+				case KHost(path, params): KHost(path, [for (i => param in params) part(param, i)]);
 				case _: kind;
 			}
 		}
 
 		return switch (kind) {
 			case KNever: kind;
-			case KNothing: Types.nullable(next());
-			case _: each(kind);
+			case KNothing: Types.nullable(next(whole -> whole));
+			case _: each(kind, whole -> whole);
 		}
 	}
 
@@ -419,7 +433,9 @@ class World {
 				loose.exists(holder.path + ' ' + field.name) ? Types.loosened(kind) : kind;
 			case KVar(v): taught.get(v) ?? ask(holder, field, function(_):Kind {
 					var kind:Kind = v.expr == null ? KUnknown : new Body(this, holder, field.access.contains(AStatic), field.name).kindOf(v.expr);
-					return ScriptedClass.isConstantField(field) ? kind : Types.kept(kind);
+					var world:Null<Environment> = holder.scope.environment;
+					return ScriptedClass.isConstantField(field) ? kind
+						: Types.holding(Types.kept(kind), world == null ? 0 : world.nothings().at(Nulled.key(holder.type, field.name)));
 				});
 		}
 	}

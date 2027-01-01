@@ -17,6 +17,9 @@ class Place {
 	/** What is wanted for it, where writing it does the conversions itself, or null. */
 	public var takes:Null<Kind> = null;
 
+	/** Whether it is an element that functions of an abstract read and write. */
+	public var isIndexed:Bool = false;
+
 	/** The declaration of the field it is, when no type is written there. */
 	public var from:Null<{}> = null;
 
@@ -25,6 +28,12 @@ class Place {
 
 	/** Whether it is read and written without its accessors, which `@:bypassAccessor` asks for. */
 	public var isBare:Bool = false;
+
+	/** Whether the host declares it, so that a number or a truth value becomes the one it holds. */
+	public var isHosted:Bool = false;
+
+	/** Whether what is put there is only stored, so that a script may put anything there, see `Convert.stored`. */
+	public var isKept:Bool = false;
 
 	/** Whether what it holds came from a getter. */
 	public var isGot:Bool = false;
@@ -99,7 +108,9 @@ class Place {
 		}
 		if (local != null)
 			return body.fitted(local, v);
-		return body.convert.to(v, isOpen && Types.isBasic(kind) ? KNull(kind) : kind);
+
+		var wanted:Kind = isOpen && Types.isBasic(Types.plain(kind)) ? KNull(kind) : kind;
+		return isOpen || isKept ? body.convert.stored(v, wanted) : body.convert.to(v, wanted, isHosted);
 	}
 
 	/** Makes it possible to get there twice without working out anything twice. */

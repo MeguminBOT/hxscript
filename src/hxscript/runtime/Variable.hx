@@ -101,6 +101,9 @@ class Variable {
 	/** The `castState` of a variable without a declared type that Haxe would type as `Float`. */
 	public static inline var FLOATING:Int = -2;
 
+	/** The same where the value was a whole one that only its text says that of, see `Numbers.isUnsure`. That decides how it is calculated with alone. */
+	public static inline var UNSURE:Int = -3;
+
 	/** Whether the binding is `final`. */
 	public var isFinal:Bool = false;
 

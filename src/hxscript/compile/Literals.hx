@@ -4,6 +4,7 @@ package hxscript.compile;
 import hxscript.compile.Frame.Finding;
 import hxscript.compile.Frame.Local;
 import hxscript.compile.Kind;
+import hxscript.runtime.Nulled;
 import hxscript.syntax.Expr;
 import hxscript.types.ScriptedClass;
 import hxscript.types.StructInit;
@@ -93,11 +94,12 @@ class Literals {
 			return {name: id, opt: true};
 		}
 
+		var found:Null<Finding> = isWritten ? null : body.frame.finding(arg);
 		if (param.opt) {
 			body.declare(arg.name, {
 				id: id,
-				kind: Types.loosened(param.kind),
-				isSure: isKnown,
+				kind: found?.kind ?? Types.loosened(param.kind),
+				isSure: found?.isSure ?? isKnown,
 				from: arg,
 				isWritten: isWritten,
 				isLeft: !isWritten && arg.value == null,
@@ -120,7 +122,14 @@ class Literals {
 			case _:
 		}
 
-		var local:Local = {id: id, kind: param.kind, isSure: isKnown, from: arg, isWritten: isWritten, isSteady: !body.frame.changes(arg.name)};
+		var local:Local = {
+			id: id,
+			kind: found?.kind ?? param.kind,
+			isSure: found?.isSure ?? isKnown,
+			from: arg,
+			isWritten: isWritten,
+			isSteady: !body.frame.changes(arg.name)
+		};
 		body.declare(arg.name, local);
 		return {name: id, t: body.slotOf(local)};
 	}
@@ -162,7 +171,7 @@ class Literals {
 
 	/** @return What a function without a name does, takes and answers. */
 	public function closure(args:Array<Argument>, e:Expr, ret:Null<CType>, want:Null<Kind>):Term {
-		var params:Array<Parameter> = body.world.parameters(args, body.shape.scope);
+		var params:Array<Parameter> = body.taking(args, e);
 		var gives:Null<Kind> = ret == null ? null : Types.kindOf(ret, body.shape.scope);
 
 		switch (want == null ? KUnknown : Types.solid(want)) {
@@ -213,7 +222,7 @@ class Literals {
 	 * @param ret What it answers, as it is written.
 	 */
 	public function named(e:Expr, args:Array<Argument>, work:Expr, name:String, ret:Null<CType>):Void {
-		var params:Array<Parameter> = body.world.parameters(args, body.shape.scope);
+		var params:Array<Parameter> = body.taking(args, work);
 		var gives:Null<Kind> = ret == null ? null : Types.kindOf(ret, body.shape.scope);
 		var local:Local = body.newLocal(name, e, KCallable(params, gives ?? KUnknown), true, true);
 
@@ -279,7 +288,8 @@ class Literals {
 
 			var given:Null<Expr> = i < args.length ? args[i] : null;
 			if (i == 0 && first != null) {
-				passed.push(body.hold(body.convert.to(first, param.kind)));
+				Types.infer(param.kind, first.kind, known, body.access.kindIn);
+				passed.push(body.hold(body.convert.handed(first, Types.substitute(param.kind, known), param)));
 			} else if (given == null && param.opt && first == null && !isMaker) {
 				passed.push(body.nothing());
 			} else if (given == null || given.e.match(EIdent('_'))) {
@@ -290,8 +300,8 @@ class Literals {
 			} else {
 				var kind:Kind = Types.substitute(param.kind, known);
 				var term:Term = body.value(given, kind);
-				Types.infer(param.kind, term.kind, known);
-				passed.push(body.hold(body.convert.to(term, kind)));
+				Types.infer(param.kind, term.kind, known, body.access.kindIn);
+				passed.push(body.hold(body.convert.handed(term, kind, param)));
 				body.at = from;
 			}
 		}
@@ -322,14 +332,22 @@ class Literals {
 			else if (term.kind == KVoid)
 				throw new Unsupported('a field is given the result of something that has none', body.at);
 
-		var held:Array<{name:String, kind:Kind}> = [for (i => field in fields) {name: field.name, kind: terms[i].kind == KNothing ? body.world.opened(field.e, KNothing, body.frame, false) : Types.kept(terms[i].kind)}];
+		var world:Null<Environment> = body.shape.scope.environment;
+		var held:Array<{name:String, kind:Kind}> = [
+			for (i => field in fields)
+				{
+					name: field.name,
+					kind: terms[i].kind == KNothing ? begun(field.e)
+						: Types.holding(Types.kept(terms[i].kind), world == null ? 0 : world.nothings().at(Nulled.STRUCTURE + field.name))
+				}
+		];
 		return body.make(EObject([for (i => field in fields) {name: field.name, e: body.convert.open(terms[i]).e}]), KStructure(Structure.of(held)));
 	}
 
 	/** Reads a value for a field of a structure. Where the type of that leaves something open, the value tells what it is. */
 	function placed(e:Expr, wanted:Null<Kind>):Term {
 		if (wanted == null || wanted.match(KParameter(_)))
-			return body.value(e);
+			return body.firmed(body.value(e), e);
 
 		var given:Term = body.value(e, wanted);
 		var made:Term = body.convert.to(given, wanted);
@@ -360,7 +378,7 @@ class Literals {
 			}
 
 			var kind:Kind = takes[places[i]].opt ? Types.nullable(takes[places[i]].kind) : takes[places[i]].kind;
-			var term:Term = body.convert.to(body.value(field.e, kind), kind);
+			var term:Term = body.convert.handed(body.value(field.e, kind), kind, takes[places[i]]);
 			if (term.kind == KNever)
 				return term;
 			var name:String = 'field ' + field.name;
@@ -396,8 +414,9 @@ class Literals {
 		}
 
 		var from:Position = body.at;
+		var isStored:Bool = of != null && isFixed && Access.isStoredAs(of);
 		var terms:Array<Term> = body.several([
-			for (e in list) () -> of == null ? body.convert.loosely(body.value(e), declared) : body.convert.to(body.value(e, of), of)
+			for (e in list) () -> of == null ? body.convert.loosely(body.firmed(body.value(e), e), declared) : body.convert.stored(body.value(e, of), of, isStored)
 		]);
 		body.at = from;
 
@@ -412,7 +431,12 @@ class Literals {
 
 		if (of != null)
 			return body.make(EArrayDecl([for (term in terms) body.convert.open(term).e]), KArray(of, isFixed));
-		return body.make(EArrayDecl([for (term in terms) body.convert.towards(term, joined).e]), KArray(Types.kept(joined), false));
+		return body.make(EArrayDecl([for (term in terms) body.convert.towards(term, joined).e]), KArray(joined == KNothing ? begun(list[0]) : Types.kept(joined), false));
+	}
+
+	/** @return What a place in a literal holds that begins with null: what a script puts there later tells. */
+	function begun(e:Expr):Kind {
+		return body.world.opened(e, KNothing, body.frame, false, () -> body.told(e));
 	}
 
 	/** @return What `[]` is where something is wanted. */
@@ -457,8 +481,8 @@ class Literals {
 		for (e in list)
 			switch (e.e) {
 				case EBinop('=>', k, v):
-					reads.push(() -> key == null ? body.value(k) : body.convert.to(body.value(k, key), key));
-					reads.push(() -> of == null ? body.convert.loosely(body.value(v), declared) : body.convert.to(body.value(v, of), of));
+					reads.push(() -> key == null ? body.firmed(body.value(k), k) : body.convert.to(body.value(k, key), key));
+					reads.push(() -> of == null ? body.convert.loosely(body.firmed(body.value(v), v), declared) : body.convert.stored(body.value(v, of), of));
 				case _:
 					throw new Unsupported('a value without a key in a map', e.pos);
 			}
@@ -480,7 +504,10 @@ class Literals {
 				values = Types.join(values, term.kind);
 		}
 
-		var kind:Kind = KMap(key ?? Types.kept(keys), of ?? Types.kept(values));
+		var kind:Kind = KMap(key ?? Types.kept(keys), of ?? (values == KNothing ? begun(switch (list[0].e) {
+			case EBinop(_, _, v): v;
+			case _: list[0];
+		}) : Types.kept(values)));
 		var isPlain:Bool = isSure && switch (Types.plain(key ?? keys)) {
 			case KText | KInt: true;
 			case _: false;

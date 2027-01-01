@@ -45,8 +45,12 @@ class Shape {
 	/** The class of the host at the end of the line of bases, or null. */
 	public var host(default, null):Null<Class<Dynamic>>;
 
-	/** Tells the types of what is written in it, as the interpreter does. */
-	public var origin(default, null):Origin;
+	/** Tells the type of something that is written in it. The interpreter asks the same one. */
+	public var origin(get, never):Origin;
+
+	inline function get_origin():Origin {
+		return type.telling();
+	}
 
 	/**
 	 * @param type The class.
@@ -62,7 +66,6 @@ class Shape {
 		scope = type.interp;
 
 		host = type.hostClass();
-		origin = new Origin(scope, type);
 
 		for (field in type.decl.fields)
 			if (field.access.contains(AStatic))

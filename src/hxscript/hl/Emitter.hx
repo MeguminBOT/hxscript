@@ -1670,6 +1670,8 @@ class Emitter {
 		}
 
 		var host:Null<String> = layout.hostOf(form.plan);
+		if (host != null)
+			nativeOf(host);
 		if (host == null || !layout.isHosted(form.plan, name))
 			throw refusal('super.$name, which no base class has');
 		if (Loader.fieldKind(layout.typeOf(host), name) >= 0)

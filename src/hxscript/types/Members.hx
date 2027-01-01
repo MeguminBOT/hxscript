@@ -181,6 +181,11 @@ class Members {
 			}
 	}
 
+	/** @return What a class or an interface of the host extends, with what it gives for the type parameters of that. */
+	public static function basesOf(path:String):Array<CType> {
+		return find(path)?.above ?? [];
+	}
+
 	/** @return Whether an interface of the host is another one or extends it, both named by their paths. */
 	public static function leads(from:String, to:String):Bool {
 		if (from == to)

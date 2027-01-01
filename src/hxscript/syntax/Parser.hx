@@ -326,7 +326,7 @@ class Parser extends Lexer {
 							case [TComma, EIdent(v)]:
 								return parseLambda([{name: v, t: t}], pmin(e));
 							case [TOp("="), EIdent(v)]:
-								var args:Array<Argument> = [{name: v, t: t, opt: true, value: parseExpr()}];
+								var args:Array<Argument> = [leftOut({name: v, t: t, opt: true}, parseExpr())];
 
 								tk = token();
 								if (tk != TComma)
@@ -448,7 +448,8 @@ class Parser extends Lexer {
 	}
 
 	/**
-	 * Reads an expression as the argument of an arrow function that it turned out to be.
+	 * Reads an expression as the first argument of an arrow function that it turned out to be. Haxe takes one with a default value for one that
+	 * has a question mark in front of it as well.
 	 *
 	 * @param e The expression.
 	 * @return The argument, or null where it cannot be one.
@@ -458,9 +459,24 @@ class Parser extends Lexer {
 			case EIdent(v): {name: v};
 			case EParent(inner): argumentOf(inner);
 			case ECheckType(expr(_) => EIdent(v), t): {name: v, t: t};
-			case EBinop("=", expr(_) => EIdent(v), value): {name: v, opt: true, value: value};
+			case EBinop("=", expr(_) => EIdent(v), value): leftOut({name: v, opt: true}, value);
 			case _: null;
 		}
+	}
+
+	/**
+	 * @param arg An argument.
+	 * @param value What it is when it is left out, as it is written.
+	 * @return The argument with that. The word null says no more than that it may be left out.
+	 */
+	static function leftOut(arg:Argument, value:Expr):Argument {
+		if (!value.e.match(EIdent('null'))) {
+			arg.value = value;
+			if (arg.opt == true)
+				arg.isNulled = true;
+		}
+		arg.opt = true;
+		return arg;
 	}
 
 	/**
@@ -1187,8 +1203,7 @@ class Parser extends Lexer {
 					if (maybe(TOp("="))) {
 						if (rest)
 							error(ECustom('Rest argument cannot have default value'), tokenMin, tokenMax);
-						arg.value = parseExpr();
-						arg.opt = true;
+						leftOut(arg, parseExpr());
 					}
 				}
 

@@ -116,8 +116,8 @@ class Loops {
 		switch (plain(it).e) {
 			case EBinop('...', lo, hi):
 				var ends:Array<Term> = body.several([
-					() -> body.convert.to(body.value(lo, KInt), KInt),
-					() -> body.convert.to(body.value(hi, KInt), KInt)
+					() -> body.convert.to(body.value(lo, KInt), KInt, true),
+					() -> body.convert.to(body.value(hi, KInt), KInt, true)
 				]);
 				body.at = from;
 				var max:Term = body.isSteady(ends[1]) ? ends[1] : null;
@@ -164,7 +164,7 @@ class Loops {
 				var steps:Term = walker(walked, false);
 				var isBrought:Bool = steps.kind != walked.kind && !isPlain(steps);
 				byStep(steps, function(item:Term):Void {
-					give(name, e, kind.match(KText) && !isBrought ? item.as(KInt, true) : item);
+					give(name, e, kind.match(KText) && !isBrought ? item.as(KInt, true) : body.withoutNull(item, it, false));
 					work();
 				}, isBrought ? KUnknown : by?.of ?? Types.elementOf(kind));
 		}
@@ -218,7 +218,7 @@ class Loops {
 				byStep(steps, function(item:Term):Void {
 					var pair:Term = body.hold(item);
 					give(key, items, body.make(EField(pair.e, 'key', false), keys, false));
-					give(name, e, body.make(EField(pair.e, 'value', false), of, false));
+					give(name, e, body.withoutNull(body.make(EField(pair.e, 'value', false), of, false), items, false));
 					work();
 				}, KUnknown);
 		}
@@ -359,10 +359,11 @@ class Loops {
 			case _:
 		}
 
+		var isStored:Bool = of != null && isFixed && Access.isStoredAs(of);
 		var into:Term = body.hold(body.make(EArrayDecl([]), KArray(of ?? KUnknown, isFixed)));
 		var joined:Kind = KNever;
 		collect(e, function(part:Expr):Void {
-			var given:Term = of == null ? body.convert.loosely(body.value(part), declared) : body.convert.to(body.value(part, of), of);
+			var given:Term = of == null ? body.convert.loosely(body.firmed(body.value(part), part), declared) : body.convert.stored(body.value(part, of), of, isStored);
 			body.at = from;
 			if (given.kind == KNever)
 				return;
@@ -375,7 +376,7 @@ class Loops {
 		});
 		body.at = from;
 		if (of == null && joined == KNothing)
-			return into.as(KArray(body.world.opened(e, KNothing, body.frame, false), false), true);
+			return into.as(KArray(body.world.opened(e, KNothing, body.frame, false, () -> Types.paramAt(body.told(e), 0)), false), true);
 		return into.as(KArray(of ?? (joined == KNever ? KNever : Types.kept(joined)), isFixed), true);
 	}
 
@@ -405,8 +406,8 @@ class Loops {
 			switch (part.e) {
 				case EBinop('=>', k, v):
 					var terms:Array<Term> = body.several([
-						() -> key == null ? body.value(k) : body.convert.to(body.value(k, key), key),
-						() -> of == null ? body.convert.loosely(body.value(v), declared) : body.convert.to(body.value(v, of), of)
+						() -> key == null ? body.firmed(body.value(k), k) : body.convert.to(body.value(k, key), key),
+						() -> of == null ? body.convert.loosely(body.firmed(body.value(v), v), declared) : body.convert.stored(body.value(v, of), of)
 					]);
 					body.at = from;
 					if (terms[0].kind == KNever || terms[1].kind == KNever)

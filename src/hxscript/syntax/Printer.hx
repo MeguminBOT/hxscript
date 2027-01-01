@@ -286,7 +286,7 @@ class Printer {
 				add(', ');
 			if (a.rest)
 				add('...');
-			if (a.opt && a.value == null)
+			if (a.opt && (a.value == null || a.isNulled))
 				add('?');
 			add(a.name);
 			addType(a.t);
@@ -538,7 +538,7 @@ class Printer {
 						add(", ");
 					if (a.rest)
 						add('...');
-					if (a.opt && a.value == null)
+					if (a.opt && (a.value == null || a.isNulled))
 						add("?");
 					add(a.name);
 					addType(a.t);

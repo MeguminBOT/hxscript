@@ -95,7 +95,22 @@ class Known {
 	}
 
 	static function told(t:Null<CType>, within:Interp, bound:Null<Map<String, Kind>>):Null<Kind> {
-		return t == null ? null : Types.kindOf(t, within, bound);
+		if (t == null)
+			return null;
+
+		var kind:Kind = Types.kindOf(t, within, bound);
+		switch (kind) {
+			case KCallable(takes, _): marked(takes);
+			case _:
+		}
+		return kind;
+	}
+
+	/** @return The parameters, each with the mark that a function of the host has them. */
+	static function marked(takes:Array<Parameter>):Array<Parameter> {
+		for (param in takes)
+			param.isHosted = true;
+		return takes;
 	}
 
 	/** @return What a function takes, or null when a kind is none. */
@@ -128,7 +143,7 @@ class Known {
 	 */
 	public static function takesOf(type:Dynamic, constructor:String, ?bound:Map<String, Kind>):Null<Array<Parameter>> {
 		var of:Null<EnumDecl> = Externs.enumOf(type);
-		return of == null ? null : Types.parameters(of.constructs.get(constructor)?.arguments ?? [], null, bound);
+		return of == null ? null : marked(Types.parameters(of.constructs.get(constructor)?.arguments ?? [], null, bound));
 	}
 
 	static function member(path:String, name:String, params:Array<Kind>, isStatic:Bool):Null<Kind> {
@@ -141,7 +156,7 @@ class Known {
 			if (field.name == name && field.access.contains(AStatic) == isStatic)
 				return switch (field.kind) {
 					case KVar(v): Types.kindOf(v.type, null, bound);
-					case KFunction(fn): KCallable(Types.parameters(fn.args, null, bound), Types.kindOf(fn.ret, null, bound));
+					case KFunction(fn): KCallable(marked(Types.parameters(fn.args, null, bound)), Types.kindOf(fn.ret, null, bound));
 				}
 
 		return null;

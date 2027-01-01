@@ -110,5 +110,14 @@ typedef Parameter = {
 
 	/** What the build wrote down of the type it has in the host, see `TypeInfo.ctorSkip`. */
 	var ?key:String;
+
+	/** Whether it is one of a function of the host, which makes a number or a truth value the one that is taken. */
+	var ?isHosted:Bool;
+
+	/** Whether what it is given is only stored, so that a script may give it anything, see `Convert.stored`. */
+	var ?isKept:Bool;
+
+	/** Whether nobody wrote its type, so that something out of `Dynamic` stays what it is there. */
+	var ?isUnsaid:Bool;
 }
 #end

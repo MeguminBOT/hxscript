@@ -8,6 +8,7 @@ import hxscript.lib.stdlib.Shims;
 import hxscript.runtime.Interp;
 import hxscript.syntax.Expr;
 import hxscript.syntax.ExprTools;
+import hxscript.syntax.Spot;
 import hxscript.types.ArgumentTools;
 import hxscript.types.Externs;
 import hxscript.types.Inlined;
@@ -65,7 +66,9 @@ class Calls {
 		if (Access.isSafe(callee))
 			return body.access.safely({e: ECall(callee, args), pos: body.at}, want);
 
-		return switch (callee.e) {
+		var around:Null<Expr> = called;
+		called = callee;
+		var made:Term = switch (callee.e) {
 			case EParent(inner): call(inner, args, want);
 			case EIdent('super'): baseConstructor(args);
 			case EIdent(name): byName(name, args, want);
@@ -74,6 +77,43 @@ class Calls {
 			case EMeta(_, _, inner): call(inner, args, want);
 			case _: ofValue(body.value(callee), args);
 		}
+		called = around;
+		return made;
+	}
+
+	/** What is called, as it is written. */
+	var called:Null<Expr> = null;
+
+	/** @return What is called, by what is written on the way there where the value itself does not tell it, see `Origin.heldAs`. */
+	function heldKind(callee:Term):Kind {
+		var kind:Kind = Types.solid(callee.kind);
+		var at:Null<Spot> = called == null || !Types.isUnknown(kind) ? null : body.placeOf(called);
+		var held:Null<CType> = at == null ? null : body.shape.origin.heldAs(at);
+		if (held == null)
+			return kind;
+
+		var written:Kind = Types.kindOf(held, body.shape.scope);
+		return written.match(KCallable(_, _)) ? written : kind;
+	}
+
+	/**
+	 * @param params What a function takes that is held as a value.
+	 * @return The same as it is written somewhere on the way there, see `Origin.heldAs`, or with the mark that nobody wrote it.
+	 */
+	function takenHeld(params:Array<Parameter>):Array<Parameter> {
+		var at:Null<Spot> = called == null ? null : body.placeOf(called);
+		if (at == null)
+			return params;
+
+		var held:Null<CType> = body.shape.origin.heldAs(at);
+		return [
+			for (i => param in params) {
+				var kind:Kind = held == null || !Types.isUnknown(param.kind) ? param.kind : Types.kindOf(Interp.takenAt(held, i), body.shape.scope);
+				var taken:Parameter = Types.retaken(param, Types.isBasic(Types.solid(kind)) ? kind : param.kind);
+				taken.isUnsaid = held == null && param.isHosted != true && (Types.isUnknown(param.kind) || Types.isBasic(Types.solid(param.kind)));
+				taken;
+			}
+		];
 	}
 
 	/** Calls what a name stands for. */
@@ -165,7 +205,9 @@ class Calls {
 			case NStatic(holder, field): ofStatic(holder, field, args, want);
 			case NField(host, field) if (TypeCollection.isCallable(World.nameOf(host).substr(1), field)): ofValue(body.access.ofHost(host, field).read(), args);
 			case NField(host, field): ofHostStatic(host, field, args);
-			case NConstructor(of, constructor): ofConstructor(of, constructor, args, null);
+			case NConstructor(of, constructor):
+				var wanted = want == null ? null : body.access.enumIn(want, constructor);
+				ofConstructor(of, constructor, args, wanted == null || wanted.type != of ? null : wanted.params);
 			case _: throw new Unsupported('$name is called', body.at);
 		}
 	}
@@ -283,7 +325,7 @@ class Calls {
 		var list:Term = name == 'prepend' ? body.hold(owner) : owner;
 		var terms:Array<Term> = [list];
 		var mark:Int = body.out.length;
-		terms.push(body.convert.to(body.value(args[0], of), of));
+		terms.push(body.convert.stored(body.value(args[0], of), of));
 		body.keep(terms, 1, mark);
 
 		var one:Expr = body.make(EArrayDecl([terms[1].e]), KArray(of, false)).e;
@@ -353,10 +395,15 @@ class Calls {
 					case KMap(_, _): !owner.isSure;
 					case _: false;
 				}
+				var isFixed:Bool = switch (Types.solid(owner.kind)) {
+					case KArray(of, true): Access.isStoredAs(of);
+					case _: false;
+				}
 
 				var terms:Array<Term> = [];
 				var held:Array<Term> = [owner];
-				var given:Given = arrange(params, args, held, isLoose, terms);
+				var takes:Array<Parameter> = name == 'concat' && args.length == 1 ? joinedTo(owner.kind, params, args[0]) : takenBy(owner.kind, name, params, args);
+				var given:Given = arrange(isFixed ? fixed(takes) : takes, args, held, isLoose, terms, null, isSeeking(owner.kind, name, params));
 				learn(from, owner.kind, name, terms);
 
 				var kind:Kind = Types.substitute(gives, given.bound);
@@ -379,10 +426,52 @@ class Calls {
 		}
 	}
 
+	/** @return What a method of a list takes that keeps its elements as what is written for them, so that nothing else can be put there. */
+	static function fixed(params:Array<Parameter>):Array<Parameter> {
+		return [
+			for (param in params) {
+				var made:Parameter = Types.retaken(param, param.kind);
+				made.isKept = false;
+				made;
+			}
+		];
+	}
+
+	/** @return What is joined to a list, which holds null as well where a script writes the word in it. */
+	static function joinedTo(owner:Kind, params:Array<Parameter>, arg:Expr):Array<Parameter> {
+		var isHolding:Bool = switch (ExprTools.expr(arg)) {
+			case EArrayDecl(list): Lambda.exists(list, one -> Spot.isNothing(one));
+			case _: false;
+		}
+		return switch (Types.solid(owner)) {
+			case KArray(of, _) if (isHolding && Types.isBasic(of)): [Types.retaken(params[0], KArray(KNull(of), false))];
+			case _: params;
+		}
+	}
+
+	/** @return What a method takes, which is null as well where Haxe puts that into a map or a list as it is, or where a script gives it the word. */
+	function takenBy(owner:Kind, name:String, params:Array<Parameter>, args:Array<Expr>):Array<Parameter> {
+		var at:Null<Int> = Interp.taken.get(name);
+		if (at == null || at >= args.length || at >= params.length || !Types.isBasic(Types.plain(params[at].kind)) || !Types.solid(owner).match(KMap(_, _) | KHost(_, _)))
+			return params;
+		if (!Spot.isNothing(args[at]) && !body.isHandedOn(args[at]))
+			return params;
+
+		var taken:Array<Parameter> = params.copy();
+		taken[at] = Types.retaken(params[at], KNull(params[at].kind));
+		return taken;
+	}
+
 	/** @return Whether a method looks into a list for what may be a value of an enum, which `Compiled.search` does then. */
 	static function isSearch(list:Kind, name:String, of:Kind):Bool {
 		return #if hl false #else Types.solid(list).match(KArray(_, _)) && (isEnumValue(of) || Types.isOpen(of))
 			&& @:privateAccess hxscript.runtime.Intrinsics.SEARCHING.contains(name) #end;
+	}
+
+	/** @return Whether a method only looks for an object among those a list has. */
+	static function isSeeking(list:Kind, name:String, params:Array<Parameter>):Bool {
+		return Types.solid(list).match(KArray(_, _) | KHost('haxe.ds.List' | 'List', _)) && params.length > 0 && !Types.isBasic(Types.solid(params[0].kind))
+			&& Types.solid(params[0].kind) != KText && !Types.isAbstract(params[0].kind) && @:privateAccess hxscript.runtime.Intrinsics.SEARCHING.contains(name);
 	}
 
 	/** @return Whether a method answers one of the elements, which only a list with a written type keeps as what they are. */
@@ -401,20 +490,26 @@ class Calls {
 
 		switch ([Types.solid(kind), name]) {
 			case [KArray(of, false), 'push' | 'unshift' | 'insert']:
-				put(held, of, terms[terms.length - 1].kind, joined -> KArray(joined, false));
+				put(held, of, terms[terms.length - 1].kind, from, joined -> KArray(joined, false));
 			case [KMap(key, of), 'set'] if (terms.length == 2):
-				put(held, key, terms[0].kind, joined -> KMap(joined, of));
-				put(held, of, terms[1].kind, joined -> KMap(key, joined));
+				put(held, key, terms[0].kind, null, joined -> KMap(joined, of));
+				put(held, of, terms[1].kind, null, joined -> KMap(key, joined));
 			case _:
 		}
 	}
 
-	/** Takes note that something else is put into a local's list. */
-	public function put(held:Frame.Local, of:Kind, given:Kind, make:Kind->Kind):Void {
+	/** Takes note that something else is put into a local's list, which an earlier use of that may have told what it holds. */
+	function put(held:Frame.Local, of:Kind, given:Kind, from:Null<Expr>, make:Kind->Kind):Void {
 		if (given == KNothing || given == KNever || Types.isAbstract(of) || Types.isTold(of))
 			return;
 
-		var joined:Kind = Types.join(of, given);
+		if (from != null && !Types.same(of, given))
+			switch (body.told(from, true)) {
+				case KArray(more = KInt | KFloat | KBool | KText, _): given = Types.join(given, more);
+				case _:
+			}
+
+		var joined:Kind = Types.join(Types.begun(of), given);
 		if (!Types.same(joined, of)) {
 			body.frame.decide(held.from, make(joined), held.isSure);
 			held.kind = make(joined);
@@ -675,9 +770,13 @@ class Calls {
 		if (name == 'bind')
 			return bindLoosely(owner, args);
 
+		var first:Dynamic = forAnything(owner.kind, name);
+		if (first != null)
+			return extension(owner, name, args, [first]);
+
 		var holders:Array<Dynamic> = holdersOf(owner.kind, name);
 		var held:Array<Term> = [owner];
-		var given:Given = open(args, held);
+		var given:Given = open(args, held, false, null, from != null && isHolder(from));
 		if (holders.length > 0)
 			return eitherWay(held[0], name, given, holders);
 		var resized:Null<Term> = name == 'resize' && args.length == 1 && given.spread == null && from != null ? body.access.resized(held[0], given.args[0], from, args[0]) : null;
@@ -688,6 +787,12 @@ class Calls {
 		if (given.spread == null ? isSkippable(name, args.length) : ArgumentTools.gathers(name) || ArgumentTools.lists(name))
 			return invoke(held[0], name, allOf(given), null).as(Types.within(owner.kind), false);
 		return loosely(held[0], name, given, Types.within(owner.kind));
+	}
+
+	/** @return Whether something is a list or a map by all that is written, where the value alone does not say so to the compiler. */
+	function isHolder(e:Expr):Bool {
+		var kind:Null<Kind> = body.told(e);
+		return kind != null && Types.solid(kind).match(KArray(_, _) | KMap(_, _) | KHost('haxe.ds.List' | 'List', _));
 	}
 
 	/** Gives something that is most likely a function some of its arguments. */
@@ -875,13 +980,13 @@ class Calls {
 		if (kind != null)
 			Types.meet(given.kind, kind);
 		if (into != null && kind != null)
-			Types.infer(kind, given.kind, into);
+			Types.infer(kind, given.kind, into, body.access.kindIn);
 		if (kind == null || Types.isOpen(kind))
 			return body.convert.loosely(given, kind);
 
 		if (Types.isAbstract(given.kind) ? Types.isSameAbstract(given.kind, kind) : !body.abstracts.isMade(given.kind, kind))
 			return given;
-		return body.convert.to(given, kind);
+		return body.convert.to(given, kind, true);
 	}
 
 	/** @return What a function takes where an argument goes: one that may be left out is passed over when that shows in how the argument is written. */
@@ -1001,8 +1106,8 @@ class Calls {
 		]), KUnknown, false);
 	}
 
-	/** Reads arguments for something of which nothing is known. */
-	public function open(args:Array<Expr>, before:Array<Term>, isShown:Bool = false, ?takes:Array<Parameter>):Given {
+	/** Reads arguments for something of which nothing is known, but that it may be a list or a map, see `Body.firmed`. */
+	public function open(args:Array<Expr>, before:Array<Term>, isShown:Bool = false, ?takes:Array<Parameter>, isHeld:Bool = false):Given {
 		var terms:Array<Term> = before.copy();
 		var spread:Null<Term> = null;
 
@@ -1014,7 +1119,7 @@ class Calls {
 						throw new Unsupported('... before another argument', arg.pos);
 					spread = body.value(inner);
 				case _:
-					var given:Term = handed(arg, i, takes);
+					var given:Term = isHeld ? body.firmed(handed(arg, i, takes), arg) : handed(arg, i, takes);
 					var shown:Null<Term> = isShown && Types.isAbstract(given.kind) ? body.abstracts.asString(given) : null;
 					terms.push(shown ?? body.convert.open(given));
 			}
@@ -1035,6 +1140,17 @@ class Calls {
 		}
 	}
 
+	/** Has the types that are written in a function say what the type parameters stand for in the place it is put. */
+	function tellWritten(arg:Expr, kind:Kind, known:Map<String, Kind>, bound:Null<Map<String, Kind>>):Void {
+		switch ([ExprTools.expr(arg), Types.solid(kind)]) {
+			case [EFunction(args, _, _, _, _), KCallable(takes, _)]:
+				for (i => one in args)
+					if (one.t != null && i < takes.length)
+						Types.inferMore(takes[i].kind, Types.kindOf(one.t, body.shape.scope), known, bound, body.access.kindIn);
+			case _:
+		}
+	}
+
 	/**
 	 * Reads arguments and puts them where a function takes them. A function that does not say what it takes is read last,
 	 * when the others have told what the type parameters stand for.
@@ -1043,12 +1159,13 @@ class Calls {
 	 * @param args What it is given.
 	 * @param before What was read already, which must not be overtaken. It is kept in locals where that is needed.
 	 * @param isLoose Whether what is given is only stored the way the function stores it, without a check.
-	 * @param read Where what was read goes, if anybody asks for it.
+	 * @param read Where what was read goes, which whoever calls a method of a list or a map asks for.
 	 * @param bound What is known already of the type parameters.
+	 * @param isSeeking Whether the function only looks for the first one, which may be anything then.
 	 * @return The arguments in the order the function takes them.
 	 */
 	public function arrange(params:Array<Parameter>, args:Array<Expr>, before:Array<Term>, isLoose:Bool = false, ?read:Array<Term>,
-			?bound:Map<String, Kind>):Given {
+			?bound:Map<String, Kind>, isSeeking:Bool = false):Given {
 		var from:Position = body.at;
 		var known:Map<String, Kind> = bound == null ? [] : bound.copy();
 		var terms:Array<Term> = before.copy();
@@ -1076,15 +1193,15 @@ class Calls {
 						case EUnop('...', true, inner):
 							if (at < args.length - 1)
 								throw new Unsupported('... before another argument', args[at].pos);
-							var list:Term = body.value(inner);
-							Types.inferMore(param.kind, list.kind, known, bound);
+							var list:Term = body.value(inner, Types.isUnknown(of) || Types.isFree(of) ? null : KArray(of, false));
+							Types.inferMore(param.kind, list.kind, known, bound, body.access.kindIn);
 							spread = body.convert.to(list, KArray(KUnknown, false));
 							body.at = from;
 							body.keep(terms, terms.length, mark);
 						case _:
 							var given:Term = body.value(args[at], of);
-							Types.inferMore(Types.elementOf(param.kind), given.kind, known, bound);
-							terms.push(body.convert.to(given, of));
+							Types.inferMore(Types.elementOf(param.kind), given.kind, known, bound, body.access.kindIn);
+							terms.push(param.isHosted == true ? body.convert.to(given, of, true) : body.convert.stored(given, of));
 							body.keep(terms, terms.length - 1, mark);
 					}
 					at++;
@@ -1098,6 +1215,7 @@ class Calls {
 			}
 
 			if (at < args.length - 1 && !param.opt && isAsking(args[at], kind)) {
+				tellWritten(args[at], param.kind, known, bound);
 				late.push({term: terms.length, read: read == null ? 0 : read.length, arg: args[at], param: param});
 				terms.push(body.nothing());
 				if (read != null)
@@ -1111,6 +1229,17 @@ class Calls {
 				kind = Types.nullable(kind);
 			var given:Term = body.value(args[at], kind);
 			body.at = from;
+			if (param.isUnsaid == true && Types.isAnything(given.kind)) {
+				given = body.filledIn(given, args[at]);
+				kind = KUnknown;
+			} else if (isLoose || read != null || param.kind.match(KParameter(_, _)) || param.hint == null && Types.isUnknown(param.kind) && Types.isAbstract(given.kind))
+				given = body.firmed(given, args[at], isSeeking && at == 0);
+			else if (param.hint != null && Types.isAbstract(given.kind) && Types.isUnknown(param.kind) && body.abstracts.fits(given.kind, param.hint) == Yes)
+				given = body.convert.to(given, param.hint);
+			else if (param.hint != null && Types.isAnything(given.kind) && Types.isUnknown(param.kind))
+				given = body.convert.to(given, Types.nullable(param.hint));
+			else if (param.hint == null && param.value == null && !param.opt && Types.isUnknown(param.kind) && Types.mayBeNull(given.kind))
+				given = body.filledIn(given, args[at]);
 			if (isPosition(kind) && Types.isUnknown(given.kind))
 				tellPlace(args[at], kind);
 			if (param.opt && !isTaken(given, param.hint ?? kind)) {
@@ -1123,8 +1252,11 @@ class Calls {
 				kind = given.kind;
 			if (read != null)
 				read.push(given);
-			Types.inferMore(param.kind, given.kind, known, bound);
-			terms.push(isLoose && !Types.isAbstract(given.kind) ? body.convert.kept(given, kind) : body.convert.to(given, kind));
+			Types.inferMore(param.kind, given.kind, known, bound, body.access.kindIn);
+			if (isSeeking && at == 0 && Types.isAnything(given.kind))
+				terms.push(body.convert.open(given));
+			else
+				terms.push(isLoose && !Types.isAbstract(given.kind) ? body.convert.kept(given, kind) : body.convert.handed(given, kind, param));
 			body.keep(terms, terms.length - 1, mark);
 			at++;
 			if (param.opt)
@@ -1140,8 +1272,8 @@ class Calls {
 			body.at = from;
 			if (read != null)
 				read[one.read] = given;
-			Types.inferMore(one.param.kind, given.kind, known, bound);
-			terms[one.term] = isLoose && !Types.isAbstract(given.kind) ? body.convert.kept(given, kind) : body.convert.to(given, kind);
+			Types.inferMore(one.param.kind, given.kind, known, bound, body.access.kindIn);
+			terms[one.term] = isLoose && !Types.isAbstract(given.kind) ? body.convert.kept(given, kind) : body.convert.handed(given, kind, one.param);
 		}
 
 		for (i in 0...before.length)
@@ -1202,8 +1334,8 @@ class Calls {
 		}
 
 		var held:Array<Term> = [callee];
-		switch (Types.solid(callee.kind)) {
-			case KCallable(params, gives) if (callee.isSure):
+		switch (heldKind(callee)) {
+			case KCallable(params, gives) if (callee.isSure && !Types.isUnknown(callee.kind)):
 				var given:Given = arrange(params, args, held);
 				var kind:Kind = Types.substitute(gives, given.bound);
 				if (given.spread != null)
@@ -1211,7 +1343,7 @@ class Calls {
 				return body.make(ECall(held[0].e, given.rest == null ? given.args : given.args.concat(given.rest)), kind, kind == KVoid);
 
 			case KCallable(params, gives):
-				var given:Given = arrange(params, args, held, true);
+				var given:Given = arrange(takenHeld(params), args, held, true);
 				return handOn(body.nothing(), held[0], given, Types.substitute(gives, given.bound));
 
 			case KUnknown | KAny | KSealed | KNothing | KParameter(_):
@@ -1257,6 +1389,8 @@ class Calls {
 		var takes:Array<Parameter> = Types.parameters(owner.constructs.get(name).arguments ?? [], owner.module?.interp);
 		if (takes.length == 0)
 			throw new Unsupported('$name takes nothing', body.at);
+		for (param in takes)
+			param.isKept = true;
 
 		var names:Array<String> = owner.decl.params ?? [];
 		var given:Given = arrange(takes, args, [], false, null, params == null ? null : Types.bind(names, params));
@@ -1491,7 +1625,7 @@ class Calls {
 		];
 		var known:Array<Kind> = [for (i => param in params) param == KUnknown && wanted != null && i < wanted.length ? wanted[i] : param];
 		if (e != null && body.world.keepsGiven(shape))
-			switch (body.world.opened(e, KClass(type, known), body.frame, true)) {
+			switch (body.world.opened(e, KClass(type, known), body.frame, true, () -> body.told(e))) {
 				case KClass(_, all): known = all;
 				case _:
 			}
@@ -1510,7 +1644,11 @@ class Calls {
 		if (type is ScriptedAbstract) {
 			var made:Null<Term> = body.abstracts.maker(cast type);
 			if (made != null)
-				return made;
+				return switch (made.kind) {
+					case KCallable(params, _) if (Lambda.exists(params, param -> param.value != null && !Spot.isNothing(param.value))):
+						body.helper('filling', [made, blanksOf(type)], made.kind, made.isSure);
+					case _: made;
+				}
 
 			var under:Term = maker(Access.unalias((cast type : ScriptedAbstract).impl.interp.typeNamed(switch ((cast type : ScriptedAbstract).underlying) {
 				case CTPath(path, _): path.join('.');
@@ -1531,7 +1669,16 @@ class Calls {
 			}
 		} else if (!TypeTools.isClass(type))
 			throw new Unsupported('new of ${TypeTools.pathOf(type)}', body.at);
-		return body.helper('maker', [body.access.typeTerm(type)], kind, kind != KUnknown);
+		return body.helper('maker', [body.access.typeTerm(type), blanksOf(type)], kind, kind != KUnknown);
+	}
+
+	/** @return What null is for each argument of the constructor of a class or an abstract as a value, or null where it is null for all of them. */
+	function blanksOf(type:Dynamic):Term {
+		var made:Array<Expr> = switch (body.shape.origin.factory(type)) {
+			case t = CTFun(args, _): [for (i in 0...args.length) body.convert.unset(Types.kindOf(Interp.takenAt(t, i), body.shape.scope), true).e];
+			case _: [];
+		}
+		return Lambda.exists(made, one -> !Spot.isNothing(one)) ? body.make(EArrayDecl(made), KUnknown, false) : body.nothing();
 	}
 
 	/** @return The types a `using` brings that have a function of that name which may take such a value first. */
@@ -1561,7 +1708,16 @@ class Calls {
 					if (found.indexOf(type) < 0 && firstOf(type, kind, name) != No)
 						found.push(type);
 				}
-		return found;
+		if (found.length < 2 || body.isAdmitted)
+			return found;
+
+		var offered:Array<Dynamic> = [for (type in found) if (!(type is ScriptedClass) || (cast type : ScriptedClass).offers(name, body.shape.type, body.member)) type];
+		return offered.length == 0 ? found : offered;
+	}
+
+	/** @return The type whose function of that name a `using` brings for anything, which Haxe asks before a value declared as that, or null. */
+	public function forAnything(kind:Kind, name:String):Dynamic {
+		return Types.isAnything(kind) ? body.shape.origin.takingAnything(name) : null;
 	}
 
 	/** @return Whether a `using` brings a function of that name which may take such a value first. */
@@ -1639,7 +1795,11 @@ class Calls {
 	 * @return The function, with the value as its first argument.
 	 */
 	public function brought(owner:Term, name:String):Term {
-		var type:Dynamic = holdersOf(owner.kind, name)[0];
+		var type:Dynamic = forAnything(owner.kind, name);
+		if (type == null) {
+			var holders:Array<Dynamic> = holdersOf(owner.kind, name);
+			type = (holders.length > 1 ? narrowed(holders, owner.kind, name) : holders)[0];
+		}
 		return body.literals.bindFirst(body.access.ofType(type, name).read(), owner);
 	}
 

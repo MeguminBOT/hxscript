@@ -3,9 +3,11 @@ package hxscript.compile;
 #if (hxscript_cppia || hxscript_hl)
 import hxscript.compile.Kind;
 import hxscript.runtime.Interp;
+import hxscript.runtime.Origin;
 import hxscript.runtime.Shapes;
 import hxscript.syntax.Expr;
 import hxscript.syntax.ExprTools;
+import hxscript.syntax.Spot;
 import hxscript.types.IScriptedType;
 import hxscript.types.Members;
 import hxscript.types.ScriptedAbstract;
@@ -13,6 +15,7 @@ import hxscript.types.ScriptedClass;
 import hxscript.types.ScriptedEnum;
 import hxscript.types.ScriptedInterface;
 import hxscript.types.ScriptedTypedef;
+import hxscript.types.TypeParams;
 import hxscript.types.TypeTools;
 
 /** How surely a value of one kind can be given where another is wanted. */
@@ -177,12 +180,12 @@ class Types {
 	/** One argument of a function type. */
 	static function takes(arg:CType, at:Int, within:Null<Interp>, bound:Null<Map<String, Kind>>):Parameter {
 		return switch (arg) {
-			case CTOpt(inner): {name: 'arg$at', kind: nullable(kindOf(inner, within, bound)), opt: true};
+			case CTOpt(inner): {name: 'arg$at', kind: nullable(kindOf(inner, within, bound)), opt: true, isKept: TypeParams.isName(inner)};
 			case CTNamed(name, inner):
 				var made:Parameter = takes(inner, at, within, bound);
-				{name: name, kind: made.kind, opt: made.opt, rest: made.rest};
+				{name: name, kind: made.kind, opt: made.opt, rest: made.rest, isKept: made.isKept};
 			case CTPath(['Rest'] | ['haxe', 'Rest'], [of]): {name: 'arg$at', kind: KArray(kindOf(of, within, bound), false), opt: false, rest: true};
-			case _: {name: 'arg$at', kind: kindOf(arg, within, bound), opt: false};
+			case _: {name: 'arg$at', kind: kindOf(arg, within, bound), opt: false, isKept: TypeParams.isName(arg)};
 		}
 	}
 
@@ -345,6 +348,29 @@ class Types {
 		}
 	}
 
+	/** @return Whether null is among what a value of a kind can be. */
+	public static function mayBeNull(kind:Kind):Bool {
+		return kind.match(KNull(_)) || isOpen(kind);
+	}
+
+	/**
+	 * @param kind What something begins with of which no type is written.
+	 * @param levels At which levels a script gives it the word `null` or compares it with that, as bits, see `Spot.nulled`.
+	 * @return What it holds, which is null beside a number or a truth value there.
+	 */
+	public static function holding(kind:Kind, levels:Int):Kind {
+		return switch (kind) {
+			case _ if (levels == 0): kind;
+			case KInt | KFloat | KBool if (Spot.isNulled(levels)): KNull(kind);
+			case KNull(of): nullable(holding(of, levels));
+			case KArray(of, isFixed):
+				var held:Kind = holding(of, Spot.inside(levels, false));
+				KArray(held, isFixed && same(held, of));
+			case KMap(key, of): KMap(key, holding(of, Spot.inside(levels, true)));
+			case _: kind;
+		}
+	}
+
 	/**
 	 * @param kind A kind.
 	 * @return It without the null beside it.
@@ -480,6 +506,60 @@ class Types {
 			case KClass(type, params): KClass(type, params.map(settled));
 			case KHost(path, params): KHost(path, params.map(settled));
 			case _: kind;
+		}
+	}
+
+	/** @return The type parameter of a kind at a place, without null: what a list holds, or the key and the value of a map. Null where there is none. */
+	public static function paramAt(kind:Null<Kind>, at:Int):Null<Kind> {
+		return kind == null ? null : switch (solid(kind)) {
+			case KArray(of, _) if (at == 0): solid(of);
+			case KMap(key, of) if (at < 2): solid(at == 0 ? key : of);
+			case KClass(_, params) | KHost(_, params) if (at < params.length): solid(params[at]);
+			case _: null;
+		}
+	}
+
+	/** @return It with what was put first where it was left open, see `Slot.begun`. */
+	public static function begun(kind:Kind):Kind {
+		return switch (kind) {
+			case KOpen(slot): slot.kind == null ? slot.begun() ?? kind : begun(slot.kind);
+			case KNull(of): nullable(begun(of));
+			case KArray(of, isFixed): KArray(begun(of), isFixed);
+			case KMap(key, of): KMap(begun(key), begun(of));
+			case KClass(type, params): KClass(type, params.map(begun));
+			case KHost(path, params): KHost(path, params.map(begun));
+			case _: kind;
+		}
+	}
+
+	/**
+	 * @param kind A kind.
+	 * @param by Another one of the same thing.
+	 * @param depth How many structures within each other are looked into.
+	 * @return The first with what the second knows where that leaves something open.
+	 */
+	public static function completed(kind:Kind, by:Kind, depth:Int = 3):Kind {
+		return switch ([kind, by]) {
+			case [KNull(of), KNull(other)]: nullable(completed(of, other, depth));
+			case [KArray(of, isFixed), KArray(other, _)]: KArray(completed(of, other, depth), isFixed);
+			case [KMap(key, of), KMap(by, other)]: KMap(completed(key, by, depth), completed(of, other, depth));
+			case [KStructure(shape), KStructure(other)] if (depth > 0 && (isPartly(kind) || isFree(kind))):
+				KStructure(Structure.of([
+					for (field in shape.fields)
+						{name: field.name, kind: completed(shape.kindOf(field.name) ?? KUnknown, other.kindOf(field.name) ?? KUnknown, depth - 1)}
+				]));
+			case [KUnknown | KOpen(_) | KParameter(_, _), _]: by;
+			case _: kind;
+		}
+	}
+
+	/** @return Whether some of it is not known, or some of what the fields of a structure hold. */
+	public static function isPartly(kind:Kind):Bool {
+		return switch (settled(kind)) {
+			case KNull(of) | KArray(of, _): isPartly(of);
+			case KMap(key, of): isPartly(key) || isPartly(of);
+			case KStructure(shape): comparison(shape, shape, false, () -> Lambda.exists(shape.fields, field -> isPartly(shape.kindOf(field.name))));
+			case _: isVague(kind);
 		}
 	}
 
@@ -693,8 +773,7 @@ class Types {
 			case KArray(of, fixed): KArray(substitute(of, put), fixed);
 			case KMap(key, of): KMap(substitute(key, put), substitute(of, put));
 			case KCallable(args, gives):
-				KCallable([for (arg in args) {name: arg.name, kind: substitute(arg.kind, put), opt: arg.opt, rest: arg.rest, value: arg.value, from: arg.from, hint: arg.hint}],
-					substitute(gives, put));
+				KCallable([for (arg in args) retaken(arg, substitute(arg.kind, put))], substitute(gives, put));
 			case KStructure(shape): KStructure(shape.with(put));
 			case KClass(type, params): KClass(type, all(params, put));
 			case KInterface(type, params): KInterface(type, all(params, put));
@@ -703,6 +782,23 @@ class Types {
 			case KHost(path, params): KHost(path, all(params, put));
 			case _: kind;
 		}
+	}
+
+	/** @return A parameter that takes another kind and is the same in everything else a call asks about. */
+	public static function retaken(param:Parameter, kind:Kind):Parameter {
+		return {
+			name: param.name,
+			kind: kind,
+			opt: param.opt,
+			rest: param.rest,
+			value: param.value,
+			from: param.from,
+			hint: param.hint,
+			key: param.key,
+			isHosted: param.isHosted,
+			isKept: param.isKept,
+			isUnsaid: param.isUnsaid
+		};
 	}
 
 	static function all(params:Array<Kind>, put:Map<String, Kind>):Array<Kind> {
@@ -716,10 +812,11 @@ class Types {
 	 * @param given What stands in its place.
 	 * @param into Where what was found out goes.
 	 * @param bound What is known from elsewhere, or null.
+	 * @param members See `infer`.
 	 */
-	public static function inferMore(wanted:Kind, given:Kind, into:Map<String, Kind>, bound:Null<Map<String, Kind>>):Void {
+	public static function inferMore(wanted:Kind, given:Kind, into:Map<String, Kind>, bound:Null<Map<String, Kind>>, ?members:(Kind, String)->Null<Kind>):Void {
 		if (bound == null) {
-			infer(wanted, given, into);
+			infer(wanted, given, into, members);
 			return;
 		}
 
@@ -727,7 +824,7 @@ class Types {
 			if (isFree(of) && into.exists(name) && same(into.get(name), of))
 				into.remove(name);
 
-		infer(wanted, given, into);
+		infer(wanted, given, into, members);
 		for (name => of in bound)
 			if (of != KUnknown && !(isFree(of) && into.exists(name)))
 				into.set(name, of);
@@ -739,12 +836,14 @@ class Types {
 	 * @param wanted A kind that may name type parameters.
 	 * @param given What stands in its place.
 	 * @param into Where what was found out goes.
+	 * @param members What a member of an object of a script holds, for one that stands where a structure is wanted, or null when
+	 *                there is no telling.
 	 */
-	public static function infer(wanted:Kind, given:Kind, into:Map<String, Kind>):Void {
+	public static function infer(wanted:Kind, given:Kind, into:Map<String, Kind>, ?members:(Kind, String)->Null<Kind>):Void {
 		switch ([wanted, given]) {
 			case [KParameter(name, by), _]:
 				if (by != null)
-					infer(by, given, into);
+					infer(by, given, into, members);
 				var known:Null<Kind> = into.get(name);
 				if (given == KNothing || given == KUnknown)
 					return;
@@ -756,48 +855,54 @@ class Types {
 					into.set(name, given);
 				else if (isOpen(known) || (isAbstract(known) ? isSameAbstract(known, given) : !isAbstract(given)))
 					into.set(name, join(known, given));
-			case [KNull(a), KNull(b)]: infer(a, b, into);
-			case [KNull(a), _]: infer(a, given, into);
-			case [_, KNull(b)]: infer(wanted, b, into);
-			case [KArray(a, _), KArray(b, _)]: infer(a, b, into);
+			case [KNull(a), KNull(b)]: infer(a, b, into, members);
+			case [KNull(a), _]: infer(a, given, into, members);
+			case [_, KNull(b)]: infer(wanted, b, into, members);
+			case [KArray(a, _), KArray(b, _)]: infer(a, b, into, members);
 			case [KMap(a, c), KMap(b, d)]:
-				infer(a, b, into);
-				infer(c, d, into);
+				infer(a, b, into, members);
+				infer(c, d, into, members);
 			case [KCallable(args, gives), KCallable(others, given)]:
 				for (i => arg in args)
 					if (i < others.length)
-						infer(arg.kind, others[i].kind, into);
-				infer(gives, given, into);
+						infer(arg.kind, others[i].kind, into, members);
+				infer(gives, given, into, members);
 			case [KStructure(a), KStructure(b)]:
 				comparison(a, b, true, function():Bool {
 					for (field in a.fields) {
 						var held:Null<Kind> = b.kindOf(field.name);
 						if (held != null)
-							infer(a.kindOf(field.name), held, into);
+							infer(a.kindOf(field.name), held, into, members);
 					}
 					return true;
 				});
+			case [KStructure(a), KClass(_, _) | KInterface(_, _)] if (members != null):
+				for (field in a.fields) {
+					var held:Null<Kind> = members(given, field.name);
+					if (held != null)
+						infer(a.kindOf(field.name), held, into, members);
+				}
 			case [KStructure(a), KArray(_, _) | KMap(_, _) | KHost(_, _)]:
 				switch (a.kindOf('iterator')) {
-					case KCallable(_, by): infer(by, steps(elementOf(given)), into);
+					case KCallable(_, by): infer(by, steps(elementOf(given)), into, members);
 					case _:
 				}
 			case [KClass(a, params), KClass(b, given)]:
 				var seen:Null<Array<Kind>> = asBase(b, given, a);
 				if (seen != null)
-					inferAll(params, seen, into);
-			case [KInterface(a, params), KInterface(b, given)] if (a == b): inferAll(params, given, into);
-			case [KEnum(a, params), KEnum(b, given)] if (a == b): inferAll(params, given, into);
-			case [KAbstract(a, params), KAbstract(b, given)] if (a == b): inferAll(params, given, into);
-			case [KHost(a, params), KHost(b, given)] if (a == b): inferAll(params, given, into);
+					inferAll(params, seen, into, members);
+			case [KInterface(a, params), KInterface(b, given)] if (a == b): inferAll(params, given, into, members);
+			case [KEnum(a, params), KEnum(b, given)] if (a == b): inferAll(params, given, into, members);
+			case [KAbstract(a, params), KAbstract(b, given)] if (a == b): inferAll(params, given, into, members);
+			case [KHost(a, params), KHost(b, given)] if (a == b): inferAll(params, given, into, members);
 			case _:
 		}
 	}
 
-	static function inferAll(wanted:Array<Kind>, given:Array<Kind>, into:Map<String, Kind>):Void {
+	static function inferAll(wanted:Array<Kind>, given:Array<Kind>, into:Map<String, Kind>, members:Null<(Kind, String)->Null<Kind>>):Void {
 		for (i => one in wanted)
 			if (i < given.length)
-				infer(one, given[i], into);
+				infer(one, given[i], into, members);
 	}
 
 	/**
@@ -1242,10 +1347,10 @@ class Types {
 
 				if (arg.t == null && arg.value != null && arg.value.e.match(EConst(CFloat(_))))
 					kind = KFloat;
-				if (!rest && opt && (arg.value == null || arg.value.e.match(EIdent('null'))))
+				if (!rest && Origin.hasNull(arg))
 					kind = nullable(kind);
 
-				{name: arg.name, kind: kind, opt: opt, rest: rest, value: arg.value, hint: arg.t == null && arg.value != null ? hintOf(arg.value) : null};
+				{name: arg.name, kind: kind, opt: opt, rest: rest, value: arg.value, hint: arg.t == null && arg.value != null ? hintOf(arg.value) : null, isKept: TypeParams.isName(arg.t)};
 			}
 		];
 	}
