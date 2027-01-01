@@ -17,7 +17,7 @@ jobs:
     if: ${{ contains(github.event.head_commit.message || '', '[hl]') }}
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 120
+    timeout-minutes: 300
     defaults:
       run:
         shell: bash

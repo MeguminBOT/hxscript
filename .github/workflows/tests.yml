@@ -25,7 +25,7 @@ jobs:
     if: ${{ !contains(github.event.head_commit.message || '', '[try]') && !contains(github.event.head_commit.message || '', '[hl]') && !contains(github.event.head_commit.message || '', '[bench]') && !contains(github.event.head_commit.message || '', '[stock]') && !contains(github.event.head_commit.message || '', '[trace]') && !contains(github.event.head_commit.message || '', '[fork]') && !contains(github.event.head_commit.message || '', '[trystock]') && !contains(github.event.head_commit.message || '', '[part]') }}
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 120
+    timeout-minutes: 300
     defaults:
       run:
         shell: bash

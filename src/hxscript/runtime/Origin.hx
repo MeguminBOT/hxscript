@@ -1032,9 +1032,11 @@ class Origin {
 	/** @return The type of an argument: as it is written, of its default value, or as whoever is given the function takes it. */
 	function argument(arg:Argument, by:Spot):Null<CType> {
 		if (arg.t != null)
-			return arg.opt && arg.value == null || arg.value != null && Spot.isNothing(arg.value) ? maybe(full(arg.t)) : full(arg.t);
-		if (arg.value != null)
-			return Spot.isNothing(arg.value) ? null : of(by.at(arg.value));
+			return hasNull(arg) ? maybe(full(arg.t)) : full(arg.t);
+		if (arg.value != null) {
+			var given:Null<CType> = Spot.isNothing(arg.value) ? null : of(by.at(arg.value));
+			return given != null && arg.isNulled ? maybe(given) : given;
+		}
 
 		var at:Int = switch (by.e.e) {
 			case EFunction(args, _, _, _, _): args.indexOf(arg);
@@ -1247,7 +1249,7 @@ class Origin {
 		}
 		begin(followed, mark);
 		var t:Null<CType> = soonest([
-			() -> what.isItself() && !what.isUnder && mayBeLeftOut(arg) ? NOTHING : null,
+			() -> what.isItself() && !what.isUnder && hasNull(arg) ? NOTHING : null,
 			() -> earliest(look -> usesOf(arg, by, look), use -> toldIn(use, isNamed(arg.name), what)),
 			() -> handledAs(by, what.within(Unsaid.argument(place)))
 		]);
@@ -1255,9 +1257,9 @@ class Origin {
 		return t;
 	}
 
-	/** @return Whether an argument may be left out, or is null then, so that its type has null where none is written. */
-	static function mayBeLeftOut(arg:Argument):Bool {
-		return arg.value == null ? arg.opt == true : Spot.isNothing(arg.value);
+	/** @return Whether the type of an argument has null whatever is written for it: it is null where it is left out, or a question mark says so. */
+	public static function hasNull(arg:Argument):Bool {
+		return arg.value == null ? arg.opt == true : arg.isNulled == true || Spot.isNothing(arg.value);
 	}
 
 	/**
@@ -1972,7 +1974,7 @@ class Origin {
 		begin(followed, mark);
 		var t:Null<CType> = earliest(look -> uses(by, name, look), use -> toldIn(use, isNamed(name), what));
 		end(followed, mark);
-		return t;
+		return what.isItself() ? unbound(t) : t;
 	}
 
 	static function isNamed(name:String):Expr->Bool {
@@ -3044,7 +3046,7 @@ class Origin {
 			case EIdent(name):
 				switch (at.declaration(name)) {
 					case DVariable(by): begins(by);
-					case DArgument(arg, _): arg.t == null && what.isItself() && mayBeLeftOut(arg);
+					case DArgument(arg, _): arg.t == null && what.isItself() && hasNull(arg);
 					case null: isMember(name) && begins(root(name));
 					case _: false;
 				}
@@ -3182,7 +3184,7 @@ class Origin {
 			case _:
 		}
 		if (what.isItself() && (Spot.isNothing(at.e) || !isLeftOpen(at, what)))
-			return what.isUnder ? bare(beside(at)) : beside(at);
+			return unbound(what.isUnder ? bare(beside(at)) : beside(at));
 
 		var made:Null<Making> = what.isGiven() ? makingOf(at) : null;
 		var parts:Null<Array<{e:Expr, what:Unsaid}>> = made == null ? null : handedIn(made, what);
@@ -3285,8 +3287,7 @@ class Origin {
 	 * @param what What is looked for in that.
 	 * @param isSame Whether an expression is that very branch.
 	 * @param tell What another one of them tells, as `toldBy` takes it.
-	 * @return What they tell of it, or what is done with the whole. Haxe makes them one type in the order they are written in, but for those of a
-	 *         `try`, where it begins with the last one: null of one behind it is in the type of the whole then, and not in its own.
+	 * @return What they tell of it, or what is done with the whole.
 	 */
 	function besideBranch(at:Spot, what:Unsaid, isSame:Expr->Bool, tell:Expr->Null<CType>):Null<CType> {
 		var by:Spot = at.out(1);
@@ -3300,77 +3301,68 @@ class Origin {
 			case _: [];
 		}
 		var others:Array<Expr> = [for (one in all) if (one != null && (one == at.e || !isLeaving(one) && !isBare(one))) one];
-		if (!what.isItself())
-			return saidBeside(by, others.length + 1, i -> i == others.length ? toldIn(by, e -> e == by.e, what) : others[i] == at.e ? null : tell(others[i]));
-
-		var t:Null<CType> = saidInTurn(by, others, one -> one == at.e || isSame(unwrapped(one)), tell, isNulled -> toldIn(by, e -> e == by.e, isNulled ? what.under() : what));
-		return what.isUnder && others.length > 1 || isSettledNull(at) ? withNull(t) : t;
+		return saidBeside(by, others.length + 1, i -> i == others.length ? toldIn(by, e -> e == by.e, what) : others[i] == at.e ? null : tell(others[i]));
 	}
 
-	/**
-	 * Haxe hands on to the branches of a choice what type the whole is for. Where that is open, the word null in a choice inside of another one settles it
-	 * as soon as something beside that word has a type, and all that is made one type after that is made this one.
-	 *
-	 * @param at One of the branches of a choice.
-	 * @return Whether that happened before the branches are made one type.
-	 */
-	function isSettledNull(at:Spot):Bool {
-		var place:Spot = at;
-		var isSettled:Bool = false;
-		while (!place.isWhole) {
-			var by:Spot = place.out(1);
-			inline function settles(one:Null<Expr>):Bool {
-				return one != null && one != place.e && hasSettled(by.at(one));
-			}
-
+	/** @return The list that a loop puts something into by itself, which it does with every branch of an `if`, or null. */
+	static function pushedInto(at:Spot):Null<Spot> {
+		while (!at.isWhole) {
+			var by:Spot = at.out(1);
 			switch (by.e.e) {
-				case EParent(_) | EMeta(_, _, _):
-				case EBlock(list) if (list[list.length - 1] == place.e):
-				case ETernary(test, a, b) | EIf(test, a, b) if (test != place.e):
-					isSettled = isSettled || settles(a) || place == at && settles(b);
-				case ESwitch(test, cases, other) if (test != place.e):
-					for (one in cases) {
-						if (one.expr == place.e)
-							break;
-						isSettled = isSettled || place != at && settles(one.expr);
-					}
-				case ETry(e, _, _, caught, more):
-					isSettled = isSettled || settles(e) || place == at && (settles(caught) || Lambda.exists(more ?? [], one -> settles(one.expr)));
-				case EVar(_, null, _, _, _, _, _) | EReturn(_): return isSettled;
-				case EBinop('=', target, _): return isSettled && target != place.e;
-				case ECall(callee, _): return isSettled && callee != place.e;
-				case ENew(_, _): return isSettled;
-				case _: return false;
+				case EParent(_):
+				case EFor(_, _, body) | EForGen(_, body) | EWhile(_, body) | EDoWhile(_, body) if (body == at.e):
+				case EIf(test, _, _) if (test != at.e):
+				case EBlock(list) if (list[list.length - 1] == at.e):
+				case EArrayDecl([_.e => EFor(_, _, _) | EForGen(_, _) | EWhile(_, _) | EDoWhile(_, _)]): return by;
+				case _: return null;
 			}
-			place = by;
+			at = by;
 		}
-		return false;
+		return null;
 	}
 
-	/** @return Whether a choice in a branch of another one has the word null and something of a type beside that. */
-	function hasSettled(at:Spot):Bool {
-		var all:Array<Null<Expr>> = switch (at.e.e) {
-			case EParent(e) | EMeta(_, _, e): return hasSettled(at.at(e));
-			case EBlock(list) if (list.length > 0): return hasSettled(at.at(list[list.length - 1]));
-			case ETernary(_, a, b) | EIf(_, a, b): [a, b];
-			case ESwitch(_, cases, other): [for (one in cases) one.expr].concat([other]);
-			case ETry(e, _, _, caught, more): [e, caught].concat([for (one in more ?? []) one.expr]);
-			case _: return false;
+	/** @return What a loop puts into the list it makes, one after the other. */
+	static function pushedBy(e:Expr):Array<Expr> {
+		return switch (e.e) {
+			case EParent(inner): pushedBy(inner);
+			case EFor(_, _, body) | EForGen(_, body) | EWhile(_, body) | EDoWhile(_, body): pushedBy(body);
+			case EIf(_, a, b): b == null ? pushedBy(a) : pushedBy(a).concat(pushedBy(b));
+			case EBlock(list) if (list.length > 0): pushedBy(list[list.length - 1]);
+			case _: [e];
 		}
-		var itself:Unsaid = new Unsaid(['Array'], []);
-		var isNulled:Bool = false;
-		var isTyped:Bool = false;
-		for (one in all) {
-			if (one == null || isLeaving(one))
-				continue;
-			if (Spot.isNothing(one))
-				isNulled = true;
-			else if (hasSettled(at.at(one)))
-				return true;
-			else
-				isTyped = isTyped || !isLeftOpen(at.at(one), itself) && !isOpen(at.at(one));
+	}
+
+	/** @return Whether something is one of those a choice or `??` makes one type of, or stands in parentheses or at the end of a block. */
+	static function isOneOf(at:Spot):Bool {
+		return !at.isWhole && switch (at.out(1).e.e) {
+			case EParent(_) | EMeta(_, _, _) | ETry(_, _, _, _, _) | EBinop('??', _, _): true;
+			case EBlock(list): list[list.length - 1] == at.e;
+			case ETernary(test, _, _) | EIf(test, _, _): test != at.e;
+			case ESwitch(_, cases, other): other == at.e || Lambda.exists(cases, one -> one.expr == at.e);
+			case _: false;
 		}
-		return isNulled && isTyped;
+	}
+
+	/** @return Whether something is the word null, or made of other things which Haxe makes one type of. */
+	static function isMadeOne(e:Expr):Bool {
+		return switch (e.e) {
+			case EIdent('null') | EParent(_) | EMeta(_, _, _) | ETernary(_, _, _) | EIf(_, _, _) | ESwitch(_, _, _) | ETry(_, _, _, _, _) | EBinop('??', _, _): true;
+			case EBlock(list): list.length > 0;
+			case _: false;
+		}
+	}
+
+	/** @return Whether something is a variable or an argument without a written type, whose type Haxe keeps apart from the one it finds for it. */
+	function isInferred(at:Spot):Bool {
+		return switch (at.e.e) {
+			case EIdent(name):
+				switch (at.declaration(name)) {
+					case DVariable({e: {e: EVar(_, null, _, _, _, _, _)}}) | DArgument({t: null}, _): true;
+					case null: isMember(name) && root(name).e.e.match(EVar(_, null, _, _, _, _, _));
+					case _: false;
+				}
+			case _: false;
+		}
 	}
 
 	/** @return What a loop over something tells of what is in that, or further inside of it, by the first use of its variable. */
@@ -3584,9 +3576,11 @@ class Origin {
 
 			var t:Null<CType> = isLeftOpen(other, itself) || isOpen(other) ? readFrom(other, itself) : beside(other);
 			if (isVery(t, UNBOUND))
-				return otherwise;
+				return otherwise ?? UNBOUND;
 			if (isUnder)
 				t = bare(t);
+			if (isVery(unbound(t), UNBOUND))
+				return UNBOUND;
 			return t == null || t == NOTHING && otherwise != null ? otherwise : t;
 		}
 
@@ -3615,19 +3609,127 @@ class Origin {
 			return null;
 		}
 
-		/** What the other branches of a choice tell, or what is done with the whole. */
-		function ofBranch():Null<CType> {
-			var t:Null<CType> = asWanted(by);
-			return t != null || !isUsed(by) ? t : besideBranch(place, itself, isSame, one -> like(by.at(one), null));
-		}
+		/**
+		 * What the others tell that are made one type with it, however deep in choices all of them stand, or what is done with the whole. Whether its
+		 * own type has null after that and whether the whole has, see `Joint`.
+		 */
+		function together():Null<CType> {
+			var top:Spot = place;
+			var isFilled:Bool = false;
+			while (isOneOf(top) && !(top.out(1).e.e.match(EIf(_, _, _)) && pushedInto(top) != null)) {
+				top = top.out(1);
+				isFilled = isFilled || top.e.e.match(EBinop('??', _, _));
+			}
 
-		/** What the other side of `??` tells, which has null there where it is open itself. Haxe has none of it in the first side beside one that is known. */
-		function ofFilling(other:Spot, isFirst:Bool):Null<CType> {
-			if (isLeaving(other.e))
-				return null;
-			if (isUnder || Spot.isNothing(other.e) || isLeftOpen(other, itself) || isOpen(other))
-				return withNull(like(other, null));
-			return isFirst ? solid(like(other, null)) : like(other, null);
+			var pushed:Null<Spot> = pushedInto(top);
+			var list:Null<Spot> = pushed ?? (top.isWhole ? null : top.out(1));
+			var parts:Array<Expr> = [];
+			switch (list?.e.e) {
+				case EArrayDecl(all): parts = pushed == null ? all : pushedBy(all[0]);
+				case _: list = null;
+			}
+
+			var all:Spot = list ?? top;
+			var by:Null<Spot> = top.isWhole ? null : top.out(1);
+			var own:Joint = Joint.open();
+			var isNulled:Bool = false;
+			final plain:Unsaid = new Unsaid(['Array'], []);
+
+			function tellingOf(other:Spot):Null<CType> {
+				if (unwrapped(other.e) == asked)
+					return LEFT;
+				var t:Null<CType> = isLeftOpen(other, plain) || isOpen(other) ? readFrom(other, plain) : beside(other);
+				return isVery(t, UNBOUND) ? null : t;
+			}
+
+			/** What Haxe knows of the type of something before it comes to another thing. */
+			function knownOf(other:Spot, t:Null<CType>, before:Spot):Joint {
+				inline function isBefore(root:Null<Expr>, at:Int):Bool {
+					return root == null || (root == before.root ? at < before.e.pos.pmin : !isLater(root, at, before.root, before.e.pos.pmin));
+				}
+
+				var isNulled:Bool = t != null && (nulling != null ? isBefore(nulling.root, nulling.at) : t.match(CTPath(['Null'], _) | CTOpt(_)) && isBefore(tellingIn, tellingAt));
+				var out:Joint = t != null && t != NOTHING && isBefore(tellingIn, tellingAt) ? Joint.known() : Joint.open();
+				if (isNulled)
+					out = Joint.nulled(out);
+				return isInferred(other) ? Joint.open(out) : out;
+			}
+
+			/** What Haxe knows of the type of what it is put into before it comes to that, or null where that says nothing of it. */
+			function aimed():Null<Joint> {
+				tellingIn = null;
+				nulling = null;
+				switch (by?.e.e) {
+					case EBinop('=', target, _) if (target != top.e):
+						return isSame(unwrapped(target)) ? own : knownOf(by.at(target), tellingOf(by.at(target)), by);
+					case ECall(callee, args) if (callee != top.e):
+						var told:Null<CType> = asArgument(by, callee, args.indexOf(top.e), plain);
+						return told == null ? null : knownOf(by, told, by);
+					case _:
+						return null;
+				}
+			}
+
+			var t:Null<CType> = asWanted(top);
+			var aim:Null<Joint> = null;
+			if (list == null && (t ?? later) != null && (t ?? later).match(CTPath(['Null'], _) | CTOpt(_))) {
+				aim = aimed();
+				if (aim != null && aim.isOpen())
+					t = later = null;
+				tellingIn = null;
+				nulling = null;
+			}
+			if (t != null && !isFilled || list == null && !isUsed(top))
+				return t;
+
+			function others():Null<CType> {
+				var beside:Array<{of:Joint, t:Null<CType>, tellingIn:Null<Expr>, tellingAt:Int, nulling:Null<Where>}> = [];
+
+				function leaf(at:Spot):Null<Joint> {
+					if (at.e == place.e || isSame(at.e))
+						return isUnder ? Joint.nulled(own) : own;
+					if (isLeaving(at.e))
+						return Joint.open();
+					if (isMadeOne(at.e))
+						return null;
+
+					tellingIn = null;
+					nulling = null;
+					var t:Null<CType> = tellingOf(at);
+					var out:Joint = knownOf(at, t, all);
+					beside.push({of: out, t: t, tellingIn: tellingIn, tellingAt: tellingAt, nulling: nulling});
+					return out;
+				}
+
+				var whole:Joint;
+				if (list != null)
+					whole = pushed == null ? Joint.held(list, parts, leaf) : Joint.gathered(list, parts, leaf);
+				else {
+					var into:Null<Joint> = t != null ? (t.match(CTPath(['Null'], _) | CTOpt(_)) ? Joint.nulled(Joint.known()) : Joint.known()) : aim ?? aimed();
+					into ??= switch (by?.e.e) {
+						case null: null;
+						case EVar(_, _, _, _, _, _, _) | EReturn(_) | ENew(_, _): Joint.open();
+						case ECall(callee, _) if (callee != top.e): Joint.open();
+						case EBinop('=>', _, _) if (pushedInto(by) != null): Joint.open();
+						case _: null;
+					}
+					whole = Joint.of(top, into, leaf);
+				}
+				isNulled = whole.isNulled();
+
+				var told:Telling = new Telling(this);
+				for (one in beside) {
+					tellingIn = one.tellingIn;
+					tellingAt = one.tellingAt;
+					nulling = one.nulling;
+					told.take(own.isOne(one.of) ? one.t : bare(one.t), all.root, all.e.pos.pmax);
+				}
+
+				var t:Null<CType> = told.first(true);
+				return own.isNulled() ? withNull(t) : t;
+			}
+
+			return saidBeside(all, 2, i -> i == 0 ? others() : t ?? toldIn(all, e -> e == all.e, new Unsaid(['Array'], list == null ? [] : null, isNulled)));
 		}
 
 		/** What others that are made one type with it tell, or what is done with the whole. Null on top is in its own type then. */
@@ -3647,11 +3749,7 @@ class Origin {
 				var t:Null<CType> = like(by.at(a == place.e ? b : a), WHOLE);
 				isWhole(solid(t)) ? bare(t) : t;
 			case EBinop('==' | '!=', a, b): like(by.at(a == place.e ? b : a), null);
-			case EBinop('??', a, b):
-				saidAmong(by, [
-					() -> ofFilling(by.at(a == place.e ? b : a), a == place.e),
-					() -> asWanted(by) ?? toldIn(by, e -> e == by.e, itself)
-				]);
+			case EBinop('??', _, _): together();
 			case EBinop('&&' | '||', _, _) | EUnop('!', _, _): TRUTH;
 			case EBinop('=>', _, v) if (v == place.e && !by.isWhole):
 				var list:Spot = by.out(1);
@@ -3670,14 +3768,13 @@ class Origin {
 			case EBinop(op, a, _) if (Interp.fillsIn(op)): like(by.at(a), null);
 			case EBinop(_, _, _) | EUnop(_, _, _): WHOLE;
 			case EIf(test, _, _) | ETernary(test, _, _) | EWhile(test, _) | EDoWhile(test, _) if (test == place.e): TRUTH;
-			case EIf(_, _, _) | ETernary(_, _, _) | ETry(_, _, _, _, _): ofBranch();
+			case EIf(_, _, _) | ETernary(_, _, _) | ETry(_, _, _, _, _): together();
 			case ESwitch(subject, cases, _) if (subject == place.e): byPatterns(by, cases, itself);
-			case ESwitch(_, cases, other) if (other == place.e || Lambda.exists(cases, one -> one.expr == place.e)): ofBranch();
+			case ESwitch(_, cases, other) if (other == place.e || Lambda.exists(cases, one -> one.expr == place.e)): together();
 			case EBlock(parts) if (parts[parts.length - 1] == place.e): asWanted(place) ?? (isUsed(by) ? toldIn(by, e -> e == by.e, itself) : null);
 			case EArray(owner, index) if (index == place.e): step(of(by.at(owner)), true);
 			case EArrayDecl(parts):
-				asWanted(place) ?? inTurn(by, parts, part -> part == place.e || isSame(unwrapped(part)),
-					part -> part.e.match(EBinop('=>', _, _)) ? null : like(by.at(part), null), ['Array']);
+				Lambda.exists(parts, part -> part.e.match(EBinop('=>', _, _))) ? asWanted(place) : together();
 			case EObject(fields): asWanted(place) ?? inside(Lambda.find(fields, field -> field.e == place.e).name);
 			case ECall(callee, args) if (callee != place.e): asWanted(place) ?? asArgument(by, callee, args.indexOf(place.e), itself);
 			case ENew(path, args): asWanted(place) ?? asMade(by, path, args, place.e, itself);
@@ -3984,15 +4081,16 @@ class Origin {
 
 	/**
 	 * @param at The place of something that is walked.
-	 * @return What null becomes that a loop takes from there: `Int`, `Float`, `Bool` or a typedef of one, or null where null stays, see `firm`.
+	 * @return What null becomes that a loop takes from there: `Int`, `Float`, `Bool`, a typedef of one or an abstract over one, or null where null stays, see `firm`.
 	 */
 	public function firmStep(at:Spot):Null<CType> {
-		return isMixed(at) || isNulled(at, 1) ? null : solidIn(step(of(at), false), 0);
+		var t:Null<CType> = isMixed(at) || isNulled(at, 1) ? null : step(of(at), false);
+		return t == null || reader.emptyOf(t) == null ? null : t;
 	}
 
 	/**
 	 * @param target The place of an element that something is assigned to.
-	 * @return What null becomes that the assignment gives, in the same way, which may also be an abstract over such a type.
+	 * @return What null becomes that the assignment gives, in the same way.
 	 */
 	public function firmBack(target:Spot):Null<CType> {
 		var t:Null<CType> = isMixed(target) || isNulled(target, 0) ? null : assigned(target);
@@ -5074,6 +5172,9 @@ private class Telling {
 	/** Whether that was found before what is told, which counts where both are at one place. */
 	var isNulledFirst:Bool = false;
 
+	/** Whether one of them has it out of `Dynamic`, which tells nothing and is all that is known where no other one does. */
+	var isLoose:Bool = false;
+
 	public function new(by:Origin) this.by = by;
 
 	/** Gets ready to ask one of them. */
@@ -5105,6 +5206,10 @@ private class Telling {
 		}
 		if (isNull)
 			return;
+		if (Origin.isVery(told, Origin.UNBOUND)) {
+			isLoose = true;
+			return;
+		}
 
 		var isThere:Bool = isHere(by.tellingIn, by.tellingAt);
 		var thereIn:Null<Expr> = isThere ? within : by.tellingIn;
@@ -5138,6 +5243,8 @@ private class Telling {
 		by.nulling = isNulled && t != null ? nulled : null;
 		by.tellingIn = t == null && isNulled ? nulled.root : root;
 		by.tellingAt = t == null && isNulled ? nulled.at : at;
+		if (t == null && isLoose)
+			return Origin.UNBOUND;
 		return !isNulled || t == Origin.LEFT ? t : t == null ? Origin.NOTHING : Origin.maybe(t);
 	}
 

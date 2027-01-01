@@ -3,6 +3,7 @@ package hxscript.compile;
 #if (hxscript_cppia || hxscript_hl)
 import hxscript.compile.Kind;
 import hxscript.runtime.Interp;
+import hxscript.runtime.Origin;
 import hxscript.runtime.Shapes;
 import hxscript.syntax.Expr;
 import hxscript.syntax.ExprTools;
@@ -1345,7 +1346,7 @@ class Types {
 
 				if (arg.t == null && arg.value != null && arg.value.e.match(EConst(CFloat(_))))
 					kind = KFloat;
-				if (!rest && opt && (arg.value == null || arg.value.e.match(EIdent('null'))))
+				if (!rest && Origin.hasNull(arg))
 					kind = nullable(kind);
 
 				{name: arg.name, kind: kind, opt: opt, rest: rest, value: arg.value, hint: arg.t == null && arg.value != null ? hintOf(arg.value) : null, isKept: TypeParams.isName(arg.t)};

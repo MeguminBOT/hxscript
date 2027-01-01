@@ -445,7 +445,8 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 								t: arg.t,
 								opt: arg.opt || i > 0 && i <= made.args.length && made.args[i - 1].opt,
 								value: arg.value ?? (i > 0 && i <= made.args.length ? made.args[i - 1].value : null),
-								rest: arg.rest
+								rest: arg.rest,
+								isNulled: arg.isNulled || arg.value == null && i > 0 && i <= made.args.length && made.args[i - 1].isNulled
 							}
 						],
 						expr: fn.expr,
@@ -873,7 +874,8 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 						t: unbox(a.t),
 						opt: a.opt,
 						value: a.value,
-						rest: a.rest
+						rest: a.rest,
+						isNulled: a.isNulled
 					});
 				var body:Expr = fn.expr;
 

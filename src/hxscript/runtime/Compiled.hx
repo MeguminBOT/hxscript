@@ -239,9 +239,9 @@ class Compiled {
 		return Numbers.toBits(v);
 	}
 
-	/** @return Whether a value is `true`. */
+	/** @return Whether a condition holds: `true` does, and a number unless nothing stands in front of its point. */
 	public static function holds(v:Dynamic):Bool {
-		return v == true;
+		return v == true || v != null && v != false && Numbers.isConvertible(v) && Numbers.toBool(v);
 	}
 
 	/** @return `true`, whatever it is given, so that something can be done while a condition is looked at. */

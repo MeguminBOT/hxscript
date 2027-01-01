@@ -1,0 +1,54 @@
+-- before
+var dn:Dynamic = null;
+var d1:Dynamic = 7;
+
+-- expressions
+whole with a question mark: ?p = 10
+whole: p = 10
+declared whole with a question mark: ?p:Int = 10
+declared whole: p:Int = 10
+declared whole without a value: ?p:Int
+declared whole that may be null: ?p:Null<Int> = 10
+declared whole that may be null without a question mark: p:Null<Int> = 10
+with a part and a question mark: ?p = 2.5
+with a part: p = 2.5
+declared with a part and a question mark: ?p:Float = 2.5
+declared with a part: p:Float = 2.5
+a whole one declared with a part and a question mark: ?p:Float = 10
+a whole one declared with a part: p:Float = 10
+true with a question mark: ?p = true
+true: p = true
+declared true with a question mark: ?p:Bool = true
+declared true: p:Bool = true
+a text with a question mark: ?p = 'a'
+a text: p = 'a'
+the word null: ?p = null
+below zero with a question mark: ?p = -1
+below zero: p = -1
+
+-- places
+itself: function f(%) return p; | f()
+given null: function f(%) return p; | f(dn)
+set to null: function f(%) { p = dn; return p; } | f()
+set to null and written out: function f(%) { p = dn; return '' + p; } | f()
+in a variable: function f(%) { var x = p; x = dn; return x; } | f()
+in a variable set later: function f(%) { var x; x = p; x = dn; return x; } | f()
+in a list: function f(%) { var l = [p]; l.push(dn); return l; } | f()
+in a structure: function f(%) { var s = {n: p}; s.n = dn; return s; } | f()
+in a map: function f(%) { var m = ['a' => p]; m['b'] = dn; return m['b']; } | f()
+in a choice: function f(%) { var x = dn == null ? p : p; x = dn; return x; } | f()
+answered: function f(%) return p; var x = f(); x = dn; | x
+answered in a list: function f(%) return p; var l = [f()]; l.push(dn); | l
+answered by another function: function f(%) return p; function g() return f(); var x = g(); x = dn; | x
+given on: function g(q) { q = dn; return q; } function f(%) return g(p); | f()
+given on and answered: function g(q) return q; function f(%) return g(p); var x = f(); x = dn; | x
+taken by an inner function: function f(%) { function g() { p = dn; return p; } return g(); } | f()
+in an arrow function: var f = (%) -> { p = dn; p; } | f()
+in an arrow function, behind another one: var f = (a:Int, %) -> { p = dn; p; } | f(1)
+in an arrow function, in front of another one: var f = (%, a:Int) -> { p = dn; p; } | f(dn, 2)
+in a function without a name: var f = function(%) { p = dn; return p; } | f()
+behind another one: function f(a:Int, %) { p = dn; return p; } | f(1)
+in front of another one: function f(%, ?a:Int) { p = dn; return p; } | f()
+
+-- unasked
+in a list / answered in a list: true, declared true

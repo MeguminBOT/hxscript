@@ -1185,7 +1185,7 @@ class Interp {
 		var made:Null<ScriptedAbstract> = builtin;
 		var u:Dynamic = AbstractTools.underlying(v);
 		var raw:Dynamic = switch (op) {
-			case "u!": u != true;
+			case "u!": !Compiled.holds(u);
 			case "u~": ~Numbers.toBits(u);
 			default: Numbers.kind(u) == Numbers.INT ? (-(u : Int) : Dynamic) : (-(u : Float) : Dynamic);
 		}
@@ -5650,10 +5650,9 @@ class Interp {
 	 * @return Its type as Haxe has it: one that may be left out holds null then.
 	 */
 	static function parameterType(p:Argument):Null<CType> {
-		var optional:Bool = p.value == null ? p.opt : p.value.e.match(EIdent('null'));
 		return switch (p.t) {
 			case CTPath(['Null'] | ['Dynamic'] | ['String'] | ['Array'], _): p.t;
-			case CTPath(_, _) if (optional): CTPath(['Null'], [p.t]);
+			case CTPath(_, _) if (Origin.hasNull(p)): CTPath(['Null'], [p.t]);
 			case _: p.t;
 		}
 	}
@@ -9879,13 +9878,23 @@ class Interp {
 
 	/**
 	 * @param e A condition.
-	 * @return Whether it holds. A value of an abstract is read as the `Bool` it converts to.
+	 * @return Whether it holds.
 	 */
 	#if hl @:noinline #else inline #end function holds(e:Expr):Bool {
 		var v:Dynamic = expr(e);
 		if (v == null && ScriptedAbstract.converting)
 			v = reboxed(e);
-		return v == true || (v is AbstractValue && (AbstractTools.openTo(v, 'Bool') ?? AbstractTools.underlying(v)) == true);
+		return v == true || v != null && v != false && isMet(v, e);
+	}
+
+	/**
+	 * @param v What a condition gives, neither a `Bool` nor null.
+	 * @param e The condition.
+	 * @return Whether it holds all the same: a number does unless nothing stands in front of its point. A value of an
+	 *         abstract is read as the `Bool` it converts to, and out of `Dynamic` as what lies underneath.
+	 */
+	@:noinline function isMet(v:Dynamic, e:Expr):Bool {
+		return Compiled.holds(v is AbstractValue ? (isReleased(e) ? null : AbstractTools.openTo(v, 'Bool')) ?? AbstractTools.underlying(v) : v);
 	}
 
 	/**
@@ -9991,7 +10000,7 @@ class Interp {
 		switch (op) {
 			case "!":
 				var v:Dynamic = orAbsent(expr(e), e);
-				return (v is AbstractValue) ? abstractUnop("u!", v) : v != true;
+				return v is AbstractValue && !isReleased(e) ? abstractUnop("u!", v) : v != true && (v == null || v == false || !isMet(v, e));
 			case "-":
 				var v:Dynamic = orAbsent(expr(e), e);
 				switch (Numbers.kind(v)) {
@@ -10843,7 +10852,15 @@ class Interp {
 						buildFunction(null, [
 							for (i => p in params) {
 								var of:Null<CType> = p.t == null && i < takes.length ? meantBy(takes[i]) : null;
-								of == null ? p : {name: p.name, t: of, opt: p.opt, value: p.value, rest: p.rest, bare: takes[i].match(CTNamed(UNTOLD, _)) ? BARE : null};
+								of == null ? p : {
+									name: p.name,
+									t: of,
+									opt: p.opt,
+									value: p.value,
+									rest: p.rest,
+									bare: takes[i].match(CTNamed(UNTOLD, _)) ? BARE : null,
+									isNulled: p.isNulled
+								};
 							}
 						], fexpr, ret ?? meantBy(gives) ?? leavingAs(gives), id #if target.static, blanksOf(params, takes, ret == null ? gives : null) #end);
 					case _:

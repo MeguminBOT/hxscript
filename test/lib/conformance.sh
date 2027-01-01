@@ -37,8 +37,9 @@ OUT=${OUT:-$ROOT/bin_test/conformance}
 NOBUILD=${NOBUILD:-0}
 HL=${HLPATH:-/c/hashlink/hashlink-1.16.0-win}
 
-# How long one run of a column may take, in seconds, before the case it hangs on is given up.
-LIMIT=${LIMIT:-3600}
+# How long one run of a column may take, in seconds, before the case it hangs on is given up. That has to be more than a
+# column needs: a case it is at when the time is over counts as one that ended the process.
+LIMIT=${LIMIT:-7200}
 
 # `-dce no` on hxcpp is for the compiled columns: cppia resolves host classes by name while it loads. The
 # interpreted column is built the same way, so that what the two can reach is the same. `DCE=full` builds it as

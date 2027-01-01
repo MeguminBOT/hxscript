@@ -14,7 +14,7 @@ class Gaps<T> {
 
 	public function new() {}
 
-	public static function reset():Void {
+	@:aside public static function reset():Void {
 		intGone = null;
 		floatGone = null;
 		boolGone = null;

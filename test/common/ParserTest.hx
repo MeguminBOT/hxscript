@@ -382,6 +382,8 @@ class ParserTest {
 		'function a():Array<Array<B>> {c;}',
 		'function(a = -1, b = "c") return a',
 		'function(a:Null<B> = null) return a',
+		'function(a = null, ?b = null, c = 1) return a',
+		'(a = null, b:C = null) -> a',
 		'function(?a:B = 1) return a',
 		'function(a, b) return function(c) return d',
 		'(a:Array<B>, c) -> d',
@@ -642,6 +644,7 @@ class ParserTest {
 		}
 	}
 
+	/** @return An argument as Haxe read it. To Haxe the word null as its value says no more than that it may be left out. */
 	static function theirArgument(a:FunctionArg):String {
 		var rest:Bool = false;
 		var type:Null<ComplexType> = a.type;
@@ -658,7 +661,7 @@ class ParserTest {
 			+ a.name
 			+ ':'
 			+ theirType(type)
-			+ (a.value == null ? '' : '=' + theirs(a.value));
+			+ (a.value == null || a.value.expr.match(EConst(CIdent('null'))) ? '' : '=' + theirs(a.value));
 	}
 
 	static function theirType(t:Null<ComplexType>):String {

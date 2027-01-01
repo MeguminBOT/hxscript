@@ -15,3 +15,4 @@ hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|twins
 hl-interp,hl-bytecode,hlvm-interp|twins/Unsigned.equalToFloats|answers differs at 89,94: Haxe on HashLink compares a UInt with a negative number as an Int, on hxcpp and in a script it is compared as what it is
 hl-interp,hl-bytecode,hlvm-interp|twins/given.Zeros.conditions|answers differs at 1: a condition made of null is null for Haxe on HashLink, on hxcpp and in a script it is false
 hlvm-interp|twins/calls.Wide.*|HashLink hands at most nine arguments on to a function it has as a value, and this program has not got the native module that gets around that
+hlvm-interp|twins/taken.conditions.TurnedAround.asked|answers differs at 3-6: HashLink's machine code turns only the lowest bit of a truth value around, so that ! of a 2 out of Dynamic is true there; HashLink/C, hxcpp and a script say false

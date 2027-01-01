@@ -33,13 +33,12 @@ class AllCpp {
 		{name: 'CatchNative', run: CatchNative.run},
 		{name: 'DceProbe', run: DceProbe.run},
 		{name: 'SafeHookTest', run: SafeHookTest.run},
-		#if libhxcpp
 		{name: 'Jit', run: jit}
-		#end
 	];
 
 	/** What ran before was made machine code of, or was not, as this run was told. */
 	static function jit():Void {
+		TestCase.ok('the C++ runtime tells whether machine code is made', Jit.tells());
 		TestCase.eq('machine code is made', Jit.runs(), Sys.getEnv('HXSCRIPT_NO_JIT') != '1');
 	}
 
