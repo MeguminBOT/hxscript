@@ -155,9 +155,65 @@ class Wide {
 		Say.that(new WideHosted("over").row(1, 2.5, "c", true, [4, 5], 6.5, 7, null, 9.5, 10.5, 11.5));
 	}
 
+	public static function makers():Void {
+		var nothing:Dynamic = loose(null);
+		var made = WideBase.new;
+		var packed = WidePacked.new;
+		var filled = WideFilled.new;
+		var one = WideKind.One;
+		Say.that(made(1, 2, 3, 4, 5, 6, 7, 8, 9, 10).sum);
+		Say.that(made(nothing, 2, 3, 4, 5, 6, 7, 8, 9, nothing).sum);
+		Say.that(packed(1, 2, 3, 4, 5, 6, 7, 8, 9, 10).read());
+		Say.that(packed(nothing, 2, 3, 4, 5, 6, 7, 8, 9, nothing).read());
+		Say.that(filled(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11.5).read());
+		Say.that(filled(nothing, 2, 3, 4, 5, 6, 7, 8, 9, nothing, nothing).read());
+		Say.that(named(one(1, 2, 3, 4, 5, 6, 7, 8, 9, 10.5, "k")));
+		Say.that(named(one(nothing, 2, 3, 4, 5, 6, 7, 8, 9, nothing, nothing)));
+	}
+
+	public static function makersBound():Void {
+		Say.that(WideBase.new.bind(1, 2, 3, 4, 5, 6, 7, 8)(9, 10).sum);
+		Say.that(WidePacked.new.bind(1, 2, 3, 4, 5, 6, 7, 8)(9, 10).read());
+		Say.that(WideFilled.new.bind(1, 2, 3, 4, 5, 6, 7, 8)(9, 10, 11.5).read());
+		Say.that(named(WideKind.One.bind(1, 2, 3, 4, 5, 6, 7, 8)(9, 10.5)));
+	}
+
+	static function named(v:WideKind):String {
+		return switch (v) {
+			case One(a, b, _, _, _, _, _, _, i, j, k): '$a $b $i $j $k';
+		}
+	}
+
 	public static function handedToHost():Void {
 		Say.that(HostWide.through(ten));
 		Say.that(HostWide.through((a, b, c, d, e, f, g, h, i, j) -> '$j $a'));
+	}
+}
+
+/** What holds 11. */
+enum WideKind {
+	One(a:Int, b:Int, c:Int, d:Int, e:Int, f:Int, g:Int, h:Int, i:Int, j:Float, ?k:String);
+}
+
+/** Made of 10 numbers. */
+abstract WidePacked(Int) {
+	public function new(a:Int, b:Int, c:Int, d:Int, e:Int, f:Int, g:Int, h:Int, i:Int, j:Int) {
+		this = a + b + c + d + e + f + g + h + i + j;
+	}
+
+	public function read():Int {
+		return this;
+	}
+}
+
+/** Made of 11, which has values for the last two. */
+abstract WideFilled(Float) {
+	public function new(a:Int, b:Int, c:Int, d:Int, e:Int, f:Int, g:Int, h:Int, i:Int, j:Int = 100, k:Float = 1000.5) {
+		this = a + b + c + d + e + f + g + h + i + j + k;
+	}
+
+	public function read():Float {
+		return this;
 	}
 }
 

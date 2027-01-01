@@ -818,7 +818,7 @@ class Compiled {
 	 * @return The same where null is that, and not what the function has for an argument that is left out.
 	 */
 	public static function filling(f:Dynamic, blanks:Array<Dynamic>):Dynamic {
-		return Reflect.makeVarArgs(args -> Reflect.callMethod(null, f, filledWith(args, blanks)));
+		return Reflect.makeVarArgs(args -> Wide.run(null, f, filledWith(args, blanks)));
 	}
 
 	/** @return Arguments with something else in the place of null. */

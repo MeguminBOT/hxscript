@@ -2,6 +2,7 @@
 static var dn:Dynamic = null;
 static var dh:Dynamic = 2.5;
 static var yes:Bool = true;
+static var maker:Dynamic = Measured.new;
 static function made(a:Int, b:Float = 1.5):String return Std.string(b);
 static function mild(a:Int, ?b:Float = 1.5):String return Std.string(b);
 
@@ -54,7 +55,7 @@ of an abstract: var m = Wallet.new; var p:Dynamic = null; | '' + m(p).held()
 of an abstract that may be null: var m = Pouch.new; | '' + (m(dn).it == null)
 any number: var m = Several.new; | '' + m(1, dn, dn).count
 in a structure: var o = {make: Measured.new}; | '' + o.make(dn)
-as Dynamic: var m:Dynamic = Measured.new; | '' + m(dn).f
+as Dynamic: '' + maker(dn).f
 given as a function of Dynamic: function g(h:Dynamic->Measured) return h(dn).f; | '' + g(Measured.new)
 given as a function of Null: function g(h:Null<Float>->Measured) return h(dn).f; | '' + g(Measured.new)
 put in a list of numbers: '' + [0.5, 1.5].map(Measured.new).map(s -> s.f)

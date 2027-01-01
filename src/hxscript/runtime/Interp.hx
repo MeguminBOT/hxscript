@@ -1291,7 +1291,7 @@ class Interp {
 	function operandType(v:Dynamic, e:Expr):Null<CType> {
 		if (v is AbstractValue)
 			return Shapes.ofBox(v);
-		return Ways.opened(shownAs(v, e) ?? literalType(e) ?? Ways.typeOf(v), this);
+		return Ways.opened(shownAs(v, e) ?? literalType(e) ?? numbersIn(e) ?? Ways.typeOf(v), this);
 	}
 
 	/**
@@ -1630,7 +1630,7 @@ class Interp {
 			case EIdent(id): isFloatName(id, unknown);
 			case EField(owner, f, _): fieldWidens(e, owner, f, unknown);
 			case EArray(_, _):
-				var t:Null<CType> = declaredType(e);
+				var t:Null<CType> = countedType(e);
 				writtenIn.isFloatType(t);
 			case ECall(callee, _): isFloatResult(callee);
 			case _: false;
@@ -1663,7 +1663,7 @@ class Interp {
 				}
 
 			case _:
-				var t:Null<CType> = resultType(callee);
+				var t:Null<CType> = countedType(callee, true);
 				writtenIn.isFloatType(t);
 		}
 	}
@@ -1741,11 +1741,47 @@ class Interp {
 			case _:
 				if (isFloat(e, false))
 					return CTPath(['Float'], null);
-				return switch (declaredType(e)) {
+				return switch (countedType(e)) {
 					case CTPath(['Int'], _): CTPath(['Int'], null);
 					case _: null;
 				}
 		}
+	}
+
+	/**
+	 * @param e An expression.
+	 * @param isCalled Whether that is called, and what it gives is asked about.
+	 * @return The type `declaredType` or `resultType` tells, with what the literals say that variables began with of the numbers in them. That
+	 *         tells how these are calculated with and nothing else.
+	 */
+	function countedType(e:Expr, isCalled:Bool = false):Null<CType> {
+		if (!Numbers.VAGUE)
+			return isCalled ? resultType(e) : declaredType(e);
+
+		var was:Bool = Shapes.isCounting;
+		Shapes.isCounting = true;
+		var t:Null<CType> = try isCalled ? resultType(e) : declaredType(e) catch (failure:Dynamic) {
+			Shapes.isCounting = was;
+			throw failure;
+		}
+		Shapes.isCounting = was;
+		return t;
+	}
+
+	/** @return What the literal a variable began with says of the numbers in it, with full paths, where nothing else tells the type of that, else null. */
+	function numbersIn(e:Expr):Null<CType> {
+		if (!Numbers.VAGUE || declaredType(e) != null)
+			return null;
+		var t:Null<CType> = countedType(e);
+		return t == null ? null : writtenIn.absolute(t);
+	}
+
+	/** @return Whether what something holds that is walked is a `Float` by the literal it began with. */
+	function isHoldingFloats(e:Expr):Bool {
+		if (!Numbers.VAGUE)
+			return false;
+		var t:Null<CType> = countedType(e);
+		return writtenIn.isFloatType(writtenIn.elementBehind(t));
 	}
 
 	/** What a variable is noted as that starts with what a literal of this module makes, by the literal. */
@@ -1763,7 +1799,7 @@ class Interp {
 		var state:Null<Int> = literals.get(key);
 		if (state == null) {
 			var t:Null<CType> = literalType(e);
-			state = t == null ? -1 : Shapes.stateOf(t);
+			state = t == null ? -1 : Shapes.stateOfNumbers(t);
 			literals.set(key, state);
 		}
 
@@ -3666,7 +3702,7 @@ class Interp {
 	 * @return Whether to compute in `Float`.
 	 */
 	function fieldWidens(e:Expr, owner:Expr, f:String, unknown:Bool):Bool {
-		var t:Null<CType> = declaredType(e);
+		var t:Null<CType> = countedType(e);
 		if (t != null)
 			return isDynamicType(t) || TypeParams.mentions(t) ? unknown : writtenIn.isFloatType(t);
 
@@ -3700,7 +3736,7 @@ class Interp {
 	 * @return Whether it is declared as a `Float`, or without a type and with a `Float` in it.
 	 */
 	function promoting(l:Variable):Bool {
-		return l.t == null ? l.castState == Variable.FLOATING : isFloatType(l.t);
+		return l.t == null ? l.castState == Variable.FLOATING || l.castState == Variable.UNSURE : isFloatType(l.t);
 	}
 
 	/**
@@ -3715,7 +3751,7 @@ class Interp {
 				noteLiteral(l, init, init);
 			case _:
 				if (Numbers.kind(l.ref) == Numbers.INT && Numbers.isUnsure(l.ref) && isFloat(init, false))
-					l.castState = Variable.FLOATING;
+					l.castState = Variable.UNSURE;
 		}
 	}
 
@@ -4174,7 +4210,7 @@ class Interp {
 			v = firmed(v, e2);
 		if (Shapes.waits && t != null)
 			tellPlace(e2, v, () -> absolute(t));
-		if (l != null && l.r == null && l.t == null && l.castState == -1 && Shapes.any && l.set == null && isHolding(v)) {
+		if (l != null && l.r == null && l.t == null && Shapes.any && Shapes.isFree(l) && l.set == null && isHolding(v)) {
 			var state:Null<CType> = Shapes.of(v) == null ? openLiteral(e2, v) ?? toldWhole(e2) : null;
 			if (state != null)
 				Shapes.mark(l, state);
@@ -4797,7 +4833,7 @@ class Interp {
 			return storeBoxed(l, v);
 
 		l.r = v;
-		if (l.t == null && l.castState == -1 && Shapes.any)
+		if (l.t == null && Shapes.any && Shapes.isFree(l))
 			Shapes.keep(l, v);
 		return v;
 	}
@@ -8600,8 +8636,8 @@ class Interp {
 	/** Binds what a pattern captures, and notes what it holds where the pattern tells that. */
 	function capture(id:String, v:Dynamic, t:Null<CType>):Void {
 		var l:Variable = bindDeclared(Lending.back(v));
-		if (t != null && l.castState == -1 && isHolding(v) && holdsAbstracts(t))
-			l.castState = Shapes.stateOf(t);
+		if (t != null && Shapes.isFree(l) && isHolding(v) && holdsAbstracts(t))
+			Shapes.mark(l, t);
 		if (untoldKind != null && v is AbstractValue && TypeParams.isName(untoldKind))
 			l.t = BARE;
 		declare(id, l);
@@ -11553,7 +11589,7 @@ class Interp {
 		var of:Null<CType> = v is AbstractValue ? Shapes.ofBox(v) : settled(valueType(e, v)) ?? (Reflect.isFunction(v) ? functionType(e) : null);
 		if (of == null) {
 			writtenIn = this;
-			of = literalType(e) ?? Ways.shownBy(v);
+			of = literalType(e) ?? numbersIn(e) ?? Ways.shownBy(v);
 		}
 		if (of == null)
 			return;
@@ -13277,14 +13313,14 @@ class Interp {
 		var t:Null<CType> = from.isAbstractType(held) ? held : null;
 		var shape:Null<CType> = from.shapeOf(held);
 		var isNoted:Bool = shape != null && from.holdsAbstracts(held);
-		var floats:Bool = from.isFloatType(held);
+		var noted:Int = from.isFloatType(held) ? Variable.FLOATING : isHoldingFloats(it) ? Variable.UNSURE : -1;
 		var bare:Bool = t != null && isWalkedBare(it, 'value');
 		declare(n, {ref: null});
 
 		while (items.hasNext()) {
 			var l:Variable = from.bindHeld(Lending.back(items.next()) ?? (walked is Array ? null : nothingOf(it, false)), t, shape, isNoted);
-			if (floats)
-				l.castState = Variable.FLOATING;
+			if (noted != -1)
+				l.castState = noted;
 			if (bare)
 				l.t = BARE;
 			locals.set(n, l);
@@ -13463,7 +13499,7 @@ class Interp {
 		var t:Null<CType> = from.isAbstractType(held) ? held : null;
 		var shape:Null<CType> = from.shapeOf(held);
 		var isNoted:Bool = shape != null && from.holdsAbstracts(held);
-		var floats:Bool = from.isFloatType(held);
+		var noted:Int = from.isFloatType(held) ? Variable.FLOATING : isHoldingFloats(it) ? Variable.UNSURE : -1;
 		var bare:Bool = t != null && isWalkedBare(it, 'value');
 		declare(vk, {ref: null});
 		declare(vv, {ref: null});
@@ -13474,8 +13510,8 @@ class Interp {
 			if (bareKey)
 				k.t = BARE;
 			var l:Variable = from.bindHeld(Lending.back(item.value) ?? (walked is Array ? null : nothingOf(it, false)), t, shape, isNoted);
-			if (floats)
-				l.castState = Variable.FLOATING;
+			if (noted != -1)
+				l.castState = noted;
 			if (bare)
 				l.t = BARE;
 			locals.set(vk, k);

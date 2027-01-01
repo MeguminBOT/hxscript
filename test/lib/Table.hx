@@ -432,9 +432,9 @@ class Table {
 		for (question in decoys)
 			if (Conformance.asks(question, column.haxe, column.compiled, column.form)) {
 				var what:Null<String> = fault(question, rows.get(column.name), column);
-				if (what == null || what == SILENT)
+				if (what == null || (what == SILENT) != (question.modules.length == 0))
 					fresh.push('  ${column.name}: ${question.id}: ' + (what ?? 'was not found out'));
-				else
+				else if (what != SILENT)
 					found++;
 			}
 		if (found == 0)
