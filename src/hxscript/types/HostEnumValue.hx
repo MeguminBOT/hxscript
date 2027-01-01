@@ -32,7 +32,7 @@ class HostEnumValue implements ICustomEnumValueType {
 	}
 
 	/** @return `Ctor(arg,arg)`. */
-	public function toString():String {
+	@:keep public function toString():String {
 		return '$constructor(${arguments.join(',')})';
 	}
 

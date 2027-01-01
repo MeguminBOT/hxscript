@@ -89,7 +89,7 @@ class BlacklistTest {
 		way('Math', '', 'return "" + Math.max(1, 2);', '2', 'Math'),
 		way('Math imported whole', 'import Math.*;', 'return "" + max(1, 2);', '2', 'Math'),
 		way('StringTools', '', 'return StringTools.trim(" a ");', 'a', 'StringTools'),
-		way('using StringTools', 'using StringTools;', 'return " a ".trim();', 'a', 'StringTools'),
+		way('using StringTools', 'using StringTools;', 'return "a".lpad("b", 2);', 'ba', 'StringTools'),
 		way('Lambda', '', 'return "" + Lambda.count([1, 2]);', '2', 'Lambda'),
 		way('Date', '', 'return "" + new Date(2020, 0, 1, 0, 0, 0).getFullYear();', '2020', 'Date'),
 		way('haxe.Serializer', '', 'return haxe.Serializer.run(1);', 'i1', 'haxe.Serializer'),

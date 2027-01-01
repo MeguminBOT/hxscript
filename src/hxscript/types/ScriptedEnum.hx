@@ -214,7 +214,7 @@ class ScriptedEnum implements IScriptedType implements ICustomReflection impleme
 	var argumentTypes:Map<String, Null<CType>> = [];
 
 	/** @return A debug string identifying this enum. */
-	public function toString():String {
+	@:keep public function toString():String {
 		return TypeTools.textOf(path);
 	}
 

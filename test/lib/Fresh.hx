@@ -25,16 +25,21 @@ class Fresh {
 	static final switches:Map<String, Void->Void> = [];
 
 	/**
-	 * Goes back to how everything was when this was called first, which has to be before the first script.
+	 * Goes back to how everything was when this was called first, which has to be before the first script. The library has set
+	 * itself up by then, as it does for that.
 	 *
 	 * @param on The switches some script before is to have thrown.
 	 */
 	public static function start(?on:Array<String>):Void {
-		if (back == null)
+		if (back == null) {
+			#if !macro
+			hxscript.setup.Boot.ensure();
+			#end
 			back = noted();
-		else
+		} else {
 			for (one in back)
 				one();
+		}
 
 		if (on != null)
 			for (name in on)

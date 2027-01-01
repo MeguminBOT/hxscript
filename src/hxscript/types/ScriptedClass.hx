@@ -1589,7 +1589,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 	}
 
 	/** @return The text of the class, as the platform writes that of its own. */
-	public function toString():String {
+	@:keep public function toString():String {
 		return TypeTools.textOf(path);
 	}
 

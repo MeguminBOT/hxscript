@@ -43,3 +43,5 @@ twins.told.GivenBefore GivenBefore.aVariableThatBeginsWithIt *|Dynamic for Bool|
 twins.told.GivenBefore GivenBefore.aVariableThatBeginsWithIt *|Dynamic for Int|a variable that begins with something of the type Dynamic can be anything, Haxe goes by what is done with it first
 twins.told.GivenBefore GivenBefore.aVariableThatBeginsWithIt 63 t|Dynamic for Null<Int>|a variable that begins with something of the type Dynamic can be anything, Haxe goes by what is done with it first
 twins.told.GivenBefore GivenBefore.aVariableThatBeginsWithIt *|Dynamic for Float|a variable that begins with something of the type Dynamic can be anything, Haxe goes by what is done with it first
+twins.told.Made Made.classes 50 h|(Int, Float)->twins.told.Exactly for (Int, Dynamic)->{f:Float}|Haxe knows no more of an argument without a type than what the function does with it, the library goes by what it is given to as well
+twins.told.Unwritten Unwritten.bring 13 f|(Int)->Int for (Dynamic)->Int|Haxe knows no more of an argument without a type than what the function does with it, the library goes by what it is given to as well
