@@ -1,0 +1,211 @@
+import twins.followed.Kinds;
+import twins.followed.Money;
+
+-- functions
+static function list(k:Kind):String return k.said();
+static function take(v:Null<Float>):Void {}
+static function pay(v:Null<Cents>):Void {}
+static final seven:Null<Cents> = new Cents(7);
+static final me = new FieldStructures();
+function new() {}
+var s1 = {v: null};
+var s2 = {v: null};
+function put2(v) s2.v = v;
+var s3 = {v: null};
+function put3(v) s3.v = v;
+var s4 = {v: null};
+function put4(v) s4.v = v;
+function go4() put4(0.5);
+var s5 = {v: null};
+function go5() put5(0.5);
+function put5(v) s5.v = v;
+var s6 = {v: null};
+function to6(v) put6(v);
+function put6(v) s6.v = v;
+var s7 = {v: null};
+function keep7(v) return s7.v = v;
+var s8 = {v: null};
+function put8(v) s8.v = v;
+var s9 = {v: null};
+function put9(v) s9.v = v;
+var s10 = {v: null};
+function put10(v) s10.v = v;
+var s11 = {v: null};
+function put11(v = 0.5) s11.v = v;
+var s12 = {v: null};
+function put12(?v) s12.v = v;
+var s13 = {v: null};
+function put13(v:Null<Float>) s13.v = v;
+var s14 = {v: null};
+function put14() s14.v = 0.5;
+var s15 = {v: null};
+var s16 = {v: null};
+function put16(v) s16.v = v;
+var s17 = {v: null};
+function get17() return s17.v;
+var s18 = {v: null};
+function get18() return s18.v;
+var s19 = {v: null};
+function get19() return s19.v;
+var s20 = {v: null};
+function or20(q) return q ? s20.v : 0.5;
+var s21 = {v: null};
+function or21(q) { if (q) return s21.v; return 0.5; }
+var s22 = {v: null};
+function or22(q) { if (q) return 0.5; return s22.v; }
+var s23 = {v: null};
+function get23():Null<Float> return s23.v;
+var s24 = {v: null};
+function get24() return s24.v;
+function put24(v) s24.v = v;
+var s25 = {v: null};
+static var b25 = null;
+var s26 = {v: null};
+static var b26 = null;
+var s27 = {v: null};
+static var b27 = null;
+var s28 = {v: null};
+static var b28 = null;
+function put28(v) s28.v = v;
+var s29 = {v: null};
+function see29(v) { if (v == 0.5) {} }
+var s30 = {v: null};
+static var b30 = 0.5;
+function put30(v) b30 = v;
+var s31 = {v: null};
+function see31(v) return [0.5, v];
+var s32 = {v: null};
+function see32() for (u in [s32.v]) u = 0.5;
+var s33 = {v: null};
+var s34 = {v: null};
+function put34(v) s34.v = v;
+var s35 = {v: null};
+function put35(v) s35.v = v;
+var s36 = {v: null};
+function put36(v) s36.v = v;
+function go36() put36(seven);
+var s37 = {v: null};
+function go37() put37(seven);
+function put37(v) s37.v = v;
+var s38 = {v: null};
+function to38(v) put38(v);
+function put38(v) s38.v = v;
+var s39 = {v: null};
+function keep39(v) return s39.v = v;
+var s40 = {v: null};
+function put40(v) s40.v = v;
+var s41 = {v: null};
+function put41(v) s41.v = v;
+var s42 = {v: null};
+function put42(v) s42.v = v;
+var s43 = {v: null};
+function put43(?v) s43.v = v;
+var s44 = {v: null};
+function put44(v:Null<Cents>) s44.v = v;
+var s45 = {v: null};
+function put45() s45.v = seven;
+var s46 = {v: null};
+var s47 = {v: null};
+function put47(v) s47.v = v;
+var s48 = {v: null};
+function get48() return s48.v;
+var s49 = {v: null};
+function get49() return s49.v;
+var s50 = {v: null};
+function get50() return s50.v;
+var s51 = {v: null};
+function or51(q) return q ? s51.v : seven;
+var s52 = {v: null};
+function or52(q) { if (q) return s52.v; return seven; }
+var s53 = {v: null};
+function or53(q) { if (q) return seven; return s53.v; }
+var s54 = {v: null};
+function get54():Null<Cents> return s54.v;
+var s55 = {v: null};
+function get55() return s55.v;
+function put55(v) s55.v = v;
+var s56 = {v: null};
+static var b56 = null;
+var s57 = {v: null};
+static var b57 = null;
+var s58 = {v: null};
+static var b58 = null;
+var s59 = {v: null};
+static var b59 = null;
+function put59(v) s59.v = v;
+var s60 = {v: null};
+function see60(v) { if (v == seven) {} }
+var s61 = {v: null};
+static var b61 = seven;
+function put61(v) b61 = v;
+var s62 = {v: null};
+function see62(v) return [seven, v];
+var s63 = {v: null};
+function see63() for (u in [s63.v]) u = seven;
+
+-- for parts
+put there: me.s1.v = 0.5; me.s1.v = 1; | list([me.s1.v * 1])
+put there by a method: me.put2(0.5); me.s2.v = 1; | list([me.s2.v * 1])
+put there by a method that gets null first: me.put3(null); me.put3(0.5); me.s3.v = 1; | list([me.s3.v * 1])
+put there by a method that another one calls: me.go4(); me.s4.v = 1; | list([me.s4.v * 1])
+put there by a method behind the one that calls it: me.go5(); me.s5.v = 1; | list([me.s5.v * 1])
+handed on by a method: me.to6(0.5); me.s6.v = 1; | list([me.s6.v * 1])
+put there and answered: me.keep7(0.5); me.s7.v = 1; | list([me.s7.v * 1])
+put there by a method as a value: var f = me.put8; f(0.5); me.s8.v = 1; | list([me.s8.v * 1])
+put there by a method that is handed on: Lambda.iter([0.5], me.put9); me.s9.v = 1; | list([me.s9.v * 1])
+put there by a bound method: me.put10.bind(0.5)(); me.s10.v = 1; | list([me.s10.v * 1])
+put there with a value of its own: me.put11(); me.s11.v = 1; | list([me.s11.v * 1])
+put there by one that may be left out: me.put12(0.5); me.s12.v = 1; | list([me.s12.v * 1])
+put there as it is written: var f = me.put13; me.s13.v = 1; | list([me.s13.v * 1])
+put there where it is only named: var f = me.put14; me.s14.v = 1; | list([me.s14.v * 1])
+put there by a function inside: function f(v) me.s15.v = v; f(0.5); me.s15.v = 1; | list([me.s15.v * 1])
+put there through its class: FieldStructures.me.put16(0.5); me.s16.v = 1; | list([me.s16.v * 1])
+answered and changed: var y = me.get17(); y = 0.5; me.s17.v = 1; | list([me.s17.v * 1])
+answered and compared: if (me.get18() == 0.5) {} me.s18.v = 1; | list([me.s18.v * 1])
+answered and given to a function: take(me.get19()); me.s19.v = 1; | list([me.s19.v * 1])
+answered beside one: var f = me.or20; me.s20.v = 1; | list([me.s20.v * 1])
+answered in front of one: var f = me.or21; me.s21.v = 1; | list([me.s21.v * 1])
+answered behind one: var f = me.or22; me.s22.v = 1; | list([me.s22.v * 1])
+answered as it is written: var f = me.get23; me.s23.v = 1; | list([me.s23.v * 1])
+answered by one and put there by another: me.put24(me.get24()); me.put24(0.5); me.s24.v = 1; | list([me.s24.v * 1])
+compared with another one: if (me.s25.v == b25) {} b25 = 0.5; me.s25.v = 1; | list([me.s25.v * 1])
+put into another one: b26 = me.s26.v; b26 = 0.5; me.s26.v = 1; | list([me.s26.v * 1])
+gets what another one has: me.s27.v = b27; b27 = 0.5; me.s27.v = 1; | list([me.s27.v * 1])
+gets what another one has from a method: me.put28(b28); b28 = 0.5; me.s28.v = 1; | list([me.s28.v * 1])
+compared by a method: me.see29(me.s29.v); me.s29.v = 1; | list([me.s29.v * 1])
+put elsewhere by a method: me.put30(me.s30.v); me.s30.v = 1; | list([me.s30.v * 1])
+beside one in a list of a method: me.see31(me.s31.v); me.s31.v = 1; | list([me.s31.v * 1])
+walked by a method: var f = me.see32; me.s32.v = 1; | list([me.s32.v * 1])
+
+-- for money
+put there: me.s33.v = seven; me.s33.v = 0.5; | Std.string(me.s33.v)
+put there by a method: me.put34(seven); me.s34.v = 0.5; | Std.string(me.s34.v)
+put there by a method that gets null first: me.put35(null); me.put35(seven); me.s35.v = 0.5; | Std.string(me.s35.v)
+put there by a method that another one calls: me.go36(); me.s36.v = 0.5; | Std.string(me.s36.v)
+put there by a method behind the one that calls it: me.go37(); me.s37.v = 0.5; | Std.string(me.s37.v)
+handed on by a method: me.to38(seven); me.s38.v = 0.5; | Std.string(me.s38.v)
+put there and answered: me.keep39(seven); me.s39.v = 0.5; | Std.string(me.s39.v)
+put there by a method as a value: var f = me.put40; f(seven); me.s40.v = 0.5; | Std.string(me.s40.v)
+put there by a method that is handed on: Lambda.iter([seven], me.put41); me.s41.v = 0.5; | Std.string(me.s41.v)
+put there by a bound method: me.put42.bind(seven)(); me.s42.v = 0.5; | Std.string(me.s42.v)
+put there by one that may be left out: me.put43(seven); me.s43.v = 0.5; | Std.string(me.s43.v)
+put there as it is written: var f = me.put44; me.s44.v = 0.5; | Std.string(me.s44.v)
+put there where it is only named: var f = me.put45; me.s45.v = 0.5; | Std.string(me.s45.v)
+put there by a function inside: function f(v) me.s46.v = v; f(seven); me.s46.v = 0.5; | Std.string(me.s46.v)
+put there through its class: FieldStructures.me.put47(seven); me.s47.v = 0.5; | Std.string(me.s47.v)
+answered and changed: var y = me.get48(); y = seven; me.s48.v = 0.5; | Std.string(me.s48.v)
+answered and compared: if (me.get49() == seven) {} me.s49.v = 0.5; | Std.string(me.s49.v)
+answered and given to a function: pay(me.get50()); me.s50.v = 0.5; | Std.string(me.s50.v)
+answered beside one: var f = me.or51; me.s51.v = 0.5; | Std.string(me.s51.v)
+answered in front of one: var f = me.or52; me.s52.v = 0.5; | Std.string(me.s52.v)
+answered behind one: var f = me.or53; me.s53.v = 0.5; | Std.string(me.s53.v)
+answered as it is written: var f = me.get54; me.s54.v = 0.5; | Std.string(me.s54.v)
+answered by one and put there by another: me.put55(me.get55()); me.put55(seven); me.s55.v = 0.5; | Std.string(me.s55.v)
+compared with another one: if (me.s56.v == b56) {} b56 = seven; me.s56.v = 0.5; | Std.string(me.s56.v)
+put into another one: b57 = me.s57.v; b57 = seven; me.s57.v = 0.5; | Std.string(me.s57.v)
+gets what another one has: me.s58.v = b58; b58 = seven; me.s58.v = 0.5; | Std.string(me.s58.v)
+gets what another one has from a method: me.put59(b59); b59 = seven; me.s59.v = 0.5; | Std.string(me.s59.v)
+compared by a method: me.see60(me.s60.v); me.s60.v = 0.5; | Std.string(me.s60.v)
+put elsewhere by a method: me.put61(me.s61.v); me.s61.v = 0.5; | Std.string(me.s61.v)
+beside one in a list of a method: me.see62(me.s62.v); me.s62.v = 0.5; | Std.string(me.s62.v)
+walked by a method: var f = me.see63; me.s63.v = 0.5; | Std.string(me.s63.v)

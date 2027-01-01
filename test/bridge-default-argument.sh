@@ -10,6 +10,7 @@
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/.." && pwd)
+. "$HERE/lib/bridged.sh"
 WORK="$ROOT/bin_test/bridge-default-argument"
 
 rm -rf "$WORK"
@@ -27,27 +28,18 @@ class Store {
 }
 EOF
 
-cat > "$WORK/Subject.hx" <<'EOF'
-class Subject {
-	static function main() {
-		var m = new Map<String, Int>();
-		m.set("a", 2);
-		m.set("b", 3);
-		Sys.println("RESULT " + new Store(m).count + " " + new Store().count);
+cat > "$WORK/script.hx" <<'EOF'
+class Kept extends Store {
+	public function new(?m:Map<String, Int>) {
+		super(m);
+	}
+}
+
+class Script {
+	public static function run() {
+		return new Kept(["a" => 2, "b" => 3]).count + " " + new Kept().count;
 	}
 }
 EOF
 
-
-echo "bridge to a base iterating an optional map argument"
-out=$(cd "$WORK" && haxe -cp . -D hxscript_no_banner -D hxscript_bridge_types=Store -lib hxscript -main Subject --interp 2>&1) || true
-
-if printf '%s' "$out" | grep -q '^RESULT 5 0$'; then
-	echo "  ok    RESULT 5 0"
-	echo "== ok =="
-	exit 0
-fi
-
-printf '%s\n' "$out" | grep -v '^ ' | sed 's/^/        /' | head -12
-echo "== FAILED =="
-exit 1
+bridged "bridge to a base iterating an optional map argument" "5 0"

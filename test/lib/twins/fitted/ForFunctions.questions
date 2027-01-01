@@ -1,0 +1,74 @@
+import twins.fitted.FunctionTakers;
+import twins.fitted.FunctionTakers.FunctionTakers.*;
+
+-- before
+var yes = true;
+
+-- what its body says
+a whole number: told(q -> q + 1)
+a number: told(q -> q + 1.5)
+a text: told(q -> q + "a")
+a truth value: told(q -> q > 1.5)
+a variable: var t:Told = q -> q + 1.5; | t.said()
+written again: var t:Told = q -> q + 1.5; t = q -> q + "s"; | t.said()
+out of a variable: var f = q -> q + 1.5; | told(f)
+a local function: function local(q) return q + 1.5; | told(local)
+beside another argument: twice(q -> q == "a", 3)
+in a structure: var o:{t:Told} = {t: q -> q + 1.5}; | o.t.said()
+in a list: var l:Array<Told> = [q -> q + 1.5, q -> q + "b"]; | l[0].said() + l[1].said()
+answered: function gives():Told return q -> q + 1.5; | gives().said()
+
+-- what the abstract says
+declared over a function: kept(q -> one(q))
+by a function that takes one: way(q -> one(q))
+by two that take the same: same(q -> one(q))
+by the number of arguments: counts(q -> one(q))
+by the number of arguments, two: counts((q, w) -> one(q) + one(w))
+by two that take something else: differ(q -> q + "a" + one(q))
+by two that agree on the second: second((q, w) -> (q + 1) + one(w))
+beside one for a number: beside(q -> one(q))
+by what it answers: gives(q -> q > 1 ? Light : Dark(q))
+by a type parameter: given(q -> one(q))
+an optional argument: maybe(q -> one(q))
+an optional argument that was left out: maybe()
+rest arguments: rest(q -> one(q), q -> one(q) + "!")
+nullable: nullable(q -> one(q))
+a variable: var a:Kept = q -> one(q); | a.run()
+a variable, by a function: var a:Way = q -> one(q); | a.run()
+written again: var a:Way = q -> one(q); a = q -> "again " + one(q); | a.run()
+a variable, by two functions: var a:Same = q -> one(q); | a.run()
+in a structure: var a:{w:Way} = {w: q -> one(q)}; | a.w.run()
+in a list: var a:Array<Way> = [q -> one(q), q -> one(q) + "?"]; | a[0].run() + a[1].run()
+in a map: var a:Map<String, Way> = ["a" => q -> one(q)]; | a["a"].run()
+answered: function inner():Way return q -> one(q); | inner().run()
+given to a constructor: new Holds(q -> one(q)).way.run()
+a field: var h = new Holds(q -> "x"); h.way = q -> one(q); | h.way.run()
+a choice: var a:Way = yes ? (q -> one(q)) : (q -> "no"); | a.run()
+an if: var a:Way = if (yes) q -> one(q) else q -> "no"; | a.run()
+a block: var a:Way = { var z = 1; q -> one(q) + z; }; | a.run()
+written out: var a:Way = function(q) return one(q); | a.run()
+with its type behind it: var a:Way = (q -> one(q) : Way); | a.run()
+through a list: var a:Way = function(q) { var l = []; l.push(q); return one(l[0]); }; | a.run()
+through a variable: var a:Kept = q -> { var w = q; one(w); }; | a.run()
+a local function: function named(q) return (q + 0.5) + one(q); | way(named)
+out of a variable: var held = q -> (q + 0.5) + ""; | way(held)
+
+-- called at once
+an outer variable: var v = 0.5; v = 1; | one((q -> q + v)(1))
+without an argument: var v = 0.5; v = 1; | one((() -> v)())
+a literal in it: one((q -> q + 0.5)(1))
+with its type written: var v = 0.5; v = 1; | one(((q:Int) -> q + v)(1))
+through a variable: var v = 0.5; v = 1; var r = (q -> q + v)(1); | one(r)
+
+-- answered after one of an abstract
+a literal that is called: var v = 0.5; v = 1; var f = function(first:Bool) { if (first) return none(); return (q -> q + v)(1); }; | one(f(false))
+through a variable: var v = 0.5; v = 1; var f = function(first:Bool) { if (first) return none(); var r = (q -> q + v)(1); return r; }; | one(f(false))
+where that is written: var v = 0.5; v = 1; var f = function(first:Bool):One { if (first) return none(); return (q -> q + v)(1); }; | one(f(false))
+without an argument: var v = 0.5; v = 1; var f = function(first:Bool) { if (first) return none(); return (() -> v)(); }; | one(f(false))
+by a number in it: var f = function(first:Bool) { if (first) return none(); return (q -> q + 0.5)(1); }; | one(f(false))
+with its type written: var v = 0.5; v = 1; var f = function(first:Bool) { if (first) return none(); return ((q:Int) -> q + v)(1); }; | one(f(false))
+
+-- in an enum value
+named with its enum: var v = 0.5; v = 1; var s:Opt<One> = Opt.Some(v); | switch (s) { case Some(k): one(k); case None: ""; }
+by its name: var v = 0.5; v = 1; var s:Opt<One> = Some(v); | switch (s) { case Some(k): one(k); case None: ""; }
+of the standard library: var v = 0.5; v = 1; var s:haxe.ds.Option<One> = haxe.ds.Option.Some(v); | switch (s) { case Some(k): one(k); case None: ""; }

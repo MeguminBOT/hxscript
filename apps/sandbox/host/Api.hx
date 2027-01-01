@@ -50,6 +50,9 @@ class Api {
 	/** When the sandbox booted, for `uptime`. */
 	static var began:Float = haxe.Timer.stamp();
 
+	/** Tells `uptime` instead of the time, so that a check gets the same answer each time it runs. */
+	public static var clock:Null<Void->Float> = null;
+
 	/**
 	 * Prints a line, through whatever the backend considers output.
 	 *
@@ -92,6 +95,6 @@ class Api {
 	 */
 	@:scriptStatic('uptime')
 	public static function uptime():Float {
-		return haxe.Timer.stamp() - began;
+		return clock == null ? haxe.Timer.stamp() - began : clock();
 	}
 }

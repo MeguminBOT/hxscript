@@ -43,6 +43,9 @@ class Sandbox {
 	 */
 	public static var compiledWorld(default, null):Bool = false;
 
+	/** What the runtime compiler said of the loaded world, or null where it was not asked. */
+	public static var report(default, null):Null<hxscript.compile.Report> = null;
+
 	/**
 	 * How many bytes of bytecode the compiler produced.
 	 *
@@ -113,6 +116,7 @@ class Sandbox {
 
 		world = new Environment();
 		listed = null;
+		report = null;
 
 		var scriptsRoot:String = '${project.path}/scripts';
 
@@ -225,7 +229,7 @@ class Sandbox {
 					chosen.push(module);
 		}
 
-		var report = hxscript.compile.Compiler.compile(world, chosen);
+		report = hxscript.compile.Compiler.compile(world, chosen);
 		var parts:Array<String> = ['compiled ${report.compiled.length} class(es) in ' + Math.round(report.ms * 10) / 10 + 'ms'];
 
 		classCount = report.compiled.length;

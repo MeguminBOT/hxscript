@@ -43,7 +43,7 @@ class Main {
 
 		var probe:String = argument('--probe');
 		if (probe != null) {
-			JitProbe.run(probe, argument('--only'));
+			JitProbe.run(probe);
 			return;
 		}
 

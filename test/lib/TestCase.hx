@@ -7,6 +7,8 @@
  * What is known to fail is listed in `test/known-failing.txt` under this program's column, `suite-` and what
  * `-D hxs_suite` says or else the target, by the name of the check. A failure the list does not name fails the run, and so does a check it
  * names that passes, so the list can only get shorter.
+ *
+ * A test that checks nothing is a failure, and `all` shows that a wrong answer is one before it runs any.
  */
 class TestCase {
 	/** Assertions that held. */
@@ -24,20 +26,25 @@ class TestCase {
 	/** The checks the list names that did fail. */
 	static final seen:Map<String, Bool> = [];
 
+	/** Whether nothing is printed. */
+	static var isQuiet:Bool = false;
+
 	/**
 	 * Compares by rendered value rather than with `==`: the results are `Dynamic` coming back from a
-	 * script, and two equal arrays are not `==` on any target.
+	 * script, and two equal arrays are not `==` on any target. A text is not the value it is written like.
 	 *
 	 * @param name What is being checked, printed either way.
 	 * @param got The value the script produced.
 	 * @param want The value it should have produced.
 	 */
 	public static function eq(name:String, got:Dynamic, want:Dynamic):Void {
-		if (Std.string(got) == Std.string(want)) {
+		if (Std.string(got) != Std.string(want))
+			missed(name, 'got $got want $want');
+		else if ((got is String) != (want is String))
+			missed(name, 'got ${got is String ? 'the text' : 'no text but'} $got');
+		else {
 			pass++;
 			log('  ok   $name = $got');
-		} else {
-			missed(name, 'got $got want $want');
 		}
 	}
 
@@ -102,7 +109,8 @@ class TestCase {
 	 * @param s The line.
 	 */
 	public static function log(s:String):Void {
-		Shell.line(s);
+		if (!isQuiet)
+			Shell.line(s);
 	}
 
 	/** Prints the totals without ending the process, for an aggregate reporting between tests. */
@@ -117,10 +125,56 @@ class TestCase {
 	}
 
 	/**
+	 * Runs the tests of an aggregate one after the other, and ends the process. One that throws does not take the
+	 * others with it, or a single regression would hide the state of everything after it.
+	 *
+	 * @param tests Each test's name paired with the entry point that runs it.
+	 */
+	public static function all(tests:Array<{name:String, run:Void->Void}>):Void {
+		prove();
+
+		for (test in tests) {
+			var before:Int = pass + fail + known;
+			section(test.name);
+
+			try {
+				test.run();
+			} catch (e:Dynamic) {
+				bad(test.name, 'threw ' + Std.string(e));
+			}
+
+			if (pass + fail + known == before)
+				bad(test.name, 'checked nothing');
+		}
+
+		finish();
+	}
+
+	/** Ends the process unless each kind of wrong answer is a failure. */
+	static function prove():Void {
+		isQuiet = true;
+		eq('wrong on purpose', 1, 2);
+		eq('wrong on purpose', '1', 1);
+		eq('wrong on purpose', null, 'null');
+		ok('wrong on purpose', false);
+		bad('wrong on purpose', '');
+		gap('wrong on purpose', 1, 2);
+		isQuiet = false;
+
+		if (fail != 6 || pass != 0) {
+			log('the checks do not find what is wrong on purpose');
+			Shell.exit(1);
+			throw 'no check is worth anything';
+		}
+
+		fail = 0;
+	}
+
+	/**
 	 * Ends an aggregate, which has run every check the list can name: one it names that did not fail is
 	 * reported as a failure.
 	 */
-	public static function finish():Void {
+	static function finish():Void {
 		for (name in expected.keys()) {
 			if (!seen.exists(name)) {
 				fail++;

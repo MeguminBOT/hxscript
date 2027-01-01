@@ -1,6 +1,7 @@
 import hxscript.Environment;
 import hxscript.Module;
 import hxscript.cppia.Backend;
+import hxscript.compile.Compiler;
 import hxscript.compile.Result;
 import hxscript.types.ScriptedClass;
 
@@ -26,7 +27,7 @@ class T {
 ';
 
 	public static function run():Void {
-		cpp.cppia.Host.enableJit(true);
+		cpp.cppia.Host.enableJit(Compiler.jit);
 
 		var env = new Environment();
 		var m = new Module(SRC, 'T', ['p'], 'probe');
@@ -36,24 +37,27 @@ class T {
 		m.startTypes(env);
 
 		var cls:ScriptedClass = cast env.resolve('p.T');
-		Sys.println('interpreted -> ' + safely(cls.reflectGetField('run')));
+		TestCase.eq('interpreted, a null function called by a script', safely(cls.reflectGetField('run'), null), 'caught');
+		TestCase.eq('interpreted, one that is there', safely(cls.reflectGetField('run'), () -> {}), 'called');
 
 		var decls = new hxscript.syntax.Parser().parseModule(SRC, 'T', 0, ['p']);
 		var r:Result = Backend.compile([{name: 'p.T', decls: decls}]);
 		if (r.bytes == null) {
-			Sys.println('refused: ' + r.skipped[0].reason);
+			TestCase.bad('compile', 'refused: ' + r.skipped[0].reason);
 			return;
 		}
 
 		var mod = cpp.cppia.Module.fromData(r.bytes.getData());
 		mod.boot();
-		Sys.println('compiled    -> ' + safely(Reflect.field(mod.resolveClass('p.T'), 'run')));
+		var run:Dynamic = Reflect.field(mod.resolveClass('p.T'), 'run');
+		TestCase.eq('compiled, a null function called by a script', safely(run, null), 'caught');
+		TestCase.eq('compiled, one that is there', safely(run, () -> {}), 'called');
 	}
 
-	/** Calls the script with a null function, reporting what escaped if anything did. */
-	static function safely(fn:Dynamic):String {
+	/** @return What the script answers when it is given a function to call, or what escaped. */
+	static function safely(fn:Dynamic, called:Null<Void->Void>):String {
 		try {
-			return Std.string(Reflect.callMethod(null, fn, [null]));
+			return Std.string(Reflect.callMethod(null, fn, [called]));
 		} catch (e:Dynamic) {
 			return 'ESCAPED: ' + e;
 		}

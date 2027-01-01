@@ -24,13 +24,10 @@ class Sweep {
 /**
  * Every construct a script may reasonably use, run interpreted and compiled and compared.
  *
- * The point is the REFUSED column: anything the emitter declines is a script that silently falls
- * back to being interpreted, which is correct but is not the goal.
+ * Anything the emitter declines is a script that silently falls back to being interpreted, which is
+ * a failure here.
  */
 class SweepTest {
-	/** Constructs the emitter declined. Reported, but not a failure: the interpreter still runs them. */
-	static var refused:Int = 0;
-
 	public static function run():Void {
 		var cases:Array<Array<String>> = [
 			['hostMethodOptional', 'return host.greet(\'hi\');', 'hi!', ''],
@@ -132,59 +129,15 @@ class SweepTest {
 		for (c in cases)
 			sweep(c[0], c[1], c[2], c[3]);
 
-		// Recorded rather than asserted: the interpreter WIDENS an Int that overflows, deliberately,
-		// because a script that never wrote `Int` should not have a value silently corrupted. Compiled
-		// code has the declared type and wraps, which is what Haxe does. Both are defensible and they
-		// do not agree.
-		divergence('intOverflow', 'var n:Int = 2147483647; return Std.string(n + 1);', '');
-
-		TestCase.log('  ' + refused + ' refused');
-	}
-
-	/**
-	 * Watches a construct the two modes have answered differently, and says so if they still do.
-	 *
-	 * Nothing is written down as the right answer, because what is being checked is that the two
-	 * agree rather than what they agree on. A gap here carries both answers so the difference can be
-	 * read without running anything.
-	 *
-	 * @param name The construct.
-	 * @param body The script body.
-	 * @param extra Anything the class needs beside it.
-	 */
-	static function divergence(name:String, body:String, extra:String):Void {
-		var src:String = 'package s;
-class C {
-	public static function go():Dynamic {
-'
-			+ body + '
-	}
-' + extra + '}
-';
-
-		var interp:String = viaInterp(src);
-		var compiled:String = viaCppia(src);
-
-		TestCase.gap(name, interp == compiled ? 'the two to agree' : 'interp=$interp cppia=$compiled', 'the two to agree');
+		sweep('intOverflow', 'var n:Int = 2147483647; return Std.string(n + 1);', '-2147483648', '');
 	}
 
 	static function sweep(name:String, body:String, want:String, extra:String):Void {
 		var src:String = 'package s;\nclass C {\n\tpublic static function go():Dynamic {\n'
 			+ body + '\n\t}\n' + extra + '}\n';
 
-		var interp:String = viaInterp(src);
-		var compiled:String = viaCppia(src);
-
-		var detail:String = 'interp=' + StringTools.rpad(interp, ' ', 10) + 'cppia=' + compiled;
-
-		if (StringTools.startsWith(compiled, 'REFUSED')) {
-			refused++;
-			TestCase.log('  REFUSED ' + StringTools.rpad(name, ' ', 20) + detail);
-		} else if (compiled == want && interp == want) {
-			TestCase.ok(name + '   ' + detail, true);
-		} else {
-			TestCase.bad(name, detail + '   wanted ' + want);
-		}
+		TestCase.eq('$name, interpreted', viaInterp(src), want);
+		TestCase.eq('$name, compiled', viaCppia(src), want);
 	}
 
 	static function viaInterp(src:String):String {

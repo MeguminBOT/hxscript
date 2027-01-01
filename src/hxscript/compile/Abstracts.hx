@@ -318,8 +318,9 @@ class Abstracts {
 		if (Types.isOpen(term.kind))
 			return guessed(term, kind, rules);
 
-		var way:Conversion = conversion(Types.solid(term.told ?? term.kind), kind);
-		if (way.fit == No && term.told != null)
+		var told:Null<Kind> = body.toldOf(term, kind);
+		var way:Conversion = conversion(Types.solid(told ?? term.kind), kind);
+		if (way.fit == No && told != null)
 			way = conversion(Types.solid(term.kind), kind);
 		if (way.fit == Maybe && !Types.isAbstract(term.kind))
 			return guessed(term, kind, rules);
@@ -353,7 +354,8 @@ class Abstracts {
 			types.push(testOf(takenBy(rules, maker)));
 
 		var count:Int = rules.from.length;
-		var way:Null<Conversion> = term.told == null || Types.isOpen(term.told) ? null : conversion(Types.solid(term.told), kind);
+		var told:Null<Kind> = body.toldOf(term, kind);
+		var way:Null<Conversion> = told == null || Types.isOpen(told) ? null : conversion(Types.solid(told), kind);
 		var first:Int = way == null || way.by == null || way.rules != rules ? -1 : rules.makers.indexOf(way.by);
 		var at:Term = body.hold(body.helper('wayFor',
 			[held, body.make(EArrayDecl(types), KUnknown, false), body.whole(count), body.whole(first < 0 ? -1 : count + first)], KInt));
@@ -478,6 +480,8 @@ class Abstracts {
 	function pressed(rules:Rules, last:AbstractOperator, op:String, terms:Array<Term>, at:Int):Null<Term> {
 		if (last.isBuiltin || isOwnWork(rules, last, terms))
 			return null;
+		if ((op == '==' || op == '!=') && (fits(terms[1].kind, terms[0].kind) == Yes || fits(terms[0].kind, terms[1].kind) == Yes))
+			return null;
 
 		var field:FieldDecl = rules.shape.statics.get(last.name);
 		if (at == 0) {
@@ -562,6 +566,18 @@ class Abstracts {
 	 * @return The functions that may take the operands, up to the first that does so in any case.
 	 */
 	function chosen(rules:Rules, list:Array<AbstractOperator>, terms:Array<Term>, at:Int = 0):Array<Choice> {
+		if (Lambda.exists(terms, term -> term.told != null || term.from != null)) {
+			var ways:Array<Choice> = chosen(rules, list, [
+				for (term in terms) {
+					var told:Null<Kind> = body.toldOf(term, null);
+					told == null || Types.isOpen(told) ? term.as(term.kind, term.isSure) : term.as(told, false);
+				}
+			], at);
+			if (ways.length > 0)
+				return ways;
+			terms = [for (term in terms) term.as(term.kind, term.isSure)];
+		}
+
 		var ways:Array<Choice> = [];
 		for (o in list) {
 			var made:{fit:Fit, isSwapped:Bool} = arranged(rules, o, terms, at);
@@ -600,6 +616,12 @@ class Abstracts {
 
 		var straight:Fit = fit(terms, at);
 		return straight == No ? {fit: turned, isSwapped: true} : {fit: straight, isSwapped: false};
+	}
+
+	/** @return What Haxe wants of both sides of an operator, which is what is wanted of the whole where that is an abstract with just one function for it, or null. */
+	public function promoted(op:String, want:Null<Kind>):Null<Kind> {
+		var rules:Null<Rules> = want == null ? null : rulesOf(want);
+		return rules != null && (rules.operators.get(op)?.length ?? 0) + (rules.operators.get('$op=')?.length ?? 0) == 1 ? want : null;
 	}
 
 	/** @return How surely a parameter of an operator takes an operand. */
@@ -644,7 +666,7 @@ class Abstracts {
 	}
 
 	static inline function certain(term:Term):Term {
-		return term.as(Types.solid(term.kind), term.isSure);
+		return term.seenAs(Types.solid(term.kind), term.isSure);
 	}
 
 	/** @return Whether an abstract declares an operator. */
@@ -654,7 +676,7 @@ class Abstracts {
 
 	/** Compares the left operand as what the right one is where it becomes that, else the right one as what the left one is. */
 	function underneath(op:String, a:Term, b:Term):Term {
-		var x:Null<Term> = facing(a, b.kind);
+		var x:Null<Term> = facing(a, body.toldOf(b, null) ?? b.kind);
 		var y:Term = x == null ? facing(b, a.kind) ?? b : b;
 		var made:Term = body.operators.equal(body.convert.open(x ?? a), body.convert.open(y));
 		return op == '==' ? made : body.operators.not(made);
@@ -662,7 +684,7 @@ class Abstracts {
 
 	/** @return One side of a comparison as what Haxe makes of it for the kind of the other, or null where it is not taken for that. */
 	function facing(term:Term, kind:Kind):Null<Term> {
-		var from:Kind = Types.solid(term.kind);
+		var from:Kind = Types.solid(body.toldOf(term, null) ?? term.kind);
 		var to:Kind = Types.solid(kind);
 		if (Types.isSameAbstract(from, to) || !Types.isAbstract(from) && !Types.isAbstract(to))
 			return term;
@@ -745,9 +767,10 @@ class Abstracts {
 	 * @param field The function.
 	 * @param terms What it is given, the value it is called on first.
 	 * @param at Where that value is kept, for a function that puts another one there.
+	 * @param isLeft Whether null stays in the last one where a number or a truth value is taken.
 	 * @return What it gives.
 	 */
-	function apply(rules:Rules, field:FieldDecl, terms:Array<Term>, ?at:Place):Term {
+	function apply(rules:Rules, field:FieldDecl, terms:Array<Term>, ?at:Place, isLeft:Bool = false):Term {
 		var params:Array<Parameter> = body.world.parameters(functionOf(field).args, rules.shape.scope);
 		var isAsked:Bool = rules.shape.isReceiver(field.name);
 		var bound:Null<Map<String, Kind>> = isAsked ? boundOf(terms[0].kind) : null;
@@ -774,10 +797,11 @@ class Abstracts {
 
 			var given:Term = isAsked && i == 0 ? body.convert.below(terms[0]) : terms[i];
 			if (!isAsked || i > 0)
-				Types.inferMore(param.kind, given.kind, known, bound);
+				Types.inferMore(param.kind, given.kind, known, bound, body.access.kindIn);
 
 			var mark:Int = body.out.length;
-			args.push(body.convert.to(given, Types.substitute(param.kind, known)));
+			var takes:Kind = Types.substitute(param.kind, known);
+			args.push(body.convert.handed(given, isLeft && i == terms.length - 1 && Types.isBasic(takes) ? KNull(takes) : takes, param));
 			body.keep(args, args.length - 1, mark);
 		}
 
@@ -1048,7 +1072,8 @@ class Abstracts {
 		inline function of(parts:Array<Term>):Array<Term>
 			return at == null ? [parts[0], parts[1]] : [now(at, owner.kind), parts[0]];
 
-		var made:Place = new Place(body, at == null ? [owner, index] : [index], kind, function(parts:Array<Term>):Term {
+		var made:Null<Place> = null;
+		made = new Place(body, at == null ? [owner, index] : [index], kind, function(parts:Array<Term>):Term {
 			if (reader == null)
 				throw new Unsupported('an element of ${rules.path} cannot be read with this index', body.at);
 			return apply(rules, reader, of(parts));
@@ -1058,8 +1083,9 @@ class Abstracts {
 
 			var held:Term = body.hold(given);
 			var terms:Array<Term> = of(parts).concat([held]);
-			return written(apply(rules, byIndex(rules, sets, terms), terms, at), held);
+			return written(apply(rules, byIndex(rules, sets, terms), terms, at, made.isOpen), held);
 		});
+		made.isIndexed = true;
 		made.takes = sets == null ? null : wishOf(rules, [for (o in sets) if (o.takes.length > 1 && takesOperand(rules, index, o.takes[o.isStatic ? 1 : 0]) != No) o], 2);
 		return made;
 	}

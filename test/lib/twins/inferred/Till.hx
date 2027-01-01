@@ -116,7 +116,7 @@ class Till {
 	public var i_ints = [1, 2];
 	public static function s_ints() return [1, 2];
 	public function r_ints() { var made = [1, 2]; return made; }
-	public static function reset():Void {
+	@:aside public static function reset():Void {
 		v_cents = Cents.make(1.5);
 		m_cents = Cents.make(1.5);
 		v_sum = Cents.make(1.5) + 2.5;

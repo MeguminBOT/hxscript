@@ -335,6 +335,18 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 		return forwardsAll || forwarded.contains(field);
 	}
 
+	/**
+	 * @param field The name of a member.
+	 * @return The type of what is written there, with full paths: what the member is declared as, or what `@:op(a.b)` takes for
+	 *         a name nothing is declared under. Null when nothing says.
+	 */
+	public function writtenType(field:String):Null<CType> {
+		if (!impl.declares(field))
+			return forwards(field) || !ops.exists('.=') ? null : impl.argumentType(ops.get('.='), 1);
+		var t:Null<CType> = impl.variableType(field);
+		return t == null ? null : impl.interp.absolute(t);
+	}
+
 	/** @return Whether a field is one that is handed on to the type underneath, as this abstract has none of that name itself. */
 	public function passesOn(field:String):Bool {
 		return forwards(field) && !impl.declares(field);
@@ -541,7 +553,12 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 	 */
 	public function fromAny(v:Dynamic):ScriptedAbstractValue {
 		var way:Null<Way> = wayFromAny();
-		return way == null ? boxOf(v) : convert(way.by, v);
+		return way == null ? taking(v) : convert(way.by, v);
+	}
+
+	/** @return A value out of `Dynamic` boxed as it is, which has to be one of the type underneath. */
+	public function taking(v:Dynamic):ScriptedAbstractValue {
+		return boxOf(underlying == null || v is AbstractValue ? v : impl.interp.releasedAs(v, underlying));
 	}
 
 	/** @return How something declared `Dynamic` goes into it, or null when it is taken as it is. */
@@ -570,6 +587,15 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 		return underlying == null || isExactly(v, underlying);
 	}
 
+	/** @return Whether a number with a fraction gets into it, by a `from` or by a `@:from` method. */
+	public function takesParts():Bool {
+		return Lambda.exists(from, isPart) || Lambda.exists(conversions, conversion -> conversion.takes == null || isPart(conversion.takes));
+	}
+
+	function isPart(t:CType):Bool {
+		return impl.interp.isFloatType(t) || Interp.isDynamicType(t);
+	}
+
 	/** @return Whether a value can get into it in more than one way. */
 	public inline function isChoosing():Bool {
 		return from.length + conversions.length > 1;
@@ -595,6 +621,11 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 		return impl.interp.isAbstractType(t) ? t : null;
 	}
 
+	/** @return Whether another abstract takes a value that this one is made from. */
+	public function isLed(v:Dynamic):Bool {
+		return Lambda.exists(from, t -> leadsTo(t, null) != null && takes(v, t));
+	}
+
 	#if (hxscript_cppia || hxscript_hl)
 	function get_changes():Changes {
 		return changes ??= new Changes(this);
@@ -612,7 +643,7 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 			return impl.border.called(home, name, changes.isChanging(name));
 		#end
 		var slot:Null<Variable> = impl.__vars.get(name);
-		return slot == null ? null : slot.a ?? slot.r;
+		return slot == null ? null : slot.whole();
 	}
 
 	/** @return What a `@:from` method makes of a value, boxed. */
@@ -1036,8 +1067,10 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 				return v;
 			}
 
-			if (ops.exists('.='))
+			if (ops.exists('.=')) {
+				Interp.writeConverting(true);
 				return callField(value, ops.get('.='), [field, v]);
+			}
 		}
 
 		return impl.reflectSetField(field, v);

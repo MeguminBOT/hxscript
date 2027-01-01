@@ -6,8 +6,8 @@
 #
 # An editor and `lime -watch` keep one running. It hands macros the types it kept from the build before, and
 # those have been through more of the compiler than fresh ones, so a macro that reads a body can be right in
-# the first build and wrong in the second. The suite is built for js without a server, then three times by
-# the same one: once cold, once with nothing changed, once after a host class was written again. All of them
+# the first build and wrong in the second. The suite is built for HashLink without a server, then four times by
+# the same one: once cold, once with nothing changed, and twice after host classes were written again. All of them
 # have to run the same.
 set -eu
 
@@ -18,6 +18,7 @@ PORT=${PORT:-6117}
 
 cd "$ROOT"
 . "$HERE/lib/known.sh"
+. "$HERE/lib/hashlink.sh"
 rm -rf "$WORK"
 mkdir -p "$WORK/common"
 cp test/common/fixtures/*.hx "$WORK/common/"
@@ -44,8 +45,8 @@ made() {
 	name=$1
 	shift
 
-	haxe "$@" test/lib/host.hxml -cp test/js -cp "$WORK/common" -main AllCommon -js "$WORK/$name.js" > "$WORK/$name.log" 2>&1 || return 1
-	node "$WORK/$name.js" > "$WORK/$name.out" 2>&1 || true
+	haxe "$@" test/lib/host.hxml -cp "$WORK/common" -main AllCommon -hl "$WORK/$name.hl" > "$WORK/$name.log" 2>&1 || return 1
+	"$(hl_vm)" "$WORK/$name.hl" > "$WORK/$name.out" 2>&1 || true
 	grep -E '^ +(ok|FAIL|known) |^==' "$WORK/$name.out" > "$WORK/$name.said"
 }
 

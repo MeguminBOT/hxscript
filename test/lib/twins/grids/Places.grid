@@ -1,0 +1,89 @@
+import twins.grids.Kinds;
+using Lambda;
+
+-- functions
+public static function one(k:One):String return k.said();
+public static function optional(?k:One):String return k.said();
+public static function standing(k:One = null):String return k.said();
+public static function rest(...ks:One):String return ks[ks.length - 1].said();
+public static function boxed(x:{k:One}):String return x.k.said();
+public static function listed(l:Array<One>):String return l[0].said();
+public static function charted(m:Map<String, One>):String return m["k"].said();
+public static function called(f:Void->One):String return f().said();
+public static function tagged(t:Tag):String return switch (t) { case Tag(k): k.said(); case Tags(l): l[0].said(); };
+public static function both<T>(a:T, k:One):String return k.said();
+
+-- before
+as in Holders
+
+-- expressions
+as in Holders
+
+-- places
+a variable: var k:One = %; | one(k)
+put into a variable: var k:One = null; k = %; | one(k)
+a field: Keep.it.k = %; | one(Keep.it.k)
+a static: Keep.s = %; | one(Keep.s)
+an element: var ks:Array<One> = []; ks[0] = %; | one(ks[0])
+pushed: var ks:Array<One> = []; ks.push(%); | one(ks[0])
+put in front: var ks:Array<One> = [""]; ks.unshift(%); | one(ks[0])
+put between: var ks:Array<One> = [""]; ks.insert(0, %); | one(ks[0])
+looked for: Kind.all().indexOf(%)
+looked for from the end: Kind.all().lastIndexOf(%)
+contained: [for (kind in Kind.all()) if ([kind].contains(%)) kind.said()].join(" ")
+taken out: var ks:Array<Kind> = Kind.all(); ks.remove(%); | [for (kind in ks) kind.said()].join(" ")
+a list literal: var ks:Array<One> = [%]; | one(ks[0])
+an argument that is a list: listed([%])
+a comprehension: var ks:Array<One> = [for (z in 0...1) %]; | one(ks[0])
+a map literal: var ks:Map<String, One> = ["k" => %]; | one(ks["k"])
+an argument that is a map: charted(["k" => %])
+an element of a map: var ks = new Map<String, One>(); ks["k"] = %; | one(ks["k"])
+set in a map: var ks = new Map<String, One>(); ks.set("k", %); | one(ks["k"])
+a structure: var s:{k:One} = {k: %}; | one(s.k)
+an optional field of a structure: var s:{?k:One} = {k: %}; | one(s.k)
+an argument that is a structure: boxed({k: %})
+put into a structure: var s:{k:One} = {k: ""}; s.k = %; | one(s.k)
+a class from a structure: var s:Shaped = {k: %}; | one(s.k)
+a result: var f = function():One return %; | one(f())
+a result in a block: var f = function():One { if (yes) return %; return ""; }; | one(f())
+a result after another: var f = function(first:Bool) { if (first) return new One(""); return %; }; | one(f(false))
+an arrow function: var f:Void->One = () -> %; | one(f())
+an argument that is an arrow function: called(() -> %)
+an argument that is a function: called(function() return %)
+a checked expression: one(((%) : One))
+a constructor: one(new Keep(%).k)
+a constructor with a type parameter: one(new Holder<One>(%).v)
+a method of an object with a type parameter: var held = new Holder<One>(""); held.swap(%); | one(held.v)
+a field of an object with a type parameter: var held = new Holder<One>(""); held.v = %; | one(held.v)
+a setter: Keep.it.p = %; | one(Keep.it.p)
+an optional argument: optional(%)
+an argument with a value of its own: standing(%)
+one of the rest: rest(%)
+second of the rest: rest("", %)
+an enum: tagged(Tag(%))
+a list in an enum: tagged(Tags([%]))
+an option: var s:haxe.ds.Option<One> = haxe.ds.Option.Some(%); | switch (s) { case Some(k): one(k); case None: ""; }
+instead of null: var k:One = null; | one(k ?? (%))
+filled in: var k:One = null; k ??= (%); | one(k)
+an operator: var k:One = ""; | one(k + (%))
+an operator turned: var k:One = ""; | one((%) + k)
+an index: var sh = new Shelf(); | sh[%]
+put by an index: var sh = new Shelf(); sh[0] = %; | sh.first()
+added to a List: var ks = new List<One>(); ks.add(%); | one(ks.first())
+pushed to a List: var ks = new List<One>(); ks.push(%); | one(ks.first())
+added to a GenericStack: var ks = new haxe.ds.GenericStack<One>(); ks.add(%); | one(ks.first())
+a Vector: var ks = new haxe.ds.Vector<One>(1); ks[0] = %; | one(ks[0])
+a local function: function g(k:One):String return k.said(); | g(%)
+a function in a variable: var g:One->String = one; | g(%)
+a function in a field: Keep.it.call(%)
+a bound function: one.bind(%)()
+a method: Keep.it.take(%)
+a method of an interface: var taking:Taking = new Taker(); | taking.take(%)
+beside a type parameter: both("a", %)
+a loop: var r = ""; for (k in ([%] : Array<One>)) r += k.said(); | r
+a called literal: ((k:One) -> k.said())(%)
+a list in a list: var ks:Array<Array<One>> = [[%]]; | one(ks[0][0])
+a structure in a list: var ks:Array<{k:One}> = [{k: %}]; | one(ks[0].k)
+
+-- refused
+instead of null: everything but a choice, a choice turned, an if, an if turned, a switch, a switch turned, a try, a try turned, a choice in a sum, a choice in a block, a choice of typed ones, a choice of typed ones turned, a choice of texts

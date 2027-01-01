@@ -1,6 +1,7 @@
 package hxscript.syntax;
 
 import hxscript.syntax.Expr;
+import hxscript.types.ScriptedClass;
 
 /**
  * Functions of one name that are declared with `overload`. Each gets a name of its own, and one of the name they share
@@ -21,6 +22,15 @@ class Overloads {
 
 	function new(at:Position) {
 		this.at = at;
+	}
+
+	/**
+	 * @param type A class, or what the functions of a module are in.
+	 * @param name The name of a function of it.
+	 * @return Whether the script declares several of that name, or whether it is one of those by the name of its own.
+	 */
+	public static function isShared(type:ScriptedClass, name:String):Bool {
+		return name.indexOf(BESIDE) >= 0 || type.declares(name + BESIDE + 0);
 	}
 
 	/** @return Whether a function is declared with `overload`. */

@@ -1,0 +1,11 @@
+# Where the library takes a variable of a twin for another type than Haxe does, and that stays so: <where>|<type here>|<why>
+#
+# `Table` reads it. Where is the module, the function and the line, or the start of that followed by `*`. A line that is
+# not found any more fails the run.
+
+twins.basics.Anything Anything.*|Dynamic|a variable that begins with something of the type Dynamic can be anything, Haxe goes by what is done with it first
+twins.basics.Anything Anything.captured *|()->Dynamic|a function that answers such a variable answers anything
+twins.gaps.Loose Loose.outOfAText *|Dynamic|a variable that begins with something of the type Dynamic can be anything, Haxe goes by what is done with it first
+twins.places.Anything AtAny.rest *|Dynamic|a variable that begins with something of the type Dynamic can be anything, Haxe goes by what is done with it first
+twins.reflected.Reflected Reflected.functions *|Dynamic|a variable that begins with something of the type Dynamic can be anything, Haxe goes by what is done with it first
+twins.given.Overloads Many.opt|(<given>)->String|of several functions with one name one stands for all of them

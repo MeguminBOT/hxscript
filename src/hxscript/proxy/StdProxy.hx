@@ -227,7 +227,7 @@ class StdProxy {
 
 		#if hl
 		/** HashLink asks a structure for a `toString` that is a function of its own kind, which a script's is not. */
-		if (s != null && Reflect.isObject(s) && Type.typeof(s) == TObject && Reflect.hasField(s, 'toString')) {
+		if (AbstractTools.isStructure(s) && Reflect.hasField(s, 'toString')) {
 			var custom:Dynamic = Reflect.field(s, 'toString');
 			if (Reflect.isFunction(custom))
 				return Std.string(ReflectProxy.callMethod(s, custom, []));

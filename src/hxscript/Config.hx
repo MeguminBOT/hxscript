@@ -107,17 +107,27 @@ class Config {
 /** Helpers for enforcing the `Config.blacklist`. */
 class ConfigUtil {
 	/**
-	 * Tests whether a type is blacklisted by exact name, by its module, or by its package (exact or
-	 * prefix, depending on how the package rule was registered).
+	 * Tests whether a type is blacklisted by exact name, by its module, or by its package, alone or with
+	 * those below it, depending on how the package rule was registered. A class that stands in for one of Haxe's, see
+	 * `Config.typeProxy`, is the one it stands in for. A type a script declares never is, compiled or not.
 	 *
 	 * @param type The class or enum to test.
 	 * @return True if the type is blacklisted.
 	 */
 	public static function typeIsBlacklisted(type:Dynamic):Bool {
-		if (type == null)
+		if (type == null || type is hxscript.types.IScriptedType)
 			return false;
 
-		var name:String = (type is Enum ? Type.getEnumName(type) : Type.getClassName(type));
+		var name:String = (type is Enum ? Type.getEnumName(type) : TypeProxy.getClassName(type));
+		#if (hxscript_cppia || hxscript_hl)
+		return isListed(name) && hxscript.compile.Compiler.substitute(name) != type && TypeProxy.environment?.compiled.get(name) != type;
+		#else
+		return isListed(name);
+		#end
+	}
+
+	/** @return Whether the blacklist holds for the type of the host that has a path. */
+	static function isListed(name:String):Bool {
 		if (Config.blacklist.get(ByType)?.contains(name))
 			return true;
 
@@ -128,11 +138,10 @@ class ConfigUtil {
 			if (Config.blacklist.get(ByPackage(false))?.contains(info[0].pack.join('.')))
 				return true;
 			if (Config.blacklist.exists(ByPackage(true))) {
-				var eq:Bool = false;
 				var pack:String = info[0].pack.join('.');
 
 				for (p in Config.blacklist.get(ByPackage(true))) {
-					if (StringTools.startsWith(pack, p))
+					if (p == '' || pack == p || StringTools.startsWith(pack, p + '.'))
 						return true;
 				}
 			}
@@ -161,7 +170,7 @@ class ConfigUtil {
 
 /** How a `Config.blacklist` entry matches a type. */
 enum ConfigBlacklistKind {
-	/** Match every type in a package; `recursive` also matches sub-packages by prefix. */
+	/** Match every type in a package; `recursive` also matches the packages below it. */
 	ByPackage(recursive:Bool);
 
 	/** Match every type in a module. */

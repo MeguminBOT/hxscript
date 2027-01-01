@@ -1,6 +1,6 @@
 import packed.Held;
 import packed.Holder;
-import packed.Keeper;
+import packed.Held.Keeper;
 
 /**
  * A class of a package, reached from outside it and from inside it.

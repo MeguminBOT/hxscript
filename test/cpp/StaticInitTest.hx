@@ -21,7 +21,7 @@ import hxscript.types.ScriptedClass;
  */
 class StaticInitTest {
 	public static function run():Void {
-		cpp.cppia.Host.enableJit(true);
+		cpp.cppia.Host.enableJit(Compiler.jit);
 
 		check('map literal static', 'Map<String, Int>', 'new Map<String, Int>()', 'store.set("a", 5); return store.exists("a") ? store.get("a") : -1;', '5');
 
@@ -273,20 +273,19 @@ class Reader {
 		}
 
 		var result:Result = Backend.compile(inputs, null, outside, []);
-		if (result.bytes == null)
-			return;
+		if (result.bytes == null || result.skipped.length > 0)
+			throw 'not compiled: ' + [for (skip in result.skipped) skip.name + ', ' + skip.reason].join('; ');
 
 		var loaded = cpp.cppia.Module.fromData(result.bytes.getData());
 		loaded.boot();
 
-		#if hxscript_cppia
 		for (path in wanted) {
 			var cls:Class<Dynamic> = loaded.resolveClass(path);
-			if (cls != null)
-				env.compiled.set(path, cls);
+			if (cls == null)
+				throw '$path is not in the bytecode';
+			env.compiled.set(path, cls);
 		}
 
-		env.substituting = env.compiled.keys().hasNext();
-		#end
+		env.substituting = true;
 	}
 }

@@ -60,7 +60,7 @@ class ShimTest {
 		var script:Script = new Script(body, 'ShimTest.hxs');
 
 		script.interp.parent = host;
-		script.onProgramError = function(e:haxe.Exception):Void {};
+		script.onProgramError = function(e:haxe.Exception):Void TestCase.bad(body, e.message);
 		script.start();
 
 		return host.total;

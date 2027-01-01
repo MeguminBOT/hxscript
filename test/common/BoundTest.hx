@@ -87,6 +87,6 @@ class BoundTest {
 
 	static function main():Void {
 		run();
-		TestCase.finish();
+		TestCase.exit();
 	}
 }

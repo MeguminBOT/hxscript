@@ -127,7 +127,7 @@ class Statics {
 				class Holder { public static var bad:Int = throwing(); static function throwing():Int { throw "x"; return 1; } public static function ok():String return "ok"; }',
 			'package world.b;
 				class User { public static function answer():Dynamic { var c:Dynamic = Type.resolveClass("world.a.Holder"); return "" + Reflect.callMethod(c, Reflect.field(c, "ok"), []); } }'
-		], 'ok');
+		], 'ok', 'Holder.bad: x');
 		world('resolved scripted class extending a host class, created and used by the host', [
 			'package world.a;
 				class Holder extends HostActor { public function new() super(); override public function describe():String return "scripted:" + count; }',

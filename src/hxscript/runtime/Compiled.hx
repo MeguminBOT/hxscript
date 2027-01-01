@@ -71,6 +71,11 @@ class Compiled {
 		return (a : Float) + (b : Float);
 	}
 
+	/** @return The same as `add`, where one is a text by what is written, which null is then as well. */
+	public static function addText(a:Dynamic, b:Dynamic):Dynamic {
+		return Numbers.kind(a) != Numbers.NONE && Numbers.kind(b) != Numbers.NONE ? add(a, b) : Std.string(a) + Std.string(b);
+	}
+
 	/** @return The same as `add`, where the numbers have a fraction even if nothing stands behind their point. */
 	public static function addBroken(a:Dynamic, b:Dynamic):Dynamic {
 		return areNumbers(a, b) ? ((a : Float) + (b : Float) : Dynamic) : add(a, b);
@@ -91,11 +96,93 @@ class Compiled {
 		return areWhole(a, b) ? ((a : Int) % (b : Int) : Dynamic) : ((a : Float) % (b : Float) : Dynamic);
 	}
 
+	/** @return The same as `add`, with what an `Int` cannot hold as a `Float`, see `Interp.goesPast`. */
+	public static function addPast(a:Dynamic, b:Dynamic):Dynamic {
+		if (!areWhole(a, b))
+			return add(a, b);
+
+		var x:Int = a;
+		var y:Int = b;
+		var sum:Int = x + y;
+		return (x ^ sum) & (y ^ sum) < 0 ? (x * 1.0 + y : Dynamic) : sum;
+	}
+
+	/** @return The same for `sub`. */
+	public static function subPast(a:Dynamic, b:Dynamic):Dynamic {
+		if (!areWhole(a, b))
+			return sub(a, b);
+
+		var x:Int = a;
+		var y:Int = b;
+		var gap:Int = x - y;
+		return (x ^ y) & (x ^ gap) < 0 ? (x * 1.0 - y : Dynamic) : gap;
+	}
+
+	/** @return The same for `mul`. Nothing times a negative number is -0, which an `Int` cannot be. */
+	public static function mulPast(a:Dynamic, b:Dynamic):Dynamic {
+		if (!areWhole(a, b))
+			return mul(a, b);
+
+		var x:Int = a;
+		var y:Int = b;
+		var product:Int = x * y;
+		var whole:Float = x * 1.0 * y;
+		return whole != product || product == 0 && (x < 0 || y < 0) ? (whole : Dynamic) : product;
+	}
+
+	/** @return The same for `mod`, which gives -0 for a negative number of which nothing is left, and no number by 0. */
+	public static function modPast(a:Dynamic, b:Dynamic):Dynamic {
+		if (!areWhole(a, b))
+			return mod(a, b);
+
+		var x:Int = a;
+		var y:Int = b;
+		if (y == 0)
+			return Math.NaN;
+		var rest:Int = y == -1 ? 0 : x % y;
+		return rest == 0 && x < 0 ? (x * 0.0 : Dynamic) : rest;
+	}
+
+	/** @return The sum of two numbers of which only the bits are wanted, see `Interp.isHashed`. */
+	public static function addBits(a:Dynamic, b:Dynamic):Float {
+		return Numbers.addBits(broken(a), broken(b));
+	}
+
+	/** @return The same for the difference. */
+	public static function subBits(a:Dynamic, b:Dynamic):Float {
+		return Numbers.subBits(broken(a), broken(b));
+	}
+
+	/** @return The same for the product. */
+	public static function mulBits(a:Dynamic, b:Dynamic):Float {
+		return Numbers.mulBits(broken(a), broken(b));
+	}
+
+	/** @return The same for a number the other way around. */
+	public static function negateBits(v:Dynamic):Float {
+		var turned:Float = negateBroken(v);
+		return Numbers.isBeyond(turned) ? Numbers.subBits(0, broken(v)) : turned;
+	}
+
 	/** @return The number the other way around, and 0 for null. */
 	public static function negate(v:Dynamic):Dynamic {
 		if (v == null)
 			return 0;
 		return Numbers.kind(v) == Numbers.INT ? (-(v : Int) : Dynamic) : (-(v : Float) : Dynamic);
+	}
+
+	/** @return The same as `negate`, where the number has a fraction even if nothing stands behind its point. */
+	public static function negateBroken(v:Dynamic):Float {
+		return v == null ? 0.0 : -(v : Float);
+	}
+
+	/** @return The same as `negate`, with what an `Int` cannot hold as a `Float`: that of the smallest one, and -0. */
+	public static function negatePast(v:Dynamic):Dynamic {
+		if (v == null || Numbers.kind(v) != Numbers.INT)
+			return negate(v);
+
+		var x:Int = v;
+		return x == -x ? (-(x + 0.0) : Dynamic) : -x;
 	}
 
 	static inline function areWhole(a:Dynamic, b:Dynamic):Bool {
@@ -147,9 +234,9 @@ class Compiled {
 		return v;
 	}
 
-	/** @return The number without its fraction. */
+	/** @return The bits of a number, see `Numbers.toBits`. */
 	public static function whole(v:Dynamic):Int {
-		return v;
+		return Numbers.toBits(v);
 	}
 
 	/** @return Whether a value is `true`. */
@@ -189,6 +276,28 @@ class Compiled {
 	/** @return The value as a `Bool`, which it has to be. */
 	public static function bool(v:Dynamic):Bool {
 		return v == null ? false : (Std.isOfType(v, Bool) ? v : wrong(v, 'Bool'));
+	}
+
+	/** @return What an `Int` holds of a value out of `Dynamic`, which makes a number or a truth value one. */
+	public static function toInt(v:Dynamic):Int {
+		if (Numbers.kind(v) == Numbers.INT)
+			return v;
+		return Numbers.isConvertible(v) ? Numbers.toInt(v) : int(v);
+	}
+
+	/** @return What a `Float` holds of a value out of `Dynamic`, which makes a truth value a number. */
+	public static function toFloat(v:Dynamic):Float {
+		return Numbers.isConvertible(v) ? Numbers.toFloat(v) : float(v);
+	}
+
+	/** @return The same where a script may have a whole number, which stays one. */
+	public static function toNumber(v:Dynamic):Dynamic {
+		return v == null || Numbers.kind(v) == Numbers.INT ? v : (toFloat(v) : Dynamic);
+	}
+
+	/** @return What a `Bool` holds of a value out of `Dynamic`, which makes a number a truth value. */
+	public static function toBool(v:Dynamic):Bool {
+		return Numbers.isConvertible(v) ? Numbers.toBool(v) : bool(v);
 	}
 
 	/** @return The value as a text, which it has to be. */
@@ -232,7 +341,7 @@ class Compiled {
 
 	/** @return The value, which has to be a function. */
 	public static function called(v:Dynamic):Dynamic {
-		return v == null || Reflect.isFunction(v) ? v : wrong(v, 'Function');
+		return v == null || Reflect.isFunction(v) ? v : wrong(v, 'a function');
 	}
 
 	/**
@@ -422,6 +531,26 @@ class Compiled {
 			}
 
 		return invoke(o, f, args, place);
+	}
+
+	/**
+	 * Reads a member the value has, or else the first function a `using` brings that takes the value.
+	 *
+	 * @param o The value.
+	 * @param f The name.
+	 * @param holders The types the `using` names.
+	 * @param takes What the function of each takes first, or null for anything.
+	 * @return The member, or a function that hands the value on in front of what it is given.
+	 */
+	public static function eitherOf(o:Dynamic, f:String, holders:Array<Dynamic>, takes:Array<Dynamic>):Dynamic {
+		var own:Dynamic = o == null ? null : valueOf(o, f);
+		if (own != null || TypeTools.isWithout(o, f) != true)
+			return own;
+
+		for (i => holder in holders)
+			if (isTaken(o, f, holder, takes[i]))
+				return ReflectProxy.makeVarArgs(args -> either(o, f, args, [holder], [takes[i]]));
+		return null;
 	}
 
 	/**

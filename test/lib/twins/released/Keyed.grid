@@ -1,0 +1,100 @@
+import twins.released.Charts;
+import twins.released.Coins;
+
+-- functions
+static function same<T>(v:T):T return v;
+
+-- before
+var yes = true;
+var dn:Dynamic = null;
+var d5:Dynamic = 5;
+var gone:Null<Int> = null;
+var five:Null<Int> = 5;
+var bare = null;
+var rec:{n:Null<Int>} = {n: null};
+var few:Array<Null<Int>> = [null];
+var other = ["a" => 1];
+var text:String = null;
+
+-- expressions
+null: null
+in parentheses: (null)
+a choice: (yes ? null : 1)
+a choice turned: (!yes ? 1 : null)
+an if: if (yes) null else 1
+a switch: switch (yes) { case true: null; case false: 1; }
+a try: try null catch (e:Dynamic) 1
+a block: { null; }
+written as one that takes null: (null : Null<Int>)
+written as anything: (null : Dynamic)
+cast: cast null
+a variable: gone
+a variable without a type: bare
+a variable of a block: { var z:Null<Int> = null; z; }
+a choice of a variable: (yes ? gone : 1)
+a static: Charts.none
+out of Dynamic: dn
+of a function: Charts.nothing()
+out of a structure: rec.n
+out of a list: few[0]
+out of a map: other["z"]
+of a type parameter: same(gone)
+filled in by itself: gone ?? gone
+through null: text?.length
+a number: 5
+a number out of Dynamic: d5
+a number that may be null: five
+
+-- places
+told by its first value: var m = new Map(); m["a"] = 1; m["b"] = %; | [Std.string(m["b"]), Std.string(m.exists("b"))]
+told after it: var m = new Map(); m["b"] = %; m["a"] = 1; | [Std.string(m["b"]), Std.string(m.exists("b"))]
+begun with one: var m = ["a" => 1]; m["b"] = %; | [Std.string(m["b"]), Std.string(m.exists("b"))]
+with a type: var m:Map<String, Int> = []; m["b"] = %; | [Std.string(m["b"]), Std.string(m.exists("b"))]
+made with a type: var m = new Map<String, Int>(); m["b"] = %; | [Std.string(m["b"]), Std.string(m.exists("b"))]
+over what is there: var m = ["b" => 1]; m["b"] = %; | [Std.string(m["b"]), Std.string(m.exists("b"))]
+by a number: var m = [1 => 1]; m[2] = %; | [Std.string(m[2]), Std.string(m.exists(2))]
+by an object: var p = new Charts(); var m = [new Charts() => 1]; m[p] = %; | [Std.string(m[p]), Std.string(m.exists(p))]
+by a value of an enum: var m = [Empty => 1]; m[Amount(2)] = %; | [Std.string(m[Amount(2)]), Std.string(m.exists(Amount(2)))]
+of a static: Charts.told = []; Charts.told["b"] = %; | [Std.string(Charts.told["b"]), Std.string(Charts.told.exists("b"))]
+of a static without a type: Charts.begun = ["a" => 1]; Charts.begun["b"] = %; | [Std.string(Charts.begun["b"]), Std.string(Charts.begun.exists("b"))]
+of a field: var h = new Charts(); h.own["b"] = %; | [Std.string(h.own["b"]), Std.string(h.own.exists("b"))]
+of a field without a type: var h = new Charts(); h.first["b"] = %; | [Std.string(h.first["b"]), Std.string(h.first.exists("b"))]
+in a structure: var q = {m: ["a" => 1]}; q.m["b"] = %; | [Std.string(q.m["b"]), Std.string(q.m.exists("b"))]
+in a list: var q = [["a" => 1]]; q[0]["b"] = %; | [Std.string(q[0]["b"]), Std.string(q[0].exists("b"))]
+in a map: var q = ["k" => ["a" => 1]]; q["k"]["b"] = %; | [Std.string(q["k"]["b"]), Std.string(q["k"].exists("b"))]
+of what a function gives: Charts.fresh()["b"] = %; | [Std.string(Charts.told["b"]), Std.string(Charts.told.exists("b"))]
+of an argument: function f(m:Map<String, Int>) { m["b"] = %; return m; } var m = f(["a" => 1]); | [Std.string(m["b"]), Std.string(m.exists("b"))]
+by another name: var m = ["a" => 1]; var w = m; w["b"] = %; | [Std.string(m["b"]), Std.string(m.exists("b"))]
+by a literal: var m = ["a" => 1]; var f = () -> { m["b"] = %; }; f(); | [Std.string(m["b"]), Std.string(m.exists("b"))]
+in a loop: var m = ["a" => 1]; for (k in ["b", "c"]) m[k] = %; | [Std.string(m["b"]), Std.string(m["c"])]
+where there is none: var m = ["a" => 1]; m["b"] ??= %; | [Std.string(m["b"]), Std.string(m.exists("b"))]
+two at once: var m = ["a" => 1]; m["c"] = m["b"] = %; | [Std.string(m["b"]), Std.string(m["c"])]
+into a variable as well: var m = ["a" => 1]; var r = m["b"] = %; | [Std.string(r), Std.string(m["b"])]
+answered: var m = ["a" => 1]; function f() return m["b"] = %; | Std.string(f())
+written out: var m = ["a" => 1]; | Std.string(m["b"] = %)
+added to: var m = ["a" => 1]; | (m["b"] = %) + 1
+compared with null: var m = ["a" => 1]; m["b"] = %; | [Std.string(m["b"] == null), Std.string(m["b"])]
+filled in for: var m = ["a" => 1]; m["b"] = %; | Std.string(m["b"] ?? 9)
+copied: var m = ["a" => 1]; m["b"] = %; var w = m.copy(); | [Std.string(w["b"]), Std.string(w.exists("b"))]
+walked: var m = ["b" => 1]; m["b"] = %; | [for (v in m) Std.string(v)]
+walked with its keys: var m = ["b" => 1]; m["b"] = %; | [for (k => v in m) k + Std.string(v)]
+read by its function: var m = ["a" => 1]; m["b"] = %; | Std.string(m.get("b"))
+given to its function: var m = ["a" => 1]; m.set("b", %); | [Std.string(m["b"]), Std.string(m.exists("b"))]
+written down: var m = ["a" => 1, "b" => %]; | [Std.string(m["b"]), Std.string(m.exists("b"))]
+of an abstract over a map: var m = new Scores(); m["b"] = %; | [Std.string(m["b"]), Std.string(m.has("b"))]
+of an abstract that takes anything: var m = new Stock<Int>(); m["b"] = %; | [Std.string(m["b"]), Std.string(m.has("b"))]
+of an abstract that takes anything by a real function: var m = new Store<Int>(); m["b"] = %; | [Std.string(m["b"]), Std.string(m.has("b"))]
+of an abstract with a real function: var m = new Ledger(); m["b"] = %; | [Std.string(m["b"]), Std.string(m.has("b"))]
+given back by an abstract: var m = new Scores(); | Std.string(m["b"] = %)
+given back by an abstract that takes anything: var m = new Stock<Int>(); | Std.string(m["b"] = %)
+given back by an abstract that takes anything by a real function: var m = new Store<Int>(); | Std.string(m["b"] = %)
+given back by a structure by names: var m:haxe.DynamicAccess<Int> = {}; | Std.string(m["b"] = %)
+given to a function of a structure by names: var m:haxe.DynamicAccess<Int> = {}; m.set("b", %); | [Std.string(m["b"]), Std.string(m.exists("b"))]
+given to the map of the platform: var m = new haxe.ds.StringMap<Int>(); m.set("b", %); | [Std.string(m.get("b")), Std.string(m.exists("b"))]
+given to a linked list: var m = new List<Int>(); m.add(%); | m.toString()
+of a structure by names: var m:haxe.DynamicAccess<Int> = {}; m["b"] = %; | [Std.string(m["b"]), Std.string(m.exists("b"))]
+of a list: var m = [1]; m[0] = %; | Std.string(m[0])
+of a vector: var m = new haxe.ds.Vector<Int>(2); m[0] = %; | Std.string(m[0])
+
+-- unasked
+given to a function of a structure by names / given to a linked list / given to its function / given to the map of the platform / of a list: null, in parentheses, a choice, a choice turned, an if, a switch, a try, a block

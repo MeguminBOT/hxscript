@@ -129,5 +129,34 @@ host classes/a safe class, *|@:safe is of this library, Haxe throws what a metho
 host classes/a safe class over one that is not, and one that is not over a safe one|@:safe is of this library, Haxe throws what a method throws|xxx
 properties/??= on a property that holds something|??= reads its place once and writes only where null is, Haxe 4.3 calls the setter every time|5:get,get,set:5
 loosened/*|a type the first use of a place told refuses nothing in a script|does not compile
+refused nulls/*|a script takes the word null where a number or a truth value goes|does not compile
+mixed/*|a script puts values of several sorts into a place without a written type|does not compile
+reckoning/a whole number *|what goes where only a whole number does stays one, and Haxe wants it to be told so|does not compile
+reckoning/another way a product that fits, in a Dynamic|a product of whole numbers is one where that fits, and Haxe has a number with a part in the Dynamic|4000000000
+reckoning/another way a part in what is taken for a whole one|a part stays, and Haxe takes what it reads there for a whole number|2
+reckoning/hashing a*|what no whole number holds is lost between bits, where a script keeps to whole numbers|0
+reckoning/hashing of a structure|what no whole number holds is lost between bits, where a script keeps to whole numbers|0
+reckoning/hashing changed in place|what no whole number holds is lost between bits, where a script keeps to whole numbers|0
+reckoning/hashing by a function in it|what no whole number holds is lost between bits, where a script keeps to whole numbers|0
+reckoning/hashing given to what moves it|what no whole number holds is lost between bits, where a script keeps to whole numbers|0
+reckoning/hashing of a text|what no whole number holds is lost between bits, where a script keeps to whole numbers|-2147483648
+reckoning/hashing of what a list holds|what no whole number holds is lost between bits, where a script keeps to whole numbers|0
+reckoning/hashing of several fields|what no whole number holds is lost between bits, where a script keeps to whole numbers|0
+reckoning/hashing in another list|what no whole number holds is lost between bits, where a script keeps to whole numbers|0
+reckoning/hashing made a whole one|what no whole number holds is lost between bits, where a script keeps to whole numbers|-2147483648
+reckoning/hashing rounded down|what no whole number holds is lost between bits, where a script keeps to whole numbers|-2147483648
+reckoning/counting a variable|counting is adding 1 or taking it away, as Haxe has it for a field, while its platforms do it in two ways|2147483647 -2147483648 | -2147483648 -2147483648 | -2147483648 2147483647 | 2147483647 | -2147483648 on hxcpp, 2147483647 2147483648 | 2147483648 2147483648 | -2147483648 -2147483649 | -2147483649 | 2147483648 on HashLink
+reckoning/counting an element|counting is adding 1 or taking it away, as Haxe has it for a field, while its platforms do it in two ways|2147483647 -2147483648 | -2147483648 -2147483648 | -2147483648 2147483647 | 2147483647 | -2147483648 on hxcpp, 2147483647 2147483648 | 2147483648 2147483648 | -2147483648 -2147483649 | -2147483649 | 2147483648 on HashLink
+reckoning/counting of a map|counting is adding 1 or taking it away, as Haxe has it for a field, while its platforms do it in two ways|2147483647 -2147483648 | -2147483648 -2147483648 | -2147483648 2147483647 | 2147483647 | -2147483648 on hxcpp, 2147483647 -2147483648 | -2147483648 -2147483648 | -2147483648 -2147483649 | -2147483649 | -2147483648 on HashLink
+reckoning/counting of a structure|counting is adding 1 or taking it away, as Haxe has it for a field, while its platforms do it in two ways|2147483647 -2147483648 | -2147483648 -2147483648 | -2147483648 2147483647 | 2147483647 | -2147483648 on hxcpp, 2147483647 2147483648 | 2147483648 2147483648 | -2147483648 -2147483649 | -2147483649 | 2147483648 on HashLink
 names/a constructor in front of what only the type has|a name in front of a dot is the type where the value has no such member|does not compile
 names/public types of two modules called alike|modules with a public type of the same path stay interpreted, each with its own|does not compile
+operators/shift to the *|C++ has no answer for a count below 0 or above 31, a script goes by its last five bits as HashLink does|anything on hxcpp
+arrays/a write asks for the array, then the place, then the value|the C++ compiler chooses which of them comes first, a script goes from left to right|anything on hxcpp
+nulls/in a list of truth values, put in and written|null in a list of truth values is false, as on hxcpp|[true,false][false] on hxcpp, [true,null][false] on HashLink
+functions/ten arguments, a function nobody knows the type of|HashLink hands at most nine arguments on to such a function, a script all of them|1 2 3 4 5 6 7 8 9 10 on hxcpp, threw Too many arguments on HashLink
+functions/ten arguments, called through Reflect|HashLink hands at most nine arguments on to such a function, a script all of them|1 2 3 4 5 6 7 8 9 10 on hxcpp, threw Too many arguments on HashLink
+functions/ten arguments, an object made through Type|HashLink hands at most nine arguments on to such a function, a script all of them|55 on hxcpp, threw Too many arguments on HashLink
+functions/twelve arguments for the host, through Reflect|HashLink hands at most nine arguments on to such a function, a script all of them|78 on hxcpp, threw Too many arguments on HashLink
+script arrays/a Dynamic that is no array|something else out of a Dynamic is refused where an array is declared, as on HashLink|kept true on hxcpp, refused on HashLink
+script arrays/a Dynamic structure put in an array field|something else out of a Dynamic is refused where an array is declared, as on HashLink|kept 5 on hxcpp, refused on HashLink

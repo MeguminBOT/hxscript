@@ -53,6 +53,100 @@ class Numbers {
 		return v;
 	}
 
+	/** @return Whether it is a number or a truth value, which Haxe makes one of the other of where it comes out of `Dynamic`. */
+	public static inline function isConvertible(v:Dynamic):Bool {
+		return kind(v) != NONE || v is Bool || isLong(v);
+	}
+
+	/** @return Whether it is a whole number of 64 bits, as the platform stores it. */
+	static inline function isLong(v:Dynamic):Bool {
+		#if cpp
+		return v != null && untyped __cpp__('({0}->__GetType() == vtInt64)', v);
+		#elseif hl
+		return hl.Type.getDynamic(v).kind == HI64;
+		#else
+		return false;
+		#end
+	}
+
+	/** @return What an `Int` holds of a number or a truth value out of `Dynamic`: the number without what stands behind its point, 1 for `true`. */
+	public static function toInt(v:Dynamic):Int {
+		#if target.static
+		return v;
+		#else
+		return v is Bool ? (v ? 1 : 0) : Std.int(v);
+		#end
+	}
+
+	/**
+	 * @param v What is taken for its bits.
+	 * @return These, which are the lowest 32 of a number past what an `Int` holds. hxcpp has them so, HashLink itself has none then.
+	 */
+	public static inline function toBits(v:Dynamic):Int {
+		#if hl
+		return kind(v) == FLOAT ? lowest(v) : v;
+		#else
+		return v;
+		#end
+	}
+
+	/** @return The lowest 32 bits of a number without what stands behind its point, and 0 for one past 64 bits. */
+	static function lowest(v:Float):Int {
+		if (v > -2147483649.0 && v < 2147483648.0)
+			return Std.int(v);
+		if (!(v > -9223372036854775808.0 && v < 9223372036854775808.0))
+			return 0;
+
+		var rest:Float = v % 4294967296.0;
+		if (rest >= 2147483648.0)
+			rest -= 4294967296.0;
+		else if (rest <= -2147483649.0)
+			rest += 4294967296.0;
+		return Std.int(rest);
+	}
+
+	/** @return Whether a number is past what an `Int` holds. */
+	public static inline function isBeyond(v:Float):Bool {
+		return v > 2147483647.0 || v < -2147483648.0;
+	}
+
+	/** @return Whether a number has 64 bits at most, and no fraction. */
+	static inline function isEven(v:Float):Bool {
+		return v > -9223372036854775808.0 && v < 9223372036854775808.0 && v == Math.ffloor(v);
+	}
+
+	/** @return The sum of two numbers of which only the lowest 32 bits count where it is past what an `Int` holds. One with a fraction adds as ever. */
+	public static function addBits(a:Float, b:Float):Float {
+		var sum:Float = a + b;
+		return isBeyond(sum) && isEven(a) && isEven(b) ? lowest(a) + lowest(b) : sum;
+	}
+
+	/** @return The same for the difference. */
+	public static function subBits(a:Float, b:Float):Float {
+		var gap:Float = a - b;
+		return isBeyond(gap) && isEven(a) && isEven(b) ? lowest(a) - lowest(b) : gap;
+	}
+
+	/** @return The same for the product. */
+	public static function mulBits(a:Float, b:Float):Float {
+		var product:Float = a * b;
+		return isBeyond(product) && isEven(a) && isEven(b) ? lowest(a) * lowest(b) : product;
+	}
+
+	/** @return What a `Float` holds of a number or a truth value out of `Dynamic`. */
+	public static function toFloat(v:Dynamic):Float {
+		#if target.static
+		return v;
+		#else
+		return v is Bool ? (v ? 1.0 : 0.0) : v;
+		#end
+	}
+
+	/** @return What a `Bool` holds of a number or a truth value out of `Dynamic`: whether anything stands in front of its point. */
+	public static function toBool(v:Dynamic):Bool {
+		return v is Bool ? v : toInt(v) != 0;
+	}
+
 	/**
 	 * @param a A value.
 	 * @param b Another one.

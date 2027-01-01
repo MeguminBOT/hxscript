@@ -1,0 +1,215 @@
+import twins.followed.Kinds;
+import twins.followed.Money;
+
+-- functions
+static function list(k:Kind):String return k.said();
+static function take(v:Null<Float>):Void {}
+static function pay(v:Null<Cents>):Void {}
+static final seven:Null<Cents> = new Cents(7);
+static var s1 = [null];
+static var s2 = [null];
+static function put2(v) s2[0] = v;
+static var s3 = [null];
+static function put3(v) s3[0] = v;
+static var s4 = [null];
+static function put4(v) s4[0] = v;
+static function go4() put4(0.5);
+static var s5 = [null];
+static function go5() put5(0.5);
+static function put5(v) s5[0] = v;
+static var s6 = [null];
+static function to6(v) put6(v);
+static function put6(v) s6[0] = v;
+static var s7 = [null];
+static function keep7(v) return s7[0] = v;
+static var s8 = [null];
+static function put8(v) s8[0] = v;
+static var s9 = [null];
+static function put9(v) s9[0] = v;
+static var s10 = [null];
+static function put10(v) s10[0] = v;
+static var s11 = [null];
+static function put11(v = 0.5) s11[0] = v;
+static var s12 = [null];
+static function put12(?v) s12[0] = v;
+static var s13 = [null];
+static function put13(v:Null<Float>) s13[0] = v;
+static var s14 = [null];
+static function put14() s14[0] = 0.5;
+static var s15 = [null];
+static var s16 = [null];
+static function put16(v) s16[0] = v;
+static var s17 = [null];
+static function get17() return s17[0];
+static var s18 = [null];
+static function get18() return s18[0];
+static var s19 = [null];
+static function get19() return s19[0];
+static var s20 = [null];
+static function or20(q) return q ? s20[0] : 0.5;
+static var s21 = [null];
+static function or21(q) { if (q) return s21[0]; return 0.5; }
+static var s22 = [null];
+static function or22(q) { if (q) return 0.5; return s22[0]; }
+static var s23 = [null];
+static function get23():Null<Float> return s23[0];
+static var s24 = [null];
+static function get24() return s24[0];
+static function put24(v) s24[0] = v;
+static var s25 = [null];
+static var b25 = s25[0];
+static var s26 = [null];
+static var b26 = null;
+static var s27 = [null];
+static var b27 = null;
+static var s28 = [null];
+static var b28 = null;
+static var s29 = [null];
+static var b29 = null;
+static function put29(v) s29[0] = v;
+static var s30 = [null];
+static function see30(v) { if (v == 0.5) {} }
+static var s31 = [null];
+static var b31 = 0.5;
+static function put31(v) b31 = v;
+static var s32 = [null];
+static function see32(v) return [0.5, v];
+static var s33 = [null];
+static function see33() for (u in [s33[0]]) u = 0.5;
+static var s34 = [null];
+static var s35 = [null];
+static function put35(v) s35[0] = v;
+static var s36 = [null];
+static function put36(v) s36[0] = v;
+static var s37 = [null];
+static function put37(v) s37[0] = v;
+static function go37() put37(seven);
+static var s38 = [null];
+static function go38() put38(seven);
+static function put38(v) s38[0] = v;
+static var s39 = [null];
+static function to39(v) put39(v);
+static function put39(v) s39[0] = v;
+static var s40 = [null];
+static function keep40(v) return s40[0] = v;
+static var s41 = [null];
+static function put41(v) s41[0] = v;
+static var s42 = [null];
+static function put42(v) s42[0] = v;
+static var s43 = [null];
+static function put43(v) s43[0] = v;
+static var s44 = [null];
+static function put44(?v) s44[0] = v;
+static var s45 = [null];
+static function put45(v:Null<Cents>) s45[0] = v;
+static var s46 = [null];
+static function put46() s46[0] = seven;
+static var s47 = [null];
+static var s48 = [null];
+static function put48(v) s48[0] = v;
+static var s49 = [null];
+static function get49() return s49[0];
+static var s50 = [null];
+static function get50() return s50[0];
+static var s51 = [null];
+static function get51() return s51[0];
+static var s52 = [null];
+static function or52(q) return q ? s52[0] : seven;
+static var s53 = [null];
+static function or53(q) { if (q) return s53[0]; return seven; }
+static var s54 = [null];
+static function or54(q) { if (q) return seven; return s54[0]; }
+static var s55 = [null];
+static function get55():Null<Cents> return s55[0];
+static var s56 = [null];
+static function get56() return s56[0];
+static function put56(v) s56[0] = v;
+static var s57 = [null];
+static var b57 = s57[0];
+static var s58 = [null];
+static var b58 = null;
+static var s59 = [null];
+static var b59 = null;
+static var s60 = [null];
+static var b60 = null;
+static var s61 = [null];
+static var b61 = null;
+static function put61(v) s61[0] = v;
+static var s62 = [null];
+static function see62(v) { if (v == seven) {} }
+static var s63 = [null];
+static var b63 = seven;
+static function put63(v) b63 = v;
+static var s64 = [null];
+static function see64(v) return [seven, v];
+static var s65 = [null];
+static function see65() for (u in [s65[0]]) u = seven;
+
+-- for parts
+put there: s1[0] = 0.5; s1[0] = 1; | list([s1[0] * 1])
+put there by a method: put2(0.5); s2[0] = 1; | list([s2[0] * 1])
+put there by a method that gets null first: put3(null); put3(0.5); s3[0] = 1; | list([s3[0] * 1])
+put there by a method that another one calls: go4(); s4[0] = 1; | list([s4[0] * 1])
+put there by a method behind the one that calls it: go5(); s5[0] = 1; | list([s5[0] * 1])
+handed on by a method: to6(0.5); s6[0] = 1; | list([s6[0] * 1])
+put there and answered: keep7(0.5); s7[0] = 1; | list([s7[0] * 1])
+put there by a method as a value: var f = put8; f(0.5); s8[0] = 1; | list([s8[0] * 1])
+put there by a method that is handed on: Lambda.iter([0.5], put9); s9[0] = 1; | list([s9[0] * 1])
+put there by a bound method: put10.bind(0.5)(); s10[0] = 1; | list([s10[0] * 1])
+put there with a value of its own: put11(); s11[0] = 1; | list([s11[0] * 1])
+put there by one that may be left out: put12(0.5); s12[0] = 1; | list([s12[0] * 1])
+put there as it is written: var f = put13; s13[0] = 1; | list([s13[0] * 1])
+put there where it is only named: var f = put14; s14[0] = 1; | list([s14[0] * 1])
+put there by a function inside: function f(v) s15[0] = v; f(0.5); s15[0] = 1; | list([s15[0] * 1])
+put there through its class: StaticLists.put16(0.5); s16[0] = 1; | list([s16[0] * 1])
+answered and changed: var y = get17(); y = 0.5; s17[0] = 1; | list([s17[0] * 1])
+answered and compared: if (get18() == 0.5) {} s18[0] = 1; | list([s18[0] * 1])
+answered and given to a function: take(get19()); s19[0] = 1; | list([s19[0] * 1])
+answered beside one: var f = or20; s20[0] = 1; | list([s20[0] * 1])
+answered in front of one: var f = or21; s21[0] = 1; | list([s21[0] * 1])
+answered behind one: var f = or22; s22[0] = 1; | list([s22[0] * 1])
+answered as it is written: var f = get23; s23[0] = 1; | list([s23[0] * 1])
+answered by one and put there by another: put24(get24()); put24(0.5); s24[0] = 1; | list([s24[0] * 1])
+what another one begins with: b25 = 0.5; s25[0] = 1; | list([s25[0] * 1])
+compared with another one: if (s26[0] == b26) {} b26 = 0.5; s26[0] = 1; | list([s26[0] * 1])
+put into another one: b27 = s27[0]; b27 = 0.5; s27[0] = 1; | list([s27[0] * 1])
+gets what another one has: s28[0] = b28; b28 = 0.5; s28[0] = 1; | list([s28[0] * 1])
+gets what another one has from a method: put29(b29); b29 = 0.5; s29[0] = 1; | list([s29[0] * 1])
+compared by a method: see30(s30[0]); s30[0] = 1; | list([s30[0] * 1])
+put elsewhere by a method: put31(s31[0]); s31[0] = 1; | list([s31[0] * 1])
+beside one in a list of a method: see32(s32[0]); s32[0] = 1; | list([s32[0] * 1])
+walked by a method: var f = see33; s33[0] = 1; | list([s33[0] * 1])
+
+-- for money
+put there: s34[0] = seven; s34[0] = 0.5; | Std.string(s34[0])
+put there by a method: put35(seven); s35[0] = 0.5; | Std.string(s35[0])
+put there by a method that gets null first: put36(null); put36(seven); s36[0] = 0.5; | Std.string(s36[0])
+put there by a method that another one calls: go37(); s37[0] = 0.5; | Std.string(s37[0])
+put there by a method behind the one that calls it: go38(); s38[0] = 0.5; | Std.string(s38[0])
+handed on by a method: to39(seven); s39[0] = 0.5; | Std.string(s39[0])
+put there and answered: keep40(seven); s40[0] = 0.5; | Std.string(s40[0])
+put there by a method as a value: var f = put41; f(seven); s41[0] = 0.5; | Std.string(s41[0])
+put there by a method that is handed on: Lambda.iter([seven], put42); s42[0] = 0.5; | Std.string(s42[0])
+put there by a bound method: put43.bind(seven)(); s43[0] = 0.5; | Std.string(s43[0])
+put there by one that may be left out: put44(seven); s44[0] = 0.5; | Std.string(s44[0])
+put there as it is written: var f = put45; s45[0] = 0.5; | Std.string(s45[0])
+put there where it is only named: var f = put46; s46[0] = 0.5; | Std.string(s46[0])
+put there by a function inside: function f(v) s47[0] = v; f(seven); s47[0] = 0.5; | Std.string(s47[0])
+put there through its class: StaticLists.put48(seven); s48[0] = 0.5; | Std.string(s48[0])
+answered and changed: var y = get49(); y = seven; s49[0] = 0.5; | Std.string(s49[0])
+answered and compared: if (get50() == seven) {} s50[0] = 0.5; | Std.string(s50[0])
+answered and given to a function: pay(get51()); s51[0] = 0.5; | Std.string(s51[0])
+answered beside one: var f = or52; s52[0] = 0.5; | Std.string(s52[0])
+answered in front of one: var f = or53; s53[0] = 0.5; | Std.string(s53[0])
+answered behind one: var f = or54; s54[0] = 0.5; | Std.string(s54[0])
+answered as it is written: var f = get55; s55[0] = 0.5; | Std.string(s55[0])
+answered by one and put there by another: put56(get56()); put56(seven); s56[0] = 0.5; | Std.string(s56[0])
+what another one begins with: b57 = seven; s57[0] = 0.5; | Std.string(s57[0])
+compared with another one: if (s58[0] == b58) {} b58 = seven; s58[0] = 0.5; | Std.string(s58[0])
+put into another one: b59 = s59[0]; b59 = seven; s59[0] = 0.5; | Std.string(s59[0])
+gets what another one has: s60[0] = b60; b60 = seven; s60[0] = 0.5; | Std.string(s60[0])
+gets what another one has from a method: put61(b61); b61 = seven; s61[0] = 0.5; | Std.string(s61[0])
+compared by a method: see62(s62[0]); s62[0] = 0.5; | Std.string(s62[0])
+put elsewhere by a method: put63(s63[0]); s63[0] = 0.5; | Std.string(s63[0])
+beside one in a list of a method: see64(s64[0]); s64[0] = 0.5; | Std.string(s64[0])
+walked by a method: var f = see65; s65[0] = 0.5; | Std.string(s65[0])

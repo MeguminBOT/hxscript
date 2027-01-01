@@ -352,7 +352,7 @@ class ShapeEntry {
 	}
 
 	public static function run():Void {
-		cpp.cppia.Host.enableJit(true);
+		cpp.cppia.Host.enableJit(Compiler.jit);
 		samePackage();
 		inheritedAcrossModes();
 		overrideAcrossModes();
@@ -364,7 +364,7 @@ class ShapeEntry {
 		check('everything compiled', ['w.Tables', 'w.Worker', 'w.Entry'], true);
 		check('entry interpreted, rest compiled', ['w.Tables', 'w.Worker'], true);
 		check('tables compiled, the rest interpreted', ['w.Tables'], false);
-		check('worker compiled without the class it reads', ['w.Worker'], false);
+		check('worker compiled without the class it reads', ['w.Worker'], false, true);
 
 		imports();
 		borrowedImport();
@@ -373,7 +373,7 @@ class ShapeEntry {
 
 		shapes('shapes: nothing compiled', [], false);
 		shapes('shapes: everything compiled', ['w.Colour', 'w.ShapeEntry'], true);
-		shapes('shapes: entry compiled, types interpreted falls back', ['w.ShapeEntry'], false);
+		shapes('shapes: entry compiled, types interpreted falls back', ['w.ShapeEntry'], false, true);
 		shapes('shapes: types compiled, entry interpreted', ['w.Colour'], false);
 
 		sameName();
@@ -413,28 +413,28 @@ class ShapeEntry {
 	 * Runs the world twice and compares.
 	 *
 	 * Agreeing while nothing was substituted proves nothing, which is how a compiled path can look
-	 * correct for the whole time it is not being used, so what ran is checked as well as the answer.
+	 * correct for the whole time it is not being used, so what was compiled and what ran is checked as well as the answer.
 	 *
 	 * @param label How to name the case.
 	 * @param compile Paths the host is asked to compile; the rest stay interpreted.
 	 * @param expectSubstituted Whether the compiled classes should have been the ones that ran.
+	 * @param isRefused Whether none of them can be compiled.
 	 */
-	static function check(label:String, compile:Array<String>, expectSubstituted:Bool = false):Void {
+	static function check(label:String, compile:Array<String>, expectSubstituted:Bool = false, isRefused:Bool = false):Void {
 		var want:String = build([]);
 		substituted = false;
-		var got:String = build(compile);
+		TestCase.eq('$label: interpreted', want, '43/true:TBool/true:TBool/true:TBool/true:TBool/true:TBool/eq/true:TBool');
+		judge(label, want, build(compile), compile, expectSubstituted, isRefused);
+	}
 
-		if (want != got) {
-			TestCase.bad(label, 'interpreted ' + want + ', compiled ' + got);
-			return;
-		}
-
-		if (expectSubstituted != substituted) {
-			TestCase.bad(label, 'expected substitution=' + expectSubstituted + ', got ' + substituted);
-			return;
-		}
-
-		TestCase.ok(label + '   ' + got + (substituted ? '   (ran compiled)' : '   (ran interpreted)'), true);
+	/**
+	 * @param want What the world answered interpreted.
+	 * @param got What it answered with some of it compiled.
+	 */
+	static function judge(label:String, want:String, got:String, compile:Array<String>, expectSubstituted:Bool, isRefused:Bool):Void {
+		TestCase.eq('$label: what is compiled', built, isRefused ? '' : compile.join(','));
+		TestCase.eq('$label: whether it is what ran', substituted, expectSubstituted);
+		TestCase.eq(label, got, want);
 	}
 
 	/**
@@ -443,8 +443,9 @@ class ShapeEntry {
 	 * @param label How to name the case.
 	 * @param compile Paths the host is asked to compile.
 	 * @param expectSubstituted Whether the compiled classes should have been the ones that ran.
+	 * @param isRefused Whether none of them can be compiled.
 	 */
-	static function shapes(label:String, compile:Array<String>, expectSubstituted:Bool = false):Void {
+	static function shapes(label:String, compile:Array<String>, expectSubstituted:Bool = false, isRefused:Bool = false):Void {
 		var sources:Array<{name:String, pack:Array<String>, code:String}> = [
 			{name: 'Colour', pack: ['w'], code: SHAPES},
 			{name: 'ShapeEntry', pack: ['w'], code: SHAPES_ENTRY}
@@ -452,23 +453,15 @@ class ShapeEntry {
 
 		var want:String = buildWorld(sources, 'w.ShapeEntry', []);
 		substituted = false;
-		var got:String = buildWorld(sources, 'w.ShapeEntry', compile);
-
-		if (want != got) {
-			TestCase.bad(label, 'interpreted ' + want + ', compiled ' + got);
-			return;
-		}
-
-		if (expectSubstituted != substituted) {
-			TestCase.bad(label, 'expected substitution=' + expectSubstituted + ', got ' + substituted);
-			return;
-		}
-
-		TestCase.ok(label + '   ' + got + (substituted ? '   (ran compiled)' : '   (ran interpreted)'), true);
+		TestCase.eq('$label: interpreted', want, 'shade3/r/shade4/g/Shade(4)/Shade/5m');
+		judge(label, want, buildWorld(sources, 'w.ShapeEntry', compile), compile, expectSubstituted, isRefused);
 	}
 
 	/** Whether the last run actually built a compiled class rather than a scripted one. */
 	static var substituted:Bool = false;
+
+	/** Which of the paths the last run was asked to compile are in its bytecode. */
+	static var built:String = '';
 
 	/**
 	 * Builds the world, compiles the named classes into it, and runs its entry point.
@@ -512,6 +505,7 @@ class ShapeEntry {
 			for (module in modules)
 				module.startTypes(env);
 
+			built = '';
 			if (compile.length > 0)
 				compileInto(env, sources, compile);
 
@@ -555,6 +549,7 @@ class ShapeEntry {
 		if (result.bytes == null)
 			return;
 
+		built = wanted.filter(path -> result.compiled.contains(path)).join(',');
 		var loaded = cpp.cppia.Module.fromData(result.bytes.getData());
 		loaded.boot();
 

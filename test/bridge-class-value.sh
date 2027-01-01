@@ -10,6 +10,7 @@
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/.." && pwd)
+. "$HERE/lib/bridged.sh"
 WORK="$ROOT/bin_test/bridge-class-value"
 
 rm -rf "$WORK"
@@ -28,25 +29,19 @@ class Store {
 }
 EOF
 
-cat > "$WORK/Subject.hx" <<'EOF'
-class Subject {
-	static function main() {
-		new Store();
-		Sys.println("RESULT " + new Store().id + " " + Store.created);
+cat > "$WORK/script.hx" <<'EOF'
+class Kept extends Store {
+	public function new() {
+		super();
+	}
+}
+
+class Script {
+	public static function run() {
+		new Kept();
+		return new Kept().id + " " + Store.created;
 	}
 }
 EOF
 
-
-echo "bridge to a base reading a static through its class as a value"
-out=$(cd "$WORK" && haxe -cp . -D hxscript_no_banner -D hxscript_bridge_types=Store -lib hxscript -main Subject --interp 2>&1) || true
-
-if printf '%s' "$out" | grep -q '^RESULT 1 2$'; then
-	echo "  ok    RESULT 1 2"
-	echo "== ok =="
-	exit 0
-fi
-
-printf '%s\n' "$out" | grep -v '^ ' | sed 's/^/        /' | head -12
-echo "== FAILED =="
-exit 1
+bridged "bridge to a base reading a static through its class as a value" "1 2"

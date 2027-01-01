@@ -23,6 +23,7 @@
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/.." && pwd)
+. "$HERE/lib/hashlink.sh"
 WORK="$ROOT/bin_test/preset"
 
 rm -rf "$WORK"
@@ -109,7 +110,7 @@ ask() { # label, flags in order
   label=$1
   shift
 
-  out=$(cd "$WORK" && haxe -cp . -D hxscript_no_banner -D latelib "$@" -main Subject --interp 2>&1) || true
+  out=$(cd "$WORK" && on_hashlink Subject -D latelib "$@" 2>&1) || true
 
   if printf '%s' "$out" | grep -q 'RECORD-WIRED'; then
     echo "  ok    $label"
@@ -123,16 +124,21 @@ ask() { # label, flags in order
 
 # A `!` in `requires` asks for a define to be unset, which is how the OpenFL record stands aside when
 # NME's build tool defines `openfl`. Both answers are asked for: a `!` read as part of the name would
-# never be on, and a `!` dropped would never be off, and each of those passes one of the two.
+# never be on, and a `!` dropped would never be off, and each of those passes one of the two. The other
+# record has to be wired both times, which a program that did not start does not say either.
 negation() { # label, wanted (on/off), flags
   label=$1
   want=$2
   shift 2
 
-  out=$(cd "$WORK" && haxe -cp . -D hxscript_no_banner -D latelib "$@" -lib hxscript --macro "macros.Late.init()" -main Subject --interp 2>&1) || true
+  out=$(cd "$WORK" && on_hashlink Subject -D latelib "$@" -lib hxscript --macro "macros.Late.init()" 2>&1) || true
 
   got=off
-  printf '%s' "$out" | grep -q 'negated record' && got=on
+  if ! printf '%s' "$out" | grep -q 'RECORD-WIRED'; then
+    got='nothing, it does not run'
+  elif printf '%s' "$out" | grep -q 'negated record'; then
+    got=on
+  fi
 
   if [ "$got" = "$want" ]; then
     echo "  ok    $label"

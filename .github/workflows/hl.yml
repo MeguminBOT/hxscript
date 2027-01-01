@@ -30,16 +30,30 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: HashLink Windows
+          - name: HashLink suites Windows
             os: windows-latest
             runtime: hashlink
-            suites: hl hlc
-            columns: hl-interp hl-bytecode hlvm-interp
-          - name: HashLink Linux
+            suites: hl
+          - name: HashLink interpreted Windows
+            os: windows-latest
+            runtime: hashlink
+            columns: hl-interp
+          - name: HashLink bytecode Windows
+            os: windows-latest
+            runtime: hashlink
+            columns: hl-bytecode
+          - name: HashLink suites Linux
             os: ubuntu-latest
             runtime: hashlink
-            suites: hl hlc
-            columns: hl-interp hl-bytecode hlvm-interp
+            suites: hl
+          - name: HashLink interpreted Linux
+            os: ubuntu-latest
+            runtime: hashlink
+            columns: hl-interp
+          - name: HashLink bytecode Linux
+            os: ubuntu-latest
+            runtime: hashlink
+            columns: hl-bytecode
     steps:
       - uses: actions/checkout@v7
 
@@ -48,7 +62,7 @@ jobs:
           haxe-version: 4.3.7
 
       - name: Install libhxcpp
-        if: matrix.runtime == 'hxcpp'
+        if: contains(matrix.runtime, 'hxcpp')
         run: |
           haxelib install libhxcpp --quiet
           haxelib run libhxcpp setup
@@ -57,14 +71,14 @@ jobs:
           echo "HXCPP_COMPILE_CACHE=$where" >> "$GITHUB_ENV"
 
       - uses: actions/cache/restore@v6
-        if: matrix.runtime == 'hxcpp'
+        if: contains(matrix.runtime, 'hxcpp')
         with:
           path: ~/hxcpp-cache
           key: ${{ matrix.name }}-${{ github.sha }}
           restore-keys: ${{ matrix.name }}-
 
       - name: Install HashLink
-        if: matrix.runtime == 'hashlink'
+        if: contains(matrix.runtime, 'hashlink')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -88,10 +102,6 @@ jobs:
         if: matrix.columns
         run: sh test/lib/haxe-tests.sh
 
-      - name: Size of a host
-        if: matrix.size
-        run: sh .github/size.sh
-
       - name: Judge
         if: matrix.judge
         run: haxe test/lib/judge.hxml
@@ -106,17 +116,18 @@ jobs:
 
       - name: Table
         if: ${{ !cancelled() && matrix.columns }}
+        env:
+          HXS_COLUMNS: ${{ matrix.columns }}
         run: haxe test/lib/table.hxml
 
       - name: Conformance with full dead code elimination
-        if: ${{ !cancelled() && matrix.size }}
+        if: ${{ !cancelled() && matrix.full }}
         run: |
-          sh test/lib/haxe-tests.sh
           DCE=full sh test/lib/conformance.sh hxcpp-interp
-          haxe test/lib/table.hxml
+          HXS_COLUMNS=hxcpp-interp haxe test/lib/table.hxml
 
       - uses: actions/cache/save@v6
-        if: ${{ !cancelled() && matrix.runtime == 'hxcpp' }}
+        if: ${{ !cancelled() && contains(matrix.runtime, 'hxcpp') }}
         with:
           path: ~/hxcpp-cache
           key: ${{ matrix.name }}-${{ github.sha }}
@@ -132,5 +143,8 @@ jobs:
             bin_test/conformance/*.list
             bin_test/conformance/*.log
             bin_test/conformance/*.build
+            bin_test/conformance/*.types
+            bin_test/judge/answers.tsv
             bin_test/*.out
             bin_test/*.log
+

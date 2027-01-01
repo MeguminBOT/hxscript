@@ -10,6 +10,7 @@
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/.." && pwd)
+. "$HERE/lib/bridged.sh"
 WORK="$ROOT/bin_test/bridge-abstract-loop"
 
 rm -rf "$WORK"
@@ -43,6 +44,9 @@ cat > "$WORK/Store.hx" <<'EOF'
 class Store {
 	public var count = 0;
 
+	public static function bag():Bag<Int>
+		return new Bag([1, 2]);
+
 	public function new(v:Bag<Int>) {
 		for (x in v)
 			count += x;
@@ -50,24 +54,20 @@ class Store {
 }
 EOF
 
-cat > "$WORK/Subject.hx" <<'EOF'
-class Subject {
-	static function main() {
-		Sys.println("RESULT " + new Store(new Bag([1, 2])).count);
+cat > "$WORK/script.hx" <<'EOF'
+class Kept extends Store {
+	public function new() {
+		var more = 10;
+		super(Store.bag());
+		count += more;
+	}
+}
+
+class Script {
+	public static function run() {
+		return new Kept().count;
 	}
 }
 EOF
 
-
-echo "bridge to a base looping over an abstract"
-out=$(cd "$WORK" && haxe -cp . -D hxscript_no_banner -D hxscript_bridge_types=Store -lib hxscript -main Subject --interp 2>&1) || true
-
-if printf '%s' "$out" | grep -q '^RESULT 3$'; then
-	echo "  ok    RESULT 3"
-	echo "== ok =="
-	exit 0
-fi
-
-printf '%s\n' "$out" | grep -v '^ ' | sed 's/^/        /' | head -12
-echo "== FAILED =="
-exit 1
+bridged "bridge to a base looping over an abstract" "13"

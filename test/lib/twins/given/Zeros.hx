@@ -33,7 +33,6 @@ class Zeros {
 
 	static function held(o:{n:Int, f:Float, b:Bool}):String return o.n + " " + o.f + " " + o.b;
 
-	@:judges(cpp, hl)
 	public static function variables():Void {
 		var n:Int = whole;
 		var f:Float = part;
@@ -67,7 +66,6 @@ class Zeros {
 		Say.that(o.other);
 	}
 
-	@:judges(cpp, hl)
 	public static function functions():Void {
 		Say.that(int(whole));
 		Say.that(float(part));
@@ -91,7 +89,6 @@ class Zeros {
 		Say.that(m());
 	}
 
-	@:judges(cpp, hl)
 	public static function values():Void {
 		Say.that((whole : Int));
 		Say.that((part : Float));
@@ -127,7 +124,6 @@ class Zeros {
 		Say.that(bool(d));
 	}
 
-	@:judges(cpp, hl)
 	public static function reckoned():Void {
 		Say.that(whole + 1);
 		Say.that(1 + whole);
@@ -165,7 +161,6 @@ class Zeros {
 			Say.that(i);
 	}
 
-	@:judges(cpp, hl)
 	public static function lists():Void {
 		var l:Array<Int> = [whole, 2];
 		Say.that(l);
@@ -197,7 +192,6 @@ class Zeros {
 		Say.that([1, 2].map(function(x):Int return whole));
 	}
 
-	@:judges(cpp)
 	public static function conditions():Void {
 		var b:Array<Bool> = [flag, true];
 		b.push(flag);
@@ -205,7 +199,6 @@ class Zeros {
 		Say.that(b);
 	}
 
-	@:judges(cpp, hl)
 	public static function keys():Void {
 		var m:Map<String, Int> = ["a" => whole, "b" => 2];
 		Say.that(m["a"]);
@@ -225,7 +218,6 @@ class Zeros {
 		Say.that([for (i in k.keys()) i].length);
 	}
 
-	@:judges(hl)
 	public static function fields():Void {
 		var o:{n:Int, f:Float, b:Bool} = {n: whole, f: part, b: flag};
 		Say.that(o.n);
@@ -245,7 +237,6 @@ class Zeros {
 		Say.that(l[0].x);
 	}
 
-	@:judges(cpp, hl)
 	public static function constructors():Void {
 		var v = Whole(whole);
 		switch (v) {

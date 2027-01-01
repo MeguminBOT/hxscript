@@ -7,7 +7,6 @@ class Vectors {
 	static var shared = new Vector(3);
 	static var written:Vector<Float> = new Vector<Float>(2);
 
-	@:judges(cpp, hl)
 	public static function ofWrittenTypes():Void {
 		var a = new Vector<Int>(2);
 		var b = new Vector<Float>(2);
@@ -24,7 +23,6 @@ class Vectors {
 		Say.that(written.toArray());
 	}
 
-	@:judges(cpp, hl)
 	public static function byTheFirstUse():Void {
 		var a = new Vector(2);
 		Say.that(a[0] == 0);
@@ -49,7 +47,6 @@ class Vectors {
 		Say.that(shared.toArray());
 	}
 
-	@:judges(cpp, hl)
 	public static function byWhatItIsFilledFrom():Void {
 		var a = Vector.fromArrayCopy([0, 1, 2]);
 		var b = new Vector(3);
@@ -75,7 +72,6 @@ class Vectors {
 		return s;
 	}
 
-	@:judges(cpp, hl)
 	public static function reckonedWith():Void {
 		var a = new Vector(3);
 		for (i in 0...3)

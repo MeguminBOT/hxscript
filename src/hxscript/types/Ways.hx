@@ -102,6 +102,11 @@ class Ways {
 		return null;
 	}
 
+	/** @return Every type an abstract takes, by its `from` or by a function, with what is given for its type parameters. */
+	public static function into(of:ScriptedAbstract, given:Null<Array<CType>>):Array<CType> {
+		return filled(of.ways.from.concat(of.ways.takes), of, given);
+	}
+
 	/** @return Types of an abstract with what is given for its type parameters. */
 	static function filled(types:Array<Null<CType>>, of:ScriptedAbstract, given:Null<Array<CType>>):Array<Null<CType>> {
 		return given == null ? types : [for (t in types) t == null || !TypeParams.mentions(t) ? t : TypeParams.filled(t, of.params(), given)];
@@ -288,7 +293,7 @@ class Ways {
 	}
 
 	/** @return Whether two types are written the same way. A null beside either makes no difference. */
-	static function isAlike(a:Null<CType>, b:Null<CType>):Bool {
+	public static function isAlike(a:Null<CType>, b:Null<CType>):Bool {
 		return switch ([a, b]) {
 			case [CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner), _]: isAlike(inner, b);
 			case [_, CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner)]: isAlike(a, inner);
@@ -319,6 +324,19 @@ class Ways {
 	/** @return Whether a type among the parameters of a function stands for one. */
 	static inline function isGiven(t:CType):Bool {
 		return !t.match(CTPath(['Void'], _));
+	}
+
+	/** @return Whether Haxe takes a value of one type where another one is declared, also by a function of an abstract. */
+	public static function isTaken(a:CType, b:CType, reader:Interp):Bool {
+		return unifies(a, b, reader) || between(a, b, reader.abstractNamed(a), givenIn(a, reader), reader.abstractNamed(b), givenIn(b, reader), reader) != null;
+	}
+
+	/** @return What is given for the type parameters of a type, or null. */
+	static function givenIn(t:CType, reader:Interp):Null<Array<CType>> {
+		return switch (opened(t, reader)) {
+			case CTPath(_, params) if (params != null && params.length > 0): params;
+			case _: null;
+		}
 	}
 
 	/**

@@ -70,6 +70,9 @@ class Expr {
 
 	/** What the interpreter has worked out about it. */
 	public var site:Site = null;
+
+	/** How many stand before it in what is written there, once that was counted, see `Outline`. */
+	public var number:Int = -1;
 }
 
 /** The shape of every expression the interpreter can evaluate. */

@@ -391,7 +391,12 @@ class TypeProxy {
 		if (v is IScriptedInstance)
 			return ofKind('TClass', (cast v : IScriptedInstance).typeGetClass());
 
-		return Type.typeof(v);
+		var kind:ValueType = Type.typeof(v);
+		return switch (kind) {
+			case TClass(t) if (ConfigUtil.typeIsBlacklisted(t)): TUnknown;
+			case TEnum(t) if (ConfigUtil.typeIsBlacklisted(t)): TUnknown;
+			case _: kind;
+		}
 	}
 
 	/** @return A value of `ValueType` that names a type of a script. */

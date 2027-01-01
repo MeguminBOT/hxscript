@@ -179,9 +179,9 @@ class Layout {
 	 * @param functions The names of the functions of the batch.
 	 */
 	function written(within:ScriptedClass, functions:Map<String, Bool>):Void {
-		var origin:Origin = new Origin(within.interp, within);
-		for (piece in Spot.piecesOf(within.decl.fields))
-			new Spot([piece.root]).visit(function(use:Spot):Bool {
+		var origin:Origin = within.telling();
+		for (piece in within.outline().pieces)
+			within.outline().whole(piece).visit(function(use:Spot):Bool {
 				switch (use.e.e) {
 					case EBinop('=', target = {e: EField(owner, name, _)}, _) if (functions.exists(name) && !apart.exists(name)):
 						var t:Null<CType> = origin.of(use.at(target).at(owner));

@@ -3,7 +3,6 @@ import ModeCases.Case;
 import hxscript.Environment;
 import hxscript.Module;
 import hxscript.compile.Compiler;
-import hxscript.compile.Report;
 import hxscript.types.ScriptedClass;
 #end
 
@@ -196,15 +195,15 @@ class HlBench {
 		module.startTypes(env);
 
 		if (mode == 'hxs-hl') {
-			var report:Report = Compiler.compile(env, [module]);
+			Compiler.compile(env, [module]);
 
 			/**
 			 * A refused module falls back to the interpreter silently, which would file an
 			 * interpreted time under the compiled column. Reported as unsupported instead, since a
 			 * row that is really the other column is worse than a missing row.
 			 */
-			if (report.compiled.indexOf('p.T.run') < 0)
-				return null;
+			var native:Dynamic = Compiler.substitute('p.T');
+			return native == null ? null : Reflect.field(native, 'run');
 		}
 
 		var cls:ScriptedClass = cast env.resolve('p.T');

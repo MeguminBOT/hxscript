@@ -203,6 +203,20 @@ class ExprTools {
 	}
 
 	/**
+	 * @return Whether an expression gives what one of several others does, or calculates with such a one. Haxe converts each
+	 *         of these by itself where it knows what is wanted.
+	 */
+	public static function isChoice(e:Null<Expr>):Bool {
+		return e != null && switch (e.e) {
+			case ETernary(_, _, _) | EIf(_, _, _) | EBinop('??', _, _) | ESwitch(_, _, _) | ETry(_, _, _, _, _): true;
+			case EParent(inner) | EMeta(_, _, inner): isChoice(inner);
+			case EBlock(list): list.length > 0 && isChoice(list[list.length - 1]);
+			case EBinop(op, a, b): !StringTools.endsWith(op, '=') && (isChoice(a) || isChoice(b));
+			case _: false;
+		}
+	}
+
+	/**
 	 * Wraps an expression definition with a copy of a position.
 	 *
 	 * @param e The expression definition.

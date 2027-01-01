@@ -284,6 +284,7 @@ class Module {
 	 * @param environment The world whose variables are copied in and against which types resolve; may be null for a standalone module.
 	 */
 	public function init(?environment:Environment):Void {
+		hxscript.proxy.TypeProxy.environment = environment;
 		interp.environment = environment;
 		if (environment != null && !isShared)
 			share(environment.sharedBy(this));
@@ -305,6 +306,7 @@ class Module {
 	 * @param environment The world used to start imported submodules; may be null.
 	 */
 	public function start(?environment:Environment):Void {
+		hxscript.proxy.TypeProxy.environment = environment;
 		try {
 			if (decls.length == 0) {
 				started = true;
@@ -354,11 +356,10 @@ class Module {
 	 * @return The same `type`, for chaining.
 	 */
 	public function startType(?environment:Environment, type:IScriptedType):IScriptedType {
-		if (type.initializing || type.initialized || type.failed)
+		if (type.initializing || type.initialized || type.failed || starting)
 			return type;
 
-		if (starting)
-			return type;
+		hxscript.proxy.TypeProxy.environment = environment;
 		if (!started)
 			start(environment);
 

@@ -23,8 +23,12 @@ class TryHost {
 
 		var source:String = StringTools.replace(sys.io.File.getContent(Sys.getEnv('TRY')), '\r\n', '\n');
 		var number:Int = 0;
-		for (part in source.split('\n====\n'))
+		Fresh.start();
+		for (part in source.split('\n====\n')) {
+			if (Sys.getEnv('AFTER') == null)
+				Fresh.start(Sys.getEnv('WITH')?.split(','));
 			run(part, mode, number++);
+		}
 	}
 
 	static function run(part:String, mode:String, number:Int):Void {

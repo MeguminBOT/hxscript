@@ -1,0 +1,74 @@
+import twins.brought.Types;
+using Lambda;
+using StringTools;
+using twins.brought.ForTypes;
+using twins.brought.ForTypes.ForBelow;
+using twins.brought.ForTypes.ForAnything;
+using twins.brought.ForTypes.Withheld;
+
+-- functions
+static function give(f:Int->String):String return f(7);
+
+-- inside its class
+called: var p = new Plain(); | p.own()
+as a value: var p = new Plain(); | p.ownValue()(2)
+as a value that is returned: var p = new Plain(); | p.ownThis()(2)
+
+-- with a type parameter
+called: var b = new Box(1.5); | b.calledBox(2)
+kept: var b = new Box(1.5); var f = b.calledBox; | f(2)
+kept, of an open list: var b = new Box([]); var f = b.calledBox; | f([2])
+
+-- arguments left out
+all: var p = new Plain(); | p.calledFreely()
+the second: var p = new Plain(); | p.calledFreely(1)
+none: var p = new Plain(); | p.calledFreely(1, "t")
+the first: var p = new Plain(); | p.calledFreely("t")
+as a value: var p = new Plain(); var f = p.calledFreely; | f(1, "t")
+
+-- of the standard library
+text: var p = "abc"; var f = p.startsWith; | f("ab") + " " + f("b")
+text written: var f = "abc".startsWith; | f("ab") + " " + f("b")
+text, given: var p = "abc"; | ["a", "b"].map(p.startsWith)
+text, two arguments: var p = "7"; var f = p.lpad; | f("0", 3)
+list: var p = [1, 2, 3]; var f = p.exists; | f(q -> q > 2)
+list counted: var p = [1, 2, 3]; var f = p.count; | f(q -> q > 1)
+list folded: var p = [1, 2, 3]; var f = p.fold; | f((q, r) -> q + r, 10)
+map: var p = ["a" => 1]; var f = p.exists; | f("a")
+map counted: var p = ["a" => 1]; var f = p.count; | f(q -> true)
+
+-- read once
+the value: var n = 0; var p = new Plain(); function some() { n++; return p; } var f = some().called; | f(1) + f(2) + n
+when the function is read: var p = new Plain(); var f = p.called; p = new Plain(); p.side = 9; | f(1)
+two of one value: var p = new Plain(); var f = p.called; var g = p.called; | f(1) == g(1)
+
+-- on null
+for anything: var p:Plain = null; | p.calledAny(1)
+for anything, kept: var p:Plain = null; var f = p.calledAny; | f(1)
+in a loop: var r = ""; for (p in [(null : Tied), new Tied()]) r += p.tied(1); | r
+in a function literal: [(null : Tied)].map(p -> p.tied(3))[0]
+an argument that was left out: Bringer.given()
+an argument that was left out, kept: Bringer.kept()(3)
+in a chain: var h:{p:Tied} = {p: null}; | h?.p.tied(3)
+in a chain that is cut: var h:{p:Tied} = null; | "" + h?.p.tied(3)
+an argument: function f(p:Tied) return p.tied(3); | f(null)
+an argument beside one with a value: function f(?p:Tied, n = 2) return p.tied(n); | f()
+of a switch: var n = 1; var p:Tied = switch (n) { case 1: null; case _: new Tied(); }; | p.tied(3)
+
+-- asked only when there is a value
+null: var p:Tied = null; | "" + p?.tied(5)
+nullable: var p:Null<Tied> = null; | "" + p?.tied(5)
+an object: var p = new Tied(); | "" + p?.tied(5)
+a field that is left out: var o:{?p:Tied} = {}; | "" + o.p?.tied(5)
+an element that is not there: var l = [new Tied()]; | "" + l[3]?.tied(5)
+an enum: var p:Cord = null; | "" + p?.corded(5)
+an enum value: var p = Loose; | "" + p?.corded(5)
+an abstract: var p:Word = null; | "" + p?.worded(5)
+a structure: var p:Rope = null; | "" + p?.roped(5)
+an interface: var p:Tying = null; | "" + p?.tying(5)
+by an abstract that forwards: var p:Over = null; | "" + p?.tied(5)
+beside its own: var p:Both = null; | "" + p?.also(5)
+its own: var p:Both = null; | "" + p?.ownly(5)
+as a value: var p:Tied = null; var f = p?.tied; | f == null
+as a value, an object: var p = new Tied(); var f = p?.tied; | f(5)
+for anything: var p:Dynamic = null; | "" + p?.shownAny(5)

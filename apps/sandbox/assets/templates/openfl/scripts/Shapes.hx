@@ -1,3 +1,4 @@
+import openfl.display.BlendMode;
 import openfl.display.Sprite;
 import openfl.events.Event;
 import openfl.text.TextField;

@@ -1,14 +1,15 @@
+import haxe.Constraints.IMap;
 import hxscript.syntax.Expr;
 import hxscript.syntax.Parser;
 import hxscript.syntax.Printer;
+import TestCase.eq;
 import TestCase.ok;
 
 /**
  * That `Printer` prints module declarations, and prints them faithfully enough to reparse.
  *
- * The bar is ROUND-TRIP rather than "produces plausible text": print a parsed module, reparse the
- * output, print again, and require the two to be identical. Anything the printer drops or reorders
- * shows up as a difference on the second pass instead of as quietly missing source.
+ * The bar is ROUND-TRIP rather than "produces plausible text": what is printed has to read as the same
+ * declarations it was printed from, all of them but where they stand, and to print the same again.
  */
 class PrinterTest {
 	/**
@@ -19,20 +20,46 @@ class PrinterTest {
 	 * @return The printed source.
 	 */
 	static function printModule(src:String, ?pack:Array<String>):String {
-		var parser = new Parser();
-		parser.allowTypes = parser.allowJSON = parser.allowMetadata = true;
-
 		var printer = new Printer();
 		var out = new StringBuf();
-		for (d in parser.parseModule(src, 'PrinterTest.hxs', 0, pack ?? [])) {
+		for (d in declared(src, pack)) {
 			out.add(printer.exprToString({e: EDecl(d), pos: d.pos}));
 			out.add('\n');
 		}
 		return out.toString();
 	}
 
+	static function declared(src:String, ?pack:Array<String>):Array<ModuleDecl> {
+		var parser = new Parser();
+		parser.allowTypes = parser.allowJSON = parser.allowMetadata = true;
+		return parser.parseModule(src, 'PrinterTest.hxs', 0, pack ?? []);
+	}
+
+	/** @return Everything a piece of a parsed script holds but where it stands, as text. */
+	static function told(v:Dynamic):String {
+		if (v is Array)
+			return '[' + [for (one in (v : Array<Dynamic>)) told(one)].join(', ') + ']';
+		if (v is IMap) {
+			var map:IMap<Dynamic, Dynamic> = v;
+			var keys:Array<Dynamic> = [for (key in map.keys()) key];
+			keys.sort(Reflect.compare);
+			return '[' + [for (key in keys) told(key) + ' => ' + told(map.get(key))].join(', ') + ']';
+		}
+		if (Reflect.isEnumValue(v))
+			return Type.enumConstructor(v) + told(Type.enumParameters(v));
+		if (v is String || !Reflect.isObject(v))
+			return Std.string(v);
+
+		var names:Array<String> = [for (name in Reflect.fields(v)) if (!PLACES.contains(name) && Reflect.field(v, name) != null) name];
+		names.sort(Reflect.compare);
+		return '{' + [for (name in names) name + ': ' + told(Reflect.field(v, name))].join(', ') + '}';
+	}
+
+	/** The fields that say where a piece stands. */
+	static final PLACES:Array<String> = ['pos', 'site', 'line', 'origin', 'pmin', 'pmax'];
+
 	/**
-	 * Asserts that printing is stable across a reparse.
+	 * Asserts that what is printed reads as what it was printed from, and prints the same again.
 	 *
 	 * @param name What is being checked.
 	 * @param src The module source.
@@ -40,10 +67,8 @@ class PrinterTest {
 	 */
 	static function roundTrips(name:String, src:String, ?pack:Array<String>):Void {
 		var once:String = printModule(src, pack);
-		var twice:String = printModule(once, pack);
-		ok(name, once == twice && once.length > 0);
-		if (once != twice)
-			trace('    pass1:\n' + once + '\n    pass2:\n' + twice);
+		eq('$name: reads the same', told(declared(once, pack)), told(declared(src, pack)));
+		eq('$name: prints the same', printModule(once, pack), once);
 	}
 
 	public static function run():Void {

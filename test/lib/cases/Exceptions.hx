@@ -124,5 +124,8 @@ class Exceptions {
 			'mineother');
 		check('a closure failing 300 times inside the host',
 			'var n = 0; for (i in 0...300) HostActor.tries(function() { n++; throw "x"; }); return n;', '300');
+		check('a variable written before the throw', 'var r = ""; var a = 0; try { a = 1; throw "x"; } catch (e:String) { r = e + a; } a++; return r + a;', 'x12');
+		check('thrown again as something else',
+			'var r = ""; try { try { throw 1; } catch (e:Int) { r += "a"; throw "b"; } } catch (e:String) { r += e; } return r;', 'ab');
 	}
 }

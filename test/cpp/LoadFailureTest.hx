@@ -137,6 +137,7 @@ class LoadFailureTest {
 		TestCase.ok('the JIT retry is still there for a later batch', !Backend.jitDropped);
 		TestCase.ok('the world has none of it', !env.substituting && !env.compiled.keys().hasNext());
 		Backend.jit = jit;
+		cpp.cppia.Host.enableJit(jit);
 	}
 
 	/**

@@ -63,7 +63,6 @@ class Sums {
 		Say.that({ var t = new Till(); Std.string(t.g + t.e); });
 	}
 
-	@:judges(eval, hl)
 	public static function addWholeElsewhere():Void {
 		Say.that({ var i:Int = 7; var h:Dynamic = "c"; Std.string(i + h); });
 		Say.that({ var j:Int = -3; var h:Dynamic = "c"; Std.string(j + h); });
@@ -107,7 +106,6 @@ class Sums {
 		Say.that({ var w:Float = 4.0; var e:Dynamic = 1.5; Std.string(w + e); });
 	}
 
-	@:judges(eval, hl)
 	public static function addFractionsElsewhere():Void {
 		Say.that({ var f:Float = 2.5; var h:Dynamic = "c"; Std.string(f + h); });
 		Say.that({ var w:Float = 4.0; var h:Dynamic = "c"; Std.string(w + h); });

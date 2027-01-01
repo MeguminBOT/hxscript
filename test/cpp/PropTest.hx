@@ -1,6 +1,7 @@
 import hxscript.Environment;
 import hxscript.Module;
 import hxscript.cppia.Backend;
+import hxscript.compile.Compiler;
 import hxscript.compile.Result;
 import hxscript.types.ScriptedClass;
 
@@ -47,7 +48,7 @@ class T {
 
 
 	public static function run():Void {
-		cpp.cppia.Host.enableJit(true);
+		cpp.cppia.Host.enableJit(Compiler.jit);
 		var env = new Environment();
 		var m = new Module(SRC, 'T', ['p'], 'probe');
 		env.addModule(m);

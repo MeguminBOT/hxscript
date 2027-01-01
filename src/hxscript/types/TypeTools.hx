@@ -14,6 +14,28 @@ class TypeTools {
 		'length', 'charAt', 'charCodeAt', 'indexOf', 'lastIndexOf', 'split', 'substr', 'substring', 'toLowerCase', 'toUpperCase', 'toString'
 	];
 
+	/**
+	 * @param v A value.
+	 * @param name A name.
+	 * @return Whether it has no member of that name itself, or null for null and for a structure without such a field: these
+	 *         do not tell whether their type has one.
+	 */
+	public static function isWithout(v:Dynamic, name:String):Null<Bool> {
+		if (v is ScriptedAbstractValue) {
+			var box:ScriptedAbstractValue = cast v;
+			if (box.owner.impl.declares(name))
+				return false;
+			return box.owner.forwards(name) ? isWithout(box.under(), name) : true;
+		}
+		if (v is ScriptedEnumValue || v is ScriptedEnum)
+			return true;
+		if (v is ScriptedClass)
+			return !(cast v : ScriptedClass).declares(name);
+		if (v != null && !AbstractTools.isStructure(v))
+			return lacks(v, name);
+		return v != null && ReflectProxy.hasField(v, name) ? false : null;
+	}
+
 	/** The members of an array, which reflection does not list. */
 	static final OF_ARRAY:Array<String> = [
 		'length', 'concat', 'join', 'pop', 'push', 'reverse', 'shift', 'slice', 'sort', 'splice', 'toString', 'unshift', 'insert', 'remove', 'contains',
@@ -118,6 +140,16 @@ class TypeTools {
 			return Type.getEnumName(t);
 
 		return isClass(t) ? Type.getClassName(t) : null;
+	}
+
+	/** @return The text of a class, an enum or an interface with a path, as the platform writes that of its own. */
+	public static function textOf(path:String):String {
+		#if hl
+		var at:Int = path.lastIndexOf('.') + 1;
+		return path.substr(0, at) + '$' + path.substr(at);
+		#else
+		return path;
+		#end
 	}
 
 	/**

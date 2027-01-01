@@ -1,0 +1,56 @@
+import twins.followed.Kinds;
+using Lambda;
+
+-- functions
+static function list(k:Kind):String return k.said();
+static function map(k:Chart):String return k.said();
+
+-- two names
+lambda then outside: var l = []; var go = () -> l.push(0.5); l.push(1); | list(l)
+two aliases: var l = []; var a = l; var b = l; b.push(0.5); a.push(1); | list(l)
+two aliases, the first later: var l = []; var a = l; var b = l; a.push(0.5); b.push(1); | list(l)
+alias in a structure and beside: var l = []; var o = {k: l, h: 1}; var a = l; a.push(0.5); o.k.push(1); | list(l)
+alias of an alias in a structure: var l = []; var o = {k: l}; var a = o.k; l.push(0.5); a.push(1); | list(l)
+assigned later: var l = []; var k = null; k = l; l.push(0.5); k.push(1); | list(l)
+assigned to one that is told: var l = []; var k = [0.5]; k = l; l.push(1); | list(l)
+assigned to one told by its use: var l = []; var k = []; k.push(0.5); k = l; l.push(1); | list(l)
+assigned to one told later: var l = []; var k = []; k = l; l.push(0.5); k.push(1); | list(l)
+from one told later: var l = []; var k = []; l = k; l.push(0.5); k.push(1); | list(l)
+in a function told before: var go = q -> q.push(0.5); var l = []; go(l); l.push(1); | list(l)
+in a function that hands it on: var go = q -> q; var l = []; var k = go(l); l.push(0.5); k.push(1); | list(l)
+a choice: var l = []; var k = l.length == 0 ? l : l; l.push(0.5); k.push(1); | list(l)
+loop over an alias: var l = []; var k = l; l.push(0.5); for (v in k) { var w = v; w = 1; } l.push(1); | list(l)
+given to a map function first: var l = []; var r = l.map(q -> q); l.push(0.5); l.push(1); | list(l)
+given to a map function that calculates: var l = []; var r = l.map(q -> q * 2); l.push(1); | list(l)
+result of filter first: var l = []; var r = l.filter(q -> true); l.push(0.5); r.push(1); | list(l)
+result of copy first: var l = []; var r = l.copy(); l.push(0.5); r.push(1); | list(l)
+result of copy first, asked of the copy: var l = []; var r = l.copy(); l.push(0.5); r.push(1); | list(r)
+result of concat first: var l = []; var r = l.concat([]); l.push(0.5); r.push(1); | list(r)
+map alias: var m = new Map(); var k = m; m["a"] = 0.5; k["b"] = 1; | list([m["b"] * 1])
+List alias: var l = new List(); var k = l; l.add(0.5); k.add(1); | list(l.array())
+nested alias: var l = [[]]; var k = l[0]; l[0].push(0.5); k.push(1); | list(l[0])
+nested alias in a list: var l = []; var o = []; o.push(l); l.push(0.5); o[0].push(1); | list(l)
+
+-- assigned
+assigned to one told later: var l = []; var k = []; k = l; l.push(0.5); k.push(1); | list(l)
+assigned both ways: var l = []; var k = []; k = l; l = k; l.push(0.5); k.push(1); | list(l)
+assigned to one told later, the other: var l = []; var k = []; k = l; l.push(0.5); k.push(1); | list(k)
+assigned to a null: var l = []; var k = null; k = l; l.push(0.5); k.push(1); | list(k)
+assigned to a field: var l = []; var o = {k: []}; o.k = l; l.push(0.5); o.k.push(1); | list(l)
+assigned to a field, the field: var l = []; var o = {k: []}; o.k = l; l.push(0.5); o.k.push(1); | list(o.k)
+assigned to an element: var l = []; var o = [[]]; o[0] = l; l.push(0.5); o[0].push(1); | list(l)
+assigned from the other side: var l = []; var k = []; k = l; k.push(0.5); l.push(1); | list(k)
+assigned from the other side, the other: var l = []; var k = []; k = l; k.push(0.5); l.push(1); | list(l)
+three: var l = []; var k = []; var h = []; k = l; h = k; h.push(0.5); l.push(1); | list(l)
+three, the last: var l = []; var k = []; var h = []; k = l; h = k; l.push(0.5); k.push(1); | list(h)
+in a circle: var l = []; var k = l; l = k; k.push(0.5); l.push(1); | list(l)
+a pattern: var l = []; switch (l) { case [0.5]: case _: }; l.push(1); | list(l)
+a pattern that takes: var l = []; switch (l) { case [x]: x += 0.5; case _: }; l.push(1); | list(l)
+a pattern that takes it whole: var l = []; switch (l) { case x: x.push(0.5); }; l.push(1); | list(l)
+a pattern in a structure: var o = {l: []}; switch (o) { case {l: [0.5]}: case _: }; o.l.push(1); | list(o.l)
+a pattern after a use: var l = []; l.push(1); switch (l) { case [x]: x += 1; case _: }; | list(l)
+given to itself: var l = []; l = l.concat(l); l.push(0.5); l.push(1); | list(l)
+its copy given back: var l = []; l = l.copy(); l.push(0.5); l.push(1); | list(l)
+its map given back: var l = []; l = l.map(q -> q); l.push(0.5); l.push(1); | list(l)
+in a loop that hands on: var l = []; for (i in 0...2) { var k = l; if (i == 0) k.push(0.5); } l.push(1); | list(l)
+from a function that recurs: var l = []; function go(q, n) { if (n > 0) go(q, n - 1); else q.push(0.5); } go(l, 2); l.push(1); | list(l)

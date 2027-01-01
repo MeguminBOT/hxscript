@@ -1,0 +1,33 @@
+import twins.followed.Kinds;
+import twins.followed.Money;
+
+-- functions
+static function list(k:Kind):String return k.said();
+
+-- handed back
+by a function: function f(v) return v; | "" + f(new Cents(6))
+by a literal: var f = v -> v; | "" + f(new Cents(6))
+in front of a text: function f(v) return v; | f(new Cents(6)) + ""
+in a list: function f(v) return [v]; | "" + f(new Cents(6))[0]
+in a structure: function f(v) return {a: v}; | "" + f(new Cents(6)).a
+beside a list it went into, by a literal: var l = []; var f = v -> { l.push(v); return l; }; f(new Cents(6)); | "" + l[0]
+beside a list it went into: var l = []; function f(v) { l.push(v); return l; } f(new Cents(6)); | "" + l[0]
+a number, told by the first call: function f(v) return v; var a = f(0.5); var b = f(1); | list([b])
+
+-- put somewhere
+pushed: var l = []; function f(v) { l.push(v); } f(new Cents(6)); | "" + l[0]
+pushed, a number after it: var l = []; function f(v) { l.push(v); } f(new Cents(6)); l[0] = 2.5; | l[0].show()
+pushed, the text of an element first: var l = []; function f(v) { l.push(v); } var first = l.length > 0 ? "" + l[0] : ""; f("a"); | first + l[0]
+into a variable: var x = null; function f(v) { x = v; } f(new Cents(6)); | "" + x
+into a variable that was compared: var x = null; function f(v) { x = v; } var first = x == null; f(new Cents(6)); | first + " " + x
+into a map: var m = new Map(); function f(k, v) { m.set(k, v); } f("a", new Cents(6)); | "" + m["a"]
+into a map by its key: var m = new Map(); function f(k, v) { m[k] = v; } f("a", new Cents(6)); | "" + m["a"]
+into a list in a structure: var o = {l: []}; function f(v) { o.l.push(v); } f(new Cents(6)); | "" + o.l[0]
+into a list in a list: var o = [[]]; function f(v) { o[0].push(v); } f(new Cents(6)); | "" + o[0][0]
+into a list literal: var o = []; function f(v) { o = [v]; } f(new Cents(6)); | "" + o[0]
+a number, told by the first call: var l = []; function f(v) { l.push(v); } f(0.5); l.push(1); | list(l)
+a number, told by what is answered: var g = null; function f(v) return g; var x = f(1); g = 0.5; x = 1; | list([x * 1])
+
+-- handed on
+to another function: var l = []; function f(v) { l.push(v); } function g(v) f(v); g(new Cents(6)); | "" + l[0]
+to another function, then a number: var l = []; function f(v) { l.push(v); } function g(v) f(v); g(0.5); f(1); | list(l)

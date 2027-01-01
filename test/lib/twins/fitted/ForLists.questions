@@ -1,0 +1,61 @@
+import twins.fitted.ListTakers;
+import twins.fitted.ListTakers.ListTakers.*;
+
+-- before
+var yes = true;
+var n = 1;
+var x = 2.0;
+
+-- given
+to one over a list: items([1, 2.5, "a", true])
+to one with a function for it: byList([1, 2.5, "a", true])
+to one with two functions for lists: twoLists([1, 2])
+to one with a function for a list and for a text: listOrText([1, 2.5])
+a text to that one: listOrText("t")
+a structure: structured({k: 1.5})
+a structure with both fields: structured({k: n, o: x})
+a structure to one with a function for it: byStructure({k: x})
+a structure to one with a function for a list too: structureOrList({k: x})
+a list to that one: structureOrList([1, x])
+for an optional argument: maybe([x, n])
+for rest arguments: rest([x], [n, "c"])
+to a constructor: new Keep([x, n]).items.run()
+
+-- put
+into a variable: var a:Items = [x, n]; | a.run()
+into it again: var a:Items = [x, n]; a = [n, x, x]; | a.run()
+into a variable, by a function: var b:ByList = [x, n]; | b.run()
+into it again, by a function: var b:ByList = [x, n]; b = [n, x]; | b.run()
+as the first value of a field: new Keep([]).by.run()
+as the first value of a static: Keep.all.run()
+into a field: var keep = new Keep([]); keep.items = [x, "w"]; | keep.items.run()
+into a structure: var c:{l:Items} = {l: [x, n]}; | c.l.run()
+into a list: var d:Array<Items> = [[x], [n]]; | d[0].run() + d[1].run()
+into a list by push: var d:Array<Items> = []; d.push([x, n]); | d[0].run()
+into a map: var e:Map<String, Items> = ["a" => [x, n]]; | e["a"].run()
+into a map by set: var e:Map<String, Items> = []; e.set("c", [n, x]); | e["c"].run()
+into lists of lists: var f:Deep = [[x, n], [n]]; | f.run()
+into one over a list of others: var g:OfItems = [[x, n], [n, "q"]]; | g.run()
+functions: var h:Functions = [q -> "a" + (q + 1), q -> "b" + q]; | h.run()
+enum values: var i:Tints = [Light, Dark(x), Dark(n)]; | i.run()
+nothing: var a:Items = []; | a.run() + "."
+into a nullable one: var o:Null<Items> = [x, n]; | o.run()
+into one with a property: var p:Pair = [x, n]; | p.run()
+into that property: var p:Pair = [x, n]; p.first = x + 1; | p.run()
+into one with a type parameter: var r:Any<Item> = [x, n]; | r.run()[0].said() + r.run()[1].said()
+numbers into one with a type parameter: var s:Any<Float> = [1, 2]; | s.run().map(v -> v / 2)
+taken out and pushed to: var p:Pair = [x, n]; var q:Array<Item> = p; q.push(x); | q[2].said()
+
+-- as what an expression gives
+a choice: var a:Items = yes ? [x, n] : [n]; | a.run()
+an if: var a:Items = if (yes) [x, n] else []; | a.run()
+a switch: var a:Items = switch (n) { case 1: [x, "sw"]; case _: [n]; }; | a.run()
+a block: var a:Items = { var z = 1; [z, x]; }; | a.run()
+in parentheses: var a:Items = ([x, n]); | a.run()
+with its type behind it: var a:Items = ([n, x] : Items); | a.run()
+a comprehension: var a:Items = [for (i in 0...3) i * 0.5]; | a.run()
+a comprehension of whole numbers: var a:Items = [for (i in 0...3) i]; | a.run()
+a comprehension with a choice: var b:ByList = [for (i in 0...2) if (i > 0) x else n]; | b.run()
+choices in it: var a:Items = [yes ? x : n, yes ? n : x]; | a.run()
+a result: function gives():Items return [x, n]; | gives().run()
+an argument with a value: function gets(k:Items = null) return k == null ? "null" : k.run(); | gets() + gets([x])

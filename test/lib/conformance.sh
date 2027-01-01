@@ -2,6 +2,7 @@
 # Collects one conformance column per way of running a script, surviving cases that end the process.
 #
 #   sh test/lib/conformance.sh                               every supported column that can run on this machine
+#   sh test/lib/conformance.sh hlvm-interp                   HashLink's virtual machine, before a release
 #   sh test/lib/conformance.sh hxcpp-cppia hxcpp-cppia-jit   just those
 #   NOBUILD=1 sh test/lib/conformance.sh hxcpp-cppia         run what is already built
 #   DCE=full sh test/lib/conformance.sh hxcpp-interp         with full dead code elimination
@@ -12,9 +13,19 @@
 #   hxcpp-cppia, hxcpp-cppia-jit   one binary, the JIT off and on
 #   hl-interp, hl-bytecode         HashLink compiled through C, without and with the bytecode loader
 #
-# Those of python, java, lua and php are collected only when they are named.
+# The interpreter runs in HashLink's virtual machine as it does in a program made through C, so that column is
+# collected only when it is named, as are those of eval, python, java, lua and php.
 #
-# A column is a file of tab separated rows under bin_test/conformance. Nothing here compares them: `Table` does.
+# Haxe's own tests are asked as well, which haxe-tests.sh fetches for the Haxe in use.
+#
+# Every question is asked twice: in a library no other script has used, and once more in one that all those before it
+# have, as in a host with many scripts.
+#
+# A column is a file of tab separated rows under bin_test/conformance, and one more with `.again` in its name. Nothing
+# here compares them: `Table` does, and a supported column that is not there counts as a failure.
+#
+# Every program is also asked what it takes the variables of the twins for, which goes into a file that ends in `.types`,
+# beside what Haxe takes them for in haxe.types.
 #
 # **A case can end the process rather than throw.** A run that stops early is resumed past whatever stopped
 # it, and that case is recorded as `killed`. A column that does not build or does not start is one row, `-1`,
@@ -58,7 +69,6 @@ hl_vm() {
 present() {
 	echo "hxcpp-interp hxcpp-cppia hxcpp-cppia-jit"
 	[ -d "$HL" ] && echo "hl-interp hl-bytecode"
-	[ -x "$HL/hl.exe" ] || have hl && echo "hlvm-interp"
 	have node && echo "js-interp"
 	have neko && echo "neko-interp"
 	return 0
@@ -168,10 +178,14 @@ unable() {
 }
 
 # One column, resuming past anything that ends the process.
+#
+#   $1  the column    $2  the name its rows are kept under    $3  what the program is told besides, if anything
 collect() {
 	mode=$1
-	file="$OUT/$mode.tsv"
-	log="$OUT/$mode.log"
+	into=$2
+	told=${3:-}
+	file="$OUT/$into.tsv"
+	log="$OUT/$into.log"
 	dir=$(where "$mode")
 	run=$(runner "$mode")
 	at=0
@@ -181,32 +195,39 @@ collect() {
 	# **The error stream goes to a file and never to the null device.** An hxcpp program writing to a closed
 	# error stream ends there and then, see HXCPP-ISSUES.md. The file also keeps what was said.
 	while :; do
-		(cd "$dir" && HXS_CONFORMANCE="--rows --from $at" limited $run) > "$OUT/$mode.out" 2>> "$log" || true
+		(cd "$dir" && HXS_CONFORMANCE="--rows --from $at $told" limited $run) > "$OUT/$into.out" 2>> "$log" || true
 
 		# A dying runtime prints a complaint of its own, so only whole rows count.
-		grep -E '^[0-9]+	' "$OUT/$mode.out" > "$OUT/$mode.rows" || true
-		cat "$OUT/$mode.rows" >> "$file"
-		if [ "$at" -eq 0 ]; then grep '^#list' "$OUT/$mode.out" | tr -d '\r' | cut -f2- > "$OUT/$mode.list" || true; fi
+		grep -E '^[0-9]+	' "$OUT/$into.out" > "$OUT/$into.rows" || true
+		cat "$OUT/$into.rows" >> "$file"
+		if [ "$at" -eq 0 ]; then grep '^#list' "$OUT/$into.out" | tr -d '\r' | cut -f2- > "$OUT/$into.list" || true; fi
 
-		if grep -q '^#done' "$OUT/$mode.out"; then
+		if grep -q '^#done' "$OUT/$into.out"; then
 			break
 		fi
 
-		culprit=$(grep '^#ask' "$OUT/$mode.out" | tail -1 | tr -d '\r' | cut -f2 || true)
-		named=$(grep '^#ask' "$OUT/$mode.out" | tail -1 | tr -d '\r' | cut -f3 || true)
+		culprit=$(grep '^#ask' "$OUT/$into.out" | tail -1 | tr -d '\r' | cut -f2 || true)
+		named=$(grep '^#ask' "$OUT/$into.out" | tail -1 | tr -d '\r' | cut -f3 || true)
 
 		if [ -z "$culprit" ]; then
-			unable "$mode" 'does not start' "$OUT/$mode.out" "$log"
+			unable "$into" 'does not start' "$OUT/$into.out" "$log"
 			break
 		fi
 
 		printf '%s\t%s\tkilled\t-\tended the process\t\n' "$culprit" "$named" >> "$file"
 		at=$((culprit + 1))
-		printf '  %s: resuming at %s\n' "$mode" "$at" >&2
+		printf '  %s: resuming at %s\n' "$into" "$at" >&2
 	done
 
-	rm -f "$OUT/$mode.out" "$OUT/$mode.rows"
-	printf '%-16s %s rows\n' "$mode" "$(wc -l < "$file" | tr -d ' ')" >&2
+	rm -f "$OUT/$into.out" "$OUT/$into.rows"
+	printf '%-22s %s rows\n' "$into" "$(wc -l < "$file" | tr -d ' ')" >&2
+}
+
+# What the program of one column takes for another type than Haxe does.
+inferred() {
+	types=../haxe.types
+	[ "$1" = eval-interp ] && types=$OUT/haxe.types
+	(cd "$(where "$1")" && HXS_CONFORMANCE="--types $types" limited $(runner "$1")) > "$OUT/$1.types" 2>> "$OUT/$1.log" || true
 }
 
 for mode in $MODES; do
@@ -214,14 +235,24 @@ for mode in $MODES; do
 		echo "conformance.sh: no column called '$mode'" >&2
 		exit 2
 	fi
+done
 
+if [ "$NOBUILD" != "1" ]; then
+	sh "$ROOT/test/lib/haxe-tests.sh" >&2 || echo "conformance.sh: Haxe's own tests could not be fetched and are not asked" >&2
+	rm -f "$OUT/haxe.types"
+	haxe test/lib/inferred.hxml > "$OUT/haxe.build" 2>&1 || cat "$OUT/haxe.build" >&2
+fi
+
+for mode in $MODES; do
 	printf '\n=== %s ===\n' "$mode" >&2
 
 	# The old column goes before the build does, so that a build that fails cannot leave one behind.
-	rm -f "$OUT/$mode.tsv" "$OUT/$mode.list"
+	rm -f "$OUT/$mode.tsv" "$OUT/$mode.list" "$OUT/$mode.again.tsv" "$OUT/$mode.again.list" "$OUT/$mode.types"
 
 	if build "$mode" > "$OUT/$mode.build" 2>&1; then
-		collect "$mode"
+		collect "$mode" "$mode"
+		collect "$mode" "$mode.again" --after-others
+		inferred "$mode"
 	else
 		unable "$mode" 'does not build' "$OUT/$mode.build"
 	fi

@@ -4,11 +4,13 @@ import hxscript.proxy.ReflectProxy;
 import hxscript.proxy.TypeProxy;
 import hxscript.runtime.Border;
 import hxscript.runtime.Interp;
+import hxscript.runtime.Origin;
 import hxscript.runtime.Reference;
 import hxscript.runtime.Vacant;
 import hxscript.runtime.Variable;
 import hxscript.syntax.Expr;
 import hxscript.syntax.ExprTools;
+import hxscript.syntax.Outline;
 import hxscript.syntax.Spot;
 import hxscript.Environment;
 import hxscript.Module;
@@ -1210,12 +1212,17 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		return fun == null || fun.asks == null ? null : fun;
 	}
 
-	/** What is written for each of its members, once that was asked for. */
-	var written:Null<Array<Piece>> = null;
+	/** What is written for its members, once that was asked for. */
+	var written:Null<Outline> = null;
 
-	/** @return What is written for the members it declares: the functions, and the first values of variables. */
-	public function pieces():Array<Piece> {
-		return written ??= Spot.piecesOf(decl.fields);
+	/** @return What is written for the members it declares, the functions and the first values of variables, and where everything stands in that. */
+	public function outline():Outline {
+		return written ??= new Outline(Spot.piecesOf(decl.fields));
+	}
+
+	/** @return What finds out the types in it. */
+	public function telling():Origin {
+		return interp.environment == null ? new Origin(interp, this) : interp.environment.origins().of(this);
 	}
 
 	/** Its inline methods as functions that take the object as their first argument, once one was asked for. */
@@ -1581,12 +1588,9 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		return hostBase ?? (walkable ? ScriptedIterable : ScriptedObject);
 	}
 
-	/** @return The script's own `toString` result if it defines one, else a debug string. */
+	/** @return The text of the class, as the platform writes that of its own. */
 	public function toString():String {
-		if (__vars.exists('toString'))
-			return __vars.get('toString').r();
-
-		return 'ScriptedClass<$path>';
+		return TypeTools.textOf(path);
 	}
 
 	/**
@@ -1888,7 +1892,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		if (home != null)
 			return border.read(home, field, Reflect.field(home, field), isKept);
 		#end
-		return isKept ? slot.a ?? slot.r : AbstractTools.opened(slot.r);
+		return isKept ? slot.whole() : AbstractTools.opened(slot.r);
 	}
 
 	/**
@@ -1949,6 +1953,26 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		}
 		#end
 		return (__vars.exists(property) ? interp.setLocal(property, value, __vars) : null);
+	}
+
+	/**
+	 * @param name A static function.
+	 * @param by The class it is to be called in as a method, if any.
+	 * @param member The member of that class the call is written in, if any.
+	 * @return Whether Haxe has a `using` bring it along there, which it has not for one that is marked `@:noUsing` or that is
+	 *         kept from that class.
+	 */
+	public function offers(name:String, by:Null<ScriptedClass>, member:Null<String>):Bool {
+		for (field in decl.fields) {
+			if (field.name != name || !field.access.contains(AStatic))
+				continue;
+			if (field.meta != null && Lambda.exists(field.meta, entry -> entry.name == ':noUsing'))
+				return false;
+
+			var isShown:Bool = !field.access.contains(APrivate) && (module?.moduleFields == this || Lambda.exists(decl.meta, entry -> entry.name == ':publicFields'));
+			return isShown || field.access.contains(APublic) || lets(by, name, member);
+		}
+		return false;
 	}
 
 	/**

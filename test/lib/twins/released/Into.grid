@@ -1,0 +1,77 @@
+import twins.released.Coins;
+
+-- functions
+static function taken(v:Int):Int return v;
+static function valued(v:Int = 1):Int return v;
+static function hinted(v = 1) return v;
+static function maybe(?v:Int) return v;
+static function same<T>(a:T, b:T):T return a;
+
+-- before
+var yes = true;
+var no = false;
+var d2:Dynamic = 2.5;
+var d3:Dynamic = 3;
+var dt:Dynamic = true;
+var dn:Dynamic = null;
+var gone:Null<Int> = null;
+
+-- expressions
+first in a choice: (yes ? d2 : 1)
+second in a choice: (no ? 1 : d2)
+in an if: (if (yes) d2 else 1)
+in a switch: (switch (yes) { case true: d2; case false: 1; })
+in a try: (try d2 catch (e:Dynamic) 1)
+in a catch: (try { if (yes) throw "a"; 1; } catch (e:Dynamic) d2)
+in front of what fills in: (d2 ?? 1)
+filling in: (gone ?? d2)
+in a choice of a choice: (yes ? (yes ? d2 : 1) : 1)
+in a block of a choice: (yes ? { var q = 0; d2; } : 1)
+in a choice in front of what fills in: ((yes ? d2 : 1) ?? 1)
+in front of what fills in and in a choice: (yes ? (d2 ?? 1) : 1)
+in a list: [d2, 1][0]
+for one type parameter: same(d2, 1)
+a truth value: (yes ? dt : 1)
+a truth value in front of what fills in: (dt ?? 1)
+a whole: (yes ? d3 : 1)
+nothing: (yes ? dn : 1)
+nothing in front of what fills in: (dn ?? 1)
+
+-- places
+of a variable: var x:Int = %; | [x + 1, x * 2]
+put into a variable: var x:Int = 1; x = %; | [x + 1, x * 2]
+put into a variable without a type: var x = 1; x = %; | [x + 1, x * 2]
+of a variable that takes null: var x:Null<Int> = %; | [x + 1, x * 2]
+of a variable of anything: var x:Dynamic = %; | [(x : Int) + 1, (x : Int) * 2]
+given: [taken(%) + 1, taken(%) * 2]
+given for an argument with a value: [valued(%) + 1, valued(%) * 2]
+given for an argument with a value and no type: [hinted(%) + 1, hinted(%) * 2]
+given for an argument that may be left out: [maybe(%) + 1, maybe(%) * 2]
+given to a literal: var f:Int->Int = v -> v; | [f(%) + 1, f(%) * 2]
+answered: function f():Int return %; | [f() + 1, f() * 2]
+answered by a literal: var f:Void->Int = () -> %; | [f() + 1, f() * 2]
+put into a field: var o = new Whole(1); o.n = %; | [o.n + 1, o.n * 2]
+put into a static: Whole.s = %; | [Whole.s + 1, Whole.s * 2]
+given to a constructor: [new Whole(%).n + 1, new Whole(%).n * 2]
+of a list: var a:Array<Int> = [%]; | [a[0] + 1, a[0] * 2]
+put into a list: var a:Array<Int> = [1]; a[0] = %; | [a[0] + 1, a[0] * 2]
+pushed into a list: var a:Array<Int> = []; a.push(%); | [a[0] + 1, a[0] * 2]
+pushed into a list without a type: var a = [1]; a.push(%); | [a[1] + 1, a[1] * 2]
+of a structure: var o:{n:Int} = {n: %}; | [o.n + 1, o.n * 2]
+put into a structure: var o:{n:Int} = {n: 1}; o.n = %; | [o.n + 1, o.n * 2]
+of a map: var a:Map<String, Int> = ["k" => %]; | [a["k"] * 1 + 1, a["k"] * 1 * 2]
+put into a map: var a:Map<String, Int> = []; a["k"] = %; | [a["k"] * 1 + 1, a["k"] * 1 * 2]
+put into a map without a type: var a = ["b" => 1]; a["k"] = %; | [a["k"] * 1 + 1, a["k"] * 1 * 2]
+of an enum: [(switch (Amount(%)) { case Amount(n): n; case _: 0; }) + 1, (switch (Amount(%)) { case Amount(n): n; case _: 0; }) * 2]
+written as a whole: [(% : Int) + 1, (% : Int) * 2]
+an index: var a = [10, 11, 12, 13]; | [a[%] + 1, a[%] * 2]
+added to a variable: var x:Int = 1; x += %; | [x + 1, x * 2]
+filled into a variable: var x:Null<Int> = null; x ??= %; | [x + 1, x * 2]
+compared: [(% == 2 ? 1 : 0) + 1, (% == 2 ? 1 : 0) * 2]
+reckoned with: [(% * 2) + 1, (% * 2) * 2]
+of a text: [("" + %).length + 1, ("" + %).length * 2]
+of a choice in a choice without a type: var x = yes ? % : 1; | [x + 1, x * 2]
+of what fills in without a type: var x = % ?? 1; | [x + 1, x * 2]
+of a variable without a type: var x = %; | [x + 1, x * 2]
+answered without a type: function f() return %; | [f() + 1, f() * 2]
+of a list without a type: var a = [%]; | [a[0] + 1, a[0] * 2]

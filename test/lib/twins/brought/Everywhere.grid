@@ -1,0 +1,212 @@
+import twins.brought.Types;
+using Lambda;
+using StringTools;
+using twins.brought.ForTypes;
+using twins.brought.ForTypes.ForBelow;
+using twins.brought.ForTypes.ForAnything;
+using twins.brought.ForTypes.Withheld;
+
+-- functions
+static function give(f:Int->String):String return f(7);
+static function same<T>(v:T):T return v;
+
+-- before
+var object = new Plain();
+var below = new Below();
+var able:Able = new Plain();
+var belowPlain:Plain = new Below();
+var upon = new Upon();
+var host = new HostBase();
+var light = Light(1.5);
+var high = High;
+var weight = new Weight(2.5);
+var pack = {side: 2.5};
+var plain:Class<Plain> = Plain;
+var hue:Enum<Hue> = Hue;
+var list = [1, 2];
+var open = [];
+var map = ["a" => 1];
+var text = "t";
+var whole = 5;
+var part = 5.5;
+var truth = true;
+var twice = (q:Int) -> q * 2;
+var any:Dynamic = 5;
+var anyObject:Dynamic = new Own();
+var anyPlain:Dynamic = new Plain();
+var anyStructure:Dynamic = {a: 1};
+var anyWithOne:Dynamic = {shownAny: (n:Int) -> "own " + n};
+var anyText:Dynamic = "t";
+var anyList:Dynamic = [1];
+var anyLight:Dynamic = Light(1.5);
+var anyNull:Dynamic = null;
+var own = new Own();
+var tied = new Tied();
+var tiedBelow = new TiedBelow();
+var tight = Tight(2.5);
+var loose = Loose;
+var rope:Rope = {length: 2.5};
+var word:Word = "w";
+var again:Again = new Tied();
+var over:Over = new Tied();
+var tying:Tying = new Tier();
+var tier = new Tier();
+var both = new Both();
+var sack = new Sack(1);
+var sort = Some(1);
+var anyNumber:Dynamic = {shownAny: 5};
+var listing:Listing = new Tied();
+var row:Row = [1, 2];
+var under:Under = (new Tied() : Over);
+var kept = {plain: belowPlain, any: anyWithOne, again: again, over: over, word: word, rope: rope, high: high, tying: tying, list: list};
+var keeper = new Keeper();
+var plains:Array<Plain> = [new Below()];
+var anys:Array<Dynamic> = [{shownAny: (n:Int) -> "own " + n}];
+var words:Array<Word> = ["w"];
+var plainBy:Map<String, Plain> = ["a" => new Below()];
+var plainBox = new Box<Plain>(new Below());
+function plainly():Plain return below;
+function freely() return below;
+var anyBox = new Box<Dynamic>(anyWithOne);
+
+-- expressions
+object: object.called
+object of a class below: below.called
+object as its interface: able.calledAble
+object for its interface: below.calledAble
+object over the host: upon.calledUpon
+object over the host for its base: upon.calledHost
+object of the host: host.calledHost
+new object: new Plain().called
+enum value: light.calledHue
+enum constant: Dark.calledHue
+enum abstract: high.calledRank
+enum abstract constant: Rank.High.calledRank
+abstract: weight.calledWeight
+structure: pack.calledPack
+object for a structure: object.calledPack
+class: Plain.calledClass
+class of its own kind: Plain.calledPlains
+class of the host: HostBase.calledClass
+class value: plain.calledClass
+enum type: Hue.calledEnum
+enum type value: hue.calledEnum
+list: list.calledList
+list written: [1, 2].calledList
+open list: open.calledList
+map: map.calledMap
+text: text.calledText
+text written: "t".calledText
+whole number: whole.calledInt
+number: part.calledFloat
+whole number for a number: whole.calledFloat
+truth value: truth.calledBool
+function: twice.calledFunction
+anything: any.calledAny
+object for anything: object.calledAny
+object for any type: object.calledOf
+list for any type: list.calledOf
+several: below.several
+several, the base: object.several
+several, declared as the base: belowPlain.several
+Dynamic object with one: anyObject.shownAny
+Dynamic object without one: anyPlain.shownAny
+Dynamic structure with one: anyWithOne.shownAny
+Dynamic structure without one: anyStructure.shownAny
+Dynamic text: anyText.shownAny
+Dynamic list: anyList.shownAny
+Dynamic enum value: anyLight.shownAny
+Dynamic null: anyNull.shownAny
+its own before anything: own.shownAny
+its own before any type: own.shownOf
+class for anything: plain.shownAny
+one that may not be brought: object.kind
+a private one: object.kindOf
+a private one that is let in: object.kindBy
+by its declaration: tied.tied
+by the declaration of its base: tiedBelow.tied
+by the declaration of an enum: tight.corded
+by the declaration of an enum, a constant: loose.corded
+by the declaration of a typedef: rope.roped
+by the declaration of an abstract: word.worded
+by the declaration behind a typedef: again.tied
+by the declaration behind an abstract that forwards: over.tied
+by the declaration of an interface: tying.tying
+by the declaration of an interface it implements: tier.tying
+its own before its declaration: both.ownly
+beside its own: both.also
+by a declaration with a type parameter: sack.sacked
+by the declaration of an enum with a type parameter: sort.sorted
+Dynamic structure with something else of that name: anyNumber.shownAny
+by a using behind an abstract that forwards: over.calledTied
+by the declaration behind an abstract that forwards that name: listing.tied
+by a using behind an abstract that forwards that name: listing.calledTied
+by a using behind an abstract over a list: row.calledList
+by the declaration behind two abstracts that forward: under.tied
+by a using behind two abstracts that forward: under.calledTied
+a field of a structure: kept.plain.several
+a field of a structure, Dynamic: kept.any.shownAny
+a field of a structure, by a typedef: kept.again.tied
+a field of a structure, by an abstract that forwards: kept.over.tied
+a field of a structure, an abstract: kept.word.worded
+a field of a structure, a structure: kept.rope.roped
+a field of a structure, an enum abstract: kept.high.calledRank
+a field of a structure, an interface: kept.tying.tying
+a field of a structure, a list: kept.list.calledList
+a field of an object: keeper.plain.several
+a field of an object, Dynamic: keeper.any.shownAny
+a field of an object, by a typedef: keeper.again.tied
+a field of an object, by an abstract that forwards: keeper.over.tied
+a field of an object, an abstract: keeper.word.worded
+a field of an object, a structure: keeper.rope.roped
+a field of an object, an enum abstract: keeper.rank.calledRank
+a field of an object, an enum: keeper.tight.corded
+a field of an object, an interface: keeper.tying.tying
+a field of an object, a text: keeper.text.calledText
+a field of an object, a whole number: keeper.whole.calledInt
+a field of an object, a list: keeper.list.calledList
+a static: Keeper.stillPlain.several
+a static, Dynamic: Keeper.stillAny.shownAny
+a static, by a typedef: Keeper.stillAgain.tied
+a static, an abstract: Keeper.stillWord.worded
+a static, an enum abstract: Keeper.stillRank.calledRank
+a result: keeper.plainly().several
+a result, Dynamic: keeper.anything().shownAny
+an element: plains[0].several
+an element, Dynamic: anys[0].shownAny
+an element, an abstract: words[0].worded
+a value of a map: plainBy["a"].several
+in an object with a type parameter: plainBox.v.several
+in an object with a type parameter, Dynamic: anyBox.v.shownAny
+with its type behind it: (below : Plain).several
+cast to its base: cast(below, Plain).several
+cast to any type: (cast below : Plain).several
+assigned to its base: (belowPlain = below).several
+instead of null: (belowPlain ?? below).several
+chosen: (truth ? belowPlain : object).several
+chosen, below its base: (truth ? below : object).several
+chosen, the base first: (truth ? object : below).several
+chosen by a switch: (switch (whole) { case 5: below; case _: object; }).several
+chosen, both below: (truth ? below : new Below()).several
+handed through: same(below).several
+handed through as its base: same((below : Plain)).several
+answered by a function that says so: plainly().several
+answered by a function that does not: freely().several
+an element beside the base: [below, object][0].several
+an element beside none: [below][0].several
+a field that says so: ({v: below} : {v:Plain}).v.several
+a field that does not: {v: below}.v.several
+a value of a map beside the base: ["a" => below, "b" => object]["a"].several
+a value of a map beside none: ["a" => below]["a"].several
+asked only when there is one: object?.called
+asked only when there is one, by its declaration: tied?.tied
+asked only when there is one, Dynamic: anyPlain?.shownAny
+
+-- places
+called: %(3)
+kept: var f = %; | f(3)
+kept with a type: var f:Int->String = %; | f(3)
+given: give(%)
+bound: var f = %.bind(4); | f()
+in a list: [%][0](6)
+in a structure: ({f: %}).f(2)

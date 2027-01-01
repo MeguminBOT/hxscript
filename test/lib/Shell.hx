@@ -42,6 +42,18 @@ class Shell {
 	}
 
 	/**
+	 * @param path A file.
+	 * @return The text in it.
+	 */
+	public static function read(path:String):String {
+		#if sys
+		return sys.io.File.getContent(path);
+		#elseif js
+		return js.Syntax.code("require('fs').readFileSync({0}, 'utf8')", path);
+		#end
+	}
+
+	/**
 	 * Ends the program.
 	 *
 	 * js only notes the code, so that output still on its way is written before node ends by itself.

@@ -1,6 +1,7 @@
 package hxscript.proxy;
 
 import haxe.Unserializer;
+import hxscript.Config;
 import hxscript.runtime.ScriptedEnumMap;
 import hxscript.types.ScriptedClass;
 import hxscript.types.ScriptedEnum;
@@ -11,12 +12,40 @@ class UnserializerProxy extends Unserializer {
 	/** `haxe.Unserializer.DEFAULT_RESOLVER`. */
 	public static var DEFAULT_RESOLVER(get, set):TypeResolver;
 
+	/** The name of the class of Haxe's own resolver, which finds every type of the host. */
+	static inline final PLAIN:String = 'haxe._Unserializer.DefaultResolver';
+
+	/** Haxe's own resolver, once a script was given another one for it. */
+	static var plain:Null<TypeResolver> = null;
+
+	/** What a script is given in its place, made for the first one: it finds what a script may reach. */
+	static var reaching:Null<TypeResolver> = null;
+
 	static function get_DEFAULT_RESOLVER():TypeResolver {
-		return Unserializer.DEFAULT_RESOLVER;
+		return shown(Unserializer.DEFAULT_RESOLVER);
 	}
 
 	static function set_DEFAULT_RESOLVER(v:TypeResolver):TypeResolver {
-		return Unserializer.DEFAULT_RESOLVER = v;
+		Unserializer.DEFAULT_RESOLVER = v != null && v == reaching ? plain : v;
+		return v;
+	}
+
+	/** @return The resolver a script is told of: another one for Haxe's own. */
+	static function shown(resolver:Null<TypeResolver>):Null<TypeResolver> {
+		var type:Null<Class<Dynamic>> = Type.getClass(resolver);
+		if (type == null || Type.getClassName(type) != PLAIN)
+			return resolver;
+
+		plain = resolver;
+		return reaching ??= cast {
+			resolveClass: (name:String) -> (TypeProxy.resolveClass(name) : Dynamic),
+			resolveEnum: (name:String) -> (TypeProxy.resolveEnum(name) : Dynamic)
+		};
+	}
+
+	/** @return What finds the types of this text. */
+	override public function getResolver():TypeResolver {
+		return shown(super.getResolver());
 	}
 
 	/**
@@ -36,12 +65,12 @@ class UnserializerProxy extends Unserializer {
 				var from:Int = pos++;
 				var texts:Int = scache.length;
 				var name:String = unserialize();
-				var type:Dynamic = name == 'haxe.ds.EnumValueMap' ? ScriptedEnumMap : ask('resolveClass', name) ?? TypeProxy.resolveClass(name);
+				var type:Dynamic = name == 'haxe.ds.EnumValueMap' ? ScriptedEnumMap : ask('resolveClass', name);
 
-				if (kind == 'A'.code && type is ScriptedClass)
-					return type;
-				if (kind != 'A'.code && (type is ScriptedClass || type == ScriptedEnumMap))
-					return object(type, kind == 'C'.code);
+				if (type == null || ConfigUtil.typeIsBlacklisted(type))
+					throw 'Class not found $name';
+				if (type is ScriptedClass || type != Type.resolveClass(name))
+					return kind == 'A'.code ? type : object(type, kind == 'C'.code);
 
 				pos = from;
 				scache.resize(texts);
@@ -50,9 +79,11 @@ class UnserializerProxy extends Unserializer {
 				var from:Int = pos++;
 				var texts:Int = scache.length;
 				var name:String = unserialize();
-				var type:Dynamic = ask('resolveEnum', name) ?? TypeProxy.resolveEnum(name);
+				var type:Dynamic = ask('resolveEnum', name);
 
-				if (type is ScriptedEnum)
+				if (type == null || ConfigUtil.typeIsBlacklisted(type))
+					throw 'Enum not found $name';
+				if (type is ScriptedEnum || type != Type.resolveEnum(name))
 					return kind == 'B'.code ? type : enumValue(type, kind == 'j'.code);
 
 				pos = from;
@@ -64,9 +95,9 @@ class UnserializerProxy extends Unserializer {
 		return super.unserialize();
 	}
 
-	/** @return The type the resolver has for a name, or null. */
+	/** @return The type the resolver has for a name, where a type of a script comes before one of the host, or null. */
 	function ask(method:String, name:String):Dynamic {
-		var from:Dynamic = resolver;
+		var from:Dynamic = getResolver();
 		var resolve:Dynamic = Reflect.field(from, method);
 		return resolve == null ? null : ReflectProxy.callMethod(from, resolve, [name]);
 	}
@@ -95,15 +126,15 @@ class UnserializerProxy extends Unserializer {
 		return o;
 	}
 
-	function enumValue(type:ScriptedEnum, byIndex:Bool):Dynamic {
+	function enumValue(type:Dynamic, byIndex:Bool):Dynamic {
 		var name:Null<String> = null;
 
 		if (byIndex) {
 			pos++;
 			var index:Int = readDigits();
-			name = type.typeGetEnumConstructs()[index];
+			name = TypeProxy.getEnumConstructs(type)[index];
 			if (name == null)
-				throw 'Unknown enum index ${type.path}@$index';
+				throw 'Unknown enum index ${TypeProxy.getEnumName(type)}@$index';
 		} else {
 			name = unserialize();
 		}
@@ -112,7 +143,7 @@ class UnserializerProxy extends Unserializer {
 			throw 'Invalid enum format';
 
 		var held:Array<Dynamic> = [for (_ in 0...readDigits()) unserialize()];
-		var v:Dynamic = type.typeCreateEnum(name, held);
+		var v:Dynamic = TypeProxy.createEnum(type, name, held);
 		cache.push(v);
 		return v;
 	}

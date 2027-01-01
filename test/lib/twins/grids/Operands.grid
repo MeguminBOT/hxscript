@@ -1,0 +1,45 @@
+import twins.grids.Kinds;
+import twins.grids.Several;
+using Lambda;
+
+-- functions
+public static function one(k:One):String return k.said();
+public static function which(f:Kind->Bool):String return [for (kind in Kind.all()) if (f(kind)) kind.said()].join(" ");
+
+-- before
+as in Holders
+
+-- expressions
+as in Holders
+
+-- places
+equal: which(k -> k == (%))
+equal turned: which(k -> (%) == k)
+unequal: which(k -> !(k != (%)))
+unequal turned: which(k -> !((%) != k))
+one of several added: var s = new Sum(""); | s + (%)
+one of several shifted: var s = new Sum(""); | s << (%)
+one of several methods: var s = new Sum(""); | s - (%)
+one of several that may be turned: var s = new Sum(""); | s * (%)
+one of several that is turned: var s = new Sum(""); | (%) * s
+one of several methods that is turned: var s = new Sum(""); | (%) / s
+one of several equal: var s = new Sum(""); | Last.after(s == (%))
+one of several less: var s = new Sum(""); | Last.after(s < (%))
+one of several put back: var s = new Sum(""); s += (%); | s.said()
+one of several indices: var s = new Sum(""); | s[%]
+one of several put by an index: var s = new Sum(""); s[0] = %; | Last.after(null)
+one of several on the left: var t = new Turned(""); | (%) + t
+one of several looked for: var t = new Turned(""); | (%) in t
+a field written: var w = new Open(""); w.any = %; | Last.after(null)
+the only one added: var b = new Bare(""); | (b + (%)).held().said()
+the only one that may be turned: var b = new Bare(""); | b * (%)
+the only one that is turned: var b = new Bare(""); | (%) * b
+the only method: var b = new Bare(""); | b - (%)
+the only one equal: var b = new Bare(""); | Last.after(b == (%))
+the only one greater: var b = new Bare(""); | Last.after(b > (%))
+the only one put back: var b = new Bare(""); b += (%); | b.held().said()
+
+-- refused
+one of several that may be turned / one of several that is turned / one of several methods that is turned: a choice of texts, a text
+one of several equal / one of several less / the only one greater: a choice, a choice turned, an if, an if turned, a switch, a switch turned, a try, a try turned, a choice in a block, a choice of typed ones, a choice of typed ones turned, a choice of texts
+the only one equal: a choice, a choice turned, an if, an if turned, a switch, a switch turned, a try, a try turned, a choice in a block, a choice of typed ones, a choice of typed ones turned

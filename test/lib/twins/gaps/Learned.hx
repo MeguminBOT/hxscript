@@ -12,7 +12,6 @@ class Learned {
 
 	public function new() {}
 
-	@:judges(cpp, hl)
 	public static function byWhatIsPut():Void {
 		Say.that({ var l = []; l.push(1); "" + l[5]; });
 		Say.that({ var l = []; l.push(1.5); "" + l[5]; });
@@ -27,7 +26,6 @@ class Learned {
 		Say.that({ var l = []; l.push([1]); "" + l[5]; });
 	}
 
-	@:judges(cpp, hl)
 	public static function byWhatIsPutLater():Void {
 		Say.that({ var l = []; var s = "" + (l[5] + 1); l.push(1); s; });
 		Say.that({ var l = []; var s = l[5] ? "yes" : "no"; l.push(true); s; });
@@ -38,7 +36,6 @@ class Learned {
 		Say.that({ var l = []; var s = 0.5 * l[5]; l.push(1); s; });
 	}
 
-	@:judges(cpp, hl)
 	public static function byWhoTakesIt():Void {
 		Say.that({ var l = []; Lent.take(l); "" + l[5]; });
 		Say.that({ var l = []; Lent.putPart(l, 1, 2.5); "" + l[0] + l[5]; });
@@ -53,7 +50,6 @@ class Learned {
 		Say.that({ var l = []; var f = function(m:Array<Int>):Int return m[2]; "" + f(l) + l[3]; });
 	}
 
-	@:judges(cpp, hl)
 	public static function byWhatItIsGivenTo():Void {
 		Say.that({ var l = []; var v:Int = l[5]; l.push(2); v; });
 		Say.that({ var l = []; Lent.takeOne(l[5]); });
@@ -62,7 +58,6 @@ class Learned {
 		Say.that({ var l = []; Lent.wholes.indexOf(l[5]); });
 	}
 
-	@:judges(cpp, hl)
 	public static function ofOneElement():Void {
 		Say.that({ var l = [null]; l.push(1); "" + l[5]; });
 		Say.that({ var l = [null, 1]; "" + l[5]; });
@@ -72,7 +67,6 @@ class Learned {
 		Say.that({ var l = [0.5, 1]; "" + l[5]; });
 	}
 
-	@:judges(cpp, hl)
 	public static function ofVariablesOfClasses():Void {
 		shared.push(4);
 		Say.that("" + shared[5]);
@@ -91,7 +85,6 @@ class Learned {
 		Say.that("" + a.ownText + a.ownText[4]);
 	}
 
-	@:judges(cpp, hl)
 	public static function ofFunctionsWithoutTypes():Void {
 		Say.that("" + wholeAt([1, 2], 5));
 		Say.that("" + partAt([1.5, 2], 5));

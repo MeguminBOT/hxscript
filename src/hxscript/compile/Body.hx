@@ -4,6 +4,7 @@ package hxscript.compile;
 import hxscript.compile.Frame;
 import hxscript.compile.Kind;
 import hxscript.runtime.Origin;
+import hxscript.runtime.Shapes;
 import hxscript.syntax.Expr;
 import hxscript.syntax.ExprTools;
 import hxscript.syntax.Spot;
@@ -15,6 +16,7 @@ import hxscript.syntax.Spot;
  */
 @:access(hxscript.types.ScriptedClass)
 @:access(hxscript.runtime.Interp)
+@:access(hxscript.runtime.Origin)
 class Body {
 	/** How often a function is done again before giving up on what its locals hold. */
 	static inline var ROUNDS:Int = 64;
@@ -392,14 +394,151 @@ class Body {
 
 	/** @return Where an expression is written, or null for one that was made here. */
 	public inline function placeOf(e:Expr):Null<Spot> {
-		return frame.placeOf(e, shape.type.pieces());
+		return frame.placeOf(e, shape.type.outline());
 	}
 
-	/** @return What something is by all that is written, or null when that does not tell. */
-	function told(e:Expr):Null<Kind> {
+	/**
+	 * @param e An expression.
+	 * @param isHeld Whether that is what a script has there, and not what it is to Haxe, see `Origin.asHeld`.
+	 * @return What it is by all that is written, or null when that does not tell.
+	 */
+	public function told(e:Expr, isHeld:Bool = false):Null<Kind> {
 		var at:Null<Spot> = placeOf(e);
 		var t:Null<CType> = at == null ? null : shape.origin.of(at);
-		return t == null ? null : Types.kindOf(t, shape.scope);
+		return t == null ? null : Types.kindOf(isHeld ? Origin.asHeld(t) : t, shape.scope);
+	}
+
+	/** @return Whether a calculation goes past what an `Int` holds, by the first of what is calculated with, see `Interp.goesPast`. */
+	public function goesPast(e:Expr):Bool {
+		var at:Null<Spot> = placeOf(e);
+		return at != null && shape.type.interp.goesPast(e, at);
+	}
+
+	/** @return Whether a calculation with a declared `Float` goes between bits, by the first of what is calculated with, see `Interp.isHashed`. */
+	public function isHashed(e:Expr):Bool {
+		var at:Null<Spot> = placeOf(e);
+		return at != null && shape.type.interp.isHashed(e, at);
+	}
+
+	/**
+	 * @param given A value that is put where no type is written.
+	 * @param e It as it is written.
+	 * @param isSought Whether it is only looked for there: what comes out of `Dynamic` may be another object then.
+	 * @param isKeyed Whether a map gets it by its key, which Haxe lets have the word null and makes it 0 as well.
+	 * @return It with 0 or false in the place of null where Haxe has a number or a truth value, see `Origin.firm`. One out of
+	 *         `Dynamic` is what was first there, see `Origin.taken`.
+	 */
+	public function firmed(given:Term, e:Expr, isSought:Bool = false, isKeyed:Bool = false):Term {
+		var isBox:Bool = Types.isAbstract(given.kind);
+		var mayBeNull:Bool = Types.isOpen(given.kind) || given.kind.match(KNull(KInt | KFloat | KBool)) || Types.isBasic(given.kind) && !given.isSure;
+		if (given.kind == KNothing ? !isKeyed : !isBox && !mayBeNull)
+			return given;
+
+		var at:Null<Spot> = placeOf(e);
+		var isReleased:Bool = Types.isAnything(given.kind);
+		var t:Null<CType> = at == null ? null : isBox || isReleased ? shape.origin.taken(at) : shape.origin.firm(at);
+		if (t == null)
+			return isReleased ? filledIn(given, e) : given;
+		if (given.kind == KNothing)
+			return filledAs(given, t);
+
+		if (!isBox && Origin.isPart(Origin.solid(t))) {
+			var number:Term = isReleased ? helper('toNumber', [given], KUnknown, false) : convert.open(given);
+			return shape.origin.firm(at) == null ? number : helper('filled', [number, whole(0)], KUnknown, false);
+		}
+
+		var kind:Kind = Types.kindOf(isBox ? t : Origin.asHeld(t), shape.scope);
+		if (isReleased && isSought && !Types.isBasic(Types.solid(kind)) && kind != KText)
+			return given;
+		if (isReleased) {
+			if (Types.isBasic(Types.solid(kind)))
+				return convert.to(given, shape.origin.firm(at) == null ? KNull(Types.solid(kind)) : Types.solid(kind));
+			return convert.to(given, Types.isAbstract(kind) && Origin.isFilledIn(at) ? KNull(kind) : kind);
+		}
+		if (!isBox)
+			return convert.filled(given, kind);
+		return Types.isSameAbstract(given.kind, kind) || abstracts.fits(given.kind, kind) != Yes ? given : convert.to(given, kind);
+	}
+
+	/**
+	 * @param given A value that is put or given where no type is written.
+	 * @param e It as it is written.
+	 * @return It with 0 or false in the place of null where Haxe has a number or a truth value, see `Origin.firm`. Anything else stays what it is.
+	 */
+	public function filledIn(given:Term, e:Expr):Term {
+		var at:Null<Spot> = given.kind == KNothing ? null : placeOf(e);
+		var t:Null<CType> = at == null ? null : shape.origin.firm(at);
+		return t == null ? given : filledAs(given, t);
+	}
+
+	/** @return A value with 0 or false in the place of null, as a type of numbers or truth values has it. */
+	function filledAs(given:Term, t:CType):Term {
+		var none:Term = Origin.isPart(Origin.solid(t)) ? whole(0) : convert.unset(Types.kindOf(t, shape.scope), true);
+		return given.kind == KNothing ? none : helper('filled', [convert.open(given), none], Types.solid(given.kind), false);
+	}
+
+	/**
+	 * @param made What comes from something which only has numbers or truth values to Haxe.
+	 * @param from What a loop goes over, or with `isBack` the element that something was assigned to.
+	 * @param isBack Whether it is what the assignment gives, see `Origin.firmBack`, and not what the loop takes, see `Origin.firmStep`.
+	 * @return It with 0 or false in the place of null.
+	 */
+	public function withoutNull(made:Term, from:Expr, isBack:Bool):Term {
+		var at:Null<Spot> = placeOf(from);
+		var t:Null<CType> = at == null ? null : isBack ? shape.origin.firmBack(at) : shape.origin.firmStep(at);
+		return t == null ? made : filledAs(made, t);
+	}
+
+	/** @return Whether Haxe puts null from there into a list or a map as it is, see `Origin.isHandedOn`. */
+	public function isHandedOn(e:Expr):Bool {
+		var at:Null<Spot> = placeOf(e);
+		return at != null && shape.origin.isHandedOn(at);
+	}
+
+	/** @return What a variable without a written type holds that begins with something, by what a script does with it later. */
+	function begun(kind:Kind, e:Expr, name:String):Kind {
+		if (kind == KNothing)
+			return begunBare(e) ?? kind;
+
+		var at:Null<Spot> = switch (Types.solid(kind)) {
+			case KInt | KFloat | KBool | KArray(_, _) | KMap(_, _): placeOf(e);
+			case _: null;
+		}
+		if (at == null || shape.origin.putInto(at, name) == 0)
+			return kind;
+
+		var levels:Int = shape.origin.nulledBy(at, name);
+		return levels == 0 ? Types.loosened(kind) : Types.holding(kind, levels);
+	}
+
+	/** @return What a variable holds that begins with null, where Haxe makes something else of what is put into that. Null where it does not, or nothing tells. */
+	function begunBare(e:Expr):Null<Kind> {
+		var at:Null<Spot> = placeOf(e);
+		var t:Null<CType> = at == null ? null : shape.origin.variable(at);
+		var kind:Kind = t == null ? KUnknown : Types.kindOf(Origin.asHeld(t), shape.scope);
+		return Types.solid(kind) == KFloat || Types.holdsAbstract(kind) && !Types.holdsOpen(kind) ? Types.nullable(kind) : null;
+	}
+
+	/**
+	 * @param args What a function in this one takes, as it is written.
+	 * @param e What it does.
+	 * @return What it takes. An argument without a type takes values of an abstract where all that is written tells that, also
+	 *         where the function is handed on, see `Origin.argument`.
+	 */
+	public function taking(args:Array<Argument>, e:Expr):Array<Parameter> {
+		var params:Array<Parameter> = world.parameters(args, shape.scope);
+		var at:Null<Spot> = Shapes.any ? placeOf(e) : null;
+		if (at == null || at.isWhole)
+			return params;
+
+		for (i => param in params)
+			if (args[i].t == null && args[i].value == null && args[i].rest != true && Types.isUnknown(param.kind)) {
+				var t:Null<CType> = shape.origin.argument(args[i], at.out(1));
+				var kind:Kind = t == null ? KUnknown : Types.kindOf(t, shape.scope);
+				if (Types.holdsAbstract(kind) && !Types.isOpen(kind) && !Types.holdsOpen(kind))
+					param.kind = param.opt ? Types.nullable(kind) : kind;
+			}
+		return params;
 	}
 
 	/** @return Whether reading a term again, or later, gives the same. */
@@ -433,7 +572,7 @@ class Body {
 		var id:String = frame.temporary();
 		steady.set(id, true);
 		out.insert(index, {e: EVar(id, term.e.t, term.e), pos: term.e.pos});
-		return new Term(EIdent(id), term.e.pos, term.kind, term.isSure);
+		return term.kept(EIdent(id));
 	}
 
 	/**
@@ -542,6 +681,8 @@ class Body {
 				patterns.attempt(body, name, t, caught, extra, run);
 			case ETernary(cond, yes, no):
 				run({e: EIf(cond, yes, no), pos: e.pos});
+			case EBinop('=', target, v):
+				drop(access.assign(target, v, true));
 			case EMeta(name, _, inner) if (name != ':bypassAccessor'):
 				admitted(name, () -> run(inner));
 			case EUnop(op = '++' | '--', isPrefix, target):
@@ -588,11 +729,17 @@ class Body {
 			return;
 		}
 
-		var wanted:Null<Kind> = gives == null ? null : Types.loosened(gives);
+		var wanted:Null<Kind> = gives != null ? Types.loosened(gives) : Types.holdsAbstract(answers) ? Types.loosened(Types.solid(answers)) : null;
 		var given:Term = value(e, wanted);
 		at = from;
 		if (given.kind == KNever)
 			return;
+		if (gives == null) {
+			given = firmed(given, e);
+			if (wanted != null && Types.isAbstract(wanted) && !Types.isAbstract(given.kind) && given.kind != KNothing
+				&& abstracts.fits(toldOf(given, wanted) ?? given.kind, wanted) == Yes)
+				given = convert.to(given, wanted);
+		}
 
 		if (gives == KVoid || returned != null || given.kind == KVoid) {
 			drop(given);
@@ -643,7 +790,7 @@ class Body {
 			else if (given.kind == KVoid)
 				throw new Unsupported('$name is given the result of something that has none', e.pos);
 
-			made = newLocal(name, e, given.kind, given.isSure, false);
+			made = newLocal(name, e, begun(given.kind, e, name), given.isSure, false);
 			given = fitted(made, given);
 		}
 
@@ -662,7 +809,7 @@ class Body {
 	/** Reads the declaration of a static local, which is a static no script can name. */
 	function keepStatic(e:Expr, name:String, t:Null<CType>, init:Null<Expr>, isFinal:Bool):Void {
 		var kind:Null<Kind> = t == null ? null : Types.kindOf(t, shape.scope);
-		var given:Kind = kind ?? (init == null ? KUnknown : Types.kept(new Body(world, shape, isStatic, member).kindOf(init)));
+		var given:Kind = kind ?? (init == null ? KUnknown : begun(Types.kept(new Body(world, shape, isStatic, member).kindOf(init)), e, name));
 		var field:String = '${this.name}@$name@${frame.statics.length}';
 
 		frame.statics.push({
@@ -760,13 +907,42 @@ class Body {
 		var made:Term = read(e, want);
 		at = from;
 		return switch (made.kind) {
-			case _ if (want == null): made;
-			case KCallable(_, _) if (Types.isFree(made.kind)): tuned(made, want);
-			case _ if (Types.isAbstract(want) && Types.isVague(made.kind) && Origin.isBrought(e)):
-				var more:Null<Kind> = told(e);
-				more == null ? made : made.beside(more);
+			case KCallable(_, _) if (want != null && Types.isFree(made.kind)): tuned(made, want);
+			case _ if (want != null && Types.isAbstract(want) && (isGathered(made.kind) && Origin.isBrought(e) || isUndecided(e, made.kind, want))):
+				made.beside(toldBeside(e, made.kind));
+			case _ if (Types.isPartly(made.kind) && Origin.speaksFor(e)): made.writtenAs(e);
 			case _: made;
 		}
+	}
+
+	/** @return What something is by all that is written, or as far as its kind says it where that does not tell. */
+	function toldBeside(e:Expr, kind:Kind):Kind {
+		var put:Kind = Types.begun(kind);
+		return Types.completed(told(e) ?? put, put);
+	}
+
+	/**
+	 * @param term A value.
+	 * @param want The abstract it is converted to, or null where it is held against what several functions take.
+	 * @return What it is by the rest of the script, where its kind leaves that open, or null.
+	 */
+	public function toldOf(term:Term, want:Null<Kind>):Null<Kind> {
+		return term.told ?? (term.from != null && isUndecided(term.from, term.kind, want) ? toldBeside(term.from, term.kind) : null);
+	}
+
+	/** @return Whether an abstract may take a literal or a calculation for several things, and this pass does not know which of them it is. */
+	function isUndecided(e:Expr, kind:Kind, want:Null<Kind>):Bool {
+		return Types.isPartly(kind) && Origin.speaksFor(e) && switch (e.e) {
+			case EParent(inner) | EMeta(_, _, inner): isUndecided(inner, kind, want);
+			case EArrayDecl(_): want == null || abstracts.wishedList(want) == null;
+			case EObject(_): want == null || abstracts.wish(want, one -> one.match(KStructure(_))) == null;
+			case _: true;
+		}
+	}
+
+	/** @return Whether Haxe may know more of it than this pass, which goes by what is put into a list and not by how that is used. */
+	static function isGathered(kind:Kind):Bool {
+		return Types.isVague(kind) || Types.solid(kind).match(KArray(_, _) | KMap(_, _));
 	}
 
 	/** @return A function with type parameters of its own as one that takes and gives what is wanted in its place. */
@@ -787,7 +963,7 @@ class Body {
 	/** @return Something that was made, of which its uses tell what it does not say itself. */
 	function left(e:Expr, made:Term, isAll:Bool):Term {
 		return switch (made.kind) {
-			case KArray(_, _) | KMap(_, _) | KClass(_, _) | KHost(_, _) | KNull(_): made.as(world.opened(e, made.kind, frame, isAll), made.isSure);
+			case KArray(_, _) | KMap(_, _) | KClass(_, _) | KHost(_, _) | KNull(_): made.as(world.opened(e, made.kind, frame, isAll, () -> told(e)), made.isSure);
 			case _: made;
 		}
 	}
@@ -801,6 +977,7 @@ class Body {
 			case EIdent(name): ident(name, want);
 			case EParent(inner): value(inner, want);
 			case EField(_, _, _): access.field(e, want);
+			case EArray(_, _) if (Access.isSafe(e)): access.safely(e, want);
 			case EArray(owner, index): access.element(owner, index).read();
 			case EBinop(op, a, b): operators.binary(op, a, b, want);
 			case EUnop(op, isPrefix, a): operators.unary(op, isPrefix, a, want);
@@ -822,7 +999,7 @@ class Body {
 				var kind:Kind = Types.kindOf(t, shape.scope);
 				ExprTools.isNewOf(inner, t) ? value(inner, kind == KUnknown ? want : kind) : convert.to(value(inner, kind), kind);
 			case ECast(inner, null):
-				var given:Term = convert.open(value(inner, want));
+				var given:Term = convert.open(value(inner, want != null && Types.isAbstract(want) && ExprTools.isChoice(inner) ? null : want));
 				given.kind == KNever ? given : (want != null && Types.isAbstract(want) ? abstracts.asItIs(given.as(KAny, false), want) : given.as(KAny, false));
 			case ECast(inner, t):
 				convert.castTo(value(inner, Types.kindOf(t, shape.scope)), Types.kindOf(t, shape.scope));
@@ -964,6 +1141,18 @@ class Body {
 		return convert.holds(given).e;
 	}
 
+	/**
+	 * Reads one of several expressions something is chosen from.
+	 *
+	 * @param e The expression.
+	 * @param want What is wanted in its place, if that is known.
+	 * @return What it gives. What comes out of `Dynamic` is what Haxe makes of it beside the others, see `Origin.taken`.
+	 */
+	public function branch(e:Expr, want:Null<Kind>):Term {
+		var given:Term = value(e, want);
+		return Types.isAnything(given.kind) ? firmed(given, e) : given;
+	}
+
 	/** Reads `if` or `?:` for its value. */
 	function either(cond:Expr, yes:Expr, no:Null<Expr>, want:Null<Kind>):Term {
 		var from:Position = at;
@@ -972,8 +1161,8 @@ class Body {
 
 		var left:Null<Term> = null;
 		var right:Null<Term> = null;
-		var leftOut:Array<Expr> = aside(() -> left = value(yes, want));
-		var rightOut:Array<Expr> = aside(() -> right = no == null ? nothing() : value(no, want));
+		var leftOut:Array<Expr> = aside(() -> left = branch(yes, want));
+		var rightOut:Array<Expr> = aside(() -> right = no == null ? nothing() : branch(no, want));
 		return joined(test, {out: leftOut, term: left}, {out: rightOut, term: right}, want);
 	}
 
@@ -1037,7 +1226,7 @@ class Body {
 		var ways:Array<{into:Array<Expr>, index:Int, way:Way}> = [];
 		var written:Array<Expr> = aside(function():Void {
 			work(function(e:Expr):Void {
-				var given:Term = e == null ? nothing() : value(e, want);
+				var given:Term = e == null ? nothing() : branch(e, want);
 				if (given.kind == KVoid) {
 					drop(given);
 					given = nothing();

@@ -9,3 +9,19 @@ class Till {
 	public static function none():Null<String> return null;
 	public static function nothing():Null<Int> return null;
 }
+
+/** Types whose own text is asked. */
+enum Shade {
+	Ink;
+	Fade(by:Int);
+}
+
+interface Spoken {}
+
+class Worded implements Spoken {
+	public function new() {}
+}
+
+class Telling {
+	public static function toString():String return "mine";
+}

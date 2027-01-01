@@ -4,7 +4,7 @@ package twins.absent;
 class Till {
 	public static var log:String = "";
 	public static function note(s:String):Void log += "," + s;
-	public static function reset():Void log = "";
+	@:aside public static function reset():Void log = "";
 	public static function text(p:Null<Point>):String return p == null ? "-" : "" + p.x;
 	public static function flag(b:Bool, s:String):Bool { note(s); return b; }
 }

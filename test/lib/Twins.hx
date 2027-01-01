@@ -30,9 +30,6 @@ typedef Twin = {
 typedef TwinTest = {
 	var name:String;
 	var run:Void->Void;
-
-	/** The Haxe targets whose own answer counts. */
-	var targets:Array<String>;
 }
 
 /**
@@ -42,20 +39,22 @@ typedef TwinTest = {
  * program. Whatever both of them hand to `Say.that` has to be the same, line by line: Haxe is asked on the very
  * platform the script runs on. So a file may go through thousands of values, and a new check is one more line.
  *
- * Every `public static function name():Void` of the class the file is named after is one question of the list. With
- * `@:judges(cpp, hl)` in front only those targets are asked: eval, for one, leaves an `Int` in a variable declared
- * `Float` an `Int`, and is no judge of what such a variable does. `hl` means HashLink in both forms, `hlvm` only the
- * virtual machine: what C leaves undefined, a program made through C answers in its own way.
+ * Every `public static function name():Void` of the class the file is named after is one question of the list, asked on
+ * hxcpp and on HashLink. What Haxe itself answers in two ways there belongs into a case with a written answer. A file
+ * without such a function has to be named by another. `@:aside` marks one that only helps the others. It may not hand
+ * anything to `Say.that`, as nobody would hear it.
  *
  * With `@:hosted` in front of that class every question is asked a second time, of a script that has only the class
  * and takes the other types of the file from the program.
  *
  * A folder of `twins` is a package of its own. A file in it that names another one, in an import or by its path, is
  * asked as a world of several modules, and where scripts are compiled once for every mix of compiled and interpreted modules.
+ *
+ * A twin may be written out of a table as well: see `Grids`.
  */
 class Twins {
-	/** The targets asked where a test names none: those the library supports. */
-	static final JUDGES:Array<String> = ['eval', 'cpp', 'hl'];
+	/** The targets whose own answer counts. */
+	public static final JUDGES:Array<String> = ['cpp', 'hl'];
 
 	/**
 	 * @return Every twin. On a platform that is no judge there is nothing of theirs to call, and they are not built.
@@ -65,31 +64,63 @@ class Twins {
 		var isJudge:Bool = JUDGES.contains(Context.definedValue('target.name'));
 		var folder:String = Path.join([Path.directory(Context.resolvePath('Twins.hx')), 'twins']);
 		var twins:Array<Expr> = [];
-		var declared:EReg = ~/(@:judges\(([\w, ]+)\)\s*)?public static function (\w+)\(\):Void/;
+		var declared:EReg = ~/(?:(@:aside)\s+)?public static function (\w+)\(\):Void/;
+		var sources:Map<String, {path:String, code:String}> = [];
+		var names:Array<String> = named(folder, '');
+		var helping:Array<String> = [];
+		var silent:Array<String> = [];
 
-		for (name in named(folder, '')) {
+		for (name in names) {
 			var path:String = Path.join([folder, name.replace('.', '/') + '.hx']);
-			var code:String = File.getContent(path).replace('\r', '');
+			sources.set(name, {path: path, code: File.getContent(path).replace('\r', '')});
+		}
+		for (twin in Grids.all()) {
+			if (sources.exists(twin.name))
+				Context.error('twins.${twin.name} is there twice', Context.currentPos());
+			names.push(twin.name);
+			sources.set(twin.name, {path: twin.table, code: twin.code});
+		}
+		if (isJudge)
+			Grids.check();
+
+		for (name in names) {
+			var code:String = sources[name].code;
 			var tests:Array<Expr> = [];
-			var rest:String = code;
+			var rest:String = classIn(code, name.substr(name.lastIndexOf('.') + 1));
+			var unasked:String = rest == '' ? code : code.replace(rest, '');
 			var hosted:Null<String> = isHosted(code) ? code.substr(0, code.indexOf('\n}\n') + 3) : null;
 
 			while (declared.match(rest)) {
-				var test:String = declared.matched(3);
-				var named:Null<String> = declared.matched(2);
-				var judges:Array<String> = named == null ? JUDGES : [for (target in named.split(',')) target.trim()];
-				var run:Expr = isJudge ? macro $p{['twins'].concat(name.split('.')).concat([test])} : macro () -> {};
-				tests.push(macro {name: $v{test}, run: $run, targets: $v{judges}});
+				var test:String = declared.matched(2);
+				var isAside:Bool = declared.matched(1) != null;
 				rest = declared.matchedRight();
+
+				if (isAside) {
+					if (bodyIn(rest).indexOf('Say.') >= 0)
+						Context.error('twins.$name.$test says something, which nobody hears', Context.currentPos());
+					continue;
+				}
+
+				var run:Expr = isJudge ? macro $p{['twins'].concat(name.split('.')).concat([test])} : macro () -> {};
+				tests.push(macro {name: $v{test}, run: $run});
 			}
 
-			var beside:Array<Expr> = [
-				for (other in mentioned(code, folder, name))
-					macro {name: $v{other}, code: haxe.Resource.getString($v{'twin $other'})}
-			];
+			while (declared.match(unasked)) {
+				var test:String = declared.matched(2);
+				unasked = declared.matchedRight();
+				if (bodyIn(unasked).indexOf('Say.') >= 0)
+					Context.error('twins.$name: $test says something, which nobody hears as it is of another type than the file', Context.currentPos());
+			}
+
+			var others:Array<String> = mentioned(code, folder, name);
+			var beside:Array<Expr> = [for (other in others) macro {name: $v{other}, code: haxe.Resource.getString($v{'twin $other'})}];
+
+			helping = helping.concat(others);
+			if (tests.length == 0)
+				silent.push(name);
 
 			Context.addResource('twin $name', haxe.io.Bytes.ofString(code));
-			Context.registerModuleDependency('Twins', path);
+			Context.registerModuleDependency('Twins', sources[name].path);
 			twins.push(macro all.push({
 				name: $v{name},
 				code: haxe.Resource.getString($v{'twin $name'}),
@@ -98,6 +129,10 @@ class Twins {
 				tests: $a{tests}
 			}));
 		}
+
+		for (name in silent)
+			if (!helping.contains(name))
+				Context.error('twins.$name asks nothing, and no other twin names it', Context.currentPos());
 
 		return macro {
 			var all:Array<Twins.Twin> = [];
@@ -118,6 +153,22 @@ class Twins {
 				files = files.concat(named('$dir/$name', '$pack$name.'));
 
 		return files;
+	}
+
+	/** @return The text of a class, or nothing when there is none of that name. */
+	static function classIn(code:String, name:String):String {
+		var begins:EReg = new EReg('^(?:(?:final|abstract|private) )*class $name\\b', 'm');
+		if (!begins.match(code))
+			return '';
+
+		var from:Int = begins.matchedPos().pos;
+		return code.substring(from, code.indexOf('\n}', from));
+	}
+
+	/** @return The text up to where the next function begins. */
+	static function bodyIn(code:String):String {
+		var next:EReg = ~/\bfunction \w+/;
+		return next.match(code) ? next.matchedLeft() : code;
 	}
 
 	/** @return The other files of `twins` a file names. */

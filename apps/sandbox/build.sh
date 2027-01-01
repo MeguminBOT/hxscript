@@ -3,6 +3,7 @@
 #
 #   ./build.sh                 release build for this platform
 #   ./build.sh run             build, then launch it
+#   ./build.sh --with-tests    with the scripts of the projects as Haxe compiles them, which test/sandbox.sh needs
 #   ./build.sh --debug         debug build
 #   ./build.sh --clean         wipe the build output first
 #   ./build.sh linux           build for a named target: windows | linux | mac
@@ -30,15 +31,17 @@ target="${LIME_TARGET:-}"
 mode="release"
 clean="no"
 launch="no"
+tests="no"
 
 for arg in "$@"; do
 	case "$arg" in
 		windows|linux|mac|macos|html5|hl) target="$arg" ;;
 		run) launch="yes" ;;
+		--with-tests) tests="yes" ;;
 		--debug|-debug) mode="debug" ;;
 		--clean|-clean) clean="yes" ;;
 		--help|-h)
-			sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+			sed -n '2,21p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 			exit 0
 			;;
 		*)
@@ -154,6 +157,11 @@ fi
 
 flags=""
 [ "$mode" = "debug" ] && flags="-debug"
+
+if [ "$tests" = "yes" ]; then
+	rm -rf export/own
+	flags="$flags -Dsandbox_tests"
+fi
 
 say "building    $target ($mode)"
 lime build Project.xml "$target" $flags

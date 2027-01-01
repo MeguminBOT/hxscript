@@ -226,7 +226,7 @@ class ScriptedInterface implements IScriptedType implements ICustomReflection {
 
 	/** @return A debug string identifying this interface. */
 	public function toString():String {
-		return 'ScriptedInterface<$path>';
+		return TypeTools.textOf(path);
 	}
 
 	/**

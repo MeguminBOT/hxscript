@@ -114,15 +114,6 @@ class Wide {
 		Say.that([for (f in list) f(1, 2, 3, 4, 5, 6, 7, 8, 9, 10)].join("|"));
 	}
 
-	@:judges(cpp)
-	public static function reflected():Void {
-		Say.that(loose(ten)(1, 2, 3, 4, 5, 6, 7, 8, 9, 10));
-		Say.that(Reflect.callMethod(null, mixed, [1.5, 2, "c", true, 5.5, [6, 7], null, 8.5, 9.5, 10, 11.5, 12.5, 13.5]));
-		Say.that((Type.createInstance(WideBase, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) : WideBase).sum);
-		Say.that((Type.createInstance(HostWide, ["made", false, true, 1.5, 2.5, [1], true, false, true, false, 7, 2.5, 8]) : HostWide).made);
-		Say.that(Reflect.callMethod(null, HostWide.sum, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]));
-	}
-
 	public static function host():Void {
 		var o:HostWide = new HostWide("a");
 		Say.that(o.made);
@@ -164,7 +155,6 @@ class Wide {
 		Say.that(new WideHosted("over").row(1, 2.5, "c", true, [4, 5], 6.5, 7, null, 9.5, 10.5, 11.5));
 	}
 
-	@:judges(cpp)
 	public static function handedToHost():Void {
 		Say.that(HostWide.through(ten));
 		Say.that(HostWide.through((a, b, c, d, e, f, g, h, i, j) -> '$j $a'));

@@ -1,0 +1,209 @@
+import twins.released.Charts;
+import twins.released.Coins;
+
+-- functions
+static function nothing<T>():T return null;
+static function maybe<T>():Null<T> return null;
+static function show(v:Dynamic):String return Std.string(v);
+
+-- before
+var yes = true;
+var dn:Dynamic = null;
+var bare = null;
+
+-- expressions
+null: null
+in parentheses: (null)
+a choice of two: (yes ? null : null)
+out of Dynamic: dn
+written as anything: (null : Dynamic)
+cast: cast null
+of a type parameter: nothing()
+of one that may be null: maybe()
+a variable: bare
+
+-- places
+parts, told by the first: var m = new Map(); m["a"] = 0.5; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+parts, begun with one: var m = ["a" => 0.5]; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+parts, over one: var m = ["b" => 0.5]; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+parts, with a type: var m:Map<String, Float> = []; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+parts, by its function: var m:Map<String, Float> = []; m.set("b", %); | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+parts, walked: var m:Map<String, Float> = []; m["b"] = %; | [for (v in m) show(v)]
+parts, walked with its keys: var m:Map<String, Float> = []; m["b"] = %; | [for (k => v in m) show(v)]
+parts, given back: var m:Map<String, Float> = []; | show(m["b"] = %)
+parts, filled in: var m:Map<String, Float> = []; m["b"] ??= %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+parts, given back by a filling in: var m:Map<String, Float> = []; | show(m["b"] ??= %)
+truth values, told by the first: var m = new Map(); m["a"] = true; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+truth values, begun with one: var m = ["a" => true]; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+truth values, over one: var m = ["b" => true]; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+truth values, with a type: var m:Map<String, Bool> = []; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+truth values, by its function: var m:Map<String, Bool> = []; m.set("b", %); | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+truth values, walked: var m:Map<String, Bool> = []; m["b"] = %; | [for (v in m) show(v)]
+truth values, walked with its keys: var m:Map<String, Bool> = []; m["b"] = %; | [for (k => v in m) show(v)]
+truth values, given back: var m:Map<String, Bool> = []; | show(m["b"] = %)
+truth values, filled in: var m:Map<String, Bool> = []; m["b"] ??= %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+truth values, given back by a filling in: var m:Map<String, Bool> = []; | show(m["b"] ??= %)
+texts, told by the first: var m = new Map(); m["a"] = "x"; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+texts, begun with one: var m = ["a" => "x"]; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+texts, over one: var m = ["b" => "x"]; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+texts, with a type: var m:Map<String, String> = []; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+texts, by its function: var m:Map<String, String> = []; m.set("b", %); | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+texts, walked: var m:Map<String, String> = []; m["b"] = %; | [for (v in m) show(v)]
+texts, walked with its keys: var m:Map<String, String> = []; m["b"] = %; | [for (k => v in m) show(v)]
+texts, given back: var m:Map<String, String> = []; | show(m["b"] = %)
+texts, filled in: var m:Map<String, String> = []; m["b"] ??= %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+texts, given back by a filling in: var m:Map<String, String> = []; | show(m["b"] ??= %)
+numbers that may be null, with a type: var m:Map<String, Null<Int>> = []; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+numbers that may be null, by its function: var m:Map<String, Null<Int>> = []; m.set("b", %); | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+numbers that may be null, walked: var m:Map<String, Null<Int>> = []; m["b"] = %; | [for (v in m) show(v)]
+numbers that may be null, walked with its keys: var m:Map<String, Null<Int>> = []; m["b"] = %; | [for (k => v in m) show(v)]
+numbers that may be null, given back: var m:Map<String, Null<Int>> = []; | show(m["b"] = %)
+numbers that may be null, filled in: var m:Map<String, Null<Int>> = []; m["b"] ??= %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+numbers that may be null, given back by a filling in: var m:Map<String, Null<Int>> = []; | show(m["b"] ??= %)
+truth values that may be null, with a type: var m:Map<String, Null<Bool>> = []; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+truth values that may be null, by its function: var m:Map<String, Null<Bool>> = []; m.set("b", %); | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+truth values that may be null, walked: var m:Map<String, Null<Bool>> = []; m["b"] = %; | [for (v in m) show(v)]
+truth values that may be null, walked with its keys: var m:Map<String, Null<Bool>> = []; m["b"] = %; | [for (k => v in m) show(v)]
+truth values that may be null, given back: var m:Map<String, Null<Bool>> = []; | show(m["b"] = %)
+truth values that may be null, filled in: var m:Map<String, Null<Bool>> = []; m["b"] ??= %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+truth values that may be null, given back by a filling in: var m:Map<String, Null<Bool>> = []; | show(m["b"] ??= %)
+anything, with a type: var m:Map<String, Dynamic> = []; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+anything, by its function: var m:Map<String, Dynamic> = []; m.set("b", %); | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+anything, walked: var m:Map<String, Dynamic> = []; m["b"] = %; | [for (v in m) show(v)]
+anything, walked with its keys: var m:Map<String, Dynamic> = []; m["b"] = %; | [for (k => v in m) show(v)]
+anything, given back: var m:Map<String, Dynamic> = []; | show(m["b"] = %)
+anything, filled in: var m:Map<String, Dynamic> = []; m["b"] ??= %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+anything, given back by a filling in: var m:Map<String, Dynamic> = []; | show(m["b"] ??= %)
+lists, told by the first: var m = new Map(); m["a"] = [1]; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+lists, begun with one: var m = ["a" => [1]]; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+lists, over one: var m = ["b" => [1]]; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+lists, with a type: var m:Map<String, Array<Int>> = []; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+lists, by its function: var m:Map<String, Array<Int>> = []; m.set("b", %); | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+lists, walked: var m:Map<String, Array<Int>> = []; m["b"] = %; | [for (v in m) show(v)]
+lists, walked with its keys: var m:Map<String, Array<Int>> = []; m["b"] = %; | [for (k => v in m) show(v)]
+lists, given back: var m:Map<String, Array<Int>> = []; | show(m["b"] = %)
+lists, filled in: var m:Map<String, Array<Int>> = []; m["b"] ??= %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+lists, given back by a filling in: var m:Map<String, Array<Int>> = []; | show(m["b"] ??= %)
+structures, told by the first: var m = new Map(); m["a"] = {n: 1}; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+structures, begun with one: var m = ["a" => {n: 1}]; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+structures, over one: var m = ["b" => {n: 1}]; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+structures, with a type: var m:Map<String, {n:Int}> = []; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+structures, by its function: var m:Map<String, {n:Int}> = []; m.set("b", %); | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+structures, walked: var m:Map<String, {n:Int}> = []; m["b"] = %; | [for (v in m) show(v)]
+structures, walked with its keys: var m:Map<String, {n:Int}> = []; m["b"] = %; | [for (k => v in m) show(v)]
+structures, given back: var m:Map<String, {n:Int}> = []; | show(m["b"] = %)
+structures, filled in: var m:Map<String, {n:Int}> = []; m["b"] ??= %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+structures, given back by a filling in: var m:Map<String, {n:Int}> = []; | show(m["b"] ??= %)
+objects, told by the first: var m = new Map(); m["a"] = new Whole(1); m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+objects, begun with one: var m = ["a" => new Whole(1)]; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+objects, over one: var m = ["b" => new Whole(1)]; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+objects, with a type: var m:Map<String, Whole> = []; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+objects, by its function: var m:Map<String, Whole> = []; m.set("b", %); | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+objects, walked: var m:Map<String, Whole> = []; m["b"] = %; | [for (v in m) show(v)]
+objects, walked with its keys: var m:Map<String, Whole> = []; m["b"] = %; | [for (k => v in m) show(v)]
+objects, given back: var m:Map<String, Whole> = []; | show(m["b"] = %)
+objects, filled in: var m:Map<String, Whole> = []; m["b"] ??= %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+objects, given back by a filling in: var m:Map<String, Whole> = []; | show(m["b"] ??= %)
+values of an enum, told by the first: var m = new Map(); m["a"] = Amount(1); m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+values of an enum, begun with one: var m = ["a" => Amount(1)]; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+values of an enum, over one: var m = ["b" => Amount(1)]; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+values of an enum, with a type: var m:Map<String, Purse> = []; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+values of an enum, by its function: var m:Map<String, Purse> = []; m.set("b", %); | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+values of an enum, walked: var m:Map<String, Purse> = []; m["b"] = %; | [for (v in m) show(v)]
+values of an enum, walked with its keys: var m:Map<String, Purse> = []; m["b"] = %; | [for (k => v in m) show(v)]
+values of an enum, given back: var m:Map<String, Purse> = []; | show(m["b"] = %)
+values of an enum, filled in: var m:Map<String, Purse> = []; m["b"] ??= %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+values of an enum, given back by a filling in: var m:Map<String, Purse> = []; | show(m["b"] ??= %)
+functions, told by the first: var m = new Map(); m["a"] = (q -> q); m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+functions, begun with one: var m = ["a" => (q -> q)]; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+functions, over one: var m = ["b" => (q -> q)]; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+functions, with a type: var m:Map<String, Int->Int> = []; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+functions, by its function: var m:Map<String, Int->Int> = []; m.set("b", %); | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+functions, walked: var m:Map<String, Int->Int> = []; m["b"] = %; | [for (v in m) show(v)]
+functions, walked with its keys: var m:Map<String, Int->Int> = []; m["b"] = %; | [for (k => v in m) show(v)]
+functions, given back: var m:Map<String, Int->Int> = []; | show(m["b"] = %)
+functions, filled in: var m:Map<String, Int->Int> = []; m["b"] ??= %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+functions, given back by a filling in: var m:Map<String, Int->Int> = []; | show(m["b"] ??= %)
+maps, told by the first: var m = new Map(); m["a"] = ["k" => 1]; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+maps, begun with one: var m = ["a" => ["k" => 1]]; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+maps, over one: var m = ["b" => ["k" => 1]]; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+maps, with a type: var m:Map<String, Map<String, Int>> = []; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+maps, by its function: var m:Map<String, Map<String, Int>> = []; m.set("b", %); | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+maps, walked: var m:Map<String, Map<String, Int>> = []; m["b"] = %; | [for (v in m) show(v)]
+maps, walked with its keys: var m:Map<String, Map<String, Int>> = []; m["b"] = %; | [for (k => v in m) show(v)]
+maps, given back: var m:Map<String, Map<String, Int>> = []; | show(m["b"] = %)
+maps, filled in: var m:Map<String, Map<String, Int>> = []; m["b"] ??= %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+maps, given back by a filling in: var m:Map<String, Map<String, Int>> = []; | show(m["b"] ??= %)
+an abstract over whole numbers, told by the first: var m = new Map(); m["a"] = new Coin(1); m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+an abstract over whole numbers, begun with one: var m = ["a" => new Coin(1)]; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+an abstract over whole numbers, over one: var m = ["b" => new Coin(1)]; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+an abstract over whole numbers, with a type: var m:Map<String, Coin> = []; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+an abstract over whole numbers, by its function: var m:Map<String, Coin> = []; m.set("b", %); | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+an abstract over whole numbers, walked: var m:Map<String, Coin> = []; m["b"] = %; | [for (v in m) show(v)]
+an abstract over whole numbers, walked with its keys: var m:Map<String, Coin> = []; m["b"] = %; | [for (k => v in m) show(v)]
+an abstract over whole numbers, given back: var m:Map<String, Coin> = []; | show(m["b"] = %)
+an abstract over whole numbers, filled in: var m:Map<String, Coin> = []; m["b"] ??= %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+an abstract over whole numbers, given back by a filling in: var m:Map<String, Coin> = []; | show(m["b"] ??= %)
+an abstract over parts, told by the first: var m = new Map(); m["a"] = new Length(1.5); m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+an abstract over parts, begun with one: var m = ["a" => new Length(1.5)]; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+an abstract over parts, over one: var m = ["b" => new Length(1.5)]; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+an abstract over parts, with a type: var m:Map<String, Length> = []; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+an abstract over parts, by its function: var m:Map<String, Length> = []; m.set("b", %); | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+an abstract over parts, walked: var m:Map<String, Length> = []; m["b"] = %; | [for (v in m) show(v)]
+an abstract over parts, walked with its keys: var m:Map<String, Length> = []; m["b"] = %; | [for (k => v in m) show(v)]
+an abstract over parts, given back: var m:Map<String, Length> = []; | show(m["b"] = %)
+an abstract over parts, filled in: var m:Map<String, Length> = []; m["b"] ??= %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+an abstract over parts, given back by a filling in: var m:Map<String, Length> = []; | show(m["b"] ??= %)
+an abstract over truth values, told by the first: var m = new Map(); m["a"] = new Flag(true); m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+an abstract over truth values, begun with one: var m = ["a" => new Flag(true)]; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+an abstract over truth values, over one: var m = ["b" => new Flag(true)]; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+an abstract over truth values, with a type: var m:Map<String, Flag> = []; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+an abstract over truth values, by its function: var m:Map<String, Flag> = []; m.set("b", %); | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+an abstract over truth values, walked: var m:Map<String, Flag> = []; m["b"] = %; | [for (v in m) show(v)]
+an abstract over truth values, walked with its keys: var m:Map<String, Flag> = []; m["b"] = %; | [for (k => v in m) show(v)]
+an abstract over truth values, given back: var m:Map<String, Flag> = []; | show(m["b"] = %)
+an abstract over truth values, filled in: var m:Map<String, Flag> = []; m["b"] ??= %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+an abstract over truth values, given back by a filling in: var m:Map<String, Flag> = []; | show(m["b"] ??= %)
+constants, told by the first: var m = new Map(); m["a"] = Near; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+constants, begun with one: var m = ["a" => Near]; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+constants, over one: var m = ["b" => Near]; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+constants, with a type: var m:Map<String, Step> = []; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+constants, by its function: var m:Map<String, Step> = []; m.set("b", %); | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+constants, walked: var m:Map<String, Step> = []; m["b"] = %; | [for (v in m) show(v)]
+constants, walked with its keys: var m:Map<String, Step> = []; m["b"] = %; | [for (k => v in m) show(v)]
+constants, given back: var m:Map<String, Step> = []; | show(m["b"] = %)
+constants, filled in: var m:Map<String, Step> = []; m["b"] ??= %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+constants, given back by a filling in: var m:Map<String, Step> = []; | show(m["b"] ??= %)
+unsigned numbers, told by the first: var m = new Map(); m["a"] = (1 : UInt); m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+unsigned numbers, begun with one: var m = ["a" => (1 : UInt)]; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+unsigned numbers, over one: var m = ["b" => (1 : UInt)]; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+unsigned numbers, with a type: var m:Map<String, UInt> = []; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+unsigned numbers, by its function: var m:Map<String, UInt> = []; m.set("b", %); | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+unsigned numbers, walked: var m:Map<String, UInt> = []; m["b"] = %; | [for (v in m) show(v)]
+unsigned numbers, walked with its keys: var m:Map<String, UInt> = []; m["b"] = %; | [for (k => v in m) show(v)]
+unsigned numbers, given back: var m:Map<String, UInt> = []; | show(m["b"] = %)
+unsigned numbers, filled in: var m:Map<String, UInt> = []; m["b"] ??= %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+unsigned numbers, given back by a filling in: var m:Map<String, UInt> = []; | show(m["b"] ??= %)
+another name of numbers, told by the first: var m = new Map(); m["a"] = (1 : Count); m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+another name of numbers, begun with one: var m = ["a" => (1 : Count)]; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+another name of numbers, over one: var m = ["b" => (1 : Count)]; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+another name of numbers, with a type: var m:Map<String, Count> = []; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+another name of numbers, by its function: var m:Map<String, Count> = []; m.set("b", %); | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+another name of numbers, walked: var m:Map<String, Count> = []; m["b"] = %; | [for (v in m) show(v)]
+another name of numbers, walked with its keys: var m:Map<String, Count> = []; m["b"] = %; | [for (k => v in m) show(v)]
+another name of numbers, given back: var m:Map<String, Count> = []; | show(m["b"] = %)
+another name of numbers, filled in: var m:Map<String, Count> = []; m["b"] ??= %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+another name of numbers, given back by a filling in: var m:Map<String, Count> = []; | show(m["b"] ??= %)
+long numbers, told by the first: var m = new Map(); m["a"] = haxe.Int64.ofInt(1); m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+long numbers, begun with one: var m = ["a" => haxe.Int64.ofInt(1)]; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+long numbers, over one: var m = ["b" => haxe.Int64.ofInt(1)]; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+long numbers, with a type: var m:Map<String, haxe.Int64> = []; m["b"] = %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+long numbers, by its function: var m:Map<String, haxe.Int64> = []; m.set("b", %); | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+long numbers, walked: var m:Map<String, haxe.Int64> = []; m["b"] = %; | [for (v in m) show(v)]
+long numbers, walked with its keys: var m:Map<String, haxe.Int64> = []; m["b"] = %; | [for (k => v in m) show(v)]
+long numbers, given back: var m:Map<String, haxe.Int64> = []; | show(m["b"] = %)
+long numbers, filled in: var m:Map<String, haxe.Int64> = []; m["b"] ??= %; | [show(m["b"]), Std.string(m.exists("b")), Std.string(m["b"] == null)]
+long numbers, given back by a filling in: var m:Map<String, haxe.Int64> = []; | show(m["b"] ??= %)
+
+-- unasked
+an abstract over parts, by its function / an abstract over truth values, by its function / an abstract over whole numbers, by its function / another name of numbers, by its function / constants, by its function / long numbers, by its function / parts, by its function / truth values, by its function / unsigned numbers, by its function: null, in parentheses, a choice of two

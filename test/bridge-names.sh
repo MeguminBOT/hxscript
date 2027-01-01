@@ -9,10 +9,11 @@
 # `openfl.events.WebSocketEvent` also has `openfl.net._internal.websocket.WebsocketEvent`, and the
 # two bridges were named after them as they were: the build passed on Linux, while on Windows and
 # macOS one file overwrote the other and `__boot__.cpp` failed to compile. The names are read from
-# the manifest under `--interp`, so this fails on any system, not only on those two.
+# the manifest by a program run on HashLink, so this fails on any system, not only on those two.
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/.." && pwd)
+. "$HERE/lib/hashlink.sh"
 WORK="$ROOT/bin_test/bridge-names"
 
 rm -rf "$WORK"
@@ -84,7 +85,7 @@ class Subject {
 EOF
 
 echo "bridges to bases named alike but for case"
-out=$(cd "$WORK" && haxe -cp . -D hxscript_no_banner -D baseslib -lib hxscript --macro "macros.Bases.init()" -main Subject --interp 2>&1) || true
+out=$(cd "$WORK" && on_hashlink Subject -D baseslib -lib hxscript --macro "macros.Bases.init()" 2>&1) || true
 
 if printf '%s' "$out" | grep -q 'NAMES-DISTINCT'; then
 	echo "  ok    $(printf '%s' "$out" | grep 'bridges:')"

@@ -160,7 +160,6 @@ class Absent {
 		Say.that(q.v == null);
 	}
 
-	@:judges(eval)
 	public static function results():Void {
 		Say.that(second(1, whole));
 		Say.that(second(1.5, part));
@@ -180,7 +179,6 @@ class Absent {
 		Say.that("" + second(1, whole) + second(true, flag));
 	}
 
-	@:judges(eval)
 	public static function ofClasses():Void {
 		var p = new Purse(1);
 		p.v = whole;
@@ -213,7 +211,6 @@ class Absent {
 		Say.that(s.v);
 	}
 
-	@:judges(eval)
 	public static function outOfReach():Void {
 		var l = [1, 2];
 		Say.that(at(l, 1));
@@ -233,7 +230,6 @@ class Absent {
 		Say.that(m["b"]);
 	}
 
-	@:judges(cpp, hl)
 	public static function empty():Void {
 		var c:Null<Cents> = null;
 		var d:Cents = c;

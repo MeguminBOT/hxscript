@@ -261,7 +261,6 @@ class Sums {
 		Say.that(Std.string("w" + Till.ngrade));
 	}
 
-	@:judges(eval, hl)
 	public static function addWholeElsewhere():Void {
 		Say.that(Std.string(Till.vIa + Till.ds));
 		Say.that(Std.string(Till.vIb + Till.ds));
@@ -348,7 +347,6 @@ class Sums {
 		Say.that(Std.string("w" + Till.nvFe));
 	}
 
-	@:judges(eval, hl)
 	public static function addFractionElsewhere():Void {
 		Say.that(Std.string(Till.vFa + Till.ds));
 		Say.that(Std.string(Till.vFb + Till.ds));

@@ -377,7 +377,7 @@ class Crossing {
 				made.unfilled = gives;
 			made.classes.push(type);
 			made.takes.push(of);
-			made.types.push(t);
+			made.types.push(t == null && param.value != null && !isRest ? reader.valued(param) : t);
 			made.isTaking = made.isTaking || of != null;
 			if (param.opt && reader.isPlace(params, body, i)) {
 				made.places = made.places ?? [for (_ in params) false];
@@ -428,17 +428,26 @@ class Crossing {
 
 	/**
 	 * @param v What an interpreted script puts into the variable.
+	 * @param from What it was written as, or null.
+	 * @param by The interpreter whose code wrote it.
 	 * @return It the way compiled code keeps it.
 	 */
-	public function put(v:Dynamic):Dynamic {
-		var made:Dynamic = if (v == null || gives != null && reader.isAbstractType(gives)) reader.tryCast(v, types[0]) else v is AbstractValue ? reader.leftFor(v, types[0]) : isLending ? reader.lentFor(v, types[0]) : v;
+	public function put(v:Dynamic, ?from:Expr, ?by:Interp):Dynamic {
+		var made:Dynamic = if (v == null || gives != null && reader.isAbstractType(gives)) reader.tryCast(v, types[0]) else v is AbstractValue ? reader.leftFor(v, types[0]) : handedOver(v, types[0], from, by);
 		return checked(AbstractTools.opened(made), holds);
 	}
 
-	/** @return Whether a value of an abstract is among arguments, or null where one could have been. */
+	/** @return A value of no abstract the way compiled code takes it: one out of `Dynamic` as what is declared, and for a class of a script that of the host. */
+	function handedOver(v:Dynamic, t:CType, from:Null<Expr>, by:Null<Interp>):Dynamic {
+		if (from != null && by != null)
+			v = by.fitting(v, t, from, reader);
+		return isLending ? reader.lentFor(v, t) : v;
+	}
+
+	/** @return Whether a value of an abstract is among arguments, null where one could have been, or what is not of the type declared for it. */
 	public function isMeeting(args:Array<Dynamic>):Bool {
-		for (v in args)
-			if (v is AbstractValue || v == null && ScriptedAbstract.converting)
+		for (i => v in args)
+			if (v is AbstractValue || (v == null ? ScriptedAbstract.converting : i < types.length && types[i] != null && !reader.isHeldBy(v, types[i])))
 				return true;
 		return false;
 	}
@@ -457,7 +466,7 @@ class Crossing {
 		if (v == null && (params[at].opt || params[at].value != null))
 			t = CTPath(['Null'], [t]);
 		if (v != null && takes[at] == null)
-			return v is AbstractValue ? reader.leftFor(v, t) : isLending ? reader.lentFor(v, t) : v;
+			return v is AbstractValue ? reader.leftFor(v, t) : handedOver(v, t, from, by);
 		return from == null || by == null ? reader.tryCast(v, t) : by.placedAs(v, t, from, reader);
 	}
 
@@ -508,10 +517,17 @@ class Crossing {
 
 		if (args.length < params.length) {
 			var was:Null<Array<Null<Expr>>> = reader.arriving;
+			var wasFrom:Null<Interp> = reader.arrivingFrom;
 			reader.arriving = from;
+			reader.arrivingFrom = from == null ? null : by;
+			if (from != null && by != null)
+				for (e in from)
+					if (e != null)
+						by.isReleased(e);
 			given = reader.place(params, args, required, hasRest);
 			from = reader.arriving;
 			reader.arriving = was;
+			reader.arrivingFrom = wasFrom;
 			if (places != null && isCalled && Interp.running != null)
 				for (i => isPlace in places)
 					if (isPlace && i < given.length && given[i] == null)

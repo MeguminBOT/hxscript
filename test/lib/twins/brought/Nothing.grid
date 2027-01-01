@@ -1,0 +1,77 @@
+import twins.brought.Types;
+using twins.brought.ForTypes;
+using twins.brought.ForTypes.ForAnything;
+
+-- functions
+as in Everywhere
+
+-- before
+var yes = true;
+var none:Tied = null;
+var maybe:Null<Tied> = null;
+var left:{?p:Tied} = {};
+var field:{p:Tied} = {p: null};
+var object = new Bringer();
+var list:Array<Tied> = [null];
+var short = [new Tied()];
+var popped = [new Tied()];
+var first = new Tied();
+var answered = Bringer.nothing();
+var map = new Map<String, Tied>();
+var sack = new Sack<Tied>(null);
+var again:Again = null;
+var below:TiedBelow = null;
+var over:Over = null;
+var tying:Tying = null;
+var tier:Tier = null;
+var both:Both = null;
+var cord:Cord = null;
+var maybeCord:Null<Cord> = null;
+var word:Word = null;
+var maybeWord:Null<Word> = null;
+var rope:Rope = null;
+var noSack:Sack<Int> = null;
+var noSort:Sort<Int> = null;
+var plain:Plain = null;
+first = null;
+popped.pop();
+
+-- expressions
+typed: none.tied
+nullable: maybe.tied
+left out field: left.p.tied
+field of a structure: field.p.tied
+field of an object: object.own.tied
+static: Bringer.none.tied
+result: Bringer.nothing().tied
+handed through: Bringer.same(null).tied
+handed through any type: same((null : Tied)).tied
+element: list[0].tied
+element that is not there: short[3].tied
+popped: popped.pop().tied
+told by its first value: first.tied
+told by a result: answered.tied
+of a map: map["a"].tied
+got from a map: map.get("a").tied
+of an object with a type parameter: sack.v.tied
+checked: (null : Tied).tied
+chosen: (yes ? none : Bringer.known).tied
+filled in: (none ?? maybe).tied
+by a typedef: again.tied
+below: below.tied
+by an abstract that forwards: over.tied
+by an interface: tying.tying
+by an interface it implements: tier.tying
+beside its own: both.also
+enum: cord.corded
+nullable enum: maybeCord.corded
+abstract: word.worded
+nullable abstract: maybeWord.worded
+structure: rope.ropedOrNot
+with a type parameter: noSack.sacked
+enum with a type parameter: noSort.sorted
+for anything: plain.shownAny
+for any type: plain.shownOf
+
+-- places
+as in Everywhere

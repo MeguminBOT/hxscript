@@ -1,0 +1,44 @@
+import twins.released.Drawn;
+import twins.released.Coins;
+
+-- functions
+static function show(v:Dynamic):String return Std.string(v);
+static function taken<T>(v:T):String return Std.string(v);
+static function zero<T>(v:T):T return v;
+
+-- before
+
+-- expressions
+a map by texts: Drawn.byTexts()
+a map by numbers: Drawn.byNumbers()
+a map by objects: Drawn.byObjects()
+a map by values of an enum: Drawn.byValues()
+a map of parts: Drawn.parts()
+a map of truth values: Drawn.truths()
+a map of coins: Drawn.coins()
+a map of texts: Drawn.texts()
+a map of numbers that may be null: Drawn.maybes()
+a map of anything: Drawn.anything()
+the map of the platform: Drawn.plain()
+a linked list: Drawn.linked()
+a linked list of parts: Drawn.linkedParts()
+a structure by names: Drawn.named()
+a list of numbers that may be null: Drawn.listed()
+an own object: Drawn.own()
+
+-- places
+walked: var n = 0; | [for (v in %) show(v)]
+walked and collected: var l = [for (v in %) v]; | show(l[0])
+walked by a statement: var o = []; for (v in %) o.push(show(v)); | o
+walked and kept: var o = ""; for (v in %) { var w = v; o += show(w); } | o
+walked and compared: var o = ""; for (v in %) o += show(v == zero(v)); | o
+walked and given: var o = ""; for (v in %) o += taken(v); | o
+walked and caught by a literal: var f = []; for (v in %) f.push(() -> show(v)); | f[0]()
+walked with its keys: var n = 0; | [for (k => v in %) show(v)]
+walked with its keys by a statement: var o = ""; for (k => v in %) o += show(v); | o
+walked and mapped: var m = [for (k => v in %) k => v]; | [for (k in m.keys()) show(m[k])]
+held by a variable: var m = %; | [for (v in m) show(v)]
+held by a structure: var q = {m: %}; | [for (v in q.m) show(v)]
+held by a list: var q = [%]; | [for (v in q[0]) show(v)]
+walked inside of another loop: var n = 0; | [for (i in 0...2) for (v in %) show(v)]
+of a walk begun before: var it = %.iterator(); | [for (v in it) show(v)]

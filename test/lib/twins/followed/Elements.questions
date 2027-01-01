@@ -1,0 +1,493 @@
+import twins.followed.Kinds;
+import twins.followed.Money;
+
+-- functions
+static var s = [null];
+static var t = [null];
+static function store(l, v) { l[0] = v; }
+static function storeKept(v) { s[0] = v; }
+static function storeNumber(v) { t[0] = v; }
+static function list(k:Kind):String return k.said();
+
+-- into an element that is null
+an abstract, at once: var o = [null]; o[0] = new Cents(6); | "" + o[0]
+an abstract, at once, used: var o = [null]; o[0] = new Cents(6); | o[0].show()
+a part, at once: var o = [null]; o[0] = 0.5; | o[0] * 2000000000 * 2
+a part, at once, used: var o = [null]; o[0] = 0.5; | "" + o[0]
+a whole, at once: var o = [null]; o[0] = 3; | "" + o[0]
+an abstract, by a function: var o = [null]; function f(v) { o[0] = v; } f(new Cents(6)); | "" + o[0]
+an abstract, by a function, used: var o = [null]; function f(v) { o[0] = v; } f(new Cents(6)); | o[0].show()
+a part, by a function: var o = [null]; function f(v) { o[0] = v; } f(0.5); | o[0] * 2000000000 * 2
+a part, by a function, used: var o = [null]; function f(v) { o[0] = v; } f(0.5); | "" + o[0]
+a whole, by a function: var o = [null]; function f(v) { o[0] = v; } f(3); | "" + o[0]
+an abstract, by a literal: var o = [null]; var f = v -> { o[0] = v; }; f(new Cents(6)); | "" + o[0]
+an abstract, by a literal, used: var o = [null]; var f = v -> { o[0] = v; }; f(new Cents(6)); | o[0].show()
+a part, by a literal: var o = [null]; var f = v -> { o[0] = v; }; f(0.5); | o[0] * 2000000000 * 2
+a part, by a literal, used: var o = [null]; var f = v -> { o[0] = v; }; f(0.5); | "" + o[0]
+a whole, by a literal: var o = [null]; var f = v -> { o[0] = v; }; f(3); | "" + o[0]
+an abstract, by a literal without a block: var o = [null]; var f = v -> o[0] = v; f(new Cents(6)); | "" + o[0]
+an abstract, by a literal without a block, used: var o = [null]; var f = v -> o[0] = v; f(new Cents(6)); | o[0].show()
+a part, by a literal without a block: var o = [null]; var f = v -> o[0] = v; f(0.5); | o[0] * 2000000000 * 2
+a part, by a literal without a block, used: var o = [null]; var f = v -> o[0] = v; f(0.5); | "" + o[0]
+a whole, by a literal without a block: var o = [null]; var f = v -> o[0] = v; f(3); | "" + o[0]
+an abstract, by a function in a function: var o = [null]; function f(v) { function g(w) { o[0] = w; } g(v); } f(new Cents(6)); | "" + o[0]
+an abstract, by a function in a function, used: var o = [null]; function f(v) { function g(w) { o[0] = w; } g(v); } f(new Cents(6)); | o[0].show()
+a part, by a function in a function: var o = [null]; function f(v) { function g(w) { o[0] = w; } g(v); } f(0.5); | o[0] * 2000000000 * 2
+a part, by a function in a function, used: var o = [null]; function f(v) { function g(w) { o[0] = w; } g(v); } f(0.5); | "" + o[0]
+a whole, by a function in a function: var o = [null]; function f(v) { function g(w) { o[0] = w; } g(v); } f(3); | "" + o[0]
+an abstract, by a function that is called twice: var o = [null]; function f(v) { o[0] = v; } f(new Cents(6)); f(new Cents(7)); | "" + o[0]
+an abstract, by a function that is called twice, used: var o = [null]; function f(v) { o[0] = v; } f(new Cents(6)); f(new Cents(7)); | o[0].show()
+a part, by a function that is called twice: var o = [null]; function f(v) { o[0] = v; } f(0.5); f(7); | o[0] * 2000000000 * 2
+a part, by a function that is called twice, used: var o = [null]; function f(v) { o[0] = v; } f(0.5); f(7); | "" + o[0]
+a whole, by a function that is called twice: var o = [null]; function f(v) { o[0] = v; } f(3); f(7); | "" + o[0]
+one that is converted, by a function that is called twice: var o = [null]; function f(v) { o[0] = v; } f(new Cents(6)); f(2.5); | o[0].show()
+an abstract, by a function that is handed on: var o = [null]; function f(v) { o[0] = v; } function g(h) { h(new Cents(6)); } g(f); | "" + o[0]
+an abstract, by a function that is handed on, used: var o = [null]; function f(v) { o[0] = v; } function g(h) { h(new Cents(6)); } g(f); | o[0].show()
+a part, by a function that is handed on: var o = [null]; function f(v) { o[0] = v; } function g(h) { h(0.5); } g(f); | o[0] * 2000000000 * 2
+a part, by a function that is handed on, used: var o = [null]; function f(v) { o[0] = v; } function g(h) { h(0.5); } g(f); | "" + o[0]
+a whole, by a function that is handed on: var o = [null]; function f(v) { o[0] = v; } function g(h) { h(3); } g(f); | "" + o[0]
+an abstract, by a function that answers: var o = [null]; function f(v) return o[0] = v; f(new Cents(6)); | "" + o[0]
+an abstract, by a function that answers, used: var o = [null]; function f(v) return o[0] = v; f(new Cents(6)); | o[0].show()
+a part, by a function that answers: var o = [null]; function f(v) return o[0] = v; f(0.5); | o[0] * 2000000000 * 2
+a part, by a function that answers, used: var o = [null]; function f(v) return o[0] = v; f(0.5); | "" + o[0]
+a whole, by a function that answers: var o = [null]; function f(v) return o[0] = v; f(3); | "" + o[0]
+
+-- into an empty list
+an abstract, at once: var o = []; o[0] = new Cents(6); | "" + o[0]
+an abstract, at once, used: var o = []; o[0] = new Cents(6); | o[0].show()
+a part, at once: var o = []; o[0] = 0.5; | o[0] * 2000000000 * 2
+a part, at once, used: var o = []; o[0] = 0.5; | "" + o[0]
+a whole, at once: var o = []; o[0] = 3; | "" + o[0]
+an abstract, by a function: var o = []; function f(v) { o[0] = v; } f(new Cents(6)); | "" + o[0]
+an abstract, by a function, used: var o = []; function f(v) { o[0] = v; } f(new Cents(6)); | o[0].show()
+a part, by a function: var o = []; function f(v) { o[0] = v; } f(0.5); | o[0] * 2000000000 * 2
+a part, by a function, used: var o = []; function f(v) { o[0] = v; } f(0.5); | "" + o[0]
+a whole, by a function: var o = []; function f(v) { o[0] = v; } f(3); | "" + o[0]
+an abstract, by a literal: var o = []; var f = v -> { o[0] = v; }; f(new Cents(6)); | "" + o[0]
+an abstract, by a literal, used: var o = []; var f = v -> { o[0] = v; }; f(new Cents(6)); | o[0].show()
+a part, by a literal: var o = []; var f = v -> { o[0] = v; }; f(0.5); | o[0] * 2000000000 * 2
+a part, by a literal, used: var o = []; var f = v -> { o[0] = v; }; f(0.5); | "" + o[0]
+a whole, by a literal: var o = []; var f = v -> { o[0] = v; }; f(3); | "" + o[0]
+an abstract, by a literal without a block: var o = []; var f = v -> o[0] = v; f(new Cents(6)); | "" + o[0]
+an abstract, by a literal without a block, used: var o = []; var f = v -> o[0] = v; f(new Cents(6)); | o[0].show()
+a part, by a literal without a block: var o = []; var f = v -> o[0] = v; f(0.5); | o[0] * 2000000000 * 2
+a part, by a literal without a block, used: var o = []; var f = v -> o[0] = v; f(0.5); | "" + o[0]
+a whole, by a literal without a block: var o = []; var f = v -> o[0] = v; f(3); | "" + o[0]
+an abstract, by a function in a function: var o = []; function f(v) { function g(w) { o[0] = w; } g(v); } f(new Cents(6)); | "" + o[0]
+an abstract, by a function in a function, used: var o = []; function f(v) { function g(w) { o[0] = w; } g(v); } f(new Cents(6)); | o[0].show()
+a part, by a function in a function: var o = []; function f(v) { function g(w) { o[0] = w; } g(v); } f(0.5); | o[0] * 2000000000 * 2
+a part, by a function in a function, used: var o = []; function f(v) { function g(w) { o[0] = w; } g(v); } f(0.5); | "" + o[0]
+a whole, by a function in a function: var o = []; function f(v) { function g(w) { o[0] = w; } g(v); } f(3); | "" + o[0]
+an abstract, by a function that is called twice: var o = []; function f(v) { o[0] = v; } f(new Cents(6)); f(new Cents(7)); | "" + o[0]
+an abstract, by a function that is called twice, used: var o = []; function f(v) { o[0] = v; } f(new Cents(6)); f(new Cents(7)); | o[0].show()
+a part, by a function that is called twice: var o = []; function f(v) { o[0] = v; } f(0.5); f(7); | o[0] * 2000000000 * 2
+a part, by a function that is called twice, used: var o = []; function f(v) { o[0] = v; } f(0.5); f(7); | "" + o[0]
+a whole, by a function that is called twice: var o = []; function f(v) { o[0] = v; } f(3); f(7); | "" + o[0]
+one that is converted, by a function that is called twice: var o = []; function f(v) { o[0] = v; } f(new Cents(6)); f(2.5); | o[0].show()
+an abstract, by a function that is handed on: var o = []; function f(v) { o[0] = v; } function g(h) { h(new Cents(6)); } g(f); | "" + o[0]
+an abstract, by a function that is handed on, used: var o = []; function f(v) { o[0] = v; } function g(h) { h(new Cents(6)); } g(f); | o[0].show()
+a part, by a function that is handed on: var o = []; function f(v) { o[0] = v; } function g(h) { h(0.5); } g(f); | o[0] * 2000000000 * 2
+a part, by a function that is handed on, used: var o = []; function f(v) { o[0] = v; } function g(h) { h(0.5); } g(f); | "" + o[0]
+a whole, by a function that is handed on: var o = []; function f(v) { o[0] = v; } function g(h) { h(3); } g(f); | "" + o[0]
+an abstract, by a function that answers: var o = []; function f(v) return o[0] = v; f(new Cents(6)); | "" + o[0]
+an abstract, by a function that answers, used: var o = []; function f(v) return o[0] = v; f(new Cents(6)); | o[0].show()
+a part, by a function that answers: var o = []; function f(v) return o[0] = v; f(0.5); | o[0] * 2000000000 * 2
+a part, by a function that answers, used: var o = []; function f(v) return o[0] = v; f(0.5); | "" + o[0]
+a whole, by a function that answers: var o = []; function f(v) return o[0] = v; f(3); | "" + o[0]
+
+-- behind the end of a list
+an abstract, at once: var o = [null]; o[2] = new Cents(6); | "" + o[2]
+an abstract, at once, used: var o = [null]; o[2] = new Cents(6); | o[2].show()
+a part, at once: var o = [null]; o[2] = 0.5; | o[2] * 2000000000 * 2
+a part, at once, used: var o = [null]; o[2] = 0.5; | "" + o[2]
+a whole, at once: var o = [null]; o[2] = 3; | "" + o[2]
+an abstract, by a function: var o = [null]; function f(v) { o[2] = v; } f(new Cents(6)); | "" + o[2]
+an abstract, by a function, used: var o = [null]; function f(v) { o[2] = v; } f(new Cents(6)); | o[2].show()
+a part, by a function: var o = [null]; function f(v) { o[2] = v; } f(0.5); | o[2] * 2000000000 * 2
+a part, by a function, used: var o = [null]; function f(v) { o[2] = v; } f(0.5); | "" + o[2]
+a whole, by a function: var o = [null]; function f(v) { o[2] = v; } f(3); | "" + o[2]
+an abstract, by a literal: var o = [null]; var f = v -> { o[2] = v; }; f(new Cents(6)); | "" + o[2]
+an abstract, by a literal, used: var o = [null]; var f = v -> { o[2] = v; }; f(new Cents(6)); | o[2].show()
+a part, by a literal: var o = [null]; var f = v -> { o[2] = v; }; f(0.5); | o[2] * 2000000000 * 2
+a part, by a literal, used: var o = [null]; var f = v -> { o[2] = v; }; f(0.5); | "" + o[2]
+a whole, by a literal: var o = [null]; var f = v -> { o[2] = v; }; f(3); | "" + o[2]
+an abstract, by a literal without a block: var o = [null]; var f = v -> o[2] = v; f(new Cents(6)); | "" + o[2]
+an abstract, by a literal without a block, used: var o = [null]; var f = v -> o[2] = v; f(new Cents(6)); | o[2].show()
+a part, by a literal without a block: var o = [null]; var f = v -> o[2] = v; f(0.5); | o[2] * 2000000000 * 2
+a part, by a literal without a block, used: var o = [null]; var f = v -> o[2] = v; f(0.5); | "" + o[2]
+a whole, by a literal without a block: var o = [null]; var f = v -> o[2] = v; f(3); | "" + o[2]
+an abstract, by a function in a function: var o = [null]; function f(v) { function g(w) { o[2] = w; } g(v); } f(new Cents(6)); | "" + o[2]
+an abstract, by a function in a function, used: var o = [null]; function f(v) { function g(w) { o[2] = w; } g(v); } f(new Cents(6)); | o[2].show()
+a part, by a function in a function: var o = [null]; function f(v) { function g(w) { o[2] = w; } g(v); } f(0.5); | o[2] * 2000000000 * 2
+a part, by a function in a function, used: var o = [null]; function f(v) { function g(w) { o[2] = w; } g(v); } f(0.5); | "" + o[2]
+a whole, by a function in a function: var o = [null]; function f(v) { function g(w) { o[2] = w; } g(v); } f(3); | "" + o[2]
+an abstract, by a function that is called twice: var o = [null]; function f(v) { o[2] = v; } f(new Cents(6)); f(new Cents(7)); | "" + o[2]
+an abstract, by a function that is called twice, used: var o = [null]; function f(v) { o[2] = v; } f(new Cents(6)); f(new Cents(7)); | o[2].show()
+a part, by a function that is called twice: var o = [null]; function f(v) { o[2] = v; } f(0.5); f(7); | o[2] * 2000000000 * 2
+a part, by a function that is called twice, used: var o = [null]; function f(v) { o[2] = v; } f(0.5); f(7); | "" + o[2]
+a whole, by a function that is called twice: var o = [null]; function f(v) { o[2] = v; } f(3); f(7); | "" + o[2]
+one that is converted, by a function that is called twice: var o = [null]; function f(v) { o[2] = v; } f(new Cents(6)); f(2.5); | o[2].show()
+an abstract, by a function that is handed on: var o = [null]; function f(v) { o[2] = v; } function g(h) { h(new Cents(6)); } g(f); | "" + o[2]
+an abstract, by a function that is handed on, used: var o = [null]; function f(v) { o[2] = v; } function g(h) { h(new Cents(6)); } g(f); | o[2].show()
+a part, by a function that is handed on: var o = [null]; function f(v) { o[2] = v; } function g(h) { h(0.5); } g(f); | o[2] * 2000000000 * 2
+a part, by a function that is handed on, used: var o = [null]; function f(v) { o[2] = v; } function g(h) { h(0.5); } g(f); | "" + o[2]
+a whole, by a function that is handed on: var o = [null]; function f(v) { o[2] = v; } function g(h) { h(3); } g(f); | "" + o[2]
+an abstract, by a function that answers: var o = [null]; function f(v) return o[2] = v; f(new Cents(6)); | "" + o[2]
+an abstract, by a function that answers, used: var o = [null]; function f(v) return o[2] = v; f(new Cents(6)); | o[2].show()
+a part, by a function that answers: var o = [null]; function f(v) return o[2] = v; f(0.5); | o[2] * 2000000000 * 2
+a part, by a function that answers, used: var o = [null]; function f(v) return o[2] = v; f(0.5); | "" + o[2]
+a whole, by a function that answers: var o = [null]; function f(v) return o[2] = v; f(3); | "" + o[2]
+
+-- into a list in a list
+an abstract, at once: var o = [[null]]; o[0][0] = new Cents(6); | "" + o[0][0]
+an abstract, at once, used: var o = [[null]]; o[0][0] = new Cents(6); | o[0][0].show()
+a part, at once: var o = [[null]]; o[0][0] = 0.5; | o[0][0] * 2000000000 * 2
+a part, at once, used: var o = [[null]]; o[0][0] = 0.5; | "" + o[0][0]
+a whole, at once: var o = [[null]]; o[0][0] = 3; | "" + o[0][0]
+an abstract, by a function: var o = [[null]]; function f(v) { o[0][0] = v; } f(new Cents(6)); | "" + o[0][0]
+an abstract, by a function, used: var o = [[null]]; function f(v) { o[0][0] = v; } f(new Cents(6)); | o[0][0].show()
+a part, by a function: var o = [[null]]; function f(v) { o[0][0] = v; } f(0.5); | o[0][0] * 2000000000 * 2
+a part, by a function, used: var o = [[null]]; function f(v) { o[0][0] = v; } f(0.5); | "" + o[0][0]
+a whole, by a function: var o = [[null]]; function f(v) { o[0][0] = v; } f(3); | "" + o[0][0]
+an abstract, by a literal: var o = [[null]]; var f = v -> { o[0][0] = v; }; f(new Cents(6)); | "" + o[0][0]
+an abstract, by a literal, used: var o = [[null]]; var f = v -> { o[0][0] = v; }; f(new Cents(6)); | o[0][0].show()
+a part, by a literal: var o = [[null]]; var f = v -> { o[0][0] = v; }; f(0.5); | o[0][0] * 2000000000 * 2
+a part, by a literal, used: var o = [[null]]; var f = v -> { o[0][0] = v; }; f(0.5); | "" + o[0][0]
+a whole, by a literal: var o = [[null]]; var f = v -> { o[0][0] = v; }; f(3); | "" + o[0][0]
+an abstract, by a literal without a block: var o = [[null]]; var f = v -> o[0][0] = v; f(new Cents(6)); | "" + o[0][0]
+an abstract, by a literal without a block, used: var o = [[null]]; var f = v -> o[0][0] = v; f(new Cents(6)); | o[0][0].show()
+a part, by a literal without a block: var o = [[null]]; var f = v -> o[0][0] = v; f(0.5); | o[0][0] * 2000000000 * 2
+a part, by a literal without a block, used: var o = [[null]]; var f = v -> o[0][0] = v; f(0.5); | "" + o[0][0]
+a whole, by a literal without a block: var o = [[null]]; var f = v -> o[0][0] = v; f(3); | "" + o[0][0]
+an abstract, by a function in a function: var o = [[null]]; function f(v) { function g(w) { o[0][0] = w; } g(v); } f(new Cents(6)); | "" + o[0][0]
+an abstract, by a function in a function, used: var o = [[null]]; function f(v) { function g(w) { o[0][0] = w; } g(v); } f(new Cents(6)); | o[0][0].show()
+a part, by a function in a function: var o = [[null]]; function f(v) { function g(w) { o[0][0] = w; } g(v); } f(0.5); | o[0][0] * 2000000000 * 2
+a part, by a function in a function, used: var o = [[null]]; function f(v) { function g(w) { o[0][0] = w; } g(v); } f(0.5); | "" + o[0][0]
+a whole, by a function in a function: var o = [[null]]; function f(v) { function g(w) { o[0][0] = w; } g(v); } f(3); | "" + o[0][0]
+an abstract, by a function that is called twice: var o = [[null]]; function f(v) { o[0][0] = v; } f(new Cents(6)); f(new Cents(7)); | "" + o[0][0]
+an abstract, by a function that is called twice, used: var o = [[null]]; function f(v) { o[0][0] = v; } f(new Cents(6)); f(new Cents(7)); | o[0][0].show()
+a part, by a function that is called twice: var o = [[null]]; function f(v) { o[0][0] = v; } f(0.5); f(7); | o[0][0] * 2000000000 * 2
+a part, by a function that is called twice, used: var o = [[null]]; function f(v) { o[0][0] = v; } f(0.5); f(7); | "" + o[0][0]
+a whole, by a function that is called twice: var o = [[null]]; function f(v) { o[0][0] = v; } f(3); f(7); | "" + o[0][0]
+one that is converted, by a function that is called twice: var o = [[null]]; function f(v) { o[0][0] = v; } f(new Cents(6)); f(2.5); | o[0][0].show()
+an abstract, by a function that is handed on: var o = [[null]]; function f(v) { o[0][0] = v; } function g(h) { h(new Cents(6)); } g(f); | "" + o[0][0]
+an abstract, by a function that is handed on, used: var o = [[null]]; function f(v) { o[0][0] = v; } function g(h) { h(new Cents(6)); } g(f); | o[0][0].show()
+a part, by a function that is handed on: var o = [[null]]; function f(v) { o[0][0] = v; } function g(h) { h(0.5); } g(f); | o[0][0] * 2000000000 * 2
+a part, by a function that is handed on, used: var o = [[null]]; function f(v) { o[0][0] = v; } function g(h) { h(0.5); } g(f); | "" + o[0][0]
+a whole, by a function that is handed on: var o = [[null]]; function f(v) { o[0][0] = v; } function g(h) { h(3); } g(f); | "" + o[0][0]
+an abstract, by a function that answers: var o = [[null]]; function f(v) return o[0][0] = v; f(new Cents(6)); | "" + o[0][0]
+an abstract, by a function that answers, used: var o = [[null]]; function f(v) return o[0][0] = v; f(new Cents(6)); | o[0][0].show()
+a part, by a function that answers: var o = [[null]]; function f(v) return o[0][0] = v; f(0.5); | o[0][0] * 2000000000 * 2
+a part, by a function that answers, used: var o = [[null]]; function f(v) return o[0][0] = v; f(0.5); | "" + o[0][0]
+a whole, by a function that answers: var o = [[null]]; function f(v) return o[0][0] = v; f(3); | "" + o[0][0]
+
+-- into a list in a structure
+an abstract, at once: var o = {l: [null]}; o.l[0] = new Cents(6); | "" + o.l[0]
+an abstract, at once, used: var o = {l: [null]}; o.l[0] = new Cents(6); | o.l[0].show()
+a part, at once: var o = {l: [null]}; o.l[0] = 0.5; | o.l[0] * 2000000000 * 2
+a part, at once, used: var o = {l: [null]}; o.l[0] = 0.5; | "" + o.l[0]
+a whole, at once: var o = {l: [null]}; o.l[0] = 3; | "" + o.l[0]
+an abstract, by a function: var o = {l: [null]}; function f(v) { o.l[0] = v; } f(new Cents(6)); | "" + o.l[0]
+an abstract, by a function, used: var o = {l: [null]}; function f(v) { o.l[0] = v; } f(new Cents(6)); | o.l[0].show()
+a part, by a function: var o = {l: [null]}; function f(v) { o.l[0] = v; } f(0.5); | o.l[0] * 2000000000 * 2
+a part, by a function, used: var o = {l: [null]}; function f(v) { o.l[0] = v; } f(0.5); | "" + o.l[0]
+a whole, by a function: var o = {l: [null]}; function f(v) { o.l[0] = v; } f(3); | "" + o.l[0]
+an abstract, by a literal: var o = {l: [null]}; var f = v -> { o.l[0] = v; }; f(new Cents(6)); | "" + o.l[0]
+an abstract, by a literal, used: var o = {l: [null]}; var f = v -> { o.l[0] = v; }; f(new Cents(6)); | o.l[0].show()
+a part, by a literal: var o = {l: [null]}; var f = v -> { o.l[0] = v; }; f(0.5); | o.l[0] * 2000000000 * 2
+a part, by a literal, used: var o = {l: [null]}; var f = v -> { o.l[0] = v; }; f(0.5); | "" + o.l[0]
+a whole, by a literal: var o = {l: [null]}; var f = v -> { o.l[0] = v; }; f(3); | "" + o.l[0]
+an abstract, by a literal without a block: var o = {l: [null]}; var f = v -> o.l[0] = v; f(new Cents(6)); | "" + o.l[0]
+an abstract, by a literal without a block, used: var o = {l: [null]}; var f = v -> o.l[0] = v; f(new Cents(6)); | o.l[0].show()
+a part, by a literal without a block: var o = {l: [null]}; var f = v -> o.l[0] = v; f(0.5); | o.l[0] * 2000000000 * 2
+a part, by a literal without a block, used: var o = {l: [null]}; var f = v -> o.l[0] = v; f(0.5); | "" + o.l[0]
+a whole, by a literal without a block: var o = {l: [null]}; var f = v -> o.l[0] = v; f(3); | "" + o.l[0]
+an abstract, by a function in a function: var o = {l: [null]}; function f(v) { function g(w) { o.l[0] = w; } g(v); } f(new Cents(6)); | "" + o.l[0]
+an abstract, by a function in a function, used: var o = {l: [null]}; function f(v) { function g(w) { o.l[0] = w; } g(v); } f(new Cents(6)); | o.l[0].show()
+a part, by a function in a function: var o = {l: [null]}; function f(v) { function g(w) { o.l[0] = w; } g(v); } f(0.5); | o.l[0] * 2000000000 * 2
+a part, by a function in a function, used: var o = {l: [null]}; function f(v) { function g(w) { o.l[0] = w; } g(v); } f(0.5); | "" + o.l[0]
+a whole, by a function in a function: var o = {l: [null]}; function f(v) { function g(w) { o.l[0] = w; } g(v); } f(3); | "" + o.l[0]
+an abstract, by a function that is called twice: var o = {l: [null]}; function f(v) { o.l[0] = v; } f(new Cents(6)); f(new Cents(7)); | "" + o.l[0]
+an abstract, by a function that is called twice, used: var o = {l: [null]}; function f(v) { o.l[0] = v; } f(new Cents(6)); f(new Cents(7)); | o.l[0].show()
+a part, by a function that is called twice: var o = {l: [null]}; function f(v) { o.l[0] = v; } f(0.5); f(7); | o.l[0] * 2000000000 * 2
+a part, by a function that is called twice, used: var o = {l: [null]}; function f(v) { o.l[0] = v; } f(0.5); f(7); | "" + o.l[0]
+a whole, by a function that is called twice: var o = {l: [null]}; function f(v) { o.l[0] = v; } f(3); f(7); | "" + o.l[0]
+one that is converted, by a function that is called twice: var o = {l: [null]}; function f(v) { o.l[0] = v; } f(new Cents(6)); f(2.5); | o.l[0].show()
+an abstract, by a function that is handed on: var o = {l: [null]}; function f(v) { o.l[0] = v; } function g(h) { h(new Cents(6)); } g(f); | "" + o.l[0]
+an abstract, by a function that is handed on, used: var o = {l: [null]}; function f(v) { o.l[0] = v; } function g(h) { h(new Cents(6)); } g(f); | o.l[0].show()
+a part, by a function that is handed on: var o = {l: [null]}; function f(v) { o.l[0] = v; } function g(h) { h(0.5); } g(f); | o.l[0] * 2000000000 * 2
+a part, by a function that is handed on, used: var o = {l: [null]}; function f(v) { o.l[0] = v; } function g(h) { h(0.5); } g(f); | "" + o.l[0]
+a whole, by a function that is handed on: var o = {l: [null]}; function f(v) { o.l[0] = v; } function g(h) { h(3); } g(f); | "" + o.l[0]
+an abstract, by a function that answers: var o = {l: [null]}; function f(v) return o.l[0] = v; f(new Cents(6)); | "" + o.l[0]
+an abstract, by a function that answers, used: var o = {l: [null]}; function f(v) return o.l[0] = v; f(new Cents(6)); | o.l[0].show()
+a part, by a function that answers: var o = {l: [null]}; function f(v) return o.l[0] = v; f(0.5); | o.l[0] * 2000000000 * 2
+a part, by a function that answers, used: var o = {l: [null]}; function f(v) return o.l[0] = v; f(0.5); | "" + o.l[0]
+a whole, by a function that answers: var o = {l: [null]}; function f(v) return o.l[0] = v; f(3); | "" + o.l[0]
+
+-- into a map
+an abstract, at once: var o = new Map(); o["a"] = new Cents(6); | "" + o["a"]
+an abstract, at once, used: var o = new Map(); o["a"] = new Cents(6); | o["a"].show()
+a part, at once: var o = new Map(); o["a"] = 0.5; | o["a"] * 2000000000 * 2
+a part, at once, used: var o = new Map(); o["a"] = 0.5; | "" + o["a"]
+a whole, at once: var o = new Map(); o["a"] = 3; | "" + o["a"]
+an abstract, by a function: var o = new Map(); function f(v) { o["a"] = v; } f(new Cents(6)); | "" + o["a"]
+an abstract, by a function, used: var o = new Map(); function f(v) { o["a"] = v; } f(new Cents(6)); | o["a"].show()
+a part, by a function: var o = new Map(); function f(v) { o["a"] = v; } f(0.5); | o["a"] * 2000000000 * 2
+a part, by a function, used: var o = new Map(); function f(v) { o["a"] = v; } f(0.5); | "" + o["a"]
+a whole, by a function: var o = new Map(); function f(v) { o["a"] = v; } f(3); | "" + o["a"]
+an abstract, by a literal: var o = new Map(); var f = v -> { o["a"] = v; }; f(new Cents(6)); | "" + o["a"]
+an abstract, by a literal, used: var o = new Map(); var f = v -> { o["a"] = v; }; f(new Cents(6)); | o["a"].show()
+a part, by a literal: var o = new Map(); var f = v -> { o["a"] = v; }; f(0.5); | o["a"] * 2000000000 * 2
+a part, by a literal, used: var o = new Map(); var f = v -> { o["a"] = v; }; f(0.5); | "" + o["a"]
+a whole, by a literal: var o = new Map(); var f = v -> { o["a"] = v; }; f(3); | "" + o["a"]
+an abstract, by a literal without a block: var o = new Map(); var f = v -> o["a"] = v; f(new Cents(6)); | "" + o["a"]
+an abstract, by a literal without a block, used: var o = new Map(); var f = v -> o["a"] = v; f(new Cents(6)); | o["a"].show()
+a part, by a literal without a block: var o = new Map(); var f = v -> o["a"] = v; f(0.5); | o["a"] * 2000000000 * 2
+a part, by a literal without a block, used: var o = new Map(); var f = v -> o["a"] = v; f(0.5); | "" + o["a"]
+a whole, by a literal without a block: var o = new Map(); var f = v -> o["a"] = v; f(3); | "" + o["a"]
+an abstract, by a function in a function: var o = new Map(); function f(v) { function g(w) { o["a"] = w; } g(v); } f(new Cents(6)); | "" + o["a"]
+an abstract, by a function in a function, used: var o = new Map(); function f(v) { function g(w) { o["a"] = w; } g(v); } f(new Cents(6)); | o["a"].show()
+a part, by a function in a function: var o = new Map(); function f(v) { function g(w) { o["a"] = w; } g(v); } f(0.5); | o["a"] * 2000000000 * 2
+a part, by a function in a function, used: var o = new Map(); function f(v) { function g(w) { o["a"] = w; } g(v); } f(0.5); | "" + o["a"]
+a whole, by a function in a function: var o = new Map(); function f(v) { function g(w) { o["a"] = w; } g(v); } f(3); | "" + o["a"]
+an abstract, by a function that is called twice: var o = new Map(); function f(v) { o["a"] = v; } f(new Cents(6)); f(new Cents(7)); | "" + o["a"]
+an abstract, by a function that is called twice, used: var o = new Map(); function f(v) { o["a"] = v; } f(new Cents(6)); f(new Cents(7)); | o["a"].show()
+a part, by a function that is called twice: var o = new Map(); function f(v) { o["a"] = v; } f(0.5); f(7); | o["a"] * 2000000000 * 2
+a part, by a function that is called twice, used: var o = new Map(); function f(v) { o["a"] = v; } f(0.5); f(7); | "" + o["a"]
+a whole, by a function that is called twice: var o = new Map(); function f(v) { o["a"] = v; } f(3); f(7); | "" + o["a"]
+one that is converted, by a function that is called twice: var o = new Map(); function f(v) { o["a"] = v; } f(new Cents(6)); f(2.5); | o["a"].show()
+an abstract, by a function that is handed on: var o = new Map(); function f(v) { o["a"] = v; } function g(h) { h(new Cents(6)); } g(f); | "" + o["a"]
+an abstract, by a function that is handed on, used: var o = new Map(); function f(v) { o["a"] = v; } function g(h) { h(new Cents(6)); } g(f); | o["a"].show()
+a part, by a function that is handed on: var o = new Map(); function f(v) { o["a"] = v; } function g(h) { h(0.5); } g(f); | o["a"] * 2000000000 * 2
+a part, by a function that is handed on, used: var o = new Map(); function f(v) { o["a"] = v; } function g(h) { h(0.5); } g(f); | "" + o["a"]
+a whole, by a function that is handed on: var o = new Map(); function f(v) { o["a"] = v; } function g(h) { h(3); } g(f); | "" + o["a"]
+an abstract, by a function that answers: var o = new Map(); function f(v) return o["a"] = v; f(new Cents(6)); | "" + o["a"]
+an abstract, by a function that answers, used: var o = new Map(); function f(v) return o["a"] = v; f(new Cents(6)); | o["a"].show()
+a part, by a function that answers: var o = new Map(); function f(v) return o["a"] = v; f(0.5); | o["a"] * 2000000000 * 2
+a part, by a function that answers, used: var o = new Map(); function f(v) return o["a"] = v; f(0.5); | "" + o["a"]
+a whole, by a function that answers: var o = new Map(); function f(v) return o["a"] = v; f(3); | "" + o["a"]
+
+-- set in a map
+an abstract, at once: var o = new Map(); o.set("a", new Cents(6)); | "" + o.get("a")
+an abstract, at once, used: var o = new Map(); o.set("a", new Cents(6)); | o.get("a").show()
+a part, at once: var o = new Map(); o.set("a", 0.5); | o.get("a") * 2000000000 * 2
+a part, at once, used: var o = new Map(); o.set("a", 0.5); | "" + o.get("a")
+a whole, at once: var o = new Map(); o.set("a", 3); | "" + o.get("a")
+an abstract, by a function: var o = new Map(); function f(v) { o.set("a", v); } f(new Cents(6)); | "" + o.get("a")
+an abstract, by a function, used: var o = new Map(); function f(v) { o.set("a", v); } f(new Cents(6)); | o.get("a").show()
+a part, by a function: var o = new Map(); function f(v) { o.set("a", v); } f(0.5); | o.get("a") * 2000000000 * 2
+a part, by a function, used: var o = new Map(); function f(v) { o.set("a", v); } f(0.5); | "" + o.get("a")
+a whole, by a function: var o = new Map(); function f(v) { o.set("a", v); } f(3); | "" + o.get("a")
+an abstract, by a literal: var o = new Map(); var f = v -> { o.set("a", v); }; f(new Cents(6)); | "" + o.get("a")
+an abstract, by a literal, used: var o = new Map(); var f = v -> { o.set("a", v); }; f(new Cents(6)); | o.get("a").show()
+a part, by a literal: var o = new Map(); var f = v -> { o.set("a", v); }; f(0.5); | o.get("a") * 2000000000 * 2
+a part, by a literal, used: var o = new Map(); var f = v -> { o.set("a", v); }; f(0.5); | "" + o.get("a")
+a whole, by a literal: var o = new Map(); var f = v -> { o.set("a", v); }; f(3); | "" + o.get("a")
+an abstract, by a literal without a block: var o = new Map(); var f = v -> o.set("a", v); f(new Cents(6)); | "" + o.get("a")
+an abstract, by a literal without a block, used: var o = new Map(); var f = v -> o.set("a", v); f(new Cents(6)); | o.get("a").show()
+a part, by a literal without a block: var o = new Map(); var f = v -> o.set("a", v); f(0.5); | o.get("a") * 2000000000 * 2
+a part, by a literal without a block, used: var o = new Map(); var f = v -> o.set("a", v); f(0.5); | "" + o.get("a")
+a whole, by a literal without a block: var o = new Map(); var f = v -> o.set("a", v); f(3); | "" + o.get("a")
+an abstract, by a function in a function: var o = new Map(); function f(v) { function g(w) { o.set("a", w); } g(v); } f(new Cents(6)); | "" + o.get("a")
+an abstract, by a function in a function, used: var o = new Map(); function f(v) { function g(w) { o.set("a", w); } g(v); } f(new Cents(6)); | o.get("a").show()
+a part, by a function in a function: var o = new Map(); function f(v) { function g(w) { o.set("a", w); } g(v); } f(0.5); | o.get("a") * 2000000000 * 2
+a part, by a function in a function, used: var o = new Map(); function f(v) { function g(w) { o.set("a", w); } g(v); } f(0.5); | "" + o.get("a")
+a whole, by a function in a function: var o = new Map(); function f(v) { function g(w) { o.set("a", w); } g(v); } f(3); | "" + o.get("a")
+an abstract, by a function that is called twice: var o = new Map(); function f(v) { o.set("a", v); } f(new Cents(6)); f(new Cents(7)); | "" + o.get("a")
+an abstract, by a function that is called twice, used: var o = new Map(); function f(v) { o.set("a", v); } f(new Cents(6)); f(new Cents(7)); | o.get("a").show()
+a part, by a function that is called twice: var o = new Map(); function f(v) { o.set("a", v); } f(0.5); f(7); | o.get("a") * 2000000000 * 2
+a part, by a function that is called twice, used: var o = new Map(); function f(v) { o.set("a", v); } f(0.5); f(7); | "" + o.get("a")
+a whole, by a function that is called twice: var o = new Map(); function f(v) { o.set("a", v); } f(3); f(7); | "" + o.get("a")
+one that is converted, by a function that is called twice: var o = new Map(); function f(v) { o.set("a", v); } f(new Cents(6)); f(2.5); | o.get("a").show()
+an abstract, by a function that is handed on: var o = new Map(); function f(v) { o.set("a", v); } function g(h) { h(new Cents(6)); } g(f); | "" + o.get("a")
+an abstract, by a function that is handed on, used: var o = new Map(); function f(v) { o.set("a", v); } function g(h) { h(new Cents(6)); } g(f); | o.get("a").show()
+a part, by a function that is handed on: var o = new Map(); function f(v) { o.set("a", v); } function g(h) { h(0.5); } g(f); | o.get("a") * 2000000000 * 2
+a part, by a function that is handed on, used: var o = new Map(); function f(v) { o.set("a", v); } function g(h) { h(0.5); } g(f); | "" + o.get("a")
+a whole, by a function that is handed on: var o = new Map(); function f(v) { o.set("a", v); } function g(h) { h(3); } g(f); | "" + o.get("a")
+an abstract, by a function that answers: var o = new Map(); function f(v) return o.set("a", v); f(new Cents(6)); | "" + o.get("a")
+an abstract, by a function that answers, used: var o = new Map(); function f(v) return o.set("a", v); f(new Cents(6)); | o.get("a").show()
+a part, by a function that answers: var o = new Map(); function f(v) return o.set("a", v); f(0.5); | o.get("a") * 2000000000 * 2
+a part, by a function that answers, used: var o = new Map(); function f(v) return o.set("a", v); f(0.5); | "" + o.get("a")
+a whole, by a function that answers: var o = new Map(); function f(v) return o.set("a", v); f(3); | "" + o.get("a")
+
+-- into a field
+an abstract, at once: var o = {a: null}; o.a = new Cents(6); | "" + o.a
+an abstract, at once, used: var o = {a: null}; o.a = new Cents(6); | o.a.show()
+a part, at once: var o = {a: null}; o.a = 0.5; | o.a * 2000000000 * 2
+a part, at once, used: var o = {a: null}; o.a = 0.5; | "" + o.a
+a whole, at once: var o = {a: null}; o.a = 3; | "" + o.a
+an abstract, by a function: var o = {a: null}; function f(v) { o.a = v; } f(new Cents(6)); | "" + o.a
+an abstract, by a function, used: var o = {a: null}; function f(v) { o.a = v; } f(new Cents(6)); | o.a.show()
+a part, by a function: var o = {a: null}; function f(v) { o.a = v; } f(0.5); | o.a * 2000000000 * 2
+a part, by a function, used: var o = {a: null}; function f(v) { o.a = v; } f(0.5); | "" + o.a
+a whole, by a function: var o = {a: null}; function f(v) { o.a = v; } f(3); | "" + o.a
+an abstract, by a literal: var o = {a: null}; var f = v -> { o.a = v; }; f(new Cents(6)); | "" + o.a
+an abstract, by a literal, used: var o = {a: null}; var f = v -> { o.a = v; }; f(new Cents(6)); | o.a.show()
+a part, by a literal: var o = {a: null}; var f = v -> { o.a = v; }; f(0.5); | o.a * 2000000000 * 2
+a part, by a literal, used: var o = {a: null}; var f = v -> { o.a = v; }; f(0.5); | "" + o.a
+a whole, by a literal: var o = {a: null}; var f = v -> { o.a = v; }; f(3); | "" + o.a
+an abstract, by a literal without a block: var o = {a: null}; var f = v -> o.a = v; f(new Cents(6)); | "" + o.a
+an abstract, by a literal without a block, used: var o = {a: null}; var f = v -> o.a = v; f(new Cents(6)); | o.a.show()
+a part, by a literal without a block: var o = {a: null}; var f = v -> o.a = v; f(0.5); | o.a * 2000000000 * 2
+a part, by a literal without a block, used: var o = {a: null}; var f = v -> o.a = v; f(0.5); | "" + o.a
+a whole, by a literal without a block: var o = {a: null}; var f = v -> o.a = v; f(3); | "" + o.a
+an abstract, by a function in a function: var o = {a: null}; function f(v) { function g(w) { o.a = w; } g(v); } f(new Cents(6)); | "" + o.a
+an abstract, by a function in a function, used: var o = {a: null}; function f(v) { function g(w) { o.a = w; } g(v); } f(new Cents(6)); | o.a.show()
+a part, by a function in a function: var o = {a: null}; function f(v) { function g(w) { o.a = w; } g(v); } f(0.5); | o.a * 2000000000 * 2
+a part, by a function in a function, used: var o = {a: null}; function f(v) { function g(w) { o.a = w; } g(v); } f(0.5); | "" + o.a
+a whole, by a function in a function: var o = {a: null}; function f(v) { function g(w) { o.a = w; } g(v); } f(3); | "" + o.a
+an abstract, by a function that is called twice: var o = {a: null}; function f(v) { o.a = v; } f(new Cents(6)); f(new Cents(7)); | "" + o.a
+an abstract, by a function that is called twice, used: var o = {a: null}; function f(v) { o.a = v; } f(new Cents(6)); f(new Cents(7)); | o.a.show()
+a part, by a function that is called twice: var o = {a: null}; function f(v) { o.a = v; } f(0.5); f(7); | o.a * 2000000000 * 2
+a part, by a function that is called twice, used: var o = {a: null}; function f(v) { o.a = v; } f(0.5); f(7); | "" + o.a
+a whole, by a function that is called twice: var o = {a: null}; function f(v) { o.a = v; } f(3); f(7); | "" + o.a
+one that is converted, by a function that is called twice: var o = {a: null}; function f(v) { o.a = v; } f(new Cents(6)); f(2.5); | o.a.show()
+an abstract, by a function that is handed on: var o = {a: null}; function f(v) { o.a = v; } function g(h) { h(new Cents(6)); } g(f); | "" + o.a
+an abstract, by a function that is handed on, used: var o = {a: null}; function f(v) { o.a = v; } function g(h) { h(new Cents(6)); } g(f); | o.a.show()
+a part, by a function that is handed on: var o = {a: null}; function f(v) { o.a = v; } function g(h) { h(0.5); } g(f); | o.a * 2000000000 * 2
+a part, by a function that is handed on, used: var o = {a: null}; function f(v) { o.a = v; } function g(h) { h(0.5); } g(f); | "" + o.a
+a whole, by a function that is handed on: var o = {a: null}; function f(v) { o.a = v; } function g(h) { h(3); } g(f); | "" + o.a
+an abstract, by a function that answers: var o = {a: null}; function f(v) return o.a = v; f(new Cents(6)); | "" + o.a
+an abstract, by a function that answers, used: var o = {a: null}; function f(v) return o.a = v; f(new Cents(6)); | o.a.show()
+a part, by a function that answers: var o = {a: null}; function f(v) return o.a = v; f(0.5); | o.a * 2000000000 * 2
+a part, by a function that answers, used: var o = {a: null}; function f(v) return o.a = v; f(0.5); | "" + o.a
+a whole, by a function that answers: var o = {a: null}; function f(v) return o.a = v; f(3); | "" + o.a
+
+-- into a variable
+an abstract, at once: var o = null; o = new Cents(6); | "" + o
+an abstract, at once, used: var o = null; o = new Cents(6); | o.show()
+a part, at once: var o = null; o = 0.5; | o * 2000000000 * 2
+a part, at once, used: var o = null; o = 0.5; | "" + o
+a whole, at once: var o = null; o = 3; | "" + o
+an abstract, by a function: var o = null; function f(v) { o = v; } f(new Cents(6)); | "" + o
+an abstract, by a function, used: var o = null; function f(v) { o = v; } f(new Cents(6)); | o.show()
+a part, by a function: var o = null; function f(v) { o = v; } f(0.5); | o * 2000000000 * 2
+a part, by a function, used: var o = null; function f(v) { o = v; } f(0.5); | "" + o
+a whole, by a function: var o = null; function f(v) { o = v; } f(3); | "" + o
+an abstract, by a literal: var o = null; var f = v -> { o = v; }; f(new Cents(6)); | "" + o
+an abstract, by a literal, used: var o = null; var f = v -> { o = v; }; f(new Cents(6)); | o.show()
+a part, by a literal: var o = null; var f = v -> { o = v; }; f(0.5); | o * 2000000000 * 2
+a part, by a literal, used: var o = null; var f = v -> { o = v; }; f(0.5); | "" + o
+a whole, by a literal: var o = null; var f = v -> { o = v; }; f(3); | "" + o
+an abstract, by a literal without a block: var o = null; var f = v -> o = v; f(new Cents(6)); | "" + o
+an abstract, by a literal without a block, used: var o = null; var f = v -> o = v; f(new Cents(6)); | o.show()
+a part, by a literal without a block: var o = null; var f = v -> o = v; f(0.5); | o * 2000000000 * 2
+a part, by a literal without a block, used: var o = null; var f = v -> o = v; f(0.5); | "" + o
+a whole, by a literal without a block: var o = null; var f = v -> o = v; f(3); | "" + o
+an abstract, by a function in a function: var o = null; function f(v) { function g(w) { o = w; } g(v); } f(new Cents(6)); | "" + o
+an abstract, by a function in a function, used: var o = null; function f(v) { function g(w) { o = w; } g(v); } f(new Cents(6)); | o.show()
+a part, by a function in a function: var o = null; function f(v) { function g(w) { o = w; } g(v); } f(0.5); | o * 2000000000 * 2
+a part, by a function in a function, used: var o = null; function f(v) { function g(w) { o = w; } g(v); } f(0.5); | "" + o
+a whole, by a function in a function: var o = null; function f(v) { function g(w) { o = w; } g(v); } f(3); | "" + o
+an abstract, by a function that is called twice: var o = null; function f(v) { o = v; } f(new Cents(6)); f(new Cents(7)); | "" + o
+an abstract, by a function that is called twice, used: var o = null; function f(v) { o = v; } f(new Cents(6)); f(new Cents(7)); | o.show()
+a part, by a function that is called twice: var o = null; function f(v) { o = v; } f(0.5); f(7); | o * 2000000000 * 2
+a part, by a function that is called twice, used: var o = null; function f(v) { o = v; } f(0.5); f(7); | "" + o
+a whole, by a function that is called twice: var o = null; function f(v) { o = v; } f(3); f(7); | "" + o
+one that is converted, by a function that is called twice: var o = null; function f(v) { o = v; } f(new Cents(6)); f(2.5); | o.show()
+an abstract, by a function that is handed on: var o = null; function f(v) { o = v; } function g(h) { h(new Cents(6)); } g(f); | "" + o
+an abstract, by a function that is handed on, used: var o = null; function f(v) { o = v; } function g(h) { h(new Cents(6)); } g(f); | o.show()
+a part, by a function that is handed on: var o = null; function f(v) { o = v; } function g(h) { h(0.5); } g(f); | o * 2000000000 * 2
+a part, by a function that is handed on, used: var o = null; function f(v) { o = v; } function g(h) { h(0.5); } g(f); | "" + o
+a whole, by a function that is handed on: var o = null; function f(v) { o = v; } function g(h) { h(3); } g(f); | "" + o
+an abstract, by a function that answers: var o = null; function f(v) return o = v; f(new Cents(6)); | "" + o
+an abstract, by a function that answers, used: var o = null; function f(v) return o = v; f(new Cents(6)); | o.show()
+a part, by a function that answers: var o = null; function f(v) return o = v; f(0.5); | o * 2000000000 * 2
+a part, by a function that answers, used: var o = null; function f(v) return o = v; f(0.5); | "" + o
+a whole, by a function that answers: var o = null; function f(v) return o = v; f(3); | "" + o
+
+-- pushed
+an abstract, at once: var o = []; o.push(new Cents(6)); | "" + o[0]
+an abstract, at once, used: var o = []; o.push(new Cents(6)); | o[0].show()
+a part, at once: var o = []; o.push(0.5); | o[0] * 2000000000 * 2
+a part, at once, used: var o = []; o.push(0.5); | "" + o[0]
+a whole, at once: var o = []; o.push(3); | "" + o[0]
+an abstract, by a function: var o = []; function f(v) { o.push(v); } f(new Cents(6)); | "" + o[0]
+an abstract, by a function, used: var o = []; function f(v) { o.push(v); } f(new Cents(6)); | o[0].show()
+a part, by a function: var o = []; function f(v) { o.push(v); } f(0.5); | o[0] * 2000000000 * 2
+a part, by a function, used: var o = []; function f(v) { o.push(v); } f(0.5); | "" + o[0]
+a whole, by a function: var o = []; function f(v) { o.push(v); } f(3); | "" + o[0]
+an abstract, by a literal: var o = []; var f = v -> { o.push(v); }; f(new Cents(6)); | "" + o[0]
+an abstract, by a literal, used: var o = []; var f = v -> { o.push(v); }; f(new Cents(6)); | o[0].show()
+a part, by a literal: var o = []; var f = v -> { o.push(v); }; f(0.5); | o[0] * 2000000000 * 2
+a part, by a literal, used: var o = []; var f = v -> { o.push(v); }; f(0.5); | "" + o[0]
+a whole, by a literal: var o = []; var f = v -> { o.push(v); }; f(3); | "" + o[0]
+an abstract, by a literal without a block: var o = []; var f = v -> o.push(v); f(new Cents(6)); | "" + o[0]
+an abstract, by a literal without a block, used: var o = []; var f = v -> o.push(v); f(new Cents(6)); | o[0].show()
+a part, by a literal without a block: var o = []; var f = v -> o.push(v); f(0.5); | o[0] * 2000000000 * 2
+a part, by a literal without a block, used: var o = []; var f = v -> o.push(v); f(0.5); | "" + o[0]
+a whole, by a literal without a block: var o = []; var f = v -> o.push(v); f(3); | "" + o[0]
+an abstract, by a function in a function: var o = []; function f(v) { function g(w) { o.push(w); } g(v); } f(new Cents(6)); | "" + o[0]
+an abstract, by a function in a function, used: var o = []; function f(v) { function g(w) { o.push(w); } g(v); } f(new Cents(6)); | o[0].show()
+a part, by a function in a function: var o = []; function f(v) { function g(w) { o.push(w); } g(v); } f(0.5); | o[0] * 2000000000 * 2
+a part, by a function in a function, used: var o = []; function f(v) { function g(w) { o.push(w); } g(v); } f(0.5); | "" + o[0]
+a whole, by a function in a function: var o = []; function f(v) { function g(w) { o.push(w); } g(v); } f(3); | "" + o[0]
+an abstract, by a function that is called twice: var o = []; function f(v) { o.push(v); } f(new Cents(6)); f(new Cents(7)); | "" + o[0]
+an abstract, by a function that is called twice, used: var o = []; function f(v) { o.push(v); } f(new Cents(6)); f(new Cents(7)); | o[0].show()
+a part, by a function that is called twice: var o = []; function f(v) { o.push(v); } f(0.5); f(7); | o[0] * 2000000000 * 2
+a part, by a function that is called twice, used: var o = []; function f(v) { o.push(v); } f(0.5); f(7); | "" + o[0]
+a whole, by a function that is called twice: var o = []; function f(v) { o.push(v); } f(3); f(7); | "" + o[0]
+one that is converted, by a function that is called twice: var o = []; function f(v) { o.push(v); } f(new Cents(6)); f(2.5); | o[0].show()
+an abstract, by a function that is handed on: var o = []; function f(v) { o.push(v); } function g(h) { h(new Cents(6)); } g(f); | "" + o[0]
+an abstract, by a function that is handed on, used: var o = []; function f(v) { o.push(v); } function g(h) { h(new Cents(6)); } g(f); | o[0].show()
+a part, by a function that is handed on: var o = []; function f(v) { o.push(v); } function g(h) { h(0.5); } g(f); | o[0] * 2000000000 * 2
+a part, by a function that is handed on, used: var o = []; function f(v) { o.push(v); } function g(h) { h(0.5); } g(f); | "" + o[0]
+a whole, by a function that is handed on: var o = []; function f(v) { o.push(v); } function g(h) { h(3); } g(f); | "" + o[0]
+an abstract, by a function that answers: var o = []; function f(v) return o.push(v); f(new Cents(6)); | "" + o[0]
+an abstract, by a function that answers, used: var o = []; function f(v) return o.push(v); f(new Cents(6)); | o[0].show()
+a part, by a function that answers: var o = []; function f(v) return o.push(v); f(0.5); | o[0] * 2000000000 * 2
+a part, by a function that answers, used: var o = []; function f(v) return o.push(v); f(0.5); | "" + o[0]
+a whole, by a function that answers: var o = []; function f(v) return o.push(v); f(3); | "" + o[0]
+
+-- put in front
+an abstract, at once: var o = []; o.unshift(new Cents(6)); | "" + o[0]
+an abstract, at once, used: var o = []; o.unshift(new Cents(6)); | o[0].show()
+a part, at once: var o = []; o.unshift(0.5); | o[0] * 2000000000 * 2
+a part, at once, used: var o = []; o.unshift(0.5); | "" + o[0]
+a whole, at once: var o = []; o.unshift(3); | "" + o[0]
+an abstract, by a function: var o = []; function f(v) { o.unshift(v); } f(new Cents(6)); | "" + o[0]
+an abstract, by a function, used: var o = []; function f(v) { o.unshift(v); } f(new Cents(6)); | o[0].show()
+a part, by a function: var o = []; function f(v) { o.unshift(v); } f(0.5); | o[0] * 2000000000 * 2
+a part, by a function, used: var o = []; function f(v) { o.unshift(v); } f(0.5); | "" + o[0]
+a whole, by a function: var o = []; function f(v) { o.unshift(v); } f(3); | "" + o[0]
+an abstract, by a literal: var o = []; var f = v -> { o.unshift(v); }; f(new Cents(6)); | "" + o[0]
+an abstract, by a literal, used: var o = []; var f = v -> { o.unshift(v); }; f(new Cents(6)); | o[0].show()
+a part, by a literal: var o = []; var f = v -> { o.unshift(v); }; f(0.5); | o[0] * 2000000000 * 2
+a part, by a literal, used: var o = []; var f = v -> { o.unshift(v); }; f(0.5); | "" + o[0]
+a whole, by a literal: var o = []; var f = v -> { o.unshift(v); }; f(3); | "" + o[0]
+an abstract, by a literal without a block: var o = []; var f = v -> o.unshift(v); f(new Cents(6)); | "" + o[0]
+an abstract, by a literal without a block, used: var o = []; var f = v -> o.unshift(v); f(new Cents(6)); | o[0].show()
+a part, by a literal without a block: var o = []; var f = v -> o.unshift(v); f(0.5); | o[0] * 2000000000 * 2
+a part, by a literal without a block, used: var o = []; var f = v -> o.unshift(v); f(0.5); | "" + o[0]
+a whole, by a literal without a block: var o = []; var f = v -> o.unshift(v); f(3); | "" + o[0]
+an abstract, by a function in a function: var o = []; function f(v) { function g(w) { o.unshift(w); } g(v); } f(new Cents(6)); | "" + o[0]
+an abstract, by a function in a function, used: var o = []; function f(v) { function g(w) { o.unshift(w); } g(v); } f(new Cents(6)); | o[0].show()
+a part, by a function in a function: var o = []; function f(v) { function g(w) { o.unshift(w); } g(v); } f(0.5); | o[0] * 2000000000 * 2
+a part, by a function in a function, used: var o = []; function f(v) { function g(w) { o.unshift(w); } g(v); } f(0.5); | "" + o[0]
+a whole, by a function in a function: var o = []; function f(v) { function g(w) { o.unshift(w); } g(v); } f(3); | "" + o[0]
+an abstract, by a function that is called twice: var o = []; function f(v) { o.unshift(v); } f(new Cents(6)); f(new Cents(7)); | "" + o[0]
+an abstract, by a function that is called twice, used: var o = []; function f(v) { o.unshift(v); } f(new Cents(6)); f(new Cents(7)); | o[0].show()
+a part, by a function that is called twice: var o = []; function f(v) { o.unshift(v); } f(0.5); f(7); | o[0] * 2000000000 * 2
+a part, by a function that is called twice, used: var o = []; function f(v) { o.unshift(v); } f(0.5); f(7); | "" + o[0]
+a whole, by a function that is called twice: var o = []; function f(v) { o.unshift(v); } f(3); f(7); | "" + o[0]
+one that is converted, by a function that is called twice: var o = []; function f(v) { o.unshift(v); } f(new Cents(6)); f(2.5); | o[0].show()
+an abstract, by a function that is handed on: var o = []; function f(v) { o.unshift(v); } function g(h) { h(new Cents(6)); } g(f); | "" + o[0]
+an abstract, by a function that is handed on, used: var o = []; function f(v) { o.unshift(v); } function g(h) { h(new Cents(6)); } g(f); | o[0].show()
+a part, by a function that is handed on: var o = []; function f(v) { o.unshift(v); } function g(h) { h(0.5); } g(f); | o[0] * 2000000000 * 2
+a part, by a function that is handed on, used: var o = []; function f(v) { o.unshift(v); } function g(h) { h(0.5); } g(f); | "" + o[0]
+a whole, by a function that is handed on: var o = []; function f(v) { o.unshift(v); } function g(h) { h(3); } g(f); | "" + o[0]
+an abstract, by a function that answers: var o = []; function f(v) return o.unshift(v); f(new Cents(6)); | "" + o[0]
+an abstract, by a function that answers, used: var o = []; function f(v) return o.unshift(v); f(new Cents(6)); | o[0].show()
+a part, by a function that answers: var o = []; function f(v) return o.unshift(v); f(0.5); | o[0] * 2000000000 * 2
+a part, by a function that answers, used: var o = []; function f(v) return o.unshift(v); f(0.5); | "" + o[0]
+a whole, by a function that answers: var o = []; function f(v) return o.unshift(v); f(3); | "" + o[0]
+
+-- by a method
+in an element: var k = new Kept(); k.put(new Cents(6)); | "" + k.l[0]
+in an element, used: var k = new Kept(); k.put(new Cents(6)); | k.l[0].show()
+in a map: var k = new Kept(); k.key(new Cents(6)); | "" + k.m["a"]
+in a structure: var k = new Kept(); k.field(new Cents(6)); | "" + k.h.a
+in a field: var k = new Kept(); k.own(new Cents(6)); | "" + k.v
+in a static: storeKept(new Cents(6)); | "" + s[0]
+a part in a static: storeNumber(0.5); t[0] = 1; | list([t[0] * 1])
+handed over with the list: var l = [null]; store(l, new Cents(6)); | "" + l[0]

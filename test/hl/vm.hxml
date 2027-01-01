@@ -1,0 +1,8 @@
+# The portable suite on HashLink's virtual machine, which a release may be checked on as well. Run from the repository root.
+#
+#   haxe test/hl/vm.hxml && hl bin_test/hl/all.hl
+test/lib/host.hxml
+-D hxs_suite=hlvm
+
+-main AllCommon
+-hl bin_test/hl/all.hl

@@ -7,7 +7,7 @@ class Till {
 	public var b:String = say("b");
 	public var c:Array<Int>;
 	public static function say(s:String):String { log += s; return s; }
-	public static function begin():Void log = "";
+	@:aside public static function begin():Void log = "";
 	public static function read(m:Mid):String return m.a + m.b + m.tell();
 	public function new(a:Int) { say("T"); this.a = a; c = [a]; init(); }
 	function init():Void say("i");

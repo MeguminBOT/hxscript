@@ -46,7 +46,7 @@ class Walked {
 		Say.that(all(new Down(2)));
 	}
 
-	@:judges(cpp) public static function reboundFunctionsByTheLibrary():Void {
+	public static function reboundFunctionsByTheLibrary():Void {
 		Say.that(Lambda.array({iterator: () -> new Down(3)}));
 	}
 }

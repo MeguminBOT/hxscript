@@ -1,0 +1,84 @@
+import twins.widened.Counting;
+import twins.widened.Wide.Part;
+
+-- before
+var top = 2147483647;
+var low = -2147483647 - 1;
+var nought = 0;
+var one = 1;
+var w:Float = 0.5;
+var t = 0.5;
+var n:Null<Float> = 0.5;
+var p:Part = 0.5;
+var u = null;
+u = 0.5;
+var h = new Counting();
+var s:{n:Float} = {n: 0.5};
+var r = {n: 0.5};
+var a:Array<Float> = [0.5];
+var b = [0.5];
+var g = [[0.5]];
+var e = [];
+e.push(0.5);
+var m:Map<String, Float> = ["k" => 0.5];
+var l = ["k" => 0.5];
+var v = new haxe.ds.Vector<Float>(1);
+var o = new Holding<Float>(0.5);
+var y = new Holding(0.5);
+
+-- expressions
+a variable: w
+a variable without a type: t
+one that takes null: n
+of a type of another name: p
+one that began with null: u
+a field: h.n
+a field without a type: h.m
+a field that takes null: h.u
+a static: Counting.s
+a static without a type: Counting.t
+a property: h.p
+a property that is worked out: h.q
+of a structure: s.n
+of a structure without a type: r.n
+an element: a[0]
+an element without a type: b[0]
+an element of an element: g[0][0]
+an element that was pushed: e[0]
+of a map: m["k"]
+of a map without a type: l["k"]
+of a vector: v[0]
+of a class with a type: o.v
+of a class told its type: y.v
+
+-- places
+counted up: % = top; | [%++, %]
+counted up in front: % = top; | [++%, %]
+counted down: % = low; | [%--, %]
+counted down in front: % = low; | [--%, %]
+counted up as a statement: % = top; %++; | [%]
+counted down as a statement: % = low; --%; | [%]
+counted up in a loop: % = top; for (z in 0...3) %++; | [%]
+counted up in a function: % = top; var f = () -> %++; f(); | [%]
+changed by plus: % = top; % += 1; | [%]
+changed by plus, its value: % = top; | [% += one, %]
+changed by plus itself: % = top; % += %; | [%]
+changed by minus: % = low; % -= one; | [%]
+changed by minus, its value: % = low; | [% -= 1, %]
+changed by minus the smallest: % = nought; % -= low; | [%]
+changed by times: % = top; % *= 2; | [%]
+changed by times, its value: % = top; | [% *= top, %]
+changed by times itself: % = top; % *= %; | [%]
+changed by times below nought: % = nought; % *= -1; | [1 / %]
+changed by the rest by nought: % = one; % %%= 0; | [%]
+changed by the rest below nought: % = -4; % %%= 2; | [1 / %]
+changed by divided: % = one; % /= 2; | [%]
+changed by times in a loop: % = one; for (z in 0...40) % *= 2; | [%]
+changed by plus in a loop: % = nought; for (z in 0...3) % += top; | [%]
+given what is calculated with it: % = top; % = % + 1; | [%]
+added to: % = top; | [% + 1, 1 + %, % + one, % + %, % + top]
+taken from: % = low; | [% - 1, -2 - top - %, % - top, top - %]
+multiplied: % = top; | [% * 2, 2 * %, % * %, % * top, % * 2 * 2]
+multiplied with nought: % = nought; | [1 / (% * -1), 1 / (-1 * %), 1 / -%, 1 / (% - 0)]
+taken as the rest: % = nought; | [1 %% %, one %% %, % %% 0, 1 / ((% - 4) %% 2)]
+negated: % = low; | [-%, -(% + 0), -(-%)]

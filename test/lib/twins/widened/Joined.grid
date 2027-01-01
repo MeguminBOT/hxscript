@@ -1,0 +1,51 @@
+import twins.widened.Wide;
+import twins.widened.Wide.Few;
+
+-- functions
+as in Places
+public static function same<T>(a:T, b:T):T return a;
+
+-- before
+as in Places
+var no = false;
+var d2:Dynamic = 2.5;
+var d3:Dynamic = 3;
+var dt:Dynamic = true;
+var dn:Dynamic = null;
+var gone:Null<Int> = null;
+
+-- expressions
+first in a choice: (yes ? d2 : 1)
+second in a choice: (no ? 1 : d2)
+in an if: (if (yes) d2 else 1)
+in a switch: (switch (yes) { case true: d2; case false: 1; })
+in a try: (try d2 catch (e:Dynamic) 1)
+in a catch: (try { if (yes) throw "a"; 1; } catch (e:Dynamic) d2)
+in front of what fills in: (d2 ?? 1)
+filling in: (gone ?? d2)
+in a choice of a choice: (yes ? (yes ? d2 : 1) : 1)
+in a block of a choice: (yes ? { var q = 0; d2; } : 1)
+in a choice in front of what fills in: ((yes ? d2 : 1) ?? 1)
+in front of what fills in and in a choice: (yes ? (d2 ?? 1) : 1)
+in a list: [d2, 1][0]
+for one type parameter: same(d2, 1)
+a truth value: (yes ? dt : 1)
+a truth value in front of what fills in: (dt ?? 1)
+a whole: (yes ? d3 : 1)
+nothing: (yes ? dn : 1)
+nothing in front of what fills in: (dn ?? 1)
+
+-- places
+as in Places
+
+-- refused
+of a choice without a type: in a switch
+
+-- unasked
+of a choice without a type: in a try, in a catch, in a block of a choice
+put into a map: in a try, in a catch, in a block of a choice
+beside a part in a list: in a try, in a catch, in a block of a choice
+put into a vector: in a catch
+given back by a literal: filling in
+given back by a body: filling in
+given back by a local function: filling in

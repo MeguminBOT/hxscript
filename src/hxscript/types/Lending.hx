@@ -153,9 +153,14 @@ class Lending #if hl implements LentClass.Lender #end {
 		#end
 	}
 
-	/** @return What the host is handed where it takes a class: the one it has for a script's, or the value itself. */
-	public static function given(v:Dynamic):Dynamic {
-		return v is ScriptedClass ? lend(cast v) ?? v : v;
+	/**
+	 * @param v A value.
+	 * @param other What is handed on where the host has no class for that, or null for the value itself.
+	 * @return What the host is handed where it takes a class: the one it has for a script's, or the value itself.
+	 */
+	public static function given(v:Dynamic, ?other:Dynamic):Dynamic {
+		var lent:Null<Class<Dynamic>> = v is ScriptedClass ? lend(cast v) : null;
+		return lent != null ? (lent : Dynamic) : other == null ? v : other;
 	}
 
 	/** @return A list or a map the host takes, with the classes it has for those of scripts in it. */
@@ -235,7 +240,7 @@ class Lending #if hl implements LentClass.Lender #end {
 		#end
 
 		var base:Null<ScriptedClass> = (cast o : IScriptedInstance).__base;
-		return base == null ? type : lend(base) ?? type;
+		return base == null ? type : given(base, type);
 	}
 
 	/** @return What a class is tagged with, the way a class of the host holds that, or null. */

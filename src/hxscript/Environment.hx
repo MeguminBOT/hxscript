@@ -58,10 +58,52 @@ class Environment {
 				for (type in module.inOrder()) {
 					var held:Null<ScriptedClass> = type is ScriptedClass ? cast type : type is ScriptedAbstract ? (cast type : ScriptedAbstract).impl : null;
 					if (held != null)
-						Spot.noteAsked([for (piece in held.pieces()) piece.root], compared);
+						Spot.noteAsked(held.outline(), compared);
 				}
 		}
 		return compared.exists(name);
+	}
+
+	/** The members scripts give the word `null` or compare with it, and the revision that was found out at. */
+	var nulled:Null<hxscript.runtime.Nulled> = null;
+
+	var nulledSince:Int = -1;
+
+	/** @return Where the scripts of this world give something the word `null`, or compare it with that. */
+	public function nothings():hxscript.runtime.Nulled {
+		if (nulled == null || nulledSince != revision) {
+			nulledSince = revision;
+			nulled = new hxscript.runtime.Nulled(this);
+		}
+		return nulled;
+	}
+
+	/** What finds out the types in the classes of this world, and the revision that was made for. */
+	var telling:Null<hxscript.runtime.Origins> = null;
+
+	var tellingSince:Int = -1;
+
+	/** @return What finds out the types in the classes of this world. */
+	public function origins():hxscript.runtime.Origins {
+		if (telling == null || tellingSince != revision) {
+			tellingSince = revision;
+			telling = new hxscript.runtime.Origins();
+		}
+		return telling;
+	}
+
+	/** What tells where the scripts take whole numbers alone, and the revision that was made for. */
+	var wrapped:Null<hxscript.runtime.Wrapping> = null;
+
+	var wrappedSince:Int = -1;
+
+	/** @return What tells which calculations of this world wrap that Haxe makes a `Float` of. */
+	public function wrapping():hxscript.runtime.Wrapping {
+		if (wrapped == null || wrappedSince != revision) {
+			wrappedSince = revision;
+			wrapped = new hxscript.runtime.Wrapping(this);
+		}
+		return wrapped;
 	}
 
 	/** Callbacks run once `start` finishes; returning false removes the callback. */

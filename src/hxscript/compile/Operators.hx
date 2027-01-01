@@ -52,21 +52,97 @@ class Operators {
 			case _:
 		}
 
-		var terms:Array<Term> = [body.value(a)];
+		var meant:Null<Kind> = body.abstracts.promoted(op, want);
+		var terms:Array<Term> = [body.value(a, meant)];
 		var mark:Int = body.out.length;
-		terms.push(body.value(b, op == '==' || op == '!=' ? terms[0].kind : null));
+		terms.push(body.value(b, op == '==' || op == '!=' || ORDERS.exists(op) && Types.isAbstract(terms[0].kind) ? terms[0].kind : ORDERS.exists(op) ? null : meant));
+		if ((op == '==' || op == '!=') && ExprTools.isChoice(b))
+			terms[1] = ledInto(terms[1], terms[0].kind);
 		body.keep(terms, 1, mark);
 		body.at = from;
-		return apply(op, terms[0], terms[1]);
+		return between(op, terms, a, b);
+	}
+
+	/**
+	 * Works out an operator between two values that were read from the script, see `apply`.
+	 *
+	 * @param op An operator that only works on values.
+	 * @param terms The values.
+	 * @param a What the first was written as.
+	 * @param b What the second was written as.
+	 * @return What comes out.
+	 */
+	public function between(op:String, terms:Array<Term>, a:Expr, b:Expr):Term {
+		if (op != '+' && !NUMBERS.exists(op) || Types.isAbstract(terms[0].kind) || Types.isAbstract(terms[1].kind))
+			return apply(op, terms[0], terms[1]);
+
+		var numbers:Array<Term> = [counted(terms[0], a), counted(terms[1], b)];
+		if (op != '%' && isHashed(numbers, a))
+			return body.helper('${op == '+' ? 'add' : NUMBERS.get(op)}Bits', [for (term in numbers) body.convert.open(term)], KFloat);
+		return apply(op, numbers[0], numbers[1], isPast(numbers, a));
+	}
+
+	/**
+	 * @param terms What is calculated with.
+	 * @param e What the first of that was written as.
+	 * @return Whether one of them has a fraction to Haxe, and only the bits of what comes out are wanted.
+	 */
+	function isHashed(terms:Array<Term>, e:Expr):Bool {
+		return Lambda.exists(terms, isFloat) && !Lambda.exists(terms, term -> Types.solid(term.kind) == KText) && body.isHashed(e);
+	}
+
+	/**
+	 * @param terms What is calculated with.
+	 * @param e What the first of that was written as.
+	 * @return Whether what comes out goes past what an `Int` holds, though neither is known to have a fraction.
+	 */
+	public function isPast(terms:Array<Term>, e:Expr):Bool {
+		var isLoose:Bool = false;
+		for (term in terms)
+			switch (Types.solid(term.kind)) {
+				case KFloat | KText | KAbstract(_, _): return false;
+				case KInt: isLoose = isLoose || !term.isSure;
+				case _: isLoose = true;
+			}
+		return isLoose && body.goesPast(e);
+	}
+
+	/**
+	 * @param term A value that is calculated with.
+	 * @param e What it was written as.
+	 * @return It as a number with a fraction, where only the rest of the script tells that it is one: a whole number may have
+	 *         been put there, see `Origin`. Any other stays what it is.
+	 */
+	public function counted(term:Term, e:Expr):Term {
+		var isLeftOpen:Bool = switch (Types.solid(term.kind)) {
+			case KUnknown | KOpen(_): true;
+			case KInt: !term.isSure;
+			case _: false;
+		}
+		var told:Null<Kind> = isLeftOpen ? body.told(e, true) : null;
+		return told != null && Types.solid(told) == KFloat ? term.as(told, false) : term;
+	}
+
+	/**
+	 * @param term A choice that is compared with a value of an abstract.
+	 * @param kind What that is.
+	 * @return It as a value of the same abstract, where only another one leads there that this is made from. Haxe goes that way
+	 *         with everything but numbers and truth values.
+	 */
+	function ledInto(term:Term, kind:Kind):Term {
+		var from:Kind = Types.solid(term.kind);
+		return !Types.isAbstract(kind) || Types.isAbstract(from) || Types.isBasic(from) || from.match(KNothing | KNever | KUnknown | KAny | KSealed)
+			|| body.abstracts.fits(from, kind) != Yes ? term : body.convert.to(term, kind);
 	}
 
 	/**
 	 * @param op An operator that only works on values.
 	 * @param a What stands before it.
 	 * @param b What stands behind it.
+	 * @param isPast Whether what comes out goes past what an `Int` holds, see `isPast`.
 	 * @return What comes out.
 	 */
-	public function apply(op:String, a:Term, b:Term):Term {
+	public function apply(op:String, a:Term, b:Term, isPast:Bool = false):Term {
 		a = operand(a);
 		b = operand(b);
 		if (a.kind == KNever || b.kind == KNever)
@@ -78,7 +154,7 @@ class Operators {
 				return made;
 		}
 
-		return plainly(op, a, b);
+		return plainly(op, a, b, isPast);
 	}
 
 	/** @return A value that is calculated with, as a number or a text when its type parameter is constrained to such. */
@@ -90,8 +166,10 @@ class Operators {
 	}
 
 	/** Works out an operator on values none of which is an abstract's, or whose abstract does not say anything about it. */
-	public function plainly(op:String, a:Term, b:Term):Term {
+	public function plainly(op:String, a:Term, b:Term, isPast:Bool = false):Term {
 		return switch (op) {
+			case '+' if (isPast): body.helper('addPast', [body.convert.open(a), body.convert.open(b)], Types.isAnything(a.kind) || Types.isAnything(b.kind) ? KAny : KUnknown, false);
+			case '-' | '*' | '%' if (isPast): body.helper('${NUMBERS.get(op)}Past', [body.convert.open(a), body.convert.open(b)], KUnknown, false);
 			case '+': sum(a, b);
 			case '-' | '*' | '%': number(op, a, b);
 			case '/': body.make(EBinop('/', broken(a).e, broken(b).e), KFloat);
@@ -99,7 +177,7 @@ class Operators {
 			case '==': equal(a, b);
 			case '!=': not(equal(a, b));
 			case '<' | '>' | '<=' | '>=': order(op, a, b);
-			case '...': body.make(ENew('@IntIterator', [body.convert.to(a, KInt).e, body.convert.to(b, KInt).e]), KHost('IntIterator', []));
+			case '...': body.make(ENew('@IntIterator', [body.convert.to(a, KInt, true).e, body.convert.to(b, KInt, true).e]), KHost('IntIterator', []));
 			case _: throw new Unsupported('the operator $op', body.at);
 		}
 	}
@@ -134,9 +212,12 @@ class Operators {
 		if (isFirmNumber(x) && isFirmNumber(y))
 			return native('+', x, y);
 
-		var gives:Kind = Types.isAnything(a.kind) || Types.isAnything(b.kind) ? KAny : numberOf(a, b);
+		var isJoined:Bool = Types.solid(a.kind) == KText || Types.solid(b.kind) == KText;
+		var gives:Kind = isJoined ? KText : Types.isAnything(a.kind) || Types.isAnything(b.kind) ? KAny : numberOf(a, b);
 		a = body.convert.open(a);
 		b = body.convert.open(b);
+		if (isJoined)
+			return body.helper('addText', [a, b], gives, false);
 		return body.helper(isFloat(a) || isFloat(b) ? 'addBroken' : 'add', [a, b], gives, false);
 	}
 
@@ -311,14 +392,16 @@ class Operators {
 	/** Reads `??`. */
 	function otherwise(a:Expr, b:Expr, want:Null<Kind>):Term {
 		var from:Position = body.at;
-		var first:Term = body.value(a, want == null ? null : Types.nullable(want));
+		var first:Term = body.branch(a, want == null ? null : Types.nullable(want));
 		body.at = from;
 		if (first.kind == KNever || first.isSure && Types.isBasic(first.kind))
 			return first;
 
+		if (want != null && Types.isAbstract(want) && !Types.isAbstract(first.kind) && first.kind != KNothing)
+			want = null;
 		var held:Term = body.hold(first);
 		var second:Null<Term> = null;
-		var out:Array<Expr> = body.aside(() -> second = body.value(b, want ?? Types.solid(first.kind)));
+		var out:Array<Expr> = body.aside(() -> second = body.branch(b, want ?? Types.solid(first.kind)));
 		body.at = from;
 		if (first.kind == KNothing)
 			held = held.as(KNever, true);
@@ -379,7 +462,13 @@ class Operators {
 				return made;
 		}
 
-		return alone(op, given);
+		if (op != '-')
+			return alone(op, given);
+
+		given = counted(given, e);
+		if (isHashed([given], e))
+			return body.helper('negateBits', [body.convert.open(given)], KFloat);
+		return isPast([given], e) ? body.helper('negatePast', [body.convert.open(given)], KUnknown, false) : alone(op, given);
 	}
 
 	/** Works out an operator before one value, on what lies underneath one of an abstract. */
@@ -395,7 +484,7 @@ class Operators {
 	/** @return A number the other way around, which is 0 and not -0 for one that may be null and is. */
 	function negative(term:Term):Term {
 		if (isFloat(term) && term.kind.match(KNull(_)))
-			return body.helper('negate', [term], KFloat, false);
+			return body.helper('negateBroken', [term], KFloat);
 
 		var firmed:Term = body.convert.firm(term);
 		if (isFirmNumber(firmed))

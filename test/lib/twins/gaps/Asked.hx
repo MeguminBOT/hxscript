@@ -7,7 +7,6 @@ class Asked {
 	static var known = [];
 	static var texts = [];
 
-	@:judges(cpp, hl)
 	public static function beforeTheFirst():Void {
 		var cache = [];
 		if (cache[3] == null)
@@ -29,7 +28,6 @@ class Asked {
 		Say.that(third[3] == null);
 	}
 
-	@:judges(cpp, hl)
 	public static function ofTruthValues():Void {
 		var seen = [];
 		if (seen[2] == null)
@@ -39,7 +37,6 @@ class Asked {
 		Say.that(seen[7] == null);
 	}
 
-	@:judges(cpp, hl)
 	public static function ofVariablesOfClasses():Void {
 		Say.that(fib(12));
 		known[15] = 1;
@@ -58,7 +55,6 @@ class Asked {
 		return known[n];
 	}
 
-	@:judges(cpp, hl)
 	public static function inTheirPlace():Void {
 		var a:Array<Null<Int>> = [1];
 		Say.that(a[5] ?? 7);
@@ -78,7 +74,6 @@ class Asked {
 		Say.that(d);
 	}
 
-	@:judges(cpp, hl)
 	public static function chosenBy():Void {
 		var a:Array<Null<Int>> = [1];
 		Say.that(switch (a[5]) { case null: "nothing"; case 0: "zero"; case _: "other"; });
@@ -89,7 +84,6 @@ class Asked {
 		Say.that(b);
 	}
 
-	@:judges(cpp, hl)
 	public static function ofObjects():Void {
 		var a:Array<String> = ["a"];
 		var b:Array<Array<Int>> = [[1]];
@@ -113,7 +107,6 @@ class Asked {
 		Say.that(b[5]?.length);
 	}
 
-	@:judges(cpp, hl)
 	public static function onAGrid():Void {
 		var g = [[1, 1], [1, 0]];
 		Say.that(around(g, 0, 0));
@@ -148,7 +141,6 @@ class Asked {
 		return n;
 	}
 
-	@:judges(cpp, hl)
 	public static function handedOn():Void {
 		var a:Array<Null<Int>> = [1];
 		var b = [1];

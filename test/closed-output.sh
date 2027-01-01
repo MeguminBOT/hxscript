@@ -2,8 +2,11 @@
 # Checks that a script's error does not end a program whose output is closed, as that of a game started
 # without a console is.
 #
-#   sh test/closed-output.sh              every supported target whose runtime is installed
+#   sh test/closed-output.sh              every supported target
 #   sh test/closed-output.sh cpp neko     just those
+#
+# `cppia` and `hl-bytecode` are programs that compile their scripts, on hxcpp and on HashLink, and have a compiled one
+# fail as well. A program on HashLink is one made through C. `hlvm`, python and java are checked only when they are named.
 #
 # Such a program cannot say anything, so it answers with its exit code, which is 42 when it went on after the
 # error. Each is run with its output open first, so that one that is broken either way does not count as
@@ -23,34 +26,43 @@ have() {
 	command -v "$1" >/dev/null 2>&1
 }
 
-present() {
-	echo cpp
-	have node && echo js
-	have neko && echo neko
-	[ -x "$HL/hl.exe" ] || have hl && echo hl
-	return 0
-}
+SUPPORTED="cpp cppia hl hl-bytecode js neko"
 
 build() {
 	case "$1" in
 		cpp) set -- -cpp "$WORK/cpp" ;;
+		cppia) set -- -D hxs_compiled -D scriptable -D hxscript_cppia -dce no -cpp "$WORK/cppia" ;;
+		hl) set -- -D hxscript_hl -D hxscript_no_jit -D hl-ver=1.16.0 -D no-compilation -hl "$WORK/hl/main.c" ;;
+		hl-bytecode) set -- -D hxs_compiled -D hxscript_hl -D hl-ver=1.16.0 -D no-compilation -hl "$WORK/hl-bytecode/main.c" ;;
 		js) set -- -js "$WORK/closed.js" ;;
 		neko) set -- -neko "$WORK/closed.n" ;;
 		python) set -- -python "$WORK/closed.py" ;;
-		hl) set -- -hl "$WORK/closed.hl" ;;
+		hlvm) set -- -hl "$WORK/closed.hl" ;;
 		java) set -- --jvm "$WORK/closed.jar" ;;
 	esac
 
-	haxe test/lib/host.hxml -main ClosedOutput "$@"
+	HLPATH="$HL" haxe test/lib/host.hxml -main ClosedOutput "$@" || return 1
+
+	for lib in libhl.dll libhl.so libhl.dylib; do
+		for made in hl hl-bytecode; do
+			if [ -d "$WORK/$made" ] && [ -f "$HL/$lib" ]; then cp "$HL/$lib" "$WORK/$made/" || return 1; fi
+		done
+	done
+}
+
+# hxcpp and HashLink's own tool append .exe on Windows only.
+binary() {
+	if [ -x "$1.exe" ]; then echo "$1.exe"; else echo "$1"; fi
 }
 
 runner() {
 	case "$1" in
-		cpp) if [ -x "$WORK/cpp/ClosedOutput.exe" ]; then echo "$WORK/cpp/ClosedOutput.exe"; else echo "$WORK/cpp/ClosedOutput"; fi ;;
+		cpp|cppia) binary "$WORK/$1/ClosedOutput" ;;
+		hl|hl-bytecode) binary "$WORK/$1/main" ;;
 		js) echo "node $WORK/closed.js" ;;
 		neko) echo "neko $WORK/closed.n" ;;
 		python) echo "python -X utf8 $WORK/closed.py" ;;
-		hl) if have hl; then echo "hl $WORK/closed.hl"; else echo "$HL/hl.exe $WORK/closed.hl"; fi ;;
+		hlvm) if have hl; then echo "hl $WORK/closed.hl"; else echo "$HL/hl.exe $WORK/closed.hl"; fi ;;
 		java) echo "java -jar $WORK/closed.jar" ;;
 	esac
 }
@@ -78,7 +90,7 @@ say() {
 
 echo "a script's error in a program whose output is closed"
 
-for target in ${*:-$(present)}; do
+for target in ${*:-$SUPPORTED}; do
 	if ! build "$target" > "$WORK/$target.log" 2>&1; then
 		if excused closed-output "$target, *"; then
 			echo "  known $target: does not build"

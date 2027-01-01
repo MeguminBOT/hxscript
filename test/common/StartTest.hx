@@ -102,6 +102,6 @@ class Late { public static var y:Int = 6; }';
 
 	public static function main():Void {
 		run();
-		TestCase.finish();
+		TestCase.exit();
 	}
 }

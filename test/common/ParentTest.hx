@@ -47,6 +47,7 @@ class ParentTest {
 		var script:Script = new Script(body, 'parent');
 
 		script.interp.parent = host;
+		script.onProgramError = function(e:haxe.Exception):Void TestCase.bad(body, e.message);
 		script.start();
 
 		return host;
@@ -56,11 +57,12 @@ class ParentTest {
 		var host:Host = new Host();
 		var script:Script = new Script(body, 'parent');
 
+		var failure:Null<String> = null;
 		script.interp.parent = host;
-		script.onProgramError = function(e:haxe.Exception):Void {};
+		script.onProgramError = function(e:haxe.Exception):Void failure = e.message;
 		script.start();
 
-		return Std.string(script.variables.get('res'));
+		return failure ?? Std.string(script.variables.get('res'));
 	}
 
 	public static function run():Void {
@@ -100,23 +102,16 @@ class ParentTest {
 		eq('an anonymous parent writes', Std.string(Reflect.field(written, 'a')), '9');
 
 		var bare:Script = new Script('res = nothingNamedThis;', 'bare');
-		var threw:Bool = false;
-		bare.onProgramError = function(e:haxe.Exception):Void threw = true;
+		var said:String = 'nothing';
+		bare.onProgramError = function(e:haxe.Exception):Void said = e.message;
 		bare.start();
-		ok('an unknown name still fails with no parent', threw);
-
-		var missing:Script = new Script('res = notAFieldOfHost;', 'missing');
-		var alsoThrew:Bool = false;
-		missing.interp.parent = new Host();
-		missing.onProgramError = function(e:haxe.Exception):Void alsoThrew = true;
-		missing.start();
-		ok('an unknown name still fails with one', alsoThrew);
+		eq('an unknown name still fails with no parent', said, 'Unknown identifier: nothingNamedThis');
+		eq('an unknown name still fails with one', result('res = notAFieldOfHost;'), 'Unknown identifier: notAFieldOfHost');
 
 		eq('a parent method can be called', result('res = greet();'), 'hello from host');
 		eq('a parent method as a value', result('res = greet == null ? "no" : "yes";'), 'yes');
 		eq('a getter-only property is read', result('res = doubled;'), '20');
 		eq('a setter-only property is written', on('clamped = 3;').clamped, 3);
-		eq('an unknown name is still unknown', result('res = notAFieldOfHost;'), 'null');
 	}
 
 	static function main():Void {

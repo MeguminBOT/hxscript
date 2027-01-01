@@ -9,14 +9,17 @@ class Slot {
 	/** What was told, or null. */
 	public var kind(default, null):Null<Kind> = null;
 
-	/** What was put there first, where somebody asked for that: a number or a truth value, which is told no other way. */
+	/** What is put there first, where that is something nothing else is told of: a number, a text and the like. */
 	var first:Null<Kind> = null;
+
+	/** What that was when it was read before. */
+	var before:Null<Kind> = null;
 
 	/** Whether somebody asked. */
 	var isAsked:Bool = false;
 
 	/** The function that makes what it belongs to, as it is read now. */
-	public var frame:Null<Frame> = null;
+	var frame:Null<Frame> = null;
 
 	var world:Null<World>;
 
@@ -35,6 +38,13 @@ class Slot {
 		this.world = world;
 		if (world != null)
 			any = true;
+	}
+
+	/** Takes note of that what it belongs to is read, once more or for the first time. */
+	public function start(frame:Frame):Void {
+		this.frame = frame;
+		before = first ?? before;
+		first = null;
 	}
 
 	/** @return What is known so far of the answer it stands for, by what the function has answered up to here. */
@@ -61,15 +71,21 @@ class Slot {
 				kind = given;
 			return;
 		}
-		if (isAsked && first == null && given.match(KInt | KFloat | KBool | KNull(KInt | KFloat | KBool))) {
+		if (first == null && !Types.isVague(given) && !given.match(KAny | KSealed | KNothing | KNever | KVoid | KCaught(_) | KType(_))) {
 			first = given;
-			again();
-			return;
+			if (isAsked && (before == null || !Types.same(first, before)))
+				again();
 		}
 		if (kind != null || !world.isLearning || !(Types.holdsAbstract(given) || Types.holdsOpen(given)) || Types.leadsTo(given, this))
 			return;
 		kind = given;
 		again();
+	}
+
+	/** Takes note of what the rest of the script tells of it, where that is of an abstract or holds such values. */
+	public function foretell(given:Null<Kind>):Void {
+		if (kind == null && given != null && Types.holdsAbstract(given) && !Types.isOpen(given) && !Types.holdsOpen(given))
+			kind = given;
 	}
 
 	/** Has what it belongs to read once more. */
@@ -80,10 +96,10 @@ class Slot {
 			world.relearn();
 	}
 
-	/** @return The number or the truth value that is put there first, or null when that is something else or not known yet. */
+	/** @return What is put there first, or null when that is not known yet. */
 	public function begun():Null<Kind> {
 		isAsked = true;
-		return first;
+		return first ?? before;
 	}
 }
 #end

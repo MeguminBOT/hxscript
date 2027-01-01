@@ -4,6 +4,7 @@ package hxscript.compile;
 import haxe.ds.ObjectMap;
 import hxscript.syntax.Expr;
 import hxscript.syntax.ExprTools;
+import hxscript.syntax.Outline;
 import hxscript.syntax.Spot;
 
 /** A local while its function is made ready. */
@@ -115,31 +116,26 @@ class Frame {
 
 	/**
 	 * @param e An expression.
-	 * @param pieces What is written for the members of the class.
+	 * @param outline What is written for the members of the class.
 	 * @return Where it is written, or null for one that was made here.
 	 */
-	public function placeOf(e:Expr, pieces:Array<Piece>):Null<Spot> {
+	public function placeOf(e:Expr, outline:Outline):Null<Spot> {
+		e = meant.get(e) ?? e;
+		var at:Null<Spot> = outline.find(e);
+		if (at != null)
+			return at;
+
 		if (around == null) {
 			around = new ObjectMap();
 			if (root != null)
 				enclose(root);
-			for (piece in pieces)
-				switch (piece.root.e) {
-					case EFunction(_, inner, _, _, _) | EVar(_, _, inner, _, _, _, _): around.set(inner, piece.root);
-					case _:
-				}
 		}
 
-		var path:Array<Expr> = [meant.get(e) ?? e];
-		var outer:Null<Expr> = around.get(path[0]);
-		while (outer != null) {
-			path.push(outer);
-			outer = around.get(outer);
+		function placed(e:Expr):Spot {
+			var outer:Null<Expr> = around.get(e);
+			return outline.find(e) ?? new Spot(e, outer == null ? null : placed(outer));
 		}
-		if (path.length == 1)
-			return null;
-		path.reverse();
-		return new Spot(path);
+		return around.exists(e) ? placed(e) : null;
 	}
 
 	function enclose(e:Expr):Void {
