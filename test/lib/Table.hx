@@ -296,11 +296,11 @@ class Table {
 		if (row.status == 'killed')
 			return 'ends the process';
 
-		var want:String = Conformance.flat(question.want);
+		var want:String = Shell.flat(question.want);
 		if (row.value != want)
 			return 'answers ' + row.value + (row.note == '' ? '' : ' [${row.note}]');
 
-		if (row.note != Conformance.flat(question.said ?? '') && !StringTools.startsWith(want, 'threw '))
+		if (row.note != Shell.flat(question.said ?? '') && !StringTools.startsWith(want, 'threw '))
 			return 'reports ' + (row.note == '' ? 'nothing, and not ${question.said}' : row.note);
 
 		if (!column.compiled)

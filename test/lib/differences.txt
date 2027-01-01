@@ -85,7 +85,7 @@ inheritance/private static of the subclass read by the base through its name|a m
 inheritance/interp named in a base method|interp is the interpreter of a script|does not compile
 host statics/unknown static of a host class|a member that does not exist reads null|does not compile
 host statics/assigning to an inline constant|an inline constant can be assigned, for scripts only|does not compile
-statics/static of a class whose module threw at start is still found|a module that fails to start leaves its class usable|does not compile
+statics/static of a class whose module threw at start is still found|a module that fails to start leaves its class usable|ends the program as it starts
 statics/static method rebound and called at once|a method can be given another function|does not compile
 statics/plain static method rebound|a method can be given another function|does not compile
 statics/plain instance method rebound|a method can be given another function|does not compile
@@ -157,6 +157,6 @@ nulls/in a list of truth values, put in and written|null in a list of truth valu
 functions/ten arguments, a function nobody knows the type of|HashLink hands at most nine arguments on to such a function, a script all of them|1 2 3 4 5 6 7 8 9 10 on hxcpp, threw Too many arguments on HashLink
 functions/ten arguments, called through Reflect|HashLink hands at most nine arguments on to such a function, a script all of them|1 2 3 4 5 6 7 8 9 10 on hxcpp, threw Too many arguments on HashLink
 functions/ten arguments, an object made through Type|HashLink hands at most nine arguments on to such a function, a script all of them|55 on hxcpp, threw Too many arguments on HashLink
-functions/twelve arguments for the host, through Reflect|HashLink hands at most nine arguments on to such a function, a script all of them|78 on hxcpp, threw Too many arguments on HashLink
+functions/twelve arguments for the host, through Reflect|HashLink hands at most nine arguments on to such a function, a script all of them|650 on hxcpp, threw Too many arguments on HashLink
 script arrays/a Dynamic that is no array|something else out of a Dynamic is refused where an array is declared, as on HashLink|kept true on hxcpp, refused on HashLink
 script arrays/a Dynamic structure put in an array field|something else out of a Dynamic is refused where an array is declared, as on HashLink|kept 5 on hxcpp, refused on HashLink

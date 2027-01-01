@@ -352,7 +352,7 @@ class Hint {
 
 		var cls:Class<Dynamic> = Type.getClass(o);
 		if (cls != null)
-			named = Type.getClassName(cls);
+			named = #if (hxscript_cppia || hxscript_hl) hxscript.compile.Built.writtenAs(Type.getClassName(cls)) #else Type.getClassName(cls) #end;
 		if (named != null)
 			return named;
 

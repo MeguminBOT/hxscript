@@ -45,9 +45,17 @@ private class Unsaid {
 	/** The way as a text. */
 	public final key:String;
 
-	/** @param way The way to it, which is that to what a list or a map holds when none is given. */
-	public function new(path:Array<String>, ?way:Array<Null<String>>) {
+	/** Whether its type has null on top, so that null says nothing of it but where Haxe makes it one type with something else. */
+	public final isUnder:Bool;
+
+	/**
+	 * @param path See the field.
+	 * @param way The way to it, which is that to what a list or a map holds when none is given.
+	 * @param isUnder See the field.
+	 */
+	public function new(path:Array<String>, ?way:Array<Null<String>>, isUnder:Bool = false) {
 		this.path = path;
+		this.isUnder = isUnder;
 		isVector = path[path.length - 1] == 'Vector';
 		isMap = path[path.length - 1] == 'Map';
 		this.way = way ?? [null];
@@ -71,12 +79,17 @@ private class Unsaid {
 
 	/** @return The same in what holds what was followed so far. */
 	public function within(step:Null<String>):Unsaid {
-		return new Unsaid(path, [step].concat(way));
+		return new Unsaid(path, [step].concat(way), isUnder);
 	}
 
 	/** @return The same in what that way leads to first. */
 	public function nearer():Unsaid {
-		return new Unsaid(path, way.slice(1));
+		return new Unsaid(path, way.slice(1), isUnder);
+	}
+
+	/** @return The same with null on top. */
+	public function under():Unsaid {
+		return isUnder ? this : new Unsaid(path, way, true);
 	}
 
 	/** @return The step to an argument of a function. */
@@ -115,8 +128,11 @@ private class Unsaid {
 	}
 }
 
-/** A way to something in a type, as `Unsaid.way` has it, and the path of the list or the map that holds it where the last step goes into one. */
-private typedef Reached = {way:Array<Null<String>>, path:Array<String>};
+/**
+ * A way to something in a type, as `Unsaid.way` has it, the path of the list or the map that holds it where the last step goes into one, and whether
+ * null is on top of it there.
+ */
+private typedef Reached = {way:Array<Null<String>>, path:Array<String>, isUnder:Bool};
 
 /** What makes an object or a value of an enum: its type as a function, and what that gets. */
 private typedef Making = {t:CType, args:Array<Expr>};
@@ -834,7 +850,7 @@ class Origin {
 			case _:
 		}
 
-		var kept:Dynamic = reader.imports.kept(name);
+		var kept:Dynamic = reader.valueImported(name);
 		if (!(kept is Reference))
 			return null;
 		return switch ((cast kept : Reference)) {
@@ -918,7 +934,7 @@ class Origin {
 				var t:Null<CType> = expected(at, name);
 				if (t != null)
 					return makesValue(given(t) ?? t) ? opening(t) : null;
-				var kept:Dynamic = reader.imports.kept(name);
+				var kept:Dynamic = reader.valueImported(name);
 				return kept is Reference && (cast kept : Reference).match(REnumValue(_, _)) ? opening(imported(name)) : null;
 			case EField(owner, name, _):
 				var type:Dynamic = typeBy(at, owner);
@@ -1231,7 +1247,7 @@ class Origin {
 		}
 		begin(followed, mark);
 		var t:Null<CType> = soonest([
-			() -> what.isItself() && mayBeLeftOut(arg) ? NOTHING : null,
+			() -> what.isItself() && !what.isUnder && mayBeLeftOut(arg) ? NOTHING : null,
 			() -> earliest(look -> usesOf(arg, by, look), use -> toldIn(use, isNamed(arg.name), what)),
 			() -> handledAs(by, what.within(Unsaid.argument(place)))
 		]);
@@ -1726,6 +1742,21 @@ class Origin {
 		}
 	}
 
+	/** @return The type of what is in a map where something is put into that by its key, or null anywhere else. Reading it has null on top of that. */
+	function putByKey(at:Spot):Null<CType> {
+		if (at.isWhole)
+			return null;
+
+		var by:Spot = at.out(1);
+		return switch (by.e.e) {
+			case EBinop('=', {e: EArray(owner, _)}, v) if (v == at.e):
+				var on:Null<CType> = solid(of(by.at(owner)));
+				var t:Null<CType> = isOfMap(on) ? held(on) : null;
+				TypeParams.isName(t) ? null : t;
+			case _: null;
+		}
+	}
+
 	/** @return What is handed on to something that is put somewhere: the type of that, but none where a function of an abstract or a map takes it. */
 	function assignedTo(target:Spot):Null<CType> {
 		return switch (target.e.e) {
@@ -1975,7 +2006,7 @@ class Origin {
 		if (at.isWhole)
 			return null;
 		if (what.isItself())
-			return toldAt(at, isSame);
+			return toldAt(at, isSame, what.isUnder);
 
 		if (what.way.length > Unsaid.FARTHEST)
 			return LEFT;
@@ -2015,8 +2046,8 @@ class Origin {
 					ofElement(by, e -> switch (e.e) {
 						case EArray(owner, _): isSame(owner);
 						case _: false;
-					}, what);
-			case EField(owner, f, _) if (owner == at.e):
+					}, what, what.isMap && (by.isWhole || !by.out(1).e.e.match(EBinop('=', _ == by.e => true, _))));
+			case EField(owner, f, maybe) if (owner == at.e):
 				if (what.isGiven())
 					byParameter(by, f, isSame, what);
 				else if (what.isHeld())
@@ -2025,12 +2056,11 @@ class Origin {
 					ofElement(by, e -> switch (e.e) {
 						case EField(owner, name, _): name == f && isSame(owner);
 						case _: false;
-					}, what);
+					}, what, maybe == true);
 				else
 					f == 'bind' ? ofBound(by, what) : null;
 			case ECall(callee, args) if (callee == at.e && !what.isHeld()): what.isGiven() ? LEFT : ofCalled(by, args, what);
-			case EFor(_, over, _) if (over == at.e): stepped(at, what);
-			case EBinop('in', _, over) if (over == at.e): stepped(at, what);
+			case EFor(_, over, _) | EBinop('in', _, over) if (over == at.e): stepped(at, what.way[0] == 'next' ? what.nearer().nearer().within(null) : what);
 			case EFor(_, _, body) | EForGen(_, body) | EWhile(_, body) | EDoWhile(_, body) if (body == at.e):
 				var list:Null<Spot> = gatheredBy(at);
 				list == null ? null : toldIn(list, e -> e == list.e, what.within(null));
@@ -2042,9 +2072,9 @@ class Origin {
 			case EBinop('??', a, b): wantedThere() ?? saidAmong(by, [() -> saidByValue(by.at(a == at.e ? b : a), what), () -> onwards()]);
 			case EBinop('=>', _, v) if (v == at.e): onwards();
 			case ETernary(test, _, _) | EIf(test, _, _) | ESwitch(test, _, _) if (test != at.e):
-				wantedThere() ?? besideBranch(at, what, one -> saidByValue(by.at(one), what));
+				wantedThere() ?? besideBranch(at, what, isSame, one -> saidByValue(by.at(one), what));
 			case ESwitch(_, cases, _): byPatterns(by, cases, what);
-			case ETry(_, _, _, _, _): wantedThere() ?? besideBranch(at, what, one -> saidByValue(by.at(one), what));
+			case ETry(_, _, _, _, _): wantedThere() ?? besideBranch(at, what, isSame, one -> saidByValue(by.at(one), what));
 			case EBlock(list):
 				if (by.isWhole || list[list.length - 1] != at.e)
 					null;
@@ -2056,7 +2086,7 @@ class Origin {
 					if (i == parts.length)
 						return toldIn(by, e -> e == by.e, what.within(null));
 					return parts[i] == at.e ? null : saidByValue(by.at(parts[i]), what);
-				}, true);
+				});
 			case ECall(callee, args) if (callee != at.e): wantedThere() ?? asArgument(by, callee, args.indexOf(at.e), what);
 			case ENew(path, args): asMade(by, path, args, at.e, what);
 			case EReturn(_): wantedThere() ?? asAnswer(by, what);
@@ -2121,10 +2151,12 @@ class Origin {
 	 * @param at Where that stands.
 	 * @param isSame Whether an expression is one like it.
 	 * @param what What is looked for in the list or the map.
+	 * @param isAbsent Whether it may be missing, so that what is read has null on top.
 	 * @return What is told there, as `toldBy` takes it: where the list is what is looked for, by what is done with it.
 	 */
-	function ofElement(at:Spot, isSame:Expr->Bool, what:Unsaid):Null<CType> {
-		return toldIn(at, isSame, what.nearer());
+	function ofElement(at:Spot, isSame:Expr->Bool, what:Unsaid, isAbsent:Bool = false):Null<CType> {
+		var one:Unsaid = what.nearer();
+		return toldIn(at, isSame, isAbsent && one.isItself() ? one.under() : one);
 	}
 
 	/** @return The same where what is followed is a function that is called. What is done with its answer is told behind what it gets. */
@@ -2194,7 +2226,10 @@ class Origin {
 
 		/** Another one of what is in it: one read from it tells nothing. */
 		function other(at:Spot):Null<CType> {
-			return at.e.e.match(EArray(isSame(_) => true, _)) ? null : saidByValue(at, what.nearer());
+			return switch (at.e.e) {
+				case EArray(isSame(_) => true, _) | ECall({e: EField(isSame(_) => true, 'get' | 'pop' | 'shift' | 'first' | 'last', _)}, _): null;
+				case _: saidByValue(at, what.nearer());
+			}
 		}
 
 		function onwards():Null<CType> {
@@ -2204,8 +2239,9 @@ class Origin {
 		var isItsOwn:Bool = what.isHere() && isMemberOf(CTPath(what.path, null), f);
 		return switch (f) {
 			case 'copy' | 'slice' | 'splice': onwards();
-			case 'pop' | 'shift' | 'first' | 'last' | 'next' if (args.length == 0): ofElement(call, e -> e == call.e, what);
-			case 'get' if (args.length == 1): ofElement(call, e -> e == call.e, what);
+			case 'next' if (args.length == 0): ofElement(call, e -> e == call.e, what);
+			case 'pop' | 'shift' | 'first' | 'last' if (args.length == 0): ofElement(call, e -> e == call.e, what, true);
+			case 'get' if (args.length == 1): ofElement(call, e -> e == call.e, what, true);
 			case 'iterator' if (args.length == 0): iterated(call, what);
 			case _ if (args.length == 0): isItsOwn ? null : asOwner(call, at, f, args, what);
 			case 'remove' if (what.isMap && what.isHere()): null;
@@ -2214,7 +2250,9 @@ class Origin {
 			case 'concat': saidAmong(call, [() -> saidByValue(call.at(args[0]), what), onwards]);
 			case 'filter': askedBy(call.at(args[0]), 0, what.nearer()) ?? onwards();
 			case 'map' | 'sort': askedBy(call.at(args[0]), 0, what.nearer());
-			case 'iter' | 'exists' | 'foreach' | 'find' | 'findIndex' | 'count' | 'flatMap' | 'fold' if (isFunction(args[0])):
+			case 'find' if (isFunction(args[0])):
+				saidAmong(call, [() -> askedBy(call.at(args[0]), 0, what.nearer()), () -> ofElement(call, e -> e == call.e, what, true)]);
+			case 'iter' | 'exists' | 'foreach' | 'findIndex' | 'count' | 'flatMap' | 'fold' if (isFunction(args[0])):
 				askedBy(call.at(args[0]), 0, what.nearer());
 			case _: isItsOwn ? null : asOwner(call, at, f, args, what);
 		}
@@ -2312,8 +2350,7 @@ class Origin {
 		var by:Spot = at.out(1);
 		return switch (by.e.e) {
 			case EFor(_, _, _) | EBinop('in', _, _): stepped(at, what);
-			case EField(_, 'next', _): ofElement(by.out(1), e -> e == by.out(1).e, what);
-			case _: LEFT;
+			case _: toldIn(at, e -> e == at.e, what.nearer().within(Unsaid.ANSWER).within('next'));
 		}
 	}
 
@@ -2420,7 +2457,7 @@ class Origin {
 		var t:Null<CType> = memberGiven(path, f, [for (name in names) CTPath(['Dynamic'], [CTNamed(name, ANY)])]);
 		var on = parameterOn(place < 0 ? t : Interp.takenAt(t, place), what.way);
 		var at:Int = on == null ? -1 : names.indexOf(on.name);
-		return at < 0 ? null : into(owner, new Unsaid(what.path, [Unsaid.parameter(path, at)].concat(on.way)));
+		return at < 0 ? null : into(owner, new Unsaid(what.path, [Unsaid.parameter(path, at)].concat(on.way), what.isUnder));
 	}
 
 	/** @return The type parameter that stands on a way into a type, and what is left of the way from there, or null when there is none. */
@@ -2474,10 +2511,10 @@ class Origin {
 						var there:Unsaid = along(to, on.way, what);
 						if (!Spot.isNothing(arg.e))
 							all.push(() -> isLeftOpen(arg, there) ? saidByValue(arg, there) : toldBeside(arg, there));
-						else if (there.isItself())
+						else if (there.isItself() && !there.isUnder)
 							all.push(() -> NOTHING);
 					}
-				case _ if (what.isItself() && Interp.takenAt(t, i).match(CTOpt(_) | CTPath(['Null'], _))):
+				case _ if (what.isItself() && !what.isUnder && Interp.takenAt(t, i).match(CTOpt(_) | CTPath(['Null'], _))):
 					all.push(() -> NOTHING);
 				case _:
 			}
@@ -2507,7 +2544,7 @@ class Origin {
 
 	/** @return What is looked for then in what has it in there. */
 	static inline function along(to:Reached, on:Array<Null<String>>, what:Unsaid):Unsaid {
-		return new Unsaid(on.length > 0 ? what.path : to.path, to.way.concat(on));
+		return new Unsaid(on.length > 0 ? what.path : to.path, to.way.concat(on), what.isUnder || on.length == 0 && to.isUnder);
 	}
 
 	/** @return The ways in a type to a type parameter. */
@@ -2519,7 +2556,7 @@ class Origin {
 
 			switch (Ways.opened(t, reader)) {
 				case CTPath(['Dynamic'], [CTNamed(_ == name => true, _)]):
-					found.push({way: way, path: path});
+					found.push({way: way, path: path, isUnder: t.match(CTPath(['Null'], _) | CTOpt(_))});
 				case CTPath(['Dynamic'] | ['Class'] | ['Enum'], _):
 				case one = CTPath(path, params) if (params != null):
 					var isHolding:Bool = stepIn(one, null) != null;
@@ -2733,7 +2770,8 @@ class Origin {
 			return null;
 
 		begin(followed, mark);
-		var t:Null<CType> = saidBeside(target, all.length, i -> Spot.isNothing(all[i].e) ? NOTHING : saidByValue(all[i], what), true);
+		var t:Null<CType> = saidBeside(target, all.length, i -> !Spot.isNothing(all[i].e) ? saidByValue(all[i], what) : what.isUnder || !what.isItself() ? null : NOTHING,
+			what.isItself());
 		end(followed, mark);
 		return t;
 	}
@@ -2763,7 +2801,7 @@ class Origin {
 	 */
 	function readFrom(at:Spot, what:Unsaid):Null<CType> {
 		var t:Null<CType> = into(at, what);
-		return what.isItself() && mayBeAbsent(at) ? withNull(t) : t;
+		return what.isItself() && !what.isUnder && mayBeAbsent(at) ? withNull(t) : t;
 	}
 
 	/** @return Whether what is read there may be null whatever is put into what it is in. */
@@ -2830,7 +2868,7 @@ class Origin {
 				var first:Spot = by.at(init);
 				var isShared:Bool = (isBrought(init) || standsFor(first) != null) && isLeftOpen(first, what);
 				var t:Null<CType> = isShared ? soonest([() -> firstUse(by, name, what), () -> readFrom(first, what)]) : firstUse(by, name, what);
-				isBegunNull(first, what) ? withNull(t) : t;
+				!what.isUnder && isBegunNull(first, what) ? withNull(t) : t;
 			case EVar(_, null, null, _, _, _, _): firstUse(by, name, what);
 			case _: by.isWhole ? firstUse(by, name, what) : null;
 		}
@@ -2886,26 +2924,28 @@ class Origin {
 	 *
 	 * @param by What they stand in.
 	 * @param all All of them in that order.
-	 * @param at Which of them is followed.
+	 * @param isIt Whether one of them is what is followed, or the same.
 	 * @param tell What another one tells, as `toldBy` takes it.
-	 * @param onwards What is told by what is done with the whole.
+	 * @param onwards What is told by what is done with the whole, which may have null on top.
 	 * @return What is told first, as `toldBy` takes it.
 	 */
-	function saidInTurn(by:Spot, all:Array<Expr>, at:Expr, tell:Expr->Null<CType>, onwards:Void->Null<CType>):Null<CType> {
-		var place:Int = all.indexOf(at);
+	function saidInTurn(by:Spot, all:Array<Expr>, isIt:Expr->Bool, tell:Expr->Null<CType>, onwards:Bool->Null<CType>):Null<CType> {
+		var place:Int = Lambda.findIndex(all, isIt);
 		var isNulled:Bool = false;
-		return saidBeside(by, all.length + 1, function(i:Int):Null<CType> {
-			if (i == all.length)
-				return isNulled ? bare(onwards()) : onwards();
-			if (i == place)
-				return null;
 
-			var t:Null<CType> = tell(all[i]);
-			if (!hasNullBy(by, t))
-				return t;
-			isNulled = true;
-			return i < place ? t : bare(t);
-		}, true);
+		function others():Null<CType> {
+			return saidBeside(by, all.length, function(i:Int):Null<CType> {
+				if (i == place)
+					return null;
+
+				var t:Null<CType> = tell(all[i]);
+				if (!hasNullBy(by, t))
+					return t;
+				isNulled = true;
+				return i < place ? t : bare(t);
+			}, true);
+		}
+		return saidBeside(by, 2, i -> i == 0 ? others() : onwards(isNulled));
 	}
 
 	/** @return Whether something that was told has null at the end of an expression. */
@@ -3000,6 +3040,7 @@ class Origin {
 			case EObject(fields):
 				var field:Null<{name:String, e:Expr}> = what.isItself() ? null : Lambda.find(fields, field -> field.name == what.way[0]);
 				field != null && isBegunNull(at.at(field.e), what.nearer(), deep);
+			case ENew(_, _) | ECall(_, _) if (what.isGiven() && deep < DEEPEST): isMadeNull(at, what, deep + 1);
 			case EIdent(name):
 				switch (at.declaration(name)) {
 					case DVariable(by): begins(by);
@@ -3014,6 +3055,19 @@ class Origin {
 		}
 	}
 
+	/** @return The same for an object or a value of an enum that is made there: by what it gets first that tells of it. */
+	function isMadeNull(at:Spot, what:Unsaid, deep:Int):Bool {
+		var made:Null<Making> = makingOf(at);
+		var parts:Null<Array<{e:Expr, what:Unsaid}>> = made == null ? null : handedIn(made, what);
+		for (part in parts ?? []) {
+			if (isBegunNull(at.at(part.e), part.what, deep))
+				return true;
+			if (!isLeftOpen(at.at(part.e), part.what, deep))
+				return false;
+		}
+		return false;
+	}
+
 	/**
 	 * @param by What makes an object or a value of an enum.
 	 * @param what What is looked for in that.
@@ -3024,7 +3078,7 @@ class Origin {
 		return on == null ? null : [
 			for (i => e in by.args)
 				for (to in waysTo(Interp.takenAt(by.t, i), on.name))
-					{e: e, what: new Unsaid(on.way.length > 0 ? what.path : to.path, to.way.concat(on.way))}
+					{e: e, what: along(to, on.way, what)}
 		];
 	}
 
@@ -3047,7 +3101,7 @@ class Origin {
 			case EParent(e) | EMeta(_, _, e): byPattern(at, whole, e, what);
 			case EBinop('|', a, b): soonest([for (one in [a, b]) () -> byPattern(at, whole, one, what)]);
 			case EIdent('_'): null;
-			case EIdent('null'): what.isItself() ? NOTHING : null;
+			case EIdent('null'): what.isItself() && !what.isUnder ? NOTHING : null;
 			case EIdent('true' | 'false') | EConst(_) | EUnop(_, _, _): what.isItself() ? beside(at.at(pattern)) : null;
 			case EArrayDecl(parts) if (what.way.length > 0 && what.isHeld()):
 				soonest([for (part in parts) () -> byPattern(at, whole, part, what.nearer())]);
@@ -3055,7 +3109,7 @@ class Origin {
 				soonest([
 					for (field in fields)
 						for (to in waysTo(memberGiven(Unsaid.ownerOf(what.way[0]), field.name, markedBy(what.way[0])), '[]'))
-							() -> byPattern(at, whole, field.e, new Unsaid(what.way.length > 1 ? what.path : to.path, to.way.concat(what.nearer().way)))
+							() -> byPattern(at, whole, field.e, along(to, what.nearer().way, what))
 				]);
 			case EObject(fields) if (what.way.length > 0):
 				var field:Null<{name:String, e:Expr}> = Lambda.find(fields, field -> field.name == what.way[0]);
@@ -3115,7 +3169,9 @@ class Origin {
 		}
 		return switch (t) {
 			case CTPath(['Dynamic'], [CTNamed(name, _)]) if (name != UNKNOWN): null;
-			case _: what.isItself() || what.way[what.way.length - 1] != null ? aside(t, known) : t;
+			case _:
+				var told:Null<CType> = what.isItself() || what.way[what.way.length - 1] != null ? aside(t, known) : t;
+				what.isUnder ? solid(told) : told;
 		}
 	}
 
@@ -3126,12 +3182,12 @@ class Origin {
 			case _:
 		}
 		if (what.isItself() && (Spot.isNothing(at.e) || !isLeftOpen(at, what)))
-			return beside(at);
+			return what.isUnder ? bare(beside(at)) : beside(at);
 
 		var made:Null<Making> = what.isGiven() ? makingOf(at) : null;
 		var parts:Null<Array<{e:Expr, what:Unsaid}>> = made == null ? null : handedIn(made, what);
 		if (parts != null)
-			return saidBeside(at, parts.length, i -> saidByValue(at.at(parts[i].e), parts[i].what), true);
+			return saidBeside(at, parts.length, i -> saidByValue(at.at(parts[i].e), parts[i].what));
 
 		return switch (at.e.e) {
 			case EIdent('null') | EArrayDecl([]) | ENew('Array' | 'Map' | 'List' | 'haxe.ds.Map' | 'haxe.ds.List', _): null;
@@ -3140,7 +3196,7 @@ class Origin {
 				field == null ? null : saidByValue(at.at(field.e), what.nearer());
 			case EArrayDecl(parts) if (what.isHeld() && (isLeftOpen(at, what) || what.way.length > 1 && !isGathering(parts))):
 				var held:Array<Spot> = partsOf(at, parts);
-				saidBeside(at, held.length, i -> saidByValue(held[i], what.nearer()), true);
+				saidBeside(at, held.length, i -> saidByValue(held[i], what.nearer()), what.way.length == 1);
 			case EFunction(_, _, _, _, _) if (Unsaid.placeOf(what.way[0]) >= 0): askedBy(at, Unsaid.placeOf(what.way[0]), what.nearer());
 			case _: isBare(at.e) || isPending(at.e) ? null : isLeftOpen(at, what) ? readFrom(at, what) : saidByType(at, what);
 		}
@@ -3227,11 +3283,12 @@ class Origin {
 	/**
 	 * @param at One of the branches of a choice.
 	 * @param what What is looked for in that.
+	 * @param isSame Whether an expression is that very branch.
 	 * @param tell What another one of them tells, as `toldBy` takes it.
 	 * @return What they tell of it, or what is done with the whole. Haxe makes them one type in the order they are written in, but for those of a
 	 *         `try`, where it begins with the last one: null of one behind it is in the type of the whole then, and not in its own.
 	 */
-	function besideBranch(at:Spot, what:Unsaid, tell:Expr->Null<CType>):Null<CType> {
+	function besideBranch(at:Spot, what:Unsaid, isSame:Expr->Bool, tell:Expr->Null<CType>):Null<CType> {
 		var by:Spot = at.out(1);
 		var all:Array<Null<Expr>> = !isUsed(by) ? [] : switch (by.e.e) {
 			case ETernary(_, a, b) | EIf(_, a, b): [a, b];
@@ -3243,9 +3300,77 @@ class Origin {
 			case _: [];
 		}
 		var others:Array<Expr> = [for (one in all) if (one != null && (one == at.e || !isLeaving(one) && !isBare(one))) one];
-		if (what.isItself())
-			return saidInTurn(by, others, at.e, tell, () -> toldIn(by, e -> e == by.e, what));
-		return saidBeside(by, others.length + 1, i -> i == others.length ? toldIn(by, e -> e == by.e, what) : others[i] == at.e ? null : tell(others[i]), true);
+		if (!what.isItself())
+			return saidBeside(by, others.length + 1, i -> i == others.length ? toldIn(by, e -> e == by.e, what) : others[i] == at.e ? null : tell(others[i]));
+
+		var t:Null<CType> = saidInTurn(by, others, one -> one == at.e || isSame(unwrapped(one)), tell, isNulled -> toldIn(by, e -> e == by.e, isNulled ? what.under() : what));
+		return what.isUnder && others.length > 1 || isSettledNull(at) ? withNull(t) : t;
+	}
+
+	/**
+	 * Haxe hands on to the branches of a choice what type the whole is for. Where that is open, the word null in a choice inside of another one settles it
+	 * as soon as something beside that word has a type, and all that is made one type after that is made this one.
+	 *
+	 * @param at One of the branches of a choice.
+	 * @return Whether that happened before the branches are made one type.
+	 */
+	function isSettledNull(at:Spot):Bool {
+		var place:Spot = at;
+		var isSettled:Bool = false;
+		while (!place.isWhole) {
+			var by:Spot = place.out(1);
+			inline function settles(one:Null<Expr>):Bool {
+				return one != null && one != place.e && hasSettled(by.at(one));
+			}
+
+			switch (by.e.e) {
+				case EParent(_) | EMeta(_, _, _):
+				case EBlock(list) if (list[list.length - 1] == place.e):
+				case ETernary(test, a, b) | EIf(test, a, b) if (test != place.e):
+					isSettled = isSettled || settles(a) || place == at && settles(b);
+				case ESwitch(test, cases, other) if (test != place.e):
+					for (one in cases) {
+						if (one.expr == place.e)
+							break;
+						isSettled = isSettled || place != at && settles(one.expr);
+					}
+				case ETry(e, _, _, caught, more):
+					isSettled = isSettled || settles(e) || place == at && (settles(caught) || Lambda.exists(more ?? [], one -> settles(one.expr)));
+				case EVar(_, null, _, _, _, _, _) | EReturn(_): return isSettled;
+				case EBinop('=', target, _): return isSettled && target != place.e;
+				case ECall(callee, _): return isSettled && callee != place.e;
+				case ENew(_, _): return isSettled;
+				case _: return false;
+			}
+			place = by;
+		}
+		return false;
+	}
+
+	/** @return Whether a choice in a branch of another one has the word null and something of a type beside that. */
+	function hasSettled(at:Spot):Bool {
+		var all:Array<Null<Expr>> = switch (at.e.e) {
+			case EParent(e) | EMeta(_, _, e): return hasSettled(at.at(e));
+			case EBlock(list) if (list.length > 0): return hasSettled(at.at(list[list.length - 1]));
+			case ETernary(_, a, b) | EIf(_, a, b): [a, b];
+			case ESwitch(_, cases, other): [for (one in cases) one.expr].concat([other]);
+			case ETry(e, _, _, caught, more): [e, caught].concat([for (one in more ?? []) one.expr]);
+			case _: return false;
+		}
+		var itself:Unsaid = new Unsaid(['Array'], []);
+		var isNulled:Bool = false;
+		var isTyped:Bool = false;
+		for (one in all) {
+			if (one == null || isLeaving(one))
+				continue;
+			if (Spot.isNothing(one))
+				isNulled = true;
+			else if (hasSettled(at.at(one)))
+				return true;
+			else
+				isTyped = isTyped || !isLeftOpen(at.at(one), itself) && !isOpen(at.at(one));
+		}
+		return isNulled && isTyped;
 	}
 
 	/** @return What a loop over something tells of what is in that, or further inside of it, by the first use of its variable. */
@@ -3255,13 +3380,13 @@ class Origin {
 			var rest:Array<Null<String>> = what.nearer().way;
 			return walk == null ? LEFT : soonest([
 				for (to in waysTo(walk, '[]'))
-					() -> stepped(over, new Unsaid(rest.length > 0 ? what.path : to.path, [(null : Null<String>)].concat(to.way).concat(rest)))
+					() -> stepped(over, along(to, rest, what).within(null))
 			]);
 		}
 		if (!what.isHere())
 			return earliest(look -> over.steps(look), use -> toldIn(use, isAlikeNamed(use), what.nearer()));
 
-		return toldBy(look -> over.steps(look), use -> toldAt(use, isAlikeNamed(use)));
+		return toldBy(look -> over.steps(look), use -> toldAt(use, isAlikeNamed(use), what.isUnder));
 	}
 
 	static function isAlikeNamed(use:Spot):Expr->Bool {
@@ -3332,9 +3457,59 @@ class Origin {
 
 	/** @return What something tells of what has to be of the same type, which is only what it is in any case where it rests on what is being found out. */
 	function beside(at:Spot):Null<CType> {
-		if (Spot.isNothing(at.e))
+		if (isAllNothing(at))
 			return NOTHING;
 		return unwrapped(at.e) == asked ? LEFT : of(at) ?? (isResting(at.e) ? atLeast(at) : LEFT);
+	}
+
+	/** @return Whether nothing but the word null stands there: by itself, in every branch or answer, for every type parameter, or as what a pattern takes. */
+	function isAllNothing(at:Spot):Bool {
+		var all:Null<Array<Spot>> = standsFor(at);
+		if (all != null)
+			return all.length > 0 && Lambda.foreach(all, one -> Spot.isNothing(one.e));
+
+		return switch (at.e.e) {
+			case EIdent(name) if (name != 'null'):
+				switch (at.declaration(name)) {
+					case DTaken(by, pattern):
+						var from:Null<Spot> = switch (by.e.e) {
+							case ESwitch(subject, _, _): partTaken(pattern, name, by.at(subject));
+							case _: null;
+						}
+						from != null && Spot.isNothing(from.e);
+					case _: false;
+				}
+			case ECall(callee, args):
+				var t:Null<CType> = of(at.at(callee));
+				switch (given(t)) {
+					case CTPath(['Dynamic'], [CTNamed(name, _)]) if (name != UNKNOWN):
+						var taking:Array<Expr> = [for (i => arg in args) if (waysTo(Interp.takenAt(t, i), name).length > 0) arg];
+						taking.length > 0 && Lambda.foreach(taking, Spot.isNothing);
+					case _: false;
+				}
+			case _: Spot.isNothing(at.e);
+		}
+	}
+
+	/** @return The place of what a name in a pattern takes out of something that is written out there, or null where that is not written out. */
+	static function partTaken(pattern:Expr, name:String, from:Spot):Null<Spot> {
+		inline function among(parts:Array<Expr>, given:Array<Expr>):Null<Spot> {
+			var at:Int = Lambda.findIndex(parts, part -> Spot.names(part, name));
+			return at < 0 || parts.length != given.length ? null : partTaken(parts[at], name, from.at(given[at]));
+		}
+
+		return switch [pattern.e, from.e.e] {
+			case [EParent(inner) | EMeta(_, _, inner), _]: partTaken(inner, name, from);
+			case [_, EParent(e) | EMeta(_, _, e)]: partTaken(pattern, name, from.at(e));
+			case [EIdent(_) | EVar(_, _, _, _, _, _, _), _]: from;
+			case [EArrayDecl(parts), EArrayDecl(given)]: among(parts, given);
+			case [ECall({e: EIdent(a) | EField(_, a, _)}, parts), ECall({e: EIdent(b) | EField(_, b, _)}, given)] if (a == b): among(parts, given);
+			case [EObject(parts), EObject(given)]:
+				var part:Null<{name:String, e:Expr}> = Lambda.find(parts, part -> Spot.names(part.e, name));
+				var field:Null<{name:String, e:Expr}> = part == null ? null : Lambda.find(given, field -> field.name == part.name);
+				field == null ? null : partTaken(part.e, name, from.at(field.e));
+			case _: null;
+		}
 	}
 
 	/**
@@ -3389,14 +3564,17 @@ class Origin {
 	 *
 	 * @param place Where it stands.
 	 * @param isSame Whether an expression is of that very type, so that it tells nothing.
+	 * @param isUnder Whether what stands there has null on top, see `Unsaid.isUnder`.
 	 * @return What `toldBy` takes.
 	 */
-	function toldAt(place:Spot, isSame:Expr->Bool):Null<CType> {
+	function toldAt(place:Spot, isSame:Expr->Bool, isUnder:Bool = false):Null<CType> {
 		var by:Spot = place.out(1);
 		while (!by.isWhole && by.e.e.match(EParent(_) | EMeta(_, _, _))) {
 			place = by;
 			by = place.out(1);
 		}
+
+		final itself:Unsaid = new Unsaid(['Array'], [], isUnder);
 
 		function like(other:Spot, otherwise:Null<CType>):Null<CType> {
 			if (unwrapped(other.e) == asked)
@@ -3404,13 +3582,16 @@ class Origin {
 			if (isSame(other.e))
 				return otherwise;
 
-			var itself:Unsaid = new Unsaid(['Array'], []);
 			var t:Null<CType> = isLeftOpen(other, itself) || isOpen(other) ? readFrom(other, itself) : beside(other);
+			if (isVery(t, UNBOUND))
+				return otherwise;
+			if (isUnder)
+				t = bare(t);
 			return t == null || t == NOTHING && otherwise != null ? otherwise : t;
 		}
 
 		inline function inside(step:Null<String>):Null<CType> {
-			return toldIn(by, e -> e == by.e, new Unsaid(['Array'], [step]));
+			return toldIn(by, e -> e == by.e, itself.within(step));
 		}
 
 		var later:Null<CType> = null;
@@ -3419,13 +3600,15 @@ class Origin {
 		function asWanted(place:Spot):Null<CType> {
 			var before:Int = outermost;
 			outermost = NONE;
-			var t:Null<CType> = wanted(place);
+			var t:Null<CType> = putByKey(place) ?? wanted(place);
 			var isWhole:Bool = outermost == NONE;
 			reach(before);
 			tellingIn = null;
 			nulling = null;
-			if (t.match(CTPath(['Dynamic'] | ['Any'], _)))
+			if (t.match(CTPath(['Dynamic'] | ['Any'], _)) || TypeParams.isName(t))
 				return null;
+			if (isUnder)
+				t = solid(t);
 			if (isWhole)
 				return t;
 			later = t;
@@ -3435,17 +3618,22 @@ class Origin {
 		/** What the other branches of a choice tell, or what is done with the whole. */
 		function ofBranch():Null<CType> {
 			var t:Null<CType> = asWanted(by);
-			return t != null || !isUsed(by) ? t : besideBranch(place, new Unsaid(['Array'], []), one -> like(by.at(one), null));
+			return t != null || !isUsed(by) ? t : besideBranch(place, itself, isSame, one -> like(by.at(one), null));
 		}
 
 		/** What the other side of `??` tells, which has null there where it is open itself. Haxe has none of it in the first side beside one that is known. */
 		function ofFilling(other:Spot, isFirst:Bool):Null<CType> {
 			if (isLeaving(other.e))
 				return null;
-			var itself:Unsaid = new Unsaid(['Array'], []);
-			if (Spot.isNothing(other.e) || isLeftOpen(other, itself) || isOpen(other))
+			if (isUnder || Spot.isNothing(other.e) || isLeftOpen(other, itself) || isOpen(other))
 				return withNull(like(other, null));
 			return isFirst ? solid(like(other, null)) : like(other, null);
+		}
+
+		/** What others that are made one type with it tell, or what is done with the whole. Null on top is in its own type then. */
+		function inTurn(among:Spot, all:Array<Expr>, isIt:Expr->Bool, tell:Expr->Null<CType>, path:Array<String>):Null<CType> {
+			var t:Null<CType> = saidInTurn(among, all, isIt, tell, isNulled -> toldIn(among, e -> e == among.e, new Unsaid(path, null, isUnder || isNulled)));
+			return isUnder && all.length > 1 ? withNull(t) : t;
 		}
 
 		var served:Null<CType> = ScriptedAbstract.serving ? besideOperand(by, place.e) : null;
@@ -3454,10 +3642,7 @@ class Origin {
 
 		return orLater(place, switch (by.e.e) {
 			case EBinop('=', a, b):
-				a == place.e ? like(by.at(b), null) : asWanted(place) ?? saidAmong(by, [
-					() -> into(by.at(a), new Unsaid(['Array'], [])),
-					() -> toldIn(by, e -> e == by.e, new Unsaid(['Array'], []))
-				]);
+				a == place.e ? like(by.at(b), null) : asWanted(place) ?? saidAmong(by, [() -> into(by.at(a), itself), () -> toldIn(by, e -> e == by.e, itself)]);
 			case EBinop('+' | '+=' | '<' | '>' | '<=' | '>=', a, b):
 				var t:Null<CType> = like(by.at(a == place.e ? b : a), WHOLE);
 				isWhole(solid(t)) ? bare(t) : t;
@@ -3465,7 +3650,7 @@ class Origin {
 			case EBinop('??', a, b):
 				saidAmong(by, [
 					() -> ofFilling(by.at(a == place.e ? b : a), a == place.e),
-					() -> asWanted(by) ?? toldIn(by, e -> e == by.e, new Unsaid(['Array'], []))
+					() -> asWanted(by) ?? toldIn(by, e -> e == by.e, itself)
 				]);
 			case EBinop('&&' | '||', _, _) | EUnop('!', _, _): TRUTH;
 			case EBinop('=>', _, v) if (v == place.e && !by.isWhole):
@@ -3474,10 +3659,10 @@ class Origin {
 					case EArrayDecl(parts):
 						var turned:Array<Expr> = parts.copy();
 						turned.reverse();
-						asWanted(by) ?? saidInTurn(list, turned, by.e, part -> switch (part.e) {
+						asWanted(by) ?? inTurn(list, turned, part -> part == by.e || part.e.match(EBinop('=>', _, isSame(unwrapped(_)) => true)), part -> switch (part.e) {
 							case EBinop('=>', _, other): like(list.at(part).at(other), null);
 							case _: null;
-						}, () -> toldIn(list, e -> e == list.e, new Unsaid(['Map'])));
+						}, ['Map']);
 					case _: asYielded(by, ['Map']);
 				}
 			case EBinop('is' | '=>', _, _) | EUnop('...', _, _) | ECast(_, _): null;
@@ -3486,17 +3671,18 @@ class Origin {
 			case EBinop(_, _, _) | EUnop(_, _, _): WHOLE;
 			case EIf(test, _, _) | ETernary(test, _, _) | EWhile(test, _) | EDoWhile(test, _) if (test == place.e): TRUTH;
 			case EIf(_, _, _) | ETernary(_, _, _) | ETry(_, _, _, _, _): ofBranch();
-			case ESwitch(subject, cases, _) if (subject == place.e): byPatterns(by, cases, new Unsaid(['Array'], []));
+			case ESwitch(subject, cases, _) if (subject == place.e): byPatterns(by, cases, itself);
 			case ESwitch(_, cases, other) if (other == place.e || Lambda.exists(cases, one -> one.expr == place.e)): ofBranch();
-			case EBlock(parts) if (parts[parts.length - 1] == place.e): asWanted(place) ?? (isUsed(by) ? toldIn(by, e -> e == by.e, new Unsaid(['Array'], [])) : null);
+			case EBlock(parts) if (parts[parts.length - 1] == place.e): asWanted(place) ?? (isUsed(by) ? toldIn(by, e -> e == by.e, itself) : null);
 			case EArray(owner, index) if (index == place.e): step(of(by.at(owner)), true);
 			case EArrayDecl(parts):
-				asWanted(place) ?? saidInTurn(by, parts, place.e, part -> part.e.match(EBinop('=>', _, _)) ? null : like(by.at(part), null), () -> inside(null));
+				asWanted(place) ?? inTurn(by, parts, part -> part == place.e || isSame(unwrapped(part)),
+					part -> part.e.match(EBinop('=>', _, _)) ? null : like(by.at(part), null), ['Array']);
 			case EObject(fields): asWanted(place) ?? inside(Lambda.find(fields, field -> field.e == place.e).name);
-			case ECall(callee, args) if (callee != place.e): asWanted(place) ?? asArgument(by, callee, args.indexOf(place.e), new Unsaid(['Array'], []));
-			case ENew(path, args): asWanted(place) ?? asMade(by, path, args, place.e, new Unsaid(['Array'], []));
-			case EVar(name, null, init, _, _, _, _) if (init == place.e): usedAs(by, name);
-			case EReturn(_): asWanted(place) ?? asAnswer(by, new Unsaid(['Array'], []));
+			case ECall(callee, args) if (callee != place.e): asWanted(place) ?? asArgument(by, callee, args.indexOf(place.e), itself);
+			case ENew(path, args): asWanted(place) ?? asMade(by, path, args, place.e, itself);
+			case EVar(name, null, init, _, _, _, _) if (init == place.e): usedAs(by, name, null, isUnder);
+			case EReturn(_): asWanted(place) ?? asAnswer(by, itself);
 			case _: asWanted(place) ?? asYielded(place, ['Array']);
 		}, later);
 	}
@@ -3532,9 +3718,10 @@ class Origin {
 	 * @param by Where a variable or an argument without a type is declared.
 	 * @param name Its name.
 	 * @param of The argument, or null for a variable.
+	 * @param isUnder Whether what is looked for has null on top in it, see `Unsaid.isUnder`.
 	 * @return Its type by what is done with it first, or null when nothing tells it.
 	 */
-	function usedAs(by:Spot, name:String, ?of:Argument):Null<CType> {
+	function usedAs(by:Spot, name:String, ?of:Argument, isUnder:Bool = false):Null<CType> {
 		function go(look:Spot->Bool):Void {
 			if (of == null)
 				uses(by, name, look);
@@ -3542,7 +3729,7 @@ class Origin {
 				usesOf(of, by, look);
 		}
 
-		var t:Null<CType> = toldBy(go, use -> toldAt(use, isNamed(name)));
+		var t:Null<CType> = toldBy(go, use -> toldAt(use, isNamed(name), isUnder));
 		return isLeftInside(t) ? completedBy(t, [], ['Array'], what -> toldBy(go, use -> toldIn(use, isNamed(name), what))) : t;
 	}
 
@@ -4515,10 +4702,20 @@ class Origin {
 		var gives:Null<CType> = Origin.given(type);
 		if (gives.match(CTPath(_, _)) && makesValue(gives))
 			TypeParams.compare(gives, wanted(call), names, given, false, true);
+		var nulled:Null<Array<Int>> = null;
 		for (i => arg in args) {
 			var takes:Null<CType> = i == but ? null : Interp.takenAt(type, i);
 			if (takes == null || !TypeParams.mentions(takes))
 				continue;
+			if (Spot.isNothing(arg)) {
+				var at:Int = switch (takes) {
+					case CTPath(['Dynamic'], [CTNamed(name, _)]): names.indexOf(name);
+					case _: -1;
+				}
+				if (at >= 0 && given[at] == null)
+					(nulled ??= []).push(at);
+				continue;
+			}
 			TypeParams.compare(takes, writtenIn(arg), names, given, false, true);
 			for (i => one in given)
 				if (isHollow(one))
@@ -4527,6 +4724,9 @@ class Origin {
 				break;
 			learn(takes, of(call.at(arg)), names, given);
 		}
+		for (at in nulled ?? [])
+			if (given[at] != null)
+				given[at] = maybe(given[at]);
 		return TypeParams.filled(t, names, [for (one in given) unbound(one)]);
 	}
 

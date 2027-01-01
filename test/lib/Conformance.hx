@@ -208,13 +208,6 @@ class Conformance {
 		return swap(swap(text, 'w$index.', 'world.'), 'W${index}_', 'World_');
 	}
 
-	/** @return A value on one line, so that a row stays a row. */
-	public static function flat(value:String):String {
-		var out:String = StringTools.replace(value, '\r', '\\r');
-		out = StringTools.replace(out, '\n', '\\n');
-		return StringTools.replace(out, '\t', '\\t');
-	}
-
 	/** Begins a part, once the one before it has asked something. */
 	static function section(name:String):Void {
 		if (list.length == before)

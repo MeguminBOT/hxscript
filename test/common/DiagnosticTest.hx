@@ -152,11 +152,11 @@ class DiagnosticTest {
 		var cls:hxscript.types.ScriptedClass = cast env.resolve('p.Hooked');
 		cls.onExpressionError = function(error:Dynamic, field:String, ?expr):Void hooked = true;
 
-		var mark:Int = Sink.history.length;
+		Sink.clear();
 		env.start();
 
 		var reported:Diagnostic = null;
-		for (d in Sink.history.slice(mark))
+		for (d in Sink.history)
 			if (d.message.indexOf('Hooked.v') >= 0)
 				reported = d;
 
@@ -172,12 +172,12 @@ class DiagnosticTest {
 	 * @return The diagnostic, or null when nothing was reported.
 	 */
 	static function first(origin:String, source:String):Diagnostic {
-		var mark:Int = Sink.history.length;
+		Sink.clear();
 
 		var env:Environment = new Environment();
 		env.addModule(new Module(source, 'Case', ['p'], origin));
 
-		return Sink.history.length > mark ? Sink.history[mark] : null;
+		return Sink.history[0];
 	}
 
 	/**

@@ -173,7 +173,7 @@ class Compiled {
 
 	/** @return The same as `negate`, where the number has a fraction even if nothing stands behind its point. */
 	public static function negateBroken(v:Dynamic):Float {
-		return v == null ? 0.0 : -(v : Float);
+		return v == null ? Numbers.turned(null) : -(v : Float);
 	}
 
 	/** @return The same as `negate`, with what an `Int` cannot hold as a `Float`: that of the smallest one, and -0. */

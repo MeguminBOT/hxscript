@@ -6,10 +6,13 @@ using StringTools;
 /**
  * Haxe itself on one platform, asked what the cases answer there.
  *
- * All of them are one program. What Haxe does not accept is left out of it until it accepts the rest, and a case
- * that ends the process is resumed past.
+ * All of them are one program. What Haxe does not accept is left out of it until it accepts the rest, a case that
+ * ends the program before it has asked anything is left out as well, and one that ends the process is resumed past.
  */
 class Witness {
+	/** What Haxe says about a case where setting a static raises an error, which has to name the case. */
+	static inline final UNSTARTED:String = 'ends the program as it starts';
+
 	/** What `differences.txt` calls the platform. */
 	public final name:String;
 
@@ -68,12 +71,24 @@ class Witness {
 				for (line in said.split('\n'))
 					if (line.startsWith('#ask\t')) Std.parseInt(line.substr(5))
 			];
-			if (begun.length == 0)
-				throw 'the program does not start on $name, see $dir/$target-run.log';
+			if (begun.length == 0) {
+				answers.set(blamed(said, questions), UNSTARTED);
+				build(questions, numbers);
+				continue;
+			}
 
 			answers.set(begun[begun.length - 1], 'ended the process');
 			from += begun.length;
 		}
+	}
+
+	/** @return The case that what a program said instead of starting names first. */
+	function blamed(said:String, questions:Map<Int, Question>):Int {
+		var named:EReg = ~/\b[wW]([0-9]+)\b/;
+		var number:Null<Int> = named.match(said) ? Std.parseInt(named.matched(1)) : null;
+		if (number == null || !questions.exists(number) || answer(number) != null)
+			throw 'the program does not start on $name, see $dir/$target-run.log';
+		return number;
 	}
 
 	/** @return What a case answers, or null when it was not asked. */
@@ -119,16 +134,16 @@ class Witness {
 		}
 	}
 
-	/** Writes the program that calls every case Haxe accepted so far. */
+	/** Writes the program that calls every case nothing is known of yet. */
 	function program(questions:Map<Int, Question>, numbers:Array<Int>):Void {
 		var out:StringBuf = new StringBuf();
 		out.add('class Oracle {\n\tstatic var from:Int = 0;\n\n\tstatic var at:Int = 0;\n\n');
 		out.add('\tstatic function one(index:Int, run:Void->Dynamic):Void {\n\t\tif (at++ < from)\n\t\t\treturn;\n\n');
 		out.add('\t\tSys.println("#ask\\t" + index);\n\t\tSys.stdout().flush();\n\t\tFixtures.reset();\n\t\tvar answer:String;\n\n');
 		out.add('\t\ttry {\n\t\t\tanswer = Std.string(run());\n\t\t} catch (e:Dynamic) {\n\t\t\tanswer = "threw " + Std.string(e);\n\t\t}\n\n');
-		out.add('\t\tSys.println("#row\\t" + index + "\\t" + Conformance.flat(answer));\n\t\tSys.stdout().flush();\n\t}\n');
+		out.add('\t\tSys.println("#row\\t" + index + "\\t" + Shell.flat(answer));\n\t\tSys.stdout().flush();\n\t}\n');
 
-		var live:Array<Int> = [for (i in numbers) if (!refused.exists(i)) i];
+		var live:Array<Int> = [for (i in numbers) if (answer(i) == null) i];
 		var calls:StringBuf = new StringBuf();
 		var at:Int = 0;
 

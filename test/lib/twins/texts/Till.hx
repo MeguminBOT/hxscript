@@ -23,5 +23,7 @@ class Worded implements Spoken {
 }
 
 class Telling {
+	#if !cpp
 	public static function toString():String return "mine";
+	#end
 }

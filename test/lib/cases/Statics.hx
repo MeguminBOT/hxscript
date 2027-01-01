@@ -124,10 +124,10 @@ class Statics {
 		], '8,8');
 		world('static of a class whose module threw at start is still found', [
 			'package world.a;
-				class Holder { public static var bad:Int = throwing(); static function throwing():Int { throw "x"; return 1; } public static function ok():String return "ok"; }',
+				class Holder { public static var bad:Int = throwing(); static function throwing():Int { throw "world.a.Holder"; return 1; } public static function ok():String return "ok"; }',
 			'package world.b;
 				class User { public static function answer():Dynamic { var c:Dynamic = Type.resolveClass("world.a.Holder"); return "" + Reflect.callMethod(c, Reflect.field(c, "ok"), []); } }'
-		], 'ok', 'Holder.bad: x');
+		], 'ok', 'Holder.bad: world.a.Holder');
 		world('resolved scripted class extending a host class, created and used by the host', [
 			'package world.a;
 				class Holder extends HostActor { public function new() super(); override public function describe():String return "scripted:" + count; }',

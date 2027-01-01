@@ -33,6 +33,29 @@ class Built {
 		return classes.get(path);
 	}
 
+	#if hxscript_cppia
+	/** What the bytecode puts in front of the path of a type of a script that the host has a type under as well, which the loader would take for it. */
+	static inline final APART:String = 'hxscript.own.';
+
+	/** What the bytecode calls the types of scripts, by their paths, which is settled before the first of a path is loaded. */
+	static final called:Map<String, String> = [];
+
+	/** @return What the bytecode calls a type of a script. */
+	public static function loadedAs(path:String):String {
+		var name:Null<String> = called.get(path);
+		if (name == null) {
+			name = Type.resolveClass(path) == null && Type.resolveEnum(path) == null ? path : APART + path;
+			called.set(path, name);
+		}
+		return name;
+	}
+	#end
+
+	/** @return The path of a type of a script by what it is called at runtime, or any other name as it is. */
+	public static inline function writtenAs(name:Null<String>):Null<String> {
+		return #if hxscript_cppia name != null && StringTools.startsWith(name, APART) ? name.substr(APART.length) : #end name;
+	}
+
 	/** @return Whether compiled scripts use a type of a script. */
 	static function isMade(path:String):Bool {
 		return classes.exists(path) #if hxscript_hl || shared.exists(path) #end;

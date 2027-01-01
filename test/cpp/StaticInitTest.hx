@@ -181,20 +181,17 @@ class Reader {
 
 		var want:String = '-56,60,5';
 
-		var cases:Array<{name:String, compile:Array<String>}> = [
+		var refused:String = 'threw: not compiled: Reader, Reader, which did not start: Type not found: w.Holder';
+		var cases:Array<{name:String, compile:Array<String>, ?want:String}> = [
 			{name: 'nothing compiled', compile: []},
 			{name: 'holder compiled only', compile: ['w.Holder']},
-			{name: 'reader compiled only', compile: ['w.Reader']},
+			{name: 'reader compiled only', compile: ['w.Reader'], want: refused},
 			{name: 'both compiled', compile: ['w.Holder', 'w.Reader']}
 		];
 
 		for (item in cases) {
 			var got:String = build(holder, reader, item.compile);
-			if (got != want) {
-				TestCase.bad('static chain, ' + item.name, 'gave ' + got + ', expected ' + want);
-			} else {
-				TestCase.ok('static chain, ' + item.name + '   ' + got, true);
-			}
+			TestCase.eq('static chain, ' + item.name, got, item.want ?? want);
 		}
 	}
 

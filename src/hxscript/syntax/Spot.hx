@@ -204,6 +204,14 @@ class Spot {
 		return isThere;
 	}
 
+	/** @return Whether the word null is compared with it, and not it with the word, which Haxe takes for anything and learns nothing from. */
+	function isBehindNothing():Bool {
+		return switch (by?.e.e) {
+			case EBinop('==' | '!=', a, b): b == e && isNothing(a);
+			case _: false;
+		}
+	}
+
 	/**
 	 * Whether a script asks if what it reads there is null: by itself, or as what a variable or a function without a written
 	 * type has from there.
@@ -305,7 +313,7 @@ class Spot {
 		var depth:Int = 0;
 		var at:Spot = this;
 		while (at.by != null) {
-			if (at.isAsked(isResultAsked))
+			if (!at.isBehindNothing() && at.isAsked(isResultAsked))
 				levels |= 1 << COMPARED + depth;
 
 			var by:Spot = at.by;

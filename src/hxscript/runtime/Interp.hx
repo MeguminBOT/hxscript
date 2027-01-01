@@ -3243,11 +3243,15 @@ class Interp {
 		return t == null || TypeParams.mentions(t) || !(writtenIn.isAbstractType(t) || writtenIn.holdsAbstracts(t)) ? null : writtenIn.absolute(t);
 	}
 
+	/** @return What the import table has for the name of a value, also where a type is called the same. */
+	function valueImported(id:String):Dynamic {
+		var held:Dynamic = imports.kept(id);
+		return besideType && isTypeValue(held) ? imports.kept(id + BESIDE_TYPE) ?? held : held;
+	}
+
 	/** @return The static function of another type a bare name is imported as, unless the class this runs for has a member of that name. */
 	function imported(id:String):Null<Reference> {
-		var named:Dynamic = imports.kept(id);
-		if (besideType && isTypeValue(named))
-			named = imports.kept(id + BESIDE_TYPE);
+		var named:Dynamic = valueImported(id);
 		if (!(named is Reference))
 			return null;
 
@@ -10003,7 +10007,7 @@ class Interp {
 							return abstractUnop("u-", v);
 						#if target.static
 						if (v == null)
-							return isFloat(e, false) ? (0.0 : Dynamic) : (0 : Dynamic);
+							return isFloat(e, false) ? (Numbers.turned(null) : Dynamic) : (0 : Dynamic);
 						#end
 						return -(v : Float);
 				}
@@ -13539,7 +13543,7 @@ class Interp {
 	function checkWritable(o:Dynamic, f:String):Void {
 		var type:Dynamic = (o is Class || o is ScriptedClass) ? o : HaxeType.getClass(o);
 		if (type is Class) {
-			var path:String = HaxeType.getClassName(type);
+			var path:String = hxscript.compile.Built.writtenAs(HaxeType.getClassName(type));
 			type = environment.compiled.get(path) == type ? environment.resolve(path) : null;
 		}
 		if (!(type is ScriptedClass))
@@ -13886,7 +13890,7 @@ class Interp {
 		var cls:Dynamic = (o is Class) ? o : HaxeType.getClass(o);
 
 		while (cls != null) {
-			var name:String = HaxeType.getClassName(cls);
+			var name:String = hxscript.compile.Built.writtenAs(HaxeType.getClassName(cls));
 			if (name != null && environment.booleansOf(name).exists(f))
 				return (v : Int) != 0;
 

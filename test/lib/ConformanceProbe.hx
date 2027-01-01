@@ -309,11 +309,11 @@ class ConformanceProbe {
 	static function say(index:Int, question:Question, status:String, via:String, value:String):Void {
 		var reported:Null<Diagnostic> = said.find(d -> !KEPT.exists(start -> d.message.startsWith(start)));
 		var note:String = reported == null ? '' : reported.message;
-		var cells:Array<String> = [for (text in [value, note, left.join(' ;; ')]) Conformance.flat(Conformance.plain(text, index))];
+		var cells:Array<String> = [for (text in [value, note, left.join(' ;; ')]) Shell.flat(Conformance.plain(text, index))];
 
 		if (rows)
 			Shell.line([Std.string(index), question.id, status, via].concat(cells).join('\t'));
-		else if (status == 'ok' && cells[0] == Conformance.flat(question.want))
+		else if (status == 'ok' && cells[0] == Shell.flat(question.want))
 			Shell.line('  ok    ${question.id}');
 		else
 			Shell.line('  $status  ${question.id}\n        answers ${cells[0]}\n        wanted  ${question.want}'

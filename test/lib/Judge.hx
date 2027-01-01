@@ -172,7 +172,7 @@ class Judge {
 
 		for (i in asked) {
 			var question:Question = questions[i];
-			var want:String = Conformance.flat(question.want);
+			var want:String = Shell.flat(question.want);
 			var says:String = heard(i);
 			var line:Int = -1;
 

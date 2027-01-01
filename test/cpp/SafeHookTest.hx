@@ -26,7 +26,7 @@ class SafeHookTest {
 		var hooked:String = null;
 		cls.onInstanceError = function(error:Dynamic, fun:String, ?instance):Void hooked = fun;
 
-		var mark:Int = Sink.history.length;
+		Sink.clear();
 		var instance:HostBase = cast cls.typeCreateInstance([]);
 		var survived:Bool = try {
 			instance.tell();
@@ -34,7 +34,7 @@ class SafeHookTest {
 		} catch (e:Dynamic) false;
 
 		var reported:Bool = false;
-		for (d in Sink.history.slice(mark))
+		for (d in Sink.history)
 			if (d.message.indexOf('Told.tell') >= 0 && d.message.indexOf('told') >= 0)
 				reported = true;
 

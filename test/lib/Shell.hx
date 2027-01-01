@@ -19,6 +19,14 @@ class Shell {
 		#end
 	}
 
+	/**
+	 * @param text A text.
+	 * @return It on one line without tabs, so that a row it is a cell of stays a row.
+	 */
+	public static function flat(text:String):String {
+		return StringTools.replace(StringTools.replace(StringTools.replace(text, '\r', '\\r'), '\n', '\\n'), '\t', '\\t');
+	}
+
 	/** @return The arguments the program was started with. */
 	public static function args():Array<String> {
 		#if sys

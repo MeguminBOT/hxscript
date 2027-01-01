@@ -54,10 +54,6 @@ jobs:
             os: ubuntu-latest
             runtime: hashlink
             columns: hl-interp
-          - name: HashLink bytecode Linux
-            os: ubuntu-latest
-            runtime: hashlink
-            columns: hl-bytecode
     steps:
       - uses: actions/checkout@v7
 

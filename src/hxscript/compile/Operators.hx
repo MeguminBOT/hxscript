@@ -481,7 +481,7 @@ class Operators {
 		}
 	}
 
-	/** @return A number the other way around, which is 0 and not -0 for one that may be null and is. */
+	/** @return A number the other way around, see `Numbers.turned` for one that may be null. */
 	function negative(term:Term):Term {
 		if (isFloat(term) && term.kind.match(KNull(_)))
 			return body.helper('negateBroken', [term], KFloat);

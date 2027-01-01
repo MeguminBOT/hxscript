@@ -478,9 +478,9 @@ class CompiledTest {
 
 		for (how => what in [
 			{name: 'a thrown text', says: 'thrown'},
-			{name: 'a method called through null', says: 'tell'},
-			{name: 'a method of an array called through null', says: 'push'},
-			{name: 'a field written through null', says: 'n'},
+			{name: 'a method called through null', says: #if cpp 'Null Object Reference' #else 'Null access to field tell' #end},
+			{name: 'a method of an array called through null', says: #if cpp 'Null Object Reference' #else 'Null access to field push' #end},
+			{name: 'a field written through null', says: #if cpp 'Null Object Reference' #else 'Null access to field n' #end},
 			{name: 'an error of the host', says: 'of the host'}
 		]) {
 			var got:String = 'no error';
@@ -490,7 +490,7 @@ class CompiledTest {
 				got = Std.string(e);
 			}
 
-			TestCase.ok('${what.name} reaches the host and says what: $got', got != 'no error' && got.indexOf(what.says) >= 0);
+			TestCase.eq('${what.name} reaches the host and says what', got, what.says);
 			TestCase.eq('and the class answers afterwards', call(env, 'p.Fails', [9]), 'went on');
 		}
 	}

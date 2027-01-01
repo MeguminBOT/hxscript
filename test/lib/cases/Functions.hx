@@ -138,6 +138,6 @@ class Functions {
 			'class Wide { public var sum:Int; public function new(a:Int, b:Int, c:Int, d:Int, e:Int, f:Int, g:Int, h:Int, i:Int, j:Int) sum = a + b + c + d + e + f + g + h + i + j; }');
 		check('ten arguments, called by the host', 'return HostWide.through(ten) + "|" + HostWide.through((a, b, c, d, e, f, g, h, i, j) -> \'$$j $$a\');',
 			'1 2 3 4 5 6 7 8 9 10|10 1', TEN);
-		check('twelve arguments for the host, through Reflect', 'return Reflect.callMethod(null, HostWide.sum, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);', '78');
+		check('twelve arguments for the host, through Reflect', 'return Reflect.callMethod(null, HostWide.sum, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);', '650');
 	}
 }

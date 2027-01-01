@@ -326,7 +326,7 @@ class Parser extends Lexer {
 							case [TComma, EIdent(v)]:
 								return parseLambda([{name: v, t: t}], pmin(e));
 							case [TOp("="), EIdent(v)]:
-								var args:Array<Argument> = [{name: v, t: t, opt: true, value: parseExpr()}];
+								var args:Array<Argument> = [leftOut({name: v, t: t}, parseExpr())];
 
 								tk = token();
 								if (tk != TComma)
@@ -458,9 +458,21 @@ class Parser extends Lexer {
 			case EIdent(v): {name: v};
 			case EParent(inner): argumentOf(inner);
 			case ECheckType(expr(_) => EIdent(v), t): {name: v, t: t};
-			case EBinop("=", expr(_) => EIdent(v), value): {name: v, opt: true, value: value};
+			case EBinop("=", expr(_) => EIdent(v), value): leftOut({name: v}, value);
 			case _: null;
 		}
+	}
+
+	/**
+	 * @param arg An argument.
+	 * @param value What it is when it is left out, as it is written.
+	 * @return The argument with that. The word null says no more than that it may be left out.
+	 */
+	static function leftOut(arg:Argument, value:Expr):Argument {
+		arg.opt = true;
+		if (!value.e.match(EIdent('null')))
+			arg.value = value;
+		return arg;
 	}
 
 	/**
@@ -1187,8 +1199,7 @@ class Parser extends Lexer {
 					if (maybe(TOp("="))) {
 						if (rest)
 							error(ECustom('Rest argument cannot have default value'), tokenMin, tokenMax);
-						arg.value = parseExpr();
-						arg.opt = true;
+						leftOut(arg, parseExpr());
 					}
 				}
 

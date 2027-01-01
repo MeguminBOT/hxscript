@@ -142,6 +142,16 @@ class Numbers {
 		#end
 	}
 
+	/** @return A number with a part the other way around. Null is 0 there, which HashLink turns around as well and hxcpp does not. */
+	public static function turned(v:Null<Float>):Float {
+		#if hl
+		var n:Float = v == null ? 0.0 : v;
+		return -n;
+		#else
+		return v == null ? 0.0 : -v;
+		#end
+	}
+
 	/** @return What a `Bool` holds of a number or a truth value out of `Dynamic`: whether anything stands in front of its point. */
 	public static function toBool(v:Dynamic):Bool {
 		return v is Bool ? v : toInt(v) != 0;

@@ -3,6 +3,9 @@ package hxscript;
 import hxscript.syntax.Spot;
 import hxscript.types.*;
 import hxscript.types.TypeCollection;
+#if (hxscript_cppia || hxscript_hl)
+import hxscript.compile.Built;
+#end
 #if hxscript_cppia
 import hxscript.cppia.Backend;
 #end
@@ -133,7 +136,7 @@ class Environment {
 	 * @return What a script of this world declares it as, or itself when it is not compiled from one.
 	 */
 	public function declared(t:Dynamic):Dynamic {
-		var path:Null<String> = TypeTools.isClass(t) ? Type.getClassName(t) : t is Enum ? Type.getEnumName(t) : null;
+		var path:Null<String> = Built.writtenAs(TypeTools.isClass(t) ? Type.getClassName(t) : t is Enum ? Type.getEnumName(t) : null);
 		if (path == null || compiled.get(path) != t)
 			return t;
 		return (resolve(path) : Dynamic) ?? t;
@@ -148,7 +151,7 @@ class Environment {
 	 */
 	public function sourceOf(o:Dynamic):Null<ScriptedClass> {
 		var type:Null<Class<Dynamic>> = TypeTools.isClass(o) ? o : o is IScriptedInstance ? null : Type.getClass(o);
-		var path:Null<String> = type == null ? null : Type.getClassName(type);
+		var path:Null<String> = type == null ? null : Built.writtenAs(Type.getClassName(type));
 		if (path == null)
 			return null;
 		if (compiled.get(path) != type)
@@ -179,7 +182,7 @@ class Environment {
 	 */
 	public function enumOf(v:Dynamic):Null<ScriptedEnum> {
 		var type:Null<Enum<Dynamic>> = Type.getEnum(v);
-		var path:Null<String> = type == null ? null : Type.getEnumName(type);
+		var path:Null<String> = type == null ? null : Built.writtenAs(Type.getEnumName(type));
 		if (path == null || !compiled.exists(path))
 			return null;
 		var of:IScriptedType = resolve(path);

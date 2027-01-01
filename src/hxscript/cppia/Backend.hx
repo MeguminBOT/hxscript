@@ -289,9 +289,9 @@ class Backend {
 		var paths:Map<String, String> = [];
 		for (module in modules) {
 			for (path in Assembly.pathsOf(module))
-				paths.set(path, path);
+				paths.set(path, Built.loadedAs(path));
 			if (module.moduleFields != null)
-				paths.set(module.moduleFields.path, World.pathOf(module.moduleFields));
+				paths.set(module.moduleFields.path, Built.loadedAs(World.pathOf(module.moduleFields)));
 			Assembly.bindGlobals(module, env);
 		}
 		return hxscript.runtime.Compiled.await(env, paths);
@@ -605,7 +605,7 @@ class Backend {
 			return Std.string(e);
 		}
 
-		return Built.install([for (module in offered) if (result.compiled.contains(module.path)) module], env, path -> loaded.resolveClass(path),
+		return Built.install([for (module in offered) if (result.compiled.contains(module.path)) module], env, path -> loaded.resolveClass(Built.loadedAs(path)),
 			function():Array<Step> {
 				loaded.boot();
 				return [

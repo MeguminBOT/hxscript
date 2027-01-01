@@ -549,7 +549,7 @@ class ShapeEntry {
 		if (result.bytes == null)
 			return;
 
-		built = wanted.filter(path -> result.compiled.contains(path)).join(',');
+		built = wanted.filter(path -> result.compiled.contains(path.substr(path.lastIndexOf('.') + 1))).join(',');
 		var loaded = cpp.cppia.Module.fromData(result.bytes.getData());
 		loaded.boot();
 
