@@ -79,41 +79,16 @@ class AbstractTools {
 	 * Names the type of a value.
 	 *
 	 * @param v The value to name.
-	 * @return The type name, or `'unknown'` if it can't be determined.
+	 * @return The type name, for a type itself `Class<T>` or `Enum<T>` as Haxe writes it.
 	 */
 	public static function resolveName(v:Dynamic):String {
-		if (v is ScriptedAbstractValue) {
-			var owner:ScriptedAbstract = (cast v : ScriptedAbstractValue).owner;
-			if (owner != null)
-				return owner.path;
+		if (v is AbstractValue) {
+			var owner:Null<ScriptedAbstract> = v is ScriptedAbstractValue ? (cast v : ScriptedAbstractValue).owner : null;
+			return owner != null ? owner.path : Type.getClassName(Type.getClass(v));
 		}
 
-		var vv:Dynamic = v;
-		switch (Type.typeof(v)) {
-			case TInt:
-				return 'Int';
-			case TFloat:
-				return 'Float';
-			case TBool:
-				return 'Bool';
-			case TObject:
-				if (v is Enum)
-					return Type.getEnumName(v);
-			case TClass(c):
-				vv = c;
-			case TEnum(e):
-				return Type.getEnumName(e);
-			default:
-				return 'unknown';
-		}
-
-		if (vv != null) {
-			var name:String = Type.getClassName(vv);
-			if (name != null)
-				return name;
-		}
-
-		return 'unknown';
+		var name:String = Hint.typeName(v);
+		return v is ScriptedClass || v is ScriptedInterface || v is Class ? 'Class<$name>' : v is ScriptedEnum || v is Enum ? 'Enum<$name>' : name;
 	}
 
 	/**
@@ -206,11 +181,10 @@ class AbstractTools {
 	 * @return It without a box, around it or inside.
 	 */
 	public static function opened(v:Dynamic):Dynamic {
-		if (v is AbstractValue)
-			return v.__a;
-		if (nested && v != null)
-			openInside(v);
-		return v;
+		var under:Dynamic = v is AbstractValue ? v.__a : v;
+		if (nested && under != null)
+			openInside(under);
+		return under;
 	}
 
 	/**
@@ -224,26 +198,32 @@ class AbstractTools {
 			var list:Array<Dynamic> = v;
 			for (i in 0...list.length) {
 				var held:Dynamic = list[i];
-				if (held is AbstractValue)
-					list[i] = held.__a;
-				else if (depth > 0 && held != null)
+				if (held is AbstractValue) {
+					held = held.__a;
+					list[i] = held;
+				}
+				if (depth > 0 && held != null)
 					openInside(held, depth - 1);
 			}
 		} else if (v is IMap) {
 			var map:IMap<Dynamic, Dynamic> = v;
 			for (key in [for (key in map.keys()) key]) {
 				var held:Dynamic = map.get(key);
-				if (held is AbstractValue)
-					map.set(key, held.__a);
-				else if (depth > 0 && held != null)
+				if (held is AbstractValue) {
+					held = held.__a;
+					map.set(key, held);
+				}
+				if (depth > 0 && held != null)
 					openInside(held, depth - 1);
 			}
 		} else if (isStructure(v)) {
 			for (name in Reflect.fields(v)) {
 				var held:Dynamic = Reflect.field(v, name);
-				if (held is AbstractValue)
-					Reflect.setField(v, name, held.__a);
-				else if (depth > 0 && held != null)
+				if (held is AbstractValue) {
+					held = held.__a;
+					Reflect.setField(v, name, held);
+				}
+				if (depth > 0 && held != null)
 					openInside(held, depth - 1);
 			}
 		}

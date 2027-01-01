@@ -1885,7 +1885,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		if (home != null)
 			return border.read(home, field, Reflect.field(home, field), isKept);
 		#end
-		return isKept ? slot.a ?? slot.r : AbstractTools.opened(slot.r);
+		return isKept ? slot.whole() : AbstractTools.opened(slot.r);
 	}
 
 	/**

@@ -2498,7 +2498,7 @@ class Scripted {
 							return std.Reflect.field(this, field);
 						} else if (__vars.exists(field)) {
 							var __slot:hxscript.runtime.Variable = __vars.get(field);
-							return __kept ? __slot.a ?? __slot.r : hxscript.types.AbstractTools.opened(__slot.r);
+							return __kept ? __slot.whole() : hxscript.types.AbstractTools.opened(__slot.r);
 						}
 						return null;
 					},

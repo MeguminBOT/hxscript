@@ -57,6 +57,11 @@ class Variable {
 		ref = null;
 	}
 
+	/** @return What the slot holds, in its box when that is a value of an abstract. */
+	public inline function whole():Dynamic {
+		return a != null ? (a : Dynamic) : r;
+	}
+
 	/** Whether the slot holds a number in its own lane rather than a boxed one. */
 	public inline function isNumeric():Bool {
 		return lane != REFERENCE;

@@ -41,7 +41,7 @@ class Shown {
 			return null;
 
 		var slot:Variable = o.__vars.get(name);
-		return AbstractTools.opened(isAsked && slot.get != null ? o.__interp.getLocal(name, o.__vars) : slot.a ?? slot.r);
+		return AbstractTools.opened(isAsked && slot.get != null ? o.__interp.getLocal(name, o.__vars) : slot.whole());
 	}
 
 	/**

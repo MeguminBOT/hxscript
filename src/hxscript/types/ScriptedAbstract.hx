@@ -612,7 +612,7 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 			return impl.border.called(home, name, changes.isChanging(name));
 		#end
 		var slot:Null<Variable> = impl.__vars.get(name);
-		return slot == null ? null : slot.a ?? slot.r;
+		return slot == null ? null : slot.whole();
 	}
 
 	/** @return What a `@:from` method makes of a value, boxed. */
