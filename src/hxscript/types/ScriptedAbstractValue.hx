@@ -129,7 +129,7 @@ class ScriptedAbstractValue extends AbstractValue {
 	}
 
 	/** @return The text of what it wraps, which is all a list or a structure shows of it. */
-	public function toString():String {
+	@:keep public function toString():String {
 		return Std.string(__a);
 	}
 }

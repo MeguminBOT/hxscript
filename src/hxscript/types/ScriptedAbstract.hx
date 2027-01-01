@@ -1044,7 +1044,7 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 	}
 
 	/** @return The abstract's path. */
-	public function toString():String {
+	@:keep public function toString():String {
 		return path;
 	}
 

@@ -1581,12 +1581,9 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 		return hostBase ?? (walkable ? ScriptedIterable : ScriptedObject);
 	}
 
-	/** @return The script's own `toString` result if it defines one, else a debug string. */
-	public function toString():String {
-		if (__vars.exists('toString'))
-			return __vars.get('toString').r();
-
-		return 'ScriptedClass<$path>';
+	/** @return The text of the class, as the platform writes that of its own. */
+	@:keep public function toString():String {
+		return TypeTools.textOf(path);
 	}
 
 	/**

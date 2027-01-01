@@ -1,6 +1,7 @@
 package hxscript.types;
 
 import haxe.Constraints.IMap;
+import hxscript.error.Hint;
 import hxscript.lib.stdlib.Abstracts;
 import hxscript.runtime.Interp;
 import hxscript.runtime.Shapes;

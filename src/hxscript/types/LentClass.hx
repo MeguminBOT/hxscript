@@ -72,7 +72,7 @@ class LentClass extends hl.BaseType.Class {
 	}
 
 	public function toString():String {
-		return '$' + __name__;
+		return TypeTools.textOf(__name__);
 	}
 
 	@:hlNative("std", "field_name") static function nameOf(hash:Int):hl.Bytes {

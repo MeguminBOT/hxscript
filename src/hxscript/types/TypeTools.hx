@@ -120,6 +120,16 @@ class TypeTools {
 		return isClass(t) ? Type.getClassName(t) : null;
 	}
 
+	/** @return The text of a class, an enum or an interface with a path, as the platform writes that of its own. */
+	public static function textOf(path:String):String {
+		#if hl
+		var at:Int = path.lastIndexOf('.') + 1;
+		return path.substr(0, at) + '$' + path.substr(at);
+		#else
+		return path;
+		#end
+	}
+
 	/**
 	 * Joins a package and name into a dotted path.
 	 *

@@ -317,7 +317,7 @@ class Emitter {
 			links.push({at: made.holder, type: above});
 			module.defineType(made.type,
 				TObj(module.stringId(made.plan.path), made.fields, made.protos, made.base == null ? -1 : made.base.type, made.global + 1, made.bindings));
-			module.defineType(made.holder, TObj(module.stringId('$' + made.plan.path), made.statics, [], -1, 0));
+			module.defineType(made.holder, TObj(module.stringId(TypeTools.textOf(made.plan.path)), made.statics, [], -1, 0));
 		}
 
 		var entry:Int = module.reserve();
