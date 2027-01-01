@@ -6,6 +6,7 @@
 #   sh test/lib/conformance.sh hxcpp-cppia hxcpp-cppia-jit   just those
 #   NOBUILD=1 sh test/lib/conformance.sh hxcpp-cppia         run what is already built
 #   DCE=full sh test/lib/conformance.sh hxcpp-interp         with full dead code elimination
+#   AT_ONCE=4 sh test/lib/conformance.sh                     four programs at the same time
 #
 # The columns are named in Columns.hx. `-interp` is the tree-walking interpreter on that target; the others
 # compile scripts:
@@ -18,8 +19,8 @@
 #
 # Haxe's own tests are asked as well, which haxe-tests.sh fetches for the Haxe in use.
 #
-# Every question is asked twice: in a library no other script has used, and once more in one that all those before it
-# have, as in a host with many scripts.
+# The questions of a column are asked in pieces, each by a program of its own. Every question is asked twice: in a library
+# no other script has used, and once more in one that all those before it in its piece have, as in a host with many scripts.
 #
 # A column is a file of tab separated rows under bin_test/conformance, and one more with `.again` in its name. Nothing
 # here compares them: `Table` does, and a supported column that is not there counts as a failure.
@@ -38,15 +39,19 @@ OUT=${OUT:-$ROOT/bin_test/conformance}
 NOBUILD=${NOBUILD:-0}
 HL=${HLPATH:-/c/hashlink/hashlink-1.16.0-win}
 
-# How long one run of a column may take, in seconds, before the case it hangs on is given up. That has to be more than a
-# column needs: a case it is at when the time is over counts as one that ended the process.
+# How long one piece may take, in seconds, before the case it hangs on is given up. That has to be more than a piece needs:
+# a case it is at when the time is over counts as one that ended the process.
 LIMIT=${LIMIT:-7200}
+
+# How many pieces there are, and how many of them run at the same time.
+PIECES=${PIECES:-4}
+AT_ONCE=${AT_ONCE:-1}
 
 # `-dce no` on hxcpp is for the compiled columns: cppia resolves host classes by name while it loads. The
 # interpreted column is built the same way, so that what the two can reach is the same. `DCE=full` builds it as
 # a host that drops what no compiled code calls, and wants the same answers.
-# One process answers every question and what it compiled stays loaded, which is more than the 2 GB that hxcpp's
-# collector takes without `HXCPP_GC_BIG_BLOCKS`.
+# What a process compiled stays loaded, which can be more than the 2 GB that hxcpp's collector takes without
+# `HXCPP_GC_BIG_BLOCKS`.
 CPP="-D scriptable -D HXCPP_GC_BIG_BLOCKS -dce ${DCE:-no}"
 
 cd "$ROOT"
@@ -179,50 +184,86 @@ unable() {
 	printf '  %s: %s: %s\n' "$name" "$what" "$said" >&2
 }
 
-# One column, resuming past anything that ends the process.
+# One column, piece by piece.
 #
 #   $1  the column    $2  the name its rows are kept under    $3  what the program is told besides, if anything
 collect() {
 	mode=$1
 	into=$2
 	told=${3:-}
-	file="$OUT/$into.tsv"
-	log="$OUT/$into.log"
 	dir=$(where "$mode")
 	run=$(runner "$mode")
-	at=0
-	: > "$file"
+	: > "$OUT/$into.tsv"
+	: > "$OUT/$into.log"
+
+	(cd "$dir" && HXS_CONFORMANCE="--rows --to 0 $told" limited $run) > "$OUT/$into.out" 2>> "$OUT/$into.log" || true
+	grep '^#list' "$OUT/$into.out" | tr -d '\r' | cut -f2- > "$OUT/$into.list" || true
+	total=$(grep '^#done' "$OUT/$into.out" | tail -1 | tr -d '\r' | cut -f2 || true)
+	if [ -z "$total" ]; then
+		unable "$into" 'does not start' "$OUT/$into.out" "$OUT/$into.log"
+		rm -f "$OUT/$into.out"
+		return 0
+	fi
+
+	rm -f "$OUT/$into."*.piece "$OUT/$into.stopped"
+	worker=0
+	while [ "$worker" -lt "$AT_ONCE" ]; do
+		work "$worker" &
+		worker=$((worker + 1))
+	done
+	wait
+
+	for part in $(seq 0 $((PIECES - 1))); do
+		cat "$OUT/$into.$part.piece" >> "$OUT/$into.tsv"
+		cat "$OUT/$into.$part.said" >> "$OUT/$into.log"
+	done
+	[ -f "$OUT/$into.stopped" ] && unable "$into" 'does not start' "$OUT/$into.stopped"
+	rm -f "$OUT/$into."*.piece "$OUT/$into."*.said "$OUT/$into."*.out "$OUT/$into.out" "$OUT/$into.stopped"
+	printf '%-22s %s rows\n' "$into" "$(wc -l < "$OUT/$into.tsv" | tr -d ' ')" >&2
+}
+
+# Every so many pieces of a column, as many as run at the same time, beginning with one of them.
+work() {
+	part=$1
+	while [ "$part" -lt "$PIECES" ]; do
+		piece "$part" $((total * part / PIECES)) $((total * (part + 1) / PIECES))
+		part=$((part + AT_ONCE))
+	done
+}
+
+# One piece, resuming past anything that ends the process.
+#
+#   $1  its number    $2  the question it begins with    $3  the one it stops before
+piece() {
+	at=$2
+	rows="$OUT/$into.$1.piece"
+	log="$OUT/$into.$1.said"
+	out="$OUT/$into.$1.out"
+	: > "$rows"
 	: > "$log"
 
 	# **The error stream goes to a file and never to the null device.** An hxcpp program writing to a closed
 	# error stream ends there and then, see HXCPP-ISSUES.md. The file also keeps what was said.
-	while :; do
-		(cd "$dir" && HXS_CONFORMANCE="--rows --from $at $told" limited $run) > "$OUT/$into.out" 2>> "$log" || true
+	while [ "$at" -lt "$3" ]; do
+		(cd "$dir" && HXS_CONFORMANCE="--rows --from $at --to $3 $told" limited $run) > "$out" 2>> "$log" || true
 
 		# A dying runtime prints a complaint of its own, so only whole rows count.
-		grep -E '^[0-9]+	' "$OUT/$into.out" > "$OUT/$into.rows" || true
-		cat "$OUT/$into.rows" >> "$file"
-		if [ "$at" -eq 0 ]; then grep '^#list' "$OUT/$into.out" | tr -d '\r' | cut -f2- > "$OUT/$into.list" || true; fi
-
-		if grep -q '^#done' "$OUT/$into.out"; then
+		grep -E '^[0-9]+	' "$out" >> "$rows" || true
+		if grep -q '^#done' "$out"; then
 			break
 		fi
 
-		culprit=$(grep '^#ask' "$OUT/$into.out" | tail -1 | tr -d '\r' | cut -f2 || true)
-		named=$(grep '^#ask' "$OUT/$into.out" | tail -1 | tr -d '\r' | cut -f3 || true)
-
+		culprit=$(grep '^#ask' "$out" | tail -1 | tr -d '\r' | cut -f2 || true)
+		named=$(grep '^#ask' "$out" | tail -1 | tr -d '\r' | cut -f3 || true)
 		if [ -z "$culprit" ]; then
-			unable "$into" 'does not start' "$OUT/$into.out" "$log"
+			cat "$out" "$log" > "$OUT/$into.stopped"
 			break
 		fi
 
-		printf '%s\t%s\tkilled\t-\tended the process\t\n' "$culprit" "$named" >> "$file"
+		printf '%s\t%s\tkilled\t-\tended the process\t\n' "$culprit" "$named" >> "$rows"
 		at=$((culprit + 1))
 		printf '  %s: resuming at %s\n' "$into" "$at" >&2
 	done
-
-	rm -f "$OUT/$into.out" "$OUT/$into.rows"
-	printf '%-22s %s rows\n' "$into" "$(wc -l < "$file" | tr -d ' ')" >&2
 }
 
 # What the program of one column takes for another type than Haxe does.

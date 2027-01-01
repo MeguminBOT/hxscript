@@ -796,7 +796,8 @@ class Types {
 			hint: param.hint,
 			key: param.key,
 			isHosted: param.isHosted,
-			isKept: param.isKept
+			isKept: param.isKept,
+			isUnsaid: param.isUnsaid
 		};
 	}
 

@@ -16,12 +16,14 @@ using StringTools;
  * becomes one of that type on HashLink, and hxcpp often keeps it as it is. A script answers the same on both, the way the
  * types say. So `disputed.txt` holds what HashLink says there, as `<twin>.<function>|<number of the line>|<the line>`, and on
  * hxcpp a script is held against that. Each of these answers has to be Haxe's own on HashLink, and another one than Haxe's
- * own on hxcpp, or nothing in that function can be compared.
+ * own on hxcpp, or nothing in that function can be compared. HashLink's virtual machine is held against its own answers
+ * alone, as a few of them are not what C makes of the same program.
  *
  *     haxe -cp test/lib --run Disputed <folder of hl-interp.haxe> <folder of hxcpp-interp.haxe>
  *
  * writes the list anew out of what both columns keep of Haxe's own answers. What a script answers in another way on
- * HashLink, as `limits.txt` has it, does not go into the list.
+ * HashLink, as `limits.txt` has it, does not go into the list, nor does a function that Haxe itself does not finish on
+ * hxcpp, where a whole line of `limits.txt` says so.
  */
 class Disputed {
 	/** What the answer to a twin begins with that is the one of the list in some lines. */
@@ -105,7 +107,8 @@ class Disputed {
 		var folders:Array<String> = Sys.args();
 		var there:Map<String, Array<String>> = said('${folders[0]}/hl-interp.haxe');
 		var here:Map<String, Array<String>> = said('${folders[1]}/hxcpp-interp.haxe');
-		var apart:Array<Array<String>> = [for (fields in Listing.read(LIMITS)) if (fields[0].split(',').contains('hl-interp')) fields];
+		var apart:Array<Array<String>> = limitsOf('hl-interp');
+		var gone:Array<Array<String>> = limitsOf('hxcpp-interp').filter(fields -> Listing.places(fields[2]).length == 0);
 		var out:Array<String> = [];
 		var missing:Int = 0;
 		var ids:Array<String> = [for (id in there.keys()) id];
@@ -113,6 +116,8 @@ class Disputed {
 
 		for (id in ids) {
 			var own:Null<Array<String>> = here.get(id);
+			if (own == null && Lambda.exists(gone, fields -> Listing.names(fields[1], 'twins/$id')))
+				continue;
 			if (own == null || own.length != there.get(id).length) {
 				Sys.println('$id says ${there.get(id).length} lines on HashLink and ${own == null ? 0 : own.length} on hxcpp');
 				missing++;
@@ -139,6 +144,11 @@ class Disputed {
 		var head:Array<String> = [for (line in File.getContent(LIST).split('\n')) if (line.charAt(0) == '#') line];
 		File.saveContent(LIST, head.concat(['']).concat(out).join('\n') + '\n');
 		Sys.println('${out.length} answers in ${ids.length} functions of twins are others on hxcpp');
+	}
+
+	/** @return The lines of `limits.txt` for a column. */
+	static function limitsOf(column:String):Array<Array<String>> {
+		return [for (fields in Listing.read(LIMITS)) if (fields[0].split(',').contains(column)) fields];
 	}
 
 	/** @return What Haxe says to each function of a twin, as `ConformanceProbe` prints it with `--haxe`. */

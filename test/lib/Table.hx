@@ -48,11 +48,12 @@ typedef Known = {
  * Every column that `conformance.sh` collects by itself has to be there, made from the source that is here now and
  * asked Haxe's own tests, or those that `HXS_COLUMNS` names instead. What was not collected was not checked.
  *
- * Every question was asked once more after all those before it, and has to answer the same then. No list excuses one that
- * does not.
+ * Every question was asked once more after those before it, and has to answer the same then. No list excuses one that does
+ * not.
  *
  * What each column takes the variables of the twins for has to be what Haxe takes them for, see `Inference`.
- * `test/lib/inferred.txt` names what is another way, and each line of that has to be found.
+ * `test/lib/inferred.txt` names what is another way and may stay so. What is wrong is in `test/known-failing.txt`, as
+ * `<columns>|types of <where>|<type here> for <type in Haxe>: <why>`. Each line of both has to be found.
  *
  *     haxe test/lib/table.hxml
  *     HXS_COLUMNS="hl-interp hl-bytecode" haxe test/lib/table.hxml    these columns and no others
@@ -79,6 +80,9 @@ class Table {
 
 	/** The name a failure of a whole column goes by. */
 	static inline final WHOLE:String = '*';
+
+	/** What a line of the known failures begins with that is about the type of a variable. */
+	static inline final TYPES:String = 'types of ';
 
 	/** What the name of a column ends with where its rows are kept that were asked after others. */
 	static inline final AGAIN:String = '.again';
@@ -414,8 +418,9 @@ class Table {
 				fresh.push('  ${column.name}: $id: also at ${more.join(', ')}, which the list does not name: $what');
 		}
 
+		var open:Array<Known> = lines.filter(line -> StringTools.startsWith(line.id, TYPES));
 		for (line in lines) {
-			var held:Bool = unasked(line.id, column.name);
+			var held:Bool = open.contains(line) || unasked(line.id, column.name);
 			for (id in own.keys())
 				held = held || Listing.names(line.id, id);
 
@@ -443,7 +448,8 @@ class Table {
 						fresh.push('  ${column.name}: ${question.id}: after other scripts it $changed');
 				}
 
-		for (what in inferred(column))
+		listed += open.length;
+		for (what in inferred(column, open))
 			fresh.push('  ${column.name}: $what');
 
 		fresh.sort(Reflect.compare);
@@ -478,14 +484,18 @@ class Table {
 		return fresh.length;
 	}
 
-	/** @return What a column takes for another type than Haxe does beyond the list, and what the list names that it does not. */
-	static function inferred(column:Column):Array<String> {
+	/**
+	 * @param column The column.
+	 * @param open The types that are known to be wrong in it.
+	 * @return What it takes for another type than Haxe does beyond those and the list, and what these name that it does not.
+	 */
+	static function inferred(column:Column, open:Array<Known>):Array<String> {
 		var path:String = '$DIR/${column.name}.types';
 		if (!FileSystem.exists(path))
 			return ['was not asked what it takes the variables of the twins for'];
 
-		var list:Array<Array<String>> = Listing.read(INFERRED);
-		var found:Array<Array<String>> = [];
+		var list:Array<Known> = [for (fields in Listing.read(INFERRED)) {columns: [], id: TYPES + fields[0], reason: fields[1]}].concat(open);
+		var found:Array<Known> = [];
 		var out:Array<String> = [];
 		var isWhole:Bool = false;
 		for (raw in File.getContent(path).split('\n'))
@@ -508,7 +518,7 @@ class Table {
 				case ['#unseen', members]:
 					out.push('does not find out that Haxe refuses a class for the sorts of its values: $members');
 				case [where, ours, theirs]:
-					var line:Null<Array<String>> = list.find(line -> line[1] == ours && Listing.names(line[0], where));
+					var line:Null<Known> = list.find(line -> StringTools.startsWith('${line.reason}: ', '$ours for $theirs: ') && Listing.names(line.id, TYPES + where));
 					if (line == null)
 						out.push('$where is $ours and in Haxe $theirs');
 					else if (!found.contains(line))
@@ -520,7 +530,7 @@ class Table {
 			out.push('does not get to the end of the variables of the twins');
 		for (line in list)
 			if (isWhole && !found.contains(line))
-				out.push('${line[0]} is listed as ${line[1]} and is what it is in Haxe');
+				out.push('${line.id} is listed as ${line.reason} and is what it is in Haxe');
 		return out;
 	}
 
@@ -595,7 +605,7 @@ class Table {
 		var out:Array<Known> = [];
 
 		for (line in known) {
-			var others:Array<String> = line.columns.filter(name -> !names.contains(name) || unasked(line.id, name));
+			var others:Array<String> = StringTools.startsWith(line.id, TYPES) ? line.columns : line.columns.filter(name -> !names.contains(name) || unasked(line.id, name));
 			if (others.length > 0)
 				out.push({columns: others, id: line.id, reason: line.reason});
 		}

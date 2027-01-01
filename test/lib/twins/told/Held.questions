@@ -1,0 +1,96 @@
+-- functions
+static var dn:Dynamic = null;
+static var dh:Dynamic = 2.5;
+static var dt:Dynamic = true;
+static var ds:Dynamic = 'a';
+static var d3:Dynamic = 3;
+static var kept:Int->String = (x) -> Std.string(x);
+static var called = kept;
+static function takes(f:Int->String):String return f(dh);
+static function takesTwo(f:(Int, ?Int)->String):String return f(dh, dh);
+static function takesNull(f:Null<Int>->String):String return f(dh) + f(dn);
+static function takesPart(f:Float->String):String return f(dh) + f(dn);
+static function makes():Int->String return (x) -> Std.string(x);
+static function makesTwo():Int->Int->String return (a, b) -> a + ':' + b;
+static function brings(f:Int->String):Int->String return f;
+static function gives(f:Int->String) return f;
+static function any<T>(v:T, f:T->String):String return f(v);
+
+-- types
+typedef Spoken = Int->String;
+typedef Tally = Int;
+typedef Casing = {f:Int->String, ?g:Int->String};
+typedef Crating = {> Casing, h:Int->String};
+class Upheld { public var far:Int->String = (x) -> Std.string(x); public function new() {} }
+class Holding extends Upheld { public var own:Int->String; var near = kept; static var kept:Int->String = (x) -> Std.string(x); public function new() { super(); own = (x) -> Std.string(x); } public function inside(v:Dynamic):String return own(v) + this.own(v) + far(v) + this.far(v) + near(v) + this.near(v) + kept(v); }
+
+-- variables
+variable: var f:Int->String = (x) -> Std.string(x); | f(dh)
+variable, by a word: var f:Int->String = function(x) return Std.string(x); | f(dh)
+multiplied: var f:Int->Float = (x) -> x * 2; | '' + f(dh)
+in a list inside: var f:Int->String = (x) -> { var l = [x]; return l.join(','); }; | f(dh)
+handed on inside: var f:Int->String = (x) -> { var y = x; return Std.string(y); }; | f(dh)
+that may be left out: var f:?Int->String = (?x) -> Std.string(x); | f(dh) + f(dn) + f()
+that may be null: var f:Null<Int>->String = (x) -> Std.string(x); | f(dh) + f(dn)
+name for the function: var f:Spoken = (x) -> Std.string(x); | f(dh)
+name for the number: var f:Tally->String = (x) -> Std.string(x); | f(dh)
+text: var f:String->String = (x) -> x + '!'; | f(ds)
+whole number for a part: var f:Float->String = (x) -> Std.string(x / 2); | f(d3)
+truth value: var f:Bool->String = (x) -> Std.string(x); | f(dt) + f(dn)
+written behind it: var f = ((x) -> Std.string(x) : Int->String); | f(dh)
+put there later: var f:Int->String; f = (x) -> Std.string(x); | f(dh)
+null first: var f:Int->String = null; f = (x) -> Std.string(x); | f(dh)
+choice: var f:Int->String = dt ? (x) -> Std.string(x) : (x) -> 'no'; | f(dh)
+block: var f:Int->String = { var z = 1; (x) -> Std.string(x + z); }; | f(dh)
+function of its own: function g(x) { return Std.string(x); } var f:Int->String = g; | f(dh)
+another name: var f:Int->String = (x) -> Std.string(x); var g = f; | g(dh)
+called inside another: var f:Int->String = (x) -> Std.string(x); var g = () -> f(dh); | g()
+field of something: var f:Int->String = (x) -> Std.string(x); var o:Dynamic = {n: 2.5}; | f(o.n)
+given a choice: var f:Int->String = (x) -> Std.string(x); | f(dn == null ? dh : 1)
+two with one left out: var f:(Int, ?Int)->String = (a, ?b) -> a + ':' + b; | f(dh) + f(dh, dn) + f(dh, dh)
+
+-- given
+given: takes((x) -> Std.string(x))
+without parentheses: takes(x -> Std.string(x))
+with one left out: takesTwo((a, ?b) -> a + ':' + b)
+with null: takesNull(x -> Std.string(x))
+part: takesPart(x -> Std.string(x))
+function of its own: function f(x) { return Std.string(x); } | takes(f)
+function of its own, whole: function f(x:Int) { return Std.string(x); } | takes(f)
+type parameter: any(dh, x -> Std.string(x))
+type parameter, a whole one: var n = 1; n = dh; | any(n, x -> Std.string(x))
+list of whole ones: var l = [1]; l.push(dh); | l.map(x -> Std.string(x)).join(',')
+list written so: var l:Array<Int> = [1]; l.push(dh); | l.map(x -> Std.string(x)).join(',')
+list filtered: var l = [1]; l.push(dh); | '' + l.filter(x -> x == 2).length
+
+-- members
+static: kept(dh)
+static that is another name: called(dh)
+field: new Holding().own(dh)
+field from above: new Holding().far(dh)
+of a variable: var o = new Holding(); | o.own(dh) + o.far(dh)
+put there later: var o = new Holding(); o.own = x -> 'p' + x; | o.own(dh)
+from inside: new Holding().inside(dh)
+
+-- parts
+structure: var o:Casing = {f: (x) -> Std.string(x)}; | o.f(dh)
+structure, left out: var o:Casing = {f: (x) -> '', g: (x) -> Std.string(x)}; | o.g(dh)
+structure with another: var o:Crating = {f: (x) -> Std.string(x), h: (x) -> Std.string(x)}; | o.f(dh) + o.h(dh)
+structure without a type: var f:Int->String = (x) -> Std.string(x); var o = {g: f}; | o.g(dh)
+list: var l:Array<Int->String> = [(x) -> Std.string(x)]; | l[0](dh)
+list without a type: var f:Int->String = (x) -> Std.string(x); var l = [f]; | l[0](dh)
+list, walked: var l:Array<Int->String> = [(x) -> Std.string(x)]; var s = ''; for (f in l) s += f(dh); | s
+list without a type, walked: var f:Int->String = (x) -> Std.string(x); var l = [f]; var s = ''; for (g in l) s += g(dh); | s
+map: var m:Map<String, Int->String> = ['a' => (x) -> Std.string(x)]; | m['a'](dh)
+map without a type: var f:Int->String = (x) -> Std.string(x); var m = ['a' => f]; | m['a'](dh)
+
+-- made
+made: makes()(dh)
+made, two: makesTwo()(dh, dh)
+brought back: brings((x) -> Std.string(x))(dh)
+given back: gives((x) -> Std.string(x))(dh)
+bound: var f:Int->String = (x) -> Std.string(x); var g = f.bind(dh); | g()
+bound with a gap: var f:Int->String = (x) -> Std.string(x); var g = f.bind(_); | g(dh)
+bound with one of two: var f:Int->Int->String = (x, y) -> x + ':' + y; var g = f.bind(1, _); | g(dh)
+choice called: var f:Int->String = (x) -> Std.string(x); | (dn == null ? f : f)(dh)
+one of two: var f:Int->String = (x) -> Std.string(x); var g = (x) -> 'no'; | (dn == null ? f : g)(dh)

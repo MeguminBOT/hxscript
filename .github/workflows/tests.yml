@@ -34,6 +34,7 @@ jobs:
       HXCPP_CPP17: 1
       HXCPP_COMPILE_THREADS: 4
       HXCPP_CACHE_MB: 2000
+      AT_ONCE: 4
     strategy:
       fail-fast: false
       matrix:

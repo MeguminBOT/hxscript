@@ -52,6 +52,12 @@ class Site {
 	/** Whether what is written there comes out of `Dynamic`, or null when that is not known yet. */
 	public var isReleased:Null<Bool> = null;
 
+	/** Whether `takes` is known. */
+	public var isHeldAsked:Bool = false;
+
+	/** What a function that is called there takes of a value out of `Dynamic`, where the type of that is written where it is held, or null. */
+	public var takes:Null<Array<Null<CType>>> = null;
+
 	/** Whether null from there was taken for what is wanted of the whole that this is a branch of. */
 	public var isSettled:Bool = false;
 

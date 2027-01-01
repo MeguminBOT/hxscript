@@ -11030,6 +11030,8 @@ class Interp {
 					tellPlace(p, args[i], () -> argumentType(callee, i, on, t));
 			if (args.length == params.length && isConvertible(args))
 				convertUntyped(args, params, i -> argumentType(callee, i, on, t));
+			if (args.length == params.length && args.length > 0)
+				convertReleased(args, params, callee);
 			handOver(args, params, callee, on, t);
 			if (on != null)
 				lendInto(args, callee, on);
@@ -11068,6 +11070,46 @@ class Interp {
 		for (i => v in args)
 			if ((v is AbstractValue || v == null && isFirm(params[i])) && takes(i) == null)
 				args[i] = firmed(v, params[i]);
+	}
+
+	/**
+	 * Has a number, a truth value or a text out of `Dynamic` become what a function takes that is held where its type is
+	 * written. The function itself may not say that.
+	 *
+	 * @param args The arguments.
+	 * @param params They as written.
+	 * @param callee The function as written.
+	 */
+	@:noinline function convertReleased(args:Array<Dynamic>, params:Array<Expr>, callee:Expr):Void {
+		var place:Site = siteOf(callee, callee);
+		if (!place.isHeldAsked) {
+			place.takes = takenWhereHeld(callee, params);
+			place.isHeldAsked = true;
+		}
+		if (place.takes == null)
+			return;
+
+		for (i => t in place.takes)
+			if (t != null && args[i] != null && !(args[i] is AbstractValue))
+				args[i] = fitting(args[i], t, params[i], this);
+	}
+
+	/** @return What a function takes that is held where its type is written, for the arguments that get something out of `Dynamic`, or null for none. */
+	function takenWhereHeld(callee:Expr, params:Array<Expr>):Null<Array<Null<CType>>> {
+		if (!Lambda.exists(params, isReleased))
+			return null;
+
+		var at:Null<Spot> = placeOf(callee);
+		var held:Null<CType> = at == null ? null : telling(at).heldAs(at);
+		var out:Null<Array<Null<CType>>> = null;
+		for (i => param in params) {
+			var t:Null<CType> = takenAt(held, i);
+			if ((isBasic(t) || isBasic(behind(t))) && isReleased(param)) {
+				out ??= [];
+				out[i] = t;
+			}
+		}
+		return out;
 	}
 
 	/** @return Whether null from there becomes something else where it is put, see `firmed`. */
@@ -13655,7 +13697,7 @@ class Interp {
 
 		if (f == 'new' && (o is ScriptedClass || o is Class || o is ScriptedTypedef)) {
 			var made:Dynamic = o;
-			return closure((args, isCalled) -> construct(made, args, null, isCalled));
+			return closure((args, isCalled) -> construct(made, takenByMaker(made, args), null, isCalled));
 		}
 
 		o = staticHost(o);
@@ -13764,6 +13806,23 @@ class Interp {
 	}
 
 	/**
+	 * @param type A class or an abstract.
+	 * @param args What its constructor is given where that is a value.
+	 * @return What it takes of that. Haxe declares such a function with the types alone, so that null is a number or a truth value there and not
+	 *         what the constructor has for an argument that is left out.
+	 */
+	function takenByMaker(type:Dynamic, args:Array<Dynamic>):Array<Dynamic> {
+		#if target.static
+		if (args.contains(null)) {
+			var t:Null<CType> = telling().factory(staticHost(type));
+			for (i => arg in args)
+				args[i] = arg ?? emptyOf(takenAt(t, i));
+		}
+		#end
+		return args;
+	}
+
+	/**
 	 * Reads what belongs to a script's abstract itself.
 	 *
 	 * @param named The abstract.
@@ -13773,7 +13832,7 @@ class Interp {
 	 */
 	function getStatic(named:ScriptedAbstract, f:String, maybe:Bool):Dynamic {
 		if (f == 'new')
-			return Reflect.makeVarArgs(function(args:Array<Dynamic>):Dynamic return named.create(args));
+			return Reflect.makeVarArgs(function(args:Array<Dynamic>):Dynamic return named.create(takenByMaker(named, args)));
 
 		var host:Dynamic = named.hasField(f) ? null : named.staticOwner(f);
 		if (host != null)

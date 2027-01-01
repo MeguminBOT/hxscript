@@ -116,5 +116,8 @@ typedef Parameter = {
 
 	/** Whether what it is given is only stored, so that a script may give it anything, see `Convert.stored`. */
 	var ?isKept:Bool;
+
+	/** Whether nobody wrote its type, so that something out of `Dynamic` stays what it is there. */
+	var ?isUnsaid:Bool;
 }
 #end

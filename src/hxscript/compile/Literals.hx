@@ -94,11 +94,12 @@ class Literals {
 			return {name: id, opt: true};
 		}
 
+		var found:Null<Finding> = isWritten ? null : body.frame.finding(arg);
 		if (param.opt) {
 			body.declare(arg.name, {
 				id: id,
-				kind: Types.loosened(param.kind),
-				isSure: isKnown,
+				kind: found?.kind ?? Types.loosened(param.kind),
+				isSure: found?.isSure ?? isKnown,
 				from: arg,
 				isWritten: isWritten,
 				isLeft: !isWritten && arg.value == null,
@@ -121,7 +122,14 @@ class Literals {
 			case _:
 		}
 
-		var local:Local = {id: id, kind: param.kind, isSure: isKnown, from: arg, isWritten: isWritten, isSteady: !body.frame.changes(arg.name)};
+		var local:Local = {
+			id: id,
+			kind: found?.kind ?? param.kind,
+			isSure: found?.isSure ?? isKnown,
+			from: arg,
+			isWritten: isWritten,
+			isSteady: !body.frame.changes(arg.name)
+		};
 		body.declare(arg.name, local);
 		return {name: id, t: body.slotOf(local)};
 	}

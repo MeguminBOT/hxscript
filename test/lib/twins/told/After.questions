@@ -1,0 +1,114 @@
+-- functions
+static var dn:Dynamic = null;
+static var dh:Dynamic = 2.5;
+static var yes:Bool = true;
+static function late(f:(Int, ?Int)->String):String return f(1) + f(1, 2);
+static function opt(?f:Float):Void {}
+static function def(f:Float = 1.5):Void {}
+static function made(a:Int, b:Float = 1.5):String return Std.string(b);
+static function same<T>(a:T, b:T):T return a;
+
+-- types
+enum Chance { Possibly(?n:Float); Surely(n:Float); }
+class Mildly { public var n:Null<Int>; public var f:Float; public var p(get, set):Null<Int>; var q:Null<Int> = 1; function get_p():Null<Int> return q; function set_p(v:Null<Int>):Null<Int> return q = v; public function new(?n:Int, ?f:Float) { this.n = n; this.f = f; } }
+class Strictly { public var n:Int; public var f:Float; public function new(n:Int, f:Float = 1.5) { this.n = n; this.f = f; } }
+class Vessel<T> { public var v:T; public function new(v:T) { this.v = v; } }
+class Spring<T> { public var v:T; public function new(v:T) { this.v = v; } public function put(x:T):Void { v = x; } }
+
+-- optional arguments
+arrow ?x, in a list: var f:?Float->String = (?x) -> { var l = [x]; return Std.string(l[0]); }; | f()
+arrow ?x, in a list, null given: var f:?Float->String = (?x) -> { var l = [x]; return Std.string(l[0]); }; | f(dn)
+arrow ?x, null put into it: var f:?Float->String = (?x) -> { x = dn; return Std.string(x); }; | f(1)
+arrow ?x given to a function, null put into it: late((a, ?b) -> { b = dn; return a + ":" + b; })
+arrow ?x given to a function, in a list: late((a, ?b) -> { var l = [b]; return a + ":" + l[0]; })
+arrow ?x alone, null put into it: var f = (?x) -> { var y = x + 0.5; x = dn; return Std.string(x); }; | f(1.5)
+function ?x, null put into it: function f(?x) { var y = x + 0.5; x = dn; return Std.string(x); } | f(1.5)
+arrow ?x read, left out: var f:?Float->String = (?x) -> Std.string(x); | f()
+arrow ?x, a part put into a whole one: var f:?Int->String = (?x) -> { x = dh; return Std.string(x); }; | f(1)
+arrow x, null put into it: var f:Float->String = (x) -> { x = dn; return Std.string(x); }; | f(1)
+arrow x, a part put into a whole one: var f:Int->String = (x) -> { x = dh; return Std.string(x); }; | f(1)
+
+-- given on
+given to an enum, null: var u = (k) -> { var e = Possibly(k); return Std.string(k); }; | u(dn)
+given to an enum, null put into it: var u = (k) -> { var e = Possibly(k); k = dn; return Std.string(k); }; | u(1.5)
+given to a function, null: var u = (k) -> { opt(k); return Std.string(k); }; | u(dn)
+given to a function, null put into it: var u = (k) -> { opt(k); k = dn; return Std.string(k); }; | u(1.5)
+given to a constructor, null: var u = (k) -> { new Mildly(k); return Std.string(k); }; | u(dn)
+given to a function held, null: var u = (k) -> { var h:?Float->Void = opt; h(k); return Std.string(k); }; | u(dn)
+given for one with a value of its own, null: var u = (k) -> { def(k); return Std.string(k); }; | u(dn)
+given to an enum that wants one, null: var u = (k) -> { var e = Surely(k); return Std.string(k); }; | u(dn)
+
+-- counted
+counted in a map, null put into it: var m:Map<String, Null<Int>> = ["a" => 1]; var r = m["a"]++; r = dn; | Std.string(r)
+counted in a map before, null put into it: var m:Map<String, Null<Int>> = ["a" => 1]; var r = ++m["a"]; r = dn; | Std.string(r)
+counted in a map of Int, null put into it: var m:Map<String, Int> = ["a" => 1]; var r = m["a"]++; r = dn; | Std.string(r)
+counted in a list, null put into it: var m:Array<Null<Int>> = [1]; var r = m[0]++; r = dn; | Std.string(r)
+counted in a variable, null put into it: var m:Null<Int> = 1; var r = m++; r = dn; | Std.string(r)
+counted in a property, null put into it: var o = new Mildly(1); var r = o.p++; r = dn; | Std.string(r)
+counted in a field, null put into it: var o = new Mildly(1); var r = o.n++; r = dn; | Std.string(r)
+turned around, null put into it: var m:Null<Int> = 1; var r = -m; r = dn; | Std.string(r)
+added to, null put into it: var m:Null<Int> = 1; var r = m += 1; r = dn; | Std.string(r)
+
+-- sums
+begins with null, a part added, null put into the sum: var x = null; var u = x + 0.5; u = dn; | Std.string(u)
+begins with null, added to a part, null put into the sum: var x = null; var u = 0.5 + x; u = dn; | Std.string(u)
+begins with null, a whole added, null put into the sum: var x = null; var u = x + 1; u = dn; | Std.string(u)
+begins with null, a part taken away, null put into it: var x = null; var u = x - 0.5; u = dn; | Std.string(u)
+begins with null, multiplied, null put into it: var x = null; var u = x * 0.5; u = dn; | Std.string(u)
+open and one that may be null, null put into the sum: var o = []; var x = o[0]; var m:Null<Float> = 1; var u = x + m; u = dn; x = 1; | Std.string(u)
+one that may be null and open, null put into the sum: var o = []; var x = o[0]; var m:Null<Float> = 1; var u = m + x; u = dn; x = 1; | Std.string(u)
+open and a part, null put into the sum: var o = []; var x = o[0]; var u = x + 0.5; u = dn; x = 1; | Std.string(u)
+two that may be null, null put into the sum: var a:Null<Float> = 1; var b:Null<Float> = 1; var u = a + b; u = dn; | Std.string(u)
+
+-- bound
+bound beside null, null put into it: var o = []; var x = o[0]; var n = null; var u = same.bind(n); u(x); x = 0.5; x = dn; | Std.string(x)
+bound beside null, the list: var o = []; var x = o[0]; var n = null; var u = same.bind(n); u(x); x = 0.5; o.push(dn); | Std.string(o[0])
+
+-- in objects
+in an object, null put there: var o = []; var x = o[0]; var u = new Vessel(x); x = 0.5; u.v = dn; | Std.string(u.v)
+in an object that begins with null, null put there: var x = null; var u = new Vessel(x); u.v = 0.5; x = 1; u.v = dn; | Std.string(u.v)
+in an object of a part, null put there: var x = 0.5; var u = new Vessel(x); u.v = dn; | Std.string(u.v)
+in an object behind null, null put there: var o = []; var x = o[0]; x = 0.5; var u = new Spring(null); u.put(x); x = dn; u.v = dn; | Std.string(x) + Std.string(u.v)
+
+-- handed on
+a function that is handed on, null: var o = [null]; function f(v) { o[0] = v; } function g(h) { h(0.5); h(dn); } g(f); | Std.string(o[0])
+a function that is handed on, null for a whole: var o = [null]; function f(v) { o[0] = v; } function g(h) { h(3); h(dn); } g(f); | Std.string(o[0])
+a function that is called, null: var o = [null]; function f(v) { o[0] = v; } f(0.5); f(dn); | Std.string(o[0])
+
+-- lists
+in lists in a switch, pushed: var o = []; var x = o[0]; x = 0.5; var u = switch (yes) { case true: [x]; case _: [null]; }; u.push(dn); | Std.string(u[1])
+in lists in a switch, put in: var o = []; var x = o[0]; x = 0.5; var u = switch (yes) { case true: [x]; case _: [null]; }; u[0] = dn; | Std.string(u[0])
+in lists in a switch turned, pushed: var o = []; var x = o[0]; x = 0.5; var u = switch (yes) { case true: [null]; case _: [x]; }; u.push(dn); | Std.string(u[1])
+in lists in a switch turned, put in: var o = []; var x = o[0]; x = 0.5; var u = switch (yes) { case true: [null]; case _: [x]; }; u[0] = dn; | Std.string(u[0])
+in lists in a try, pushed: var o = []; var x = o[0]; x = 0.5; var u = try [x] catch (e:Dynamic) [null]; u.push(dn); | Std.string(u[1])
+in lists in a try, put in: var o = []; var x = o[0]; x = 0.5; var u = try [x] catch (e:Dynamic) [null]; u[0] = dn; | Std.string(u[0])
+in lists in a choice, pushed: var o = []; var x = o[0]; x = 0.5; var u = yes ? [x] : [null]; u.push(dn); | Std.string(u[1])
+in lists in a choice, put in: var o = []; var x = o[0]; x = 0.5; var u = yes ? [x] : [null]; u[0] = dn; | Std.string(u[0])
+in lists in a choice turned, pushed: var o = []; var x = o[0]; x = 0.5; var u = yes ? [null] : [x]; u.push(dn); | Std.string(u[1])
+in lists in a choice turned, put in: var o = []; var x = o[0]; x = 0.5; var u = yes ? [null] : [x]; u[0] = dn; | Std.string(u[0])
+in lists in an if, pushed: var o = []; var x = o[0]; x = 0.5; var u = if (yes) [x] else [null]; u.push(dn); | Std.string(u[1])
+in lists in an if, put in: var o = []; var x = o[0]; x = 0.5; var u = if (yes) [x] else [null]; u[0] = dn; | Std.string(u[0])
+in three lists, pushed: var o = []; var x = o[0]; x = 0.5; var u = [[x], [null], [0.5]]; u[0].push(dn); | Std.string(u[0][1])
+in three lists, a part first, pushed: var o = []; var x = o[0]; x = 0.5; var u = [[0.5], [null], [x]]; u[0].push(dn); | Std.string(u[0][1])
+in two lists, pushed: var o = []; var x = o[0]; x = 0.5; var u = [[x], [null]]; u[0].push(dn); | Std.string(u[0][1])
+in two lists, null first, pushed: var o = []; var x = o[0]; x = 0.5; var u = [[null], [x]]; u[0].push(dn); | Std.string(u[0][1])
+in maps in a choice, put in: var o = []; var x = o[0]; x = 0.5; var u = yes ? ["a" => x] : ["a" => null]; u["b"] = dn; | Std.string(u["b"])
+in maps in a list, put in: var x = null; var u = [["a" => x], ["a" => 0.5]]; x = 1; u[0]["b"] = dn; | Std.string(u[0]["b"])
+in lists in a list that begin with null, pushed: var x = null; var u = [[x], [0.5]]; x = 1; u[0].push(dn); | Std.string(u[0][1])
+it beside (null beside a part) in lists: var o = []; var x = o[0]; var u = yes ? [x] : (yes ? [null] : [0.5]); x = 0.5; x = dn; u[0] = dn; | Std.string(x) + Std.string(u[0])
+null beside (a part beside it) in lists: var o = []; var x = o[0]; var u = yes ? [null] : (yes ? [0.5] : [x]); x = 0.5; x = dn; u[0] = dn; | Std.string(x) + Std.string(u[0])
+(it beside a part) beside null in lists: var o = []; var x = o[0]; var u = yes ? (yes ? [x] : [0.5]) : [null]; x = 0.5; x = dn; u[0] = dn; | Std.string(x) + Std.string(u[0])
+parts in a switch without another case, pushed: var u = switch (yes) { case true: [0.5]; case false: [null]; }; u.push(dn); | Std.string(u[1])
+parts in blocks, pushed: var u = if (yes) { [0.5]; } else { [null]; }; u.push(dn); | Std.string(u[1])
+parts beside parts beside null, put in: var u = yes ? [0.5] : (yes ? [1.5] : [null]); u[0] = dn; | Std.string(u[0])
+parts beside null beside parts, put in: var u = yes ? [0.5] : (yes ? [null] : [1.5]); u[0] = dn; | Std.string(u[0])
+null beside parts, pushed: var u = yes ? [null] : [0.5]; u.push(dn); | Std.string(u[1])
+parts and null in one list, pushed: var u = [0.5, null]; u.push(dn); | Std.string(u[2])
+
+-- filled in
+filled in twice: var o = []; var x = o[0]; var u = (yes ? null : x) ?? 0.5; x = 0.5; u = dn; | Std.string(u)
+filled in by one filled in: var o = []; var x = o[0]; var u = null ?? (x ?? 0.5); x = 0.5; u = dn; | Std.string(u)
+
+-- called
+called itself, null for its own value: made(1, dn)
+constructor itself, null for its own value: new Strictly(3, dn).f

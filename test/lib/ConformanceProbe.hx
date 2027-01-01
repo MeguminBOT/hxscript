@@ -268,7 +268,7 @@ class ConformanceProbe {
 		if (question.haxe != null) {
 			var haxe:Heard = heard(question.haxe, index);
 			var again:Heard = heard(question.haxe, index);
-			var disputed:Null<Map<Int, String>> = question.disputed ?? Disputed.of(functionOf(question));
+			var disputed:Null<Map<Int, String>> = question.disputed ?? (FORM == 'hlvm' ? null : Disputed.of(functionOf(question)));
 			say(index, question, status, via, Say.compare(heard(() -> Reflect.callMethod(null, fn, []), index), haxe, again, disputed));
 			return;
 		}

@@ -805,10 +805,25 @@ class Compiled {
 
 	/**
 	 * @param type A class, of the host or of a script.
+	 * @param blanks What null is for each argument that is given, or null where it is null for all of them.
 	 * @return A function that makes objects of it.
 	 */
-	public static function maker(type:Dynamic):Dynamic {
-		return Reflect.makeVarArgs(args -> TypeProxy.createInstance(type, args));
+	public static function maker(type:Dynamic, blanks:Null<Array<Dynamic>>):Dynamic {
+		return Reflect.makeVarArgs(args -> TypeProxy.createInstance(type, blanks == null ? args : filledWith(args, blanks)));
+	}
+
+	/**
+	 * @param f A function.
+	 * @param blanks What null is for each argument that is given.
+	 * @return The same where null is that, and not what the function has for an argument that is left out.
+	 */
+	public static function filling(f:Dynamic, blanks:Array<Dynamic>):Dynamic {
+		return Reflect.makeVarArgs(args -> Reflect.callMethod(null, f, filledWith(args, blanks)));
+	}
+
+	/** @return Arguments with something else in the place of null. */
+	static function filledWith(args:Array<Dynamic>, blanks:Array<Dynamic>):Array<Dynamic> {
+		return [for (i => arg in args) arg ?? blanks[i]];
 	}
 
 	/** See `Givens.received`. */

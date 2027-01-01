@@ -473,7 +473,10 @@ class Origin {
 			case ETernary(_, a, b) | EIf(_, a, b): b == null ? null : joined([at.at(a), at.at(b)]);
 			case EBlock(list): list.length == 0 ? null : part(list[list.length - 1]);
 			case ESwitch(_, cases, other): joined([for (one in cases) at.at(one.expr)].concat(other == null ? [] : [at.at(other)]));
-			case ETry(e, _, _, caught, more): joined([at.at(e), at.at(caught)].concat([for (one in more ?? []) at.at(one.expr)]));
+			case ETry(e, _, _, caught, more):
+				var all:Array<Spot> = [at.at(e), at.at(caught)].concat([for (one in more ?? []) at.at(one.expr)]);
+				all.reverse();
+				joined(all);
 			case EArrayDecl(parts): list(at, parts);
 			case EObject(fields): CTAnon([for (field in fields) {name: field.name, t: part(field.e) ?? LEFT}]);
 			case EVar(_, _, _, _, _, _, _): variable(at);
@@ -668,6 +671,10 @@ class Origin {
 			return b;
 		if (TypeParams.isName(b) || isSame(a, b))
 			return a;
+
+		var alike:Null<CType> = isAlike(a, b) ? heldAlike(a, b) : null;
+		if (alike != null)
+			return alike;
 		return switch ([a, b]) {
 			case [CTPath(path, params), CTPath(other, given)] if (path.join('.') == other.join('.') && Lambda.exists(params ?? [], TypeParams.isName)):
 				CTPath(path, [for (i => one in params) given == null || i >= given.length ? one : both(one, given[i])]);
@@ -676,6 +683,43 @@ class Origin {
 			case [CTPath(path, null | []), CTPath(other, null | [])]:
 				shared(reader.typeNamed(path.join('.')), reader.typeNamed(other.join('.'))) ?? ANY;
 			case _: ANY;
+		}
+	}
+
+	/**
+	 * @param a What a list, a map or something like it holds.
+	 * @param b What another one holds.
+	 * @return The type Haxe takes that for where one of them is taken: that of the first one, as null is no difference there. Null for two
+	 *         types that differ in more than that.
+	 */
+	static function heldAlike(a:CType, b:CType):Null<CType> {
+		var one:CType = solid(a);
+		var other:CType = solid(b);
+		if (TypeParams.isName(one))
+			return one == a ? b : maybe(other);
+		if (TypeParams.isName(other))
+			return a;
+
+		switch ([one, other]) {
+			case [CTPath(path, params), CTPath(with, given)]:
+				var count:Int = params?.length ?? 0;
+				if (path.join('.') != with.join('.') || count != (given?.length ?? 0))
+					return null;
+				if (count == 0)
+					return a;
+
+				var all:Array<CType> = [];
+				for (i => param in params) {
+					var held:Null<CType> = heldAlike(param, given[i]);
+					if (held == null)
+						return null;
+					all.push(held);
+				}
+				return one == a ? CTPath(path, all) : maybe(CTPath(path, all));
+			case [CTPath(_, _), _] | [_, CTPath(_, _)]:
+				return null;
+			case _:
+				return a;
 		}
 	}
 
@@ -894,7 +938,7 @@ class Origin {
 			return CTFun([
 				for (at => arg in made.arguments) {
 					var t:CType = (cast type : ScriptedEnum).argumentType(name, at) ?? LEFT;
-					arg.opt ? CTOpt(t) : t;
+					arg.opt ? CTOpt(isVery(t, LEFT) ? t : maybe(t)) : t;
 				}
 			], gives);
 		}
@@ -909,7 +953,7 @@ class Origin {
 	}
 
 	/** @return The type of the constructor of a class as a function: what that answers is an object of the class. */
-	function factory(type:Dynamic):Null<CType> {
+	public function factory(type:Dynamic):Null<CType> {
 		return switch (maker(type)) {
 			case CTFun(args, gives): CTFun(args.map(needed), gives);
 			case _: null;
@@ -976,11 +1020,11 @@ class Origin {
 		}
 	}
 
-	/** @return The type of an argument that has to be given. */
+	/** @return The type of an argument that has to be given to a constructor as a value, whatever that takes where it is left out. */
 	static function needed(arg:CType):CType {
 		return switch (arg) {
 			case CTNamed(name, inner): CTNamed(name, needed(inner));
-			case CTOpt(inner): maybe(inner);
+			case CTOpt(inner): inner;
 			case _: arg;
 		}
 	}
@@ -1076,6 +1120,8 @@ class Origin {
 		var nulled:Null<Where> = nulling;
 		begin(sought, arg);
 		var t:Null<CType> = unbound(handedDown(by, at));
+		if (t != null && hasNull(arg))
+			t = maybe(t);
 		if (t == null && isGivenAway(by))
 			isBeyond = true;
 		else if (t == null) {
@@ -4368,6 +4414,84 @@ class Origin {
 		return key != null && reader.environment.nothings().isTyped(key);
 	}
 
+	/**
+	 * @param at The place of a function that is called.
+	 * @return Its type, where one is written where it is held: what it is given becomes what that says, also when the function itself does not say
+	 *         what it takes. Null elsewhere.
+	 */
+	public function heldAs(at:Spot):Null<CType> {
+		return isHeldAs(at) ? Ways.opened(of(at), reader) : null;
+	}
+
+	/** @return Whether that is so: a type is written somewhere between there and the function itself. */
+	function isHeldAs(at:Spot):Bool {
+		if (traced.contains(at.e))
+			return false;
+
+		traced.push(at.e);
+		var isHeld:Bool = switch (at.e.e) {
+			case ECheckType(_, _): true;
+			case EVar(_, t, init, _, _, _, _): t != null || init != null && isHeldAs(at.at(init));
+			case EParent(e) | EMeta(_, _, e): isHeldAs(at.at(e));
+			case EArray(owner, _): isWritten(at.at(owner)) || isPartHeldAs(at.at(owner), null);
+			case ECall(callee = {e: EField(f, 'bind', _)}, _) if (solid(of(at.at(callee).at(f))).match(CTFun(_, _))): isHeldAs(at.at(callee).at(f));
+			case ECall(_, _): isWritten(at) || isAnyHeldAs(standsFor(at));
+			case EIdent(name):
+				switch (at.declaration(name)) {
+					case DVariable(by): isHeldAs(by);
+					case DArgument({t: t}, by): t != null || wanted(by) != null;
+					case DStep(over, isKey): !isKey && (isWritten(over) || isPartHeldAs(over, null));
+					case null: isFieldTyped(at, name) || isMember(name) && isHeldAs(root(name));
+					case _: false;
+				}
+			case EField(_, name, _) if (isMember(name) && isOwn(at)): isFieldTyped(at, name) || isHeldAs(root(name));
+			case EField(owner, name, _): isFieldTyped(at, name) || isWritten(at.at(owner)) && Ways.opened(of(at.at(owner)), reader).match(CTAnon(_) | CTIntersect(_))
+				|| isPartHeldAs(at.at(owner), name);
+			case _: isAnyHeldAs(standsFor(at));
+		}
+		traced.pop();
+		return isHeld;
+	}
+
+	/** What `isHeldAs` is at, from the outermost on. */
+	var traced:Array<Expr> = [];
+
+	function isAnyHeldAs(all:Null<Array<Spot>>):Bool {
+		return all != null && Lambda.exists(all, isHeldAs);
+	}
+
+	/**
+	 * @param at The place of a list, a map or a structure.
+	 * @param name The field that is asked for, or null for an element.
+	 * @return Whether that is made with a function in it that is held where a type is written.
+	 */
+	function isPartHeldAs(at:Spot, name:Null<String>):Bool {
+		return switch (at.e.e) {
+			case EParent(e) | EMeta(_, _, e): isPartHeldAs(at.at(e), name);
+			case EVar(_, null, init, _, _, _, _) if (init != null): isPartHeldAs(at.at(init), name);
+			case EIdent(id):
+				switch (at.declaration(id)) {
+					case DVariable(by): isPartHeldAs(by, name);
+					case null if (isMember(id)): isPartHeldAs(root(id), name);
+					case _: false;
+				}
+			case EField(_, id, _) if (isMember(id) && isOwn(at)): isPartHeldAs(root(id), name);
+			case EArrayDecl(list) if (name == null): Lambda.exists(list, one -> switch (one.e) {
+				case EBinop('=>', _, v): isHeldAs(at.at(one).at(v));
+				case _: isHeldAs(at.at(one));
+			});
+			case EObject(fields) if (name != null): Lambda.exists(fields, one -> one.name == name && isHeldAs(at.at(one.e)));
+			case _: false;
+		}
+	}
+
+	/** @return Whether a member is a field that is declared with a type, and no method. */
+	function isFieldTyped(at:Spot, name:String):Bool {
+		var key:Null<String> = isMemberTyped(at) ? keyOf(at) : null;
+		var type:Dynamic = key == null ? null : reader.typeNamed(key.substr(0, key.length - name.length - 1));
+		return type is ScriptedClass && (cast type : ScriptedClass).methodType(name) == null;
+	}
+
 	/** @return Whether a depth within something of a type is among the levels that `Spot.nulled` found. */
 	function isAmong(levels:Int, t:Null<CType>, depth:Int):Bool {
 		for (_ in 0...depth) {
@@ -4393,10 +4517,7 @@ class Origin {
 		if (empties.exists(by.e) && empties.get(by.e).exists(name))
 			return empties.get(by.e).get(name);
 
-		var levels:Int = switch (by.e.e) {
-			case EVar(_, _, init, _, _, _, _): Spot.nothingIn(init);
-			case _: 0;
-		}
+		var levels:Int = 0;
 		(by.isWhole ? by : by.out(1)).named(name, function(use:Spot):Bool {
 			switch (use.declaration(name)) {
 				case DVariable({e: _ == by.e => true}) | DFunction({e: _ == by.e => true}) | DArgument(_, {e: _ == by.e => true}):
@@ -5194,10 +5315,19 @@ class Origin {
 		if (t == null || op == '~')
 			return t == null ? null : WHOLE;
 		if (!isAnything(one))
-			return isNumber(one) ? one : t;
+			return !isNumber(one) ? t : op != '-' && isPutBack(at) ? assigned(at) : one;
 		if (op != '-' && isAccessed(at))
 			return t;
 		return isLooselyRead(at, op != '-') ? PART : UNBOUND;
+	}
+
+	/** @return Whether a function puts back what is counted in a place, as that of a property or of a map: that can be null to Haxe where the place can. */
+	function isPutBack(at:Spot):Bool {
+		return switch (at.e.e) {
+			case EParent(e) | EMeta(_, _, e): isPutBack(at.at(e));
+			case EArray(owner, _): isOfMap(solid(of(at.at(owner))));
+			case _: isAccessed(at);
+		}
 	}
 
 	/** @return Whether a place is a property which a function gets or sets. */

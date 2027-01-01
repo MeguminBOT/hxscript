@@ -66,7 +66,9 @@ class Calls {
 		if (Access.isSafe(callee))
 			return body.access.safely({e: ECall(callee, args), pos: body.at}, want);
 
-		return switch (callee.e) {
+		var around:Null<Expr> = called;
+		called = callee;
+		var made:Term = switch (callee.e) {
 			case EParent(inner): call(inner, args, want);
 			case EIdent('super'): baseConstructor(args);
 			case EIdent(name): byName(name, args, want);
@@ -75,6 +77,43 @@ class Calls {
 			case EMeta(_, _, inner): call(inner, args, want);
 			case _: ofValue(body.value(callee), args);
 		}
+		called = around;
+		return made;
+	}
+
+	/** What is called, as it is written. */
+	var called:Null<Expr> = null;
+
+	/** @return What is called, by what is written on the way there where the value itself does not tell it, see `Origin.heldAs`. */
+	function heldKind(callee:Term):Kind {
+		var kind:Kind = Types.solid(callee.kind);
+		var at:Null<Spot> = called == null || !Types.isUnknown(kind) ? null : body.placeOf(called);
+		var held:Null<CType> = at == null ? null : body.shape.origin.heldAs(at);
+		if (held == null)
+			return kind;
+
+		var written:Kind = Types.kindOf(held, body.shape.scope);
+		return written.match(KCallable(_, _)) ? written : kind;
+	}
+
+	/**
+	 * @param params What a function takes that is held as a value.
+	 * @return The same as it is written somewhere on the way there, see `Origin.heldAs`, or with the mark that nobody wrote it.
+	 */
+	function takenHeld(params:Array<Parameter>):Array<Parameter> {
+		var at:Null<Spot> = called == null ? null : body.placeOf(called);
+		if (at == null)
+			return params;
+
+		var held:Null<CType> = body.shape.origin.heldAs(at);
+		return [
+			for (i => param in params) {
+				var kind:Kind = held == null || !Types.isUnknown(param.kind) ? param.kind : Types.kindOf(Interp.takenAt(held, i), body.shape.scope);
+				var taken:Parameter = Types.retaken(param, Types.isBasic(Types.solid(kind)) ? kind : param.kind);
+				taken.isUnsaid = held == null && param.isHosted != true && (Types.isUnknown(param.kind) || Types.isBasic(Types.solid(param.kind)));
+				taken;
+			}
+		];
 	}
 
 	/** Calls what a name stands for. */
@@ -1190,7 +1229,10 @@ class Calls {
 				kind = Types.nullable(kind);
 			var given:Term = body.value(args[at], kind);
 			body.at = from;
-			if (isLoose || read != null || param.kind.match(KParameter(_, _)) || param.hint == null && Types.isUnknown(param.kind) && Types.isAbstract(given.kind))
+			if (param.isUnsaid == true && Types.isAnything(given.kind)) {
+				given = body.filledIn(given, args[at]);
+				kind = KUnknown;
+			} else if (isLoose || read != null || param.kind.match(KParameter(_, _)) || param.hint == null && Types.isUnknown(param.kind) && Types.isAbstract(given.kind))
 				given = body.firmed(given, args[at], isSeeking && at == 0);
 			else if (param.hint != null && Types.isAbstract(given.kind) && Types.isUnknown(param.kind) && body.abstracts.fits(given.kind, param.hint) == Yes)
 				given = body.convert.to(given, param.hint);
@@ -1292,8 +1334,8 @@ class Calls {
 		}
 
 		var held:Array<Term> = [callee];
-		switch (Types.solid(callee.kind)) {
-			case KCallable(params, gives) if (callee.isSure):
+		switch (heldKind(callee)) {
+			case KCallable(params, gives) if (callee.isSure && !Types.isUnknown(callee.kind)):
 				var given:Given = arrange(params, args, held);
 				var kind:Kind = Types.substitute(gives, given.bound);
 				if (given.spread != null)
@@ -1301,7 +1343,7 @@ class Calls {
 				return body.make(ECall(held[0].e, given.rest == null ? given.args : given.args.concat(given.rest)), kind, kind == KVoid);
 
 			case KCallable(params, gives):
-				var given:Given = arrange(params, args, held, true);
+				var given:Given = arrange(takenHeld(params), args, held, true);
 				return handOn(body.nothing(), held[0], given, Types.substitute(gives, given.bound));
 
 			case KUnknown | KAny | KSealed | KNothing | KParameter(_):
@@ -1602,7 +1644,11 @@ class Calls {
 		if (type is ScriptedAbstract) {
 			var made:Null<Term> = body.abstracts.maker(cast type);
 			if (made != null)
-				return made;
+				return switch (made.kind) {
+					case KCallable(params, _) if (Lambda.exists(params, param -> param.value != null && !Spot.isNothing(param.value))):
+						body.helper('filling', [made, blanksOf(type)], made.kind, made.isSure);
+					case _: made;
+				}
 
 			var under:Term = maker(Access.unalias((cast type : ScriptedAbstract).impl.interp.typeNamed(switch ((cast type : ScriptedAbstract).underlying) {
 				case CTPath(path, _): path.join('.');
@@ -1623,7 +1669,16 @@ class Calls {
 			}
 		} else if (!TypeTools.isClass(type))
 			throw new Unsupported('new of ${TypeTools.pathOf(type)}', body.at);
-		return body.helper('maker', [body.access.typeTerm(type)], kind, kind != KUnknown);
+		return body.helper('maker', [body.access.typeTerm(type), blanksOf(type)], kind, kind != KUnknown);
+	}
+
+	/** @return What null is for each argument of the constructor of a class or an abstract as a value, or null where it is null for all of them. */
+	function blanksOf(type:Dynamic):Term {
+		var made:Array<Expr> = switch (body.shape.origin.factory(type)) {
+			case t = CTFun(args, _): [for (i in 0...args.length) body.convert.unset(Types.kindOf(Interp.takenAt(t, i), body.shape.scope), true).e];
+			case _: [];
+		}
+		return Lambda.exists(made, one -> !Spot.isNothing(one)) ? body.make(EArrayDecl(made), KUnknown, false) : body.nothing();
 	}
 
 	/** @return The types a `using` brings that have a function of that name which may take such a value first. */

@@ -1,0 +1,69 @@
+-- functions
+static var dn:Dynamic = null;
+static var dh:Dynamic = 2.5;
+static var yes:Bool = true;
+static function made(a:Int, b:Float = 1.5):String return Std.string(b);
+static function mild(a:Int, ?b:Float = 1.5):String return Std.string(b);
+
+-- types
+class Exactly { public var n:Int; public var f:Float; public function new(n:Int, f:Float = 1.5) { this.n = n; this.f = f; } public function say(by:Float = 2.5):String return Std.string(by); }
+class Counter { public var n:Int; public function new(n:Int = 7) { this.n = n; } }
+class Truth { public var b:Bool; public function new(b:Bool = true) { this.b = b; } }
+class Gently { public var n:Null<Int>; public var f:Null<Float>; public function new(?n:Int, ?f:Float) { this.n = n; this.f = f; } }
+class Keeps<T> { public var v:T; public function new(v:T) { this.v = v; } }
+class Worded { public var s:String; public function new(s:String = 'own') { this.s = s; } }
+class Measured { public var f:Float; public function new(f:Float = 1.5) { this.f = f; } public function toString():String return 'Measured ' + f; }
+abstract Cents(Int) { public function new(v:Int = 7) { this = v; } public function cents():Int return this; }
+abstract Extra(Null<Float>) { public function new(?v:Float) { this = v; } public function shown():String return '' + this; }
+class Wallet { var cents:Cents; public function new(cents:Cents) { this.cents = cents; } public function held():Int return cents.cents(); }
+class Pouch { public var it:Null<Cents>; public function new(?it:Cents) { this.it = it; } }
+class Several { public var count:Int; public function new(a:Int, b:Int = 3, c:Int = 4) { count = a + b + c; } }
+enum Worth { Amount(n:Float); Perhaps(?n:Float); Count(n:Int); Both(n:Int, ?f:Float); }
+
+-- classes
+value of its own: var m = Exactly.new; | '' + m(3, dn).f
+a whole number of its own: var m = Counter.new; | '' + m(dn).n
+a whole number of its own, a part: var m = Counter.new; | '' + m(dh).n
+a truth value of its own: var m = Truth.new; | '' + m(dn).b
+left out: var m = Gently.new; var made = m(dn, dn); | made.n + ' ' + made.f
+left out, a part: var m = Gently.new; var made = m(dh, dh); | made.n + ' ' + made.f
+bound: var m = Gently.new.bind(1); | '' + m(dn).f
+bound with a gap: var m = Gently.new.bind(_, 1.5); | '' + m(dn).n
+given to a function: function g(h:(Int, Float)->Exactly) return h(1, dn).f; | '' + g(Exactly.new)
+given to a function without a type: function g(h) return h(1, dn).f; | '' + g(Exactly.new)
+in a list: var l = [Exactly.new]; | '' + l[0](1, dn).f
+with a type parameter: var m = Keeps.new; | '' + m(dn).v
+with a type parameter and a number: var m = Keeps.new; m(0.5); | '' + m(dn).v
+a text: var m = Worded.new; | '' + m(dn).s
+of the host: var m = haxe.Exception.new; | '' + m('a', null, null).message
+a text that may be left out: var m = Worded.new; | '' + m('x').s
+argument that is told: var u = (k) -> { var m = Exactly.new; m(1, k); return '' + k; }; | u(dn)
+argument that is told and may be null: var u = (k) -> { var m = Gently.new; m(k, 1.5); return '' + k; }; | u(dn)
+
+-- others
+abstract: var m = Cents.new; | '' + m(dn).cents()
+abstract, a part: var m = Cents.new; | '' + m(dh).cents()
+abstract that may be left out: var m = Extra.new; | '' + m(dn).shown()
+enum: var m = Amount; | '' + m(dn)
+enum that may be left out: var m = Perhaps; | '' + m(dn)
+enum that may be left out, left out: var m = Perhaps; | '' + m()
+enum, a whole number: var m = Count; | '' + m(dh)
+enum with two: var m = Both; | '' + m(dn, dn)
+date: var m = Date.new; | '' + m(2020, 1, 2, dn, dn, dn).getHours()
+of an abstract: var m = Wallet.new; var p:Dynamic = null; | '' + m(p).held()
+of an abstract that may be null: var m = Pouch.new; | '' + (m(dn).it == null)
+any number: var m = Several.new; | '' + m(1, dn, dn).count
+in a structure: var o = {make: Measured.new}; | '' + o.make(dn)
+as Dynamic: var m:Dynamic = Measured.new; | '' + m(dn).f
+given as a function of Dynamic: function g(h:Dynamic->Measured) return h(dn).f; | '' + g(Measured.new)
+given as a function of Null: function g(h:Null<Float>->Measured) return h(dn).f; | '' + g(Measured.new)
+put in a list of numbers: '' + [0.5, 1.5].map(Measured.new).map(s -> s.f)
+by reflection: var m = Measured.new; | '' + Reflect.callMethod(null, m, [dn]).f
+
+-- held functions
+constructor as a value, a list of what it takes: var m = Exactly.new; | m(3, 2.5).f
+static as a value, null for its own value: var m = made; | m(1, dn)
+static as a value, bound: var m = made.bind(1, _); | m(dn)
+method as a value, null for its own value: var o = new Exactly(1); var m = o.say; | m(dn)
+of ?f = 1.5 as a value, null: var m = mild; | m(1, dn)
+enum as a value, null: var m = Perhaps; | Std.string(m(dn))

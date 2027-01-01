@@ -133,7 +133,8 @@ own() {
 noticed() {
 	case "$1" in
 		decoy-throws-*) echo threw ;;
-		decoy-reports-*) echo reported ;;
+		decoy-reports-interp) echo reported ;;
+		decoy-reports-*) echo threw ;;
 		decoy-stays-*) echo 'left interpreted' ;;
 		decoy-*) echo 'not as Haxe' ;;
 	esac

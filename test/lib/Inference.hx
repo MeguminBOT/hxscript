@@ -66,7 +66,8 @@ class Inference {
 		['Map<String, Bool>', 'Map<String, Null<Bool>>'],
 		['{x:Null<Bool>}', '{x:Bool}'],
 		['(Null<Int>)->Int', '(Int)->Int'],
-		['(Int)->Null<Int>', '(Int)->Int']
+		['(Int)->Null<Int>', '(Int)->Int'],
+		['(Null<Int>)->Int', '(haxe.Rest<Int>)->Int']
 	];
 
 	/** What may be null in Haxe only where its type says so. */
@@ -299,11 +300,16 @@ class Inference {
 			case CTPath(path, params): path.join('.') + '<' + params.map(show).join(', ') + '>';
 			case CTFun(args, ret): '(' + args.map(show).join(', ') + ')->' + show(ret);
 			case CTOpt(of): '?' + show(of);
-			case CTAnon(fields): '{' + [for (field in fields) field.name + ':' + show(field.t)].join(', ') + '}';
+			case CTAnon(fields): '{' + [for (field in fields) field.name + ':' + show(isLeftOut(field) ? CTPath(['Null'], [field.t]) : field.t)].join(', ') + '}';
 			case CTParent(of) | CTNamed(_, of): show(of);
 			case CTExpr(_): '<?>';
 			case _: Std.string(t);
 		}
+	}
+
+	/** @return Whether a field of a structure may be left out, which is what Haxe writes as one that may be null. */
+	static function isLeftOut(field:{name:String, t:CType, ?meta:Metadata}):Bool {
+		return Lambda.exists(field.meta ?? [], one -> one.name == ':optional');
 	}
 
 	/**
@@ -375,10 +381,10 @@ class Inference {
 			return true;
 		if (ours.name == '?' || theirs.name == '?')
 			return isLike(bare(ours), bare(theirs));
-		if (ours.name == 'Null' || theirs.name == 'Null')
-			return isLike(bare(ours), bare(theirs)) && (ours.name == theirs.name || !PLAIN.contains(bare(theirs).name));
 		if (theirs.name == 'haxe.Rest' && ours.name != 'haxe.Rest')
 			return isLike(ours, theirs.parts[0]);
+		if (ours.name == 'Null' || theirs.name == 'Null')
+			return isLike(bare(ours), bare(theirs)) && (ours.name == theirs.name || !PLAIN.contains(bare(theirs).name));
 		if (ours.name == '{}' && theirs.name == '{}')
 			return areLike(ours.parts, theirs.parts);
 		if (ours.name != theirs.name)
