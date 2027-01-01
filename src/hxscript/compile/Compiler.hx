@@ -247,6 +247,7 @@ class Compiler {
 		if (env == null)
 			return report;
 
+		hxscript.proxy.TypeProxy.environment = env;
 		var starter:hxscript.types.Starter = env.starter;
 		starter.begin();
 		try {
