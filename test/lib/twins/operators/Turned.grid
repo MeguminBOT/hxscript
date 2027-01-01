@@ -1,0 +1,199 @@
+-- functions
+static var x:Null<Float> = 1;
+
+-- before
+var dn:Dynamic = null;
+var d0:Dynamic = 0;
+var d3:Dynamic = 3;
+var yes = true;
+var no = false;
+
+-- expressions
+turned: 1 / -x < 0
+turned in parentheses: 1 / -(x) < 0
+a choice turned: 1 / -(yes ? x : x) < 0
+filled in and turned: 1 / -(x ?? x) < 0
+turned three times: 1 / -(-(-x)) < 0
+turned in a variable: { var y = -x; 1 / y < 0; }
+by less than nought: 1 / (x * -1) < 0
+less than nought by it: 1 / (-1 * x) < 0
+by a part less than nought: 1 / (x * -0.5) < 0
+taken from nought: 1 / (0 - x) < 0
+turned and halved: 1 / (-x / 2) < 0
+the rest of it turned: 1 / (-x % 2) < 0
+turned and added to itself: 1 / (-x + -x) < 0
+compared with nought: -x == 0
+
+-- places
+Arguments, of a function given null: function f(x:Null<Float>) return %; | f(null)
+Arguments, of a function given null out of Dynamic: function f(x:Null<Float>) return %; | f(dn)
+Arguments, of a function given a whole nought: function f(x:Null<Float>) return %; | f(0)
+Arguments, of a function given a nought: function f(x:Null<Float>) return %; | f(0.0)
+Arguments, of a function given a nought out of Dynamic: function f(x:Null<Float>) return %; | f(d0)
+Arguments, of a function given three out of Dynamic: function f(x:Null<Float>) return %; | f(d3)
+Arguments, of a firm function given null out of Dynamic: function f(x:Float) return %; | f(dn)
+Arguments, of a firm function given a whole nought: function f(x:Float) return %; | f(0)
+Arguments, of a firm function given a nought: function f(x:Float) return %; | f(0.0)
+Arguments, of a firm function given a nought out of Dynamic: function f(x:Float) return %; | f(d0)
+Arguments, of a firm function given three out of Dynamic: function f(x:Float) return %; | f(d3)
+Arguments, that can be left out given null: function f(?x:Float) return %; | f(null)
+Arguments, that can be left out given null out of Dynamic: function f(?x:Float) return %; | f(dn)
+Arguments, that can be left out given a whole nought: function f(?x:Float) return %; | f(0)
+Arguments, that can be left out given a nought: function f(?x:Float) return %; | f(0.0)
+Arguments, that can be left out given a nought out of Dynamic: function f(?x:Float) return %; | f(d0)
+Arguments, that can be left out given three out of Dynamic: function f(?x:Float) return %; | f(d3)
+Arguments, with a value and a question mark given null: function f(?x = 2.5) return %; | f(null)
+Arguments, with a value and a question mark given null out of Dynamic: function f(?x = 2.5) return %; | f(dn)
+Arguments, with a value and a question mark given a whole nought: function f(?x = 2.5) return %; | f(0)
+Arguments, with a value and a question mark given a nought: function f(?x = 2.5) return %; | f(0.0)
+Arguments, with a value and a question mark given a nought out of Dynamic: function f(?x = 2.5) return %; | f(d0)
+Arguments, with a value and a question mark given three out of Dynamic: function f(?x = 2.5) return %; | f(d3)
+Arguments, with a value given null out of Dynamic: function f(x = 2.5) return %; | f(dn)
+Arguments, with a value given a whole nought: function f(x = 2.5) return %; | f(0)
+Arguments, with a value given a nought: function f(x = 2.5) return %; | f(0.0)
+Arguments, with a value given a nought out of Dynamic: function f(x = 2.5) return %; | f(d0)
+Arguments, with a value given three out of Dynamic: function f(x = 2.5) return %; | f(d3)
+Arguments, of an arrow with a type given null: var f = (x:Null<Float>) -> %; | f(null)
+Arguments, of an arrow with a type given null out of Dynamic: var f = (x:Null<Float>) -> %; | f(dn)
+Arguments, of an arrow with a type given a whole nought: var f = (x:Null<Float>) -> %; | f(0)
+Arguments, of an arrow with a type given a nought: var f = (x:Null<Float>) -> %; | f(0.0)
+Arguments, of an arrow with a type given a nought out of Dynamic: var f = (x:Null<Float>) -> %; | f(d0)
+Arguments, of an arrow with a type given three out of Dynamic: var f = (x:Null<Float>) -> %; | f(d3)
+Arrows, put into a variable given null: var f:Null<Float>->Bool = x -> %; | f(null)
+Arrows, put into a variable given null out of Dynamic: var f:Null<Float>->Bool = x -> %; | f(dn)
+Arrows, put into a variable given a whole nought: var f:Null<Float>->Bool = x -> %; | f(0)
+Arrows, put into a variable given a nought: var f:Null<Float>->Bool = x -> %; | f(0.0)
+Arrows, put into a variable given a nought out of Dynamic: var f:Null<Float>->Bool = x -> %; | f(d0)
+Arrows, put into a variable given three out of Dynamic: var f:Null<Float>->Bool = x -> %; | f(d3)
+Arrows, put into a firm one given null out of Dynamic: var f:Float->Bool = x -> %; | f(dn)
+Arrows, put into a firm one given a whole nought: var f:Float->Bool = x -> %; | f(0)
+Arrows, put into a firm one given a nought: var f:Float->Bool = x -> %; | f(0.0)
+Arrows, put into a firm one given a nought out of Dynamic: var f:Float->Bool = x -> %; | f(d0)
+Arrows, put into a firm one given three out of Dynamic: var f:Float->Bool = x -> %; | f(d3)
+Arrows, that are functions without a name given null: var f:Null<Float>->Bool = function(x) return %; | f(null)
+Arrows, that are functions without a name given null out of Dynamic: var f:Null<Float>->Bool = function(x) return %; | f(dn)
+Arrows, that are functions without a name given a whole nought: var f:Null<Float>->Bool = function(x) return %; | f(0)
+Arrows, that are functions without a name given a nought: var f:Null<Float>->Bool = function(x) return %; | f(0.0)
+Arrows, that are functions without a name given a nought out of Dynamic: var f:Null<Float>->Bool = function(x) return %; | f(d0)
+Arrows, that are functions without a name given three out of Dynamic: var f:Null<Float>->Bool = function(x) return %; | f(d3)
+Arrows, set later given null: var f:Null<Float>->Bool; f = x -> %; | f(null)
+Arrows, set later given null out of Dynamic: var f:Null<Float>->Bool; f = x -> %; | f(dn)
+Arrows, set later given a whole nought: var f:Null<Float>->Bool; f = x -> %; | f(0)
+Arrows, set later given a nought: var f:Null<Float>->Bool; f = x -> %; | f(0.0)
+Arrows, set later given a nought out of Dynamic: var f:Null<Float>->Bool; f = x -> %; | f(d0)
+Arrows, set later given three out of Dynamic: var f:Null<Float>->Bool; f = x -> %; | f(d3)
+Arrows, given to a function given null: function g(f:Null<Float>->Bool, v:Null<Float>) return f(v); | g(x -> %, null)
+Arrows, given to a function given null out of Dynamic: function g(f:Null<Float>->Bool, v:Null<Float>) return f(v); | g(x -> %, dn)
+Arrows, given to a function given a whole nought: function g(f:Null<Float>->Bool, v:Null<Float>) return f(v); | g(x -> %, 0)
+Arrows, given to a function given a nought: function g(f:Null<Float>->Bool, v:Null<Float>) return f(v); | g(x -> %, 0.0)
+Arrows, given to a function given a nought out of Dynamic: function g(f:Null<Float>->Bool, v:Null<Float>) return f(v); | g(x -> %, d0)
+Arrows, given to a function given three out of Dynamic: function g(f:Null<Float>->Bool, v:Null<Float>) return f(v); | g(x -> %, d3)
+Arrows, given to a firm one given null out of Dynamic: function g(f:Float->Bool, v:Float) return f(v); | g(x -> %, dn)
+Arrows, given to a firm one given a whole nought: function g(f:Float->Bool, v:Float) return f(v); | g(x -> %, 0)
+Arrows, given to a firm one given a nought: function g(f:Float->Bool, v:Float) return f(v); | g(x -> %, 0.0)
+Arrows, given to a firm one given a nought out of Dynamic: function g(f:Float->Bool, v:Float) return f(v); | g(x -> %, d0)
+Arrows, given to a firm one given three out of Dynamic: function g(f:Float->Bool, v:Float) return f(v); | g(x -> %, d3)
+Arrows, in a list given null: var l:Array<Null<Float>->Bool> = [x -> %]; | l[0](null)
+Arrows, in a list given null out of Dynamic: var l:Array<Null<Float>->Bool> = [x -> %]; | l[0](dn)
+Arrows, in a list given a whole nought: var l:Array<Null<Float>->Bool> = [x -> %]; | l[0](0)
+Arrows, in a list given a nought: var l:Array<Null<Float>->Bool> = [x -> %]; | l[0](0.0)
+Arrows, in a list given a nought out of Dynamic: var l:Array<Null<Float>->Bool> = [x -> %]; | l[0](d0)
+Arrows, in a list given three out of Dynamic: var l:Array<Null<Float>->Bool> = [x -> %]; | l[0](d3)
+Arrows, in a structure given null: var s:{f:Null<Float>->Bool} = {f: x -> %}; | s.f(null)
+Arrows, in a structure given null out of Dynamic: var s:{f:Null<Float>->Bool} = {f: x -> %}; | s.f(dn)
+Arrows, in a structure given a whole nought: var s:{f:Null<Float>->Bool} = {f: x -> %}; | s.f(0)
+Arrows, in a structure given a nought: var s:{f:Null<Float>->Bool} = {f: x -> %}; | s.f(0.0)
+Arrows, in a structure given a nought out of Dynamic: var s:{f:Null<Float>->Bool} = {f: x -> %}; | s.f(d0)
+Arrows, in a structure given three out of Dynamic: var s:{f:Null<Float>->Bool} = {f: x -> %}; | s.f(d3)
+Arrows, with a block given null: var f:Null<Float>->Bool = x -> { var y = 1; %; }; | f(null)
+Arrows, with a block given null out of Dynamic: var f:Null<Float>->Bool = x -> { var y = 1; %; }; | f(dn)
+Arrows, with a block given a whole nought: var f:Null<Float>->Bool = x -> { var y = 1; %; }; | f(0)
+Arrows, with a block given a nought: var f:Null<Float>->Bool = x -> { var y = 1; %; }; | f(0.0)
+Arrows, with a block given a nought out of Dynamic: var f:Null<Float>->Bool = x -> { var y = 1; %; }; | f(d0)
+Arrows, with a block given three out of Dynamic: var f:Null<Float>->Bool = x -> { var y = 1; %; }; | f(d3)
+Arrows, that give a list given null: var f:Null<Float>->Array<Bool> = x -> [%]; | f(null)[0]
+Arrows, that give a list given null out of Dynamic: var f:Null<Float>->Array<Bool> = x -> [%]; | f(dn)[0]
+Arrows, that give a list given a whole nought: var f:Null<Float>->Array<Bool> = x -> [%]; | f(0)[0]
+Arrows, that give a list given a nought: var f:Null<Float>->Array<Bool> = x -> [%]; | f(0.0)[0]
+Arrows, that give a list given a nought out of Dynamic: var f:Null<Float>->Array<Bool> = x -> [%]; | f(d0)[0]
+Arrows, that give a list given three out of Dynamic: var f:Null<Float>->Array<Bool> = x -> [%]; | f(d3)[0]
+Arrows, answered by a function given null: function g():Null<Float>->Bool return x -> %; | g()(null)
+Arrows, answered by a function given null out of Dynamic: function g():Null<Float>->Bool return x -> %; | g()(dn)
+Arrows, answered by a function given a whole nought: function g():Null<Float>->Bool return x -> %; | g()(0)
+Arrows, answered by a function given a nought: function g():Null<Float>->Bool return x -> %; | g()(0.0)
+Arrows, answered by a function given a nought out of Dynamic: function g():Null<Float>->Bool return x -> %; | g()(d0)
+Arrows, answered by a function given three out of Dynamic: function g():Null<Float>->Bool return x -> %; | g()(d3)
+Variables, of a part given null: var x:Null<Float> = null; | %
+Variables, of a part given null out of Dynamic: var x:Null<Float> = dn; | %
+Variables, of a part given a whole nought: var x:Null<Float> = 0; | %
+Variables, of a part given a nought: var x:Null<Float> = 0.0; | %
+Variables, of a part given a nought out of Dynamic: var x:Null<Float> = d0; | %
+Variables, of a part given three out of Dynamic: var x:Null<Float> = d3; | %
+Variables, that are firm given null out of Dynamic: var x:Float = dn; | %
+Variables, that are firm given a whole nought: var x:Float = 0; | %
+Variables, that are firm given a nought: var x:Float = 0.0; | %
+Variables, that are firm given a nought out of Dynamic: var x:Float = d0; | %
+Variables, that are firm given three out of Dynamic: var x:Float = d3; | %
+Variables, set later given null: var x:Null<Float>; x = null; | %
+Variables, set later given null out of Dynamic: var x:Null<Float>; x = dn; | %
+Variables, set later given a whole nought: var x:Null<Float>; x = 0; | %
+Variables, set later given a nought: var x:Null<Float>; x = 0.0; | %
+Variables, set later given a nought out of Dynamic: var x:Null<Float>; x = d0; | %
+Variables, set later given three out of Dynamic: var x:Null<Float>; x = d3; | %
+Variables, told before given null out of Dynamic: var x = 2.5; x = dn; | %
+Variables, told before given a whole nought: var x = 2.5; x = 0; | %
+Variables, told before given a nought: var x = 2.5; x = 0.0; | %
+Variables, told before given a nought out of Dynamic: var x = 2.5; x = d0; | %
+Variables, told before given three out of Dynamic: var x = 2.5; x = d3; | %
+Variables, told in between given null: var x = null; if (no) x = 2.5; x = null; | %
+Variables, told in between given null out of Dynamic: var x = null; if (no) x = 2.5; x = dn; | %
+Variables, told in between given a whole nought: var x = null; if (no) x = 2.5; x = 0; | %
+Variables, told in between given a nought: var x = null; if (no) x = 2.5; x = 0.0; | %
+Variables, told in between given a nought out of Dynamic: var x = null; if (no) x = 2.5; x = d0; | %
+Variables, told in between given three out of Dynamic: var x = null; if (no) x = 2.5; x = d3; | %
+Variables, from a function given null: function f():Null<Float> return null; var x = f(); | %
+Variables, from a function given null out of Dynamic: function f():Null<Float> return dn; var x = f(); | %
+Variables, from a function given a whole nought: function f():Null<Float> return 0; var x = f(); | %
+Variables, from a function given a nought: function f():Null<Float> return 0.0; var x = f(); | %
+Variables, from a function given a nought out of Dynamic: function f():Null<Float> return d0; var x = f(); | %
+Variables, from a function given three out of Dynamic: function f():Null<Float> return d3; var x = f(); | %
+Variables, from a firm one given null out of Dynamic: function f():Float return dn; var x = f(); | %
+Variables, from a firm one given a whole nought: function f():Float return 0; var x = f(); | %
+Variables, from a firm one given a nought: function f():Float return 0.0; var x = f(); | %
+Variables, from a firm one given a nought out of Dynamic: function f():Float return d0; var x = f(); | %
+Variables, from a firm one given three out of Dynamic: function f():Float return d3; var x = f(); | %
+Variables, that are static given null: x = null; | %
+Variables, that are static given null out of Dynamic: x = dn; | %
+Variables, that are static given a whole nought: x = 0; | %
+Variables, that are static given a nought: x = 0.0; | %
+Variables, that are static given a nought out of Dynamic: x = d0; | %
+Variables, that are static given three out of Dynamic: x = d3; | %
+Walked, in a list given null: var l:Array<Null<Float>> = [null]; var r = false; for (x in l) r = %; | r
+Walked, in a list given null out of Dynamic: var l:Array<Null<Float>> = [dn]; var r = false; for (x in l) r = %; | r
+Walked, in a list given a whole nought: var l:Array<Null<Float>> = [0]; var r = false; for (x in l) r = %; | r
+Walked, in a list given a nought: var l:Array<Null<Float>> = [0.0]; var r = false; for (x in l) r = %; | r
+Walked, in a list given a nought out of Dynamic: var l:Array<Null<Float>> = [d0]; var r = false; for (x in l) r = %; | r
+Walked, in a list given three out of Dynamic: var l:Array<Null<Float>> = [d3]; var r = false; for (x in l) r = %; | r
+Walked, in a firm list given null out of Dynamic: var l:Array<Float> = [dn]; var r = false; for (x in l) r = %; | r
+Walked, in a firm list given a whole nought: var l:Array<Float> = [0]; var r = false; for (x in l) r = %; | r
+Walked, in a firm list given a nought: var l:Array<Float> = [0.0]; var r = false; for (x in l) r = %; | r
+Walked, in a firm list given a nought out of Dynamic: var l:Array<Float> = [d0]; var r = false; for (x in l) r = %; | r
+Walked, in a firm list given three out of Dynamic: var l:Array<Float> = [d3]; var r = false; for (x in l) r = %; | r
+Walked, in a map given null: var m:Map<String, Null<Float>> = ['a' => null]; var r = false; for (x in m) r = %; | r
+Walked, in a map given null out of Dynamic: var m:Map<String, Null<Float>> = ['a' => dn]; var r = false; for (x in m) r = %; | r
+Walked, in a map given a whole nought: var m:Map<String, Null<Float>> = ['a' => 0]; var r = false; for (x in m) r = %; | r
+Walked, in a map given a nought: var m:Map<String, Null<Float>> = ['a' => 0.0]; var r = false; for (x in m) r = %; | r
+Walked, in a map given a nought out of Dynamic: var m:Map<String, Null<Float>> = ['a' => d0]; var r = false; for (x in m) r = %; | r
+Walked, in a map given three out of Dynamic: var m:Map<String, Null<Float>> = ['a' => d3]; var r = false; for (x in m) r = %; | r
+Walked, in a map with its key given null: var m:Map<String, Null<Float>> = ['a' => null]; var r = false; for (k => x in m) r = %; | r
+Walked, in a map with its key given null out of Dynamic: var m:Map<String, Null<Float>> = ['a' => dn]; var r = false; for (k => x in m) r = %; | r
+Walked, in a map with its key given a whole nought: var m:Map<String, Null<Float>> = ['a' => 0]; var r = false; for (k => x in m) r = %; | r
+Walked, in a map with its key given a nought: var m:Map<String, Null<Float>> = ['a' => 0.0]; var r = false; for (k => x in m) r = %; | r
+Walked, in a map with its key given a nought out of Dynamic: var m:Map<String, Null<Float>> = ['a' => d0]; var r = false; for (k => x in m) r = %; | r
+Walked, in a map with its key given three out of Dynamic: var m:Map<String, Null<Float>> = ['a' => d3]; var r = false; for (k => x in m) r = %; | r
+Walked, by a pattern given null: var v:Null<Float> = null; var r = switch (v) { case x: %; }; | r
+Walked, by a pattern given null out of Dynamic: var v:Null<Float> = dn; var r = switch (v) { case x: %; }; | r
+Walked, by a pattern given a whole nought: var v:Null<Float> = 0; var r = switch (v) { case x: %; }; | r
+Walked, by a pattern given a nought: var v:Null<Float> = 0.0; var r = switch (v) { case x: %; }; | r
+Walked, by a pattern given a nought out of Dynamic: var v:Null<Float> = d0; var r = switch (v) { case x: %; }; | r
+Walked, by a pattern given three out of Dynamic: var v:Null<Float> = d3; var r = switch (v) { case x: %; }; | r

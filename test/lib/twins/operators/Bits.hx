@@ -203,21 +203,6 @@ class Bits {
 		Say.that({ var g:Int = 2147483647; var d:Dynamic = 3; Std.string(g << d); });
 	}
 
-	@:judges(eval, hlvm)
-	public static function leftWholeOutside():Void {
-		Say.that({ var i:Int = 7; var j:Int = -3; Std.string(i << j); });
-		Say.that({ var i:Int = 7; var g:Int = 2147483647; Std.string(i << g); });
-		Say.that({ var t = new Till(); Std.string(t.i << t.g); });
-		Say.that({ var j:Int = -3; Std.string(j << j); });
-		Say.that({ var j:Int = -3; var g:Int = 2147483647; Std.string(j << g); });
-		Say.that({ var z:Int = 0; var j:Int = -3; Std.string(z << j); });
-		Say.that({ var t = new Till(); Std.string(t.z << t.j); });
-		Say.that({ var z:Int = 0; var g:Int = 2147483647; Std.string(z << g); });
-		Say.that({ var g:Int = 2147483647; var j:Int = -3; Std.string(g << j); });
-		Say.that({ var g:Int = 2147483647; Std.string(g << g); });
-		Say.that({ var t = new Till(); Std.string(t.g << t.g); });
-	}
-
 	public static function leftPerhaps():Void {
 		Say.that({ var n:Null<Int> = 4; var i:Int = 7; Std.string(n << i); });
 		Say.that({ var t = new Till(); Std.string(t.n << t.i); });
@@ -227,25 +212,11 @@ class Bits {
 		Say.that({ var n:Null<Int> = 4; var d:Dynamic = 3; Std.string(n << d); });
 	}
 
-	@:judges(eval, hlvm)
-	public static function leftPerhapsOutside():Void {
-		Say.that({ var n:Null<Int> = 4; var j:Int = -3; Std.string(n << j); });
-		Say.that({ var n:Null<Int> = 4; var g:Int = 2147483647; Std.string(n << g); });
-		Say.that({ var t = new Till(); Std.string(t.n << t.g); });
-	}
-
 	public static function leftOthers():Void {
 		Say.that({ var d:Dynamic = 3; var i:Int = 7; Std.string(d << i); });
 		Say.that({ var d:Dynamic = 3; var z:Int = 0; Std.string(d << z); });
 		Say.that({ var d:Dynamic = 3; var n:Null<Int> = 4; Std.string(d << n); });
 		Say.that({ var d:Dynamic = 3; Std.string(d << d); });
-	}
-
-	@:judges(eval, hlvm)
-	public static function leftOthersOutside():Void {
-		Say.that({ var d:Dynamic = 3; var j:Int = -3; Std.string(d << j); });
-		Say.that({ var t = new Till(); Std.string(t.d << t.j); });
-		Say.that({ var d:Dynamic = 3; var g:Int = 2147483647; Std.string(d << g); });
 	}
 
 	public static function rightWhole():Void {
@@ -273,21 +244,6 @@ class Bits {
 		Say.that({ var g:Int = 2147483647; var d:Dynamic = 3; Std.string(g >> d); });
 	}
 
-	@:judges(eval, hlvm)
-	public static function rightWholeOutside():Void {
-		Say.that({ var i:Int = 7; var j:Int = -3; Std.string(i >> j); });
-		Say.that({ var i:Int = 7; var g:Int = 2147483647; Std.string(i >> g); });
-		Say.that({ var t = new Till(); Std.string(t.i >> t.g); });
-		Say.that({ var j:Int = -3; Std.string(j >> j); });
-		Say.that({ var j:Int = -3; var g:Int = 2147483647; Std.string(j >> g); });
-		Say.that({ var z:Int = 0; var j:Int = -3; Std.string(z >> j); });
-		Say.that({ var t = new Till(); Std.string(t.z >> t.j); });
-		Say.that({ var z:Int = 0; var g:Int = 2147483647; Std.string(z >> g); });
-		Say.that({ var g:Int = 2147483647; var j:Int = -3; Std.string(g >> j); });
-		Say.that({ var g:Int = 2147483647; Std.string(g >> g); });
-		Say.that({ var t = new Till(); Std.string(t.g >> t.g); });
-	}
-
 	public static function rightPerhaps():Void {
 		Say.that({ var n:Null<Int> = 4; var i:Int = 7; Std.string(n >> i); });
 		Say.that({ var t = new Till(); Std.string(t.n >> t.i); });
@@ -297,25 +253,11 @@ class Bits {
 		Say.that({ var n:Null<Int> = 4; var d:Dynamic = 3; Std.string(n >> d); });
 	}
 
-	@:judges(eval, hlvm)
-	public static function rightPerhapsOutside():Void {
-		Say.that({ var n:Null<Int> = 4; var j:Int = -3; Std.string(n >> j); });
-		Say.that({ var n:Null<Int> = 4; var g:Int = 2147483647; Std.string(n >> g); });
-		Say.that({ var t = new Till(); Std.string(t.n >> t.g); });
-	}
-
 	public static function rightOthers():Void {
 		Say.that({ var d:Dynamic = 3; var i:Int = 7; Std.string(d >> i); });
 		Say.that({ var d:Dynamic = 3; var z:Int = 0; Std.string(d >> z); });
 		Say.that({ var d:Dynamic = 3; var n:Null<Int> = 4; Std.string(d >> n); });
 		Say.that({ var d:Dynamic = 3; Std.string(d >> d); });
-	}
-
-	@:judges(eval, hlvm)
-	public static function rightOthersOutside():Void {
-		Say.that({ var d:Dynamic = 3; var j:Int = -3; Std.string(d >> j); });
-		Say.that({ var t = new Till(); Std.string(t.d >> t.j); });
-		Say.that({ var d:Dynamic = 3; var g:Int = 2147483647; Std.string(d >> g); });
 	}
 
 	public static function filledWhole():Void {
@@ -343,21 +285,6 @@ class Bits {
 		Say.that({ var g:Int = 2147483647; var d:Dynamic = 3; Std.string(g >>> d); });
 	}
 
-	@:judges(eval, hlvm)
-	public static function filledWholeOutside():Void {
-		Say.that({ var i:Int = 7; var j:Int = -3; Std.string(i >>> j); });
-		Say.that({ var i:Int = 7; var g:Int = 2147483647; Std.string(i >>> g); });
-		Say.that({ var t = new Till(); Std.string(t.i >>> t.g); });
-		Say.that({ var j:Int = -3; Std.string(j >>> j); });
-		Say.that({ var j:Int = -3; var g:Int = 2147483647; Std.string(j >>> g); });
-		Say.that({ var z:Int = 0; var j:Int = -3; Std.string(z >>> j); });
-		Say.that({ var t = new Till(); Std.string(t.z >>> t.j); });
-		Say.that({ var z:Int = 0; var g:Int = 2147483647; Std.string(z >>> g); });
-		Say.that({ var g:Int = 2147483647; var j:Int = -3; Std.string(g >>> j); });
-		Say.that({ var g:Int = 2147483647; Std.string(g >>> g); });
-		Say.that({ var t = new Till(); Std.string(t.g >>> t.g); });
-	}
-
 	public static function filledPerhaps():Void {
 		Say.that({ var n:Null<Int> = 4; var i:Int = 7; Std.string(n >>> i); });
 		Say.that({ var t = new Till(); Std.string(t.n >>> t.i); });
@@ -367,24 +294,10 @@ class Bits {
 		Say.that({ var n:Null<Int> = 4; var d:Dynamic = 3; Std.string(n >>> d); });
 	}
 
-	@:judges(eval, hlvm)
-	public static function filledPerhapsOutside():Void {
-		Say.that({ var n:Null<Int> = 4; var j:Int = -3; Std.string(n >>> j); });
-		Say.that({ var n:Null<Int> = 4; var g:Int = 2147483647; Std.string(n >>> g); });
-		Say.that({ var t = new Till(); Std.string(t.n >>> t.g); });
-	}
-
 	public static function filledOthers():Void {
 		Say.that({ var d:Dynamic = 3; var i:Int = 7; Std.string(d >>> i); });
 		Say.that({ var d:Dynamic = 3; var z:Int = 0; Std.string(d >>> z); });
 		Say.that({ var d:Dynamic = 3; var n:Null<Int> = 4; Std.string(d >>> n); });
 		Say.that({ var d:Dynamic = 3; Std.string(d >>> d); });
-	}
-
-	@:judges(eval, hlvm)
-	public static function filledOthersOutside():Void {
-		Say.that({ var d:Dynamic = 3; var j:Int = -3; Std.string(d >>> j); });
-		Say.that({ var t = new Till(); Std.string(t.d >>> t.j); });
-		Say.that({ var d:Dynamic = 3; var g:Int = 2147483647; Std.string(d >>> g); });
 	}
 }

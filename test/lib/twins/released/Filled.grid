@@ -1,0 +1,139 @@
+import twins.released.Gaps;
+
+-- functions
+static function nothing<T>():Null<T> return null;
+static function show(v:Dynamic):String return Std.string(v);
+
+-- before
+var yes = true;
+var no = false;
+var dn:Dynamic = null;
+var d2:Dynamic = 2.5;
+var d3:Dynamic = 3;
+var dt:Dynamic = true;
+var ds:Dynamic = "s";
+var gone:Null<Int> = null;
+var part:Null<Float> = null;
+var unsaid:Null<Bool> = null;
+var text:String = null;
+var rec:Dynamic = {w: 2.5};
+
+-- expressions
+null: null
+written as anything: (null : Dynamic)
+null out of Dynamic: dn
+a null number: gone
+a null part: part
+a null truth value: unsaid
+a null text: text
+of a function: nothing()
+a part out of Dynamic: d2
+a whole number out of Dynamic: d3
+a truth value out of Dynamic: dt
+a text out of Dynamic: ds
+a part out of a structure: rec.w
+a choice with a part: (yes ? d2 : 1)
+filled in with a part: gone ?? d2
+reckoned: d2 + 1
+a number: 2
+a part itself: 1.5
+
+-- places
+a whole number, a variable with a type: var x:Null<Int> = null; x ??= %; | show(x)
+a whole number, a variable from another: var x = gone; x ??= %; | show(x)
+a whole number, a variable told later: var x = null; if (no) x = 1; x ??= %; | show(x)
+a whole number, in a list: var l = [gone]; l[0] ??= %; | show(l[0])
+a whole number, in a list told after: var l = [null, 1]; l[0] ??= %; | show(l[0])
+a whole number, in a list with a type: var l:Array<Null<Int>> = []; l[1] ??= %; | show(l[1])
+a whole number, in a map: var m = ["a" => 1]; m["b"] ??= %; | show(m["b"])
+a whole number, in a map that has null: var m = ["a" => gone]; m["a"] ??= %; | show(m["a"])
+a whole number, in a map told by a first value: var m = new Map(); m["a"] = 1; m["b"] ??= %; | show(m["b"])
+a whole number, in a structure: var q = {v: gone}; q.v ??= %; | show(q.v)
+a whole number, in a structure that may leave it out: var q:{?v:Int} = {}; q.v ??= %; | show(q.v)
+a whole number, in a field: var h = new Gaps<Int>(); h.own ??= %; | show(h.own)
+a whole number, in a property: var h = new Gaps<Int>(); h.kept ??= %; | show(h.kept)
+a whole number, in a static: Gaps.reset(); Gaps.intGone ??= %; | show(Gaps.intGone)
+a whole number, in a list in a structure: var q = {l: [gone]}; q.l[0] ??= %; | show(q.l[0])
+a whole number, in a structure in a map: var q = ["k" => {v: gone}]; q["k"].v ??= %; | show(q["k"].v)
+a whole number, in a structure by names: var d:haxe.DynamicAccess<Int> = {}; d["b"] ??= %; | show(d["b"])
+a whole number, given by a variable: var x = gone; | show(x ??= %)
+a whole number, given by a list: var l = [gone]; | show(l[0] ??= %)
+a whole number, given by a map: var m = ["a" => 1]; | show(m["b"] ??= %)
+a whole number, given by a structure: var q = {v: gone}; | show(q.v ??= %)
+a whole number, given by a field: var h = new Gaps<Int>(); | show(h.own ??= %)
+a part, a variable with a type: var x:Null<Float> = null; x ??= %; | show(x)
+a part, a variable from another: var x = part; x ??= %; | show(x)
+a part, a variable told later: var x = null; if (no) x = 0.5; x ??= %; | show(x)
+a part, in a list: var l = [part]; l[0] ??= %; | show(l[0])
+a part, in a list told after: var l = [null, 0.5]; l[0] ??= %; | show(l[0])
+a part, in a list with a type: var l:Array<Null<Float>> = []; l[1] ??= %; | show(l[1])
+a part, in a map: var m = ["a" => 0.5]; m["b"] ??= %; | show(m["b"])
+a part, in a map that has null: var m = ["a" => part]; m["a"] ??= %; | show(m["a"])
+a part, in a map told by a first value: var m = new Map(); m["a"] = 0.5; m["b"] ??= %; | show(m["b"])
+a part, in a structure: var q = {v: part}; q.v ??= %; | show(q.v)
+a part, in a structure that may leave it out: var q:{?v:Float} = {}; q.v ??= %; | show(q.v)
+a part, in a field: var h = new Gaps<Float>(); h.own ??= %; | show(h.own)
+a part, in a property: var h = new Gaps<Float>(); h.kept ??= %; | show(h.kept)
+a part, in a static: Gaps.reset(); Gaps.floatGone ??= %; | show(Gaps.floatGone)
+a part, in a list in a structure: var q = {l: [part]}; q.l[0] ??= %; | show(q.l[0])
+a part, in a structure in a map: var q = ["k" => {v: part}]; q["k"].v ??= %; | show(q["k"].v)
+a part, in a structure by names: var d:haxe.DynamicAccess<Float> = {}; d["b"] ??= %; | show(d["b"])
+a part, given by a variable: var x = part; | show(x ??= %)
+a part, given by a list: var l = [part]; | show(l[0] ??= %)
+a part, given by a map: var m = ["a" => 0.5]; | show(m["b"] ??= %)
+a part, given by a structure: var q = {v: part}; | show(q.v ??= %)
+a part, given by a field: var h = new Gaps<Float>(); | show(h.own ??= %)
+a truth value, a variable with a type: var x:Null<Bool> = null; x ??= %; | show(x)
+a truth value, a variable from another: var x = unsaid; x ??= %; | show(x)
+a truth value, a variable told later: var x = null; if (no) x = true; x ??= %; | show(x)
+a truth value, in a list: var l = [unsaid]; l[0] ??= %; | show(l[0])
+a truth value, in a list told after: var l = [null, true]; l[0] ??= %; | show(l[0])
+a truth value, in a list with a type: var l:Array<Null<Bool>> = []; l[1] ??= %; | show(l[1])
+a truth value, in a map: var m = ["a" => true]; m["b"] ??= %; | show(m["b"])
+a truth value, in a map that has null: var m = ["a" => unsaid]; m["a"] ??= %; | show(m["a"])
+a truth value, in a map told by a first value: var m = new Map(); m["a"] = true; m["b"] ??= %; | show(m["b"])
+a truth value, in a structure: var q = {v: unsaid}; q.v ??= %; | show(q.v)
+a truth value, in a structure that may leave it out: var q:{?v:Bool} = {}; q.v ??= %; | show(q.v)
+a truth value, in a field: var h = new Gaps<Bool>(); h.own ??= %; | show(h.own)
+a truth value, in a property: var h = new Gaps<Bool>(); h.kept ??= %; | show(h.kept)
+a truth value, in a static: Gaps.reset(); Gaps.boolGone ??= %; | show(Gaps.boolGone)
+a truth value, in a list in a structure: var q = {l: [unsaid]}; q.l[0] ??= %; | show(q.l[0])
+a truth value, in a structure in a map: var q = ["k" => {v: unsaid}]; q["k"].v ??= %; | show(q["k"].v)
+a truth value, in a structure by names: var d:haxe.DynamicAccess<Bool> = {}; d["b"] ??= %; | show(d["b"])
+a truth value, given by a variable: var x = unsaid; | show(x ??= %)
+a truth value, given by a list: var l = [unsaid]; | show(l[0] ??= %)
+a truth value, given by a map: var m = ["a" => true]; | show(m["b"] ??= %)
+a truth value, given by a structure: var q = {v: unsaid}; | show(q.v ??= %)
+a truth value, given by a field: var h = new Gaps<Bool>(); | show(h.own ??= %)
+a text, a variable with a type: var x:Null<String> = null; x ??= %; | show(x)
+a text, a variable from another: var x = text; x ??= %; | show(x)
+a text, a variable told later: var x = null; if (no) x = "a"; x ??= %; | show(x)
+a text, in a list: var l = [text]; l[0] ??= %; | show(l[0])
+a text, in a list told after: var l = [null, "a"]; l[0] ??= %; | show(l[0])
+a text, in a list with a type: var l:Array<Null<String>> = []; l[1] ??= %; | show(l[1])
+a text, in a map: var m = ["a" => "a"]; m["b"] ??= %; | show(m["b"])
+a text, in a map that has null: var m = ["a" => text]; m["a"] ??= %; | show(m["a"])
+a text, in a map told by a first value: var m = new Map(); m["a"] = "a"; m["b"] ??= %; | show(m["b"])
+a text, in a structure: var q = {v: text}; q.v ??= %; | show(q.v)
+a text, in a structure that may leave it out: var q:{?v:String} = {}; q.v ??= %; | show(q.v)
+a text, in a field: var h = new Gaps<String>(); h.own ??= %; | show(h.own)
+a text, in a property: var h = new Gaps<String>(); h.kept ??= %; | show(h.kept)
+a text, in a static: Gaps.reset(); Gaps.stringGone ??= %; | show(Gaps.stringGone)
+a text, in a list in a structure: var q = {l: [text]}; q.l[0] ??= %; | show(q.l[0])
+a text, in a structure in a map: var q = ["k" => {v: text}]; q["k"].v ??= %; | show(q["k"].v)
+a text, in a structure by names: var d:haxe.DynamicAccess<String> = {}; d["b"] ??= %; | show(d["b"])
+a text, given by a variable: var x = text; | show(x ??= %)
+a text, given by a list: var l = [text]; | show(l[0] ??= %)
+a text, given by a map: var m = ["a" => "a"]; | show(m["b"] ??= %)
+a text, given by a structure: var q = {v: text}; | show(q.v ??= %)
+a text, given by a field: var h = new Gaps<String>(); | show(h.own ??= %)
+
+-- refused
+a part, a variable from another / a part, a variable told later / a part, a variable with a type / a part, given by a field / a part, given by a list / a part, given by a map / a part, given by a structure / a part, given by a variable / a part, in a field / a part, in a list in a structure / a part, in a list told after / a part, in a list with a type / a part, in a list / a part, in a map that has null / a part, in a map told by a first value / a part, in a map / a part, in a property / a part, in a static / a part, in a structure by names / a part, in a structure in a map / a part, in a structure that may leave it out / a part, in a structure: a null truth value, a null text
+a text, a variable from another / a text, a variable told later / a text, a variable with a type / a text, given by a field / a text, given by a list / a text, given by a map / a text, given by a structure / a text, given by a variable / a text, in a field / a text, in a list in a structure / a text, in a list told after / a text, in a list with a type / a text, in a list / a text, in a map that has null / a text, in a map told by a first value / a text, in a map / a text, in a property / a text, in a static / a text, in a structure by names / a text, in a structure in a map / a text, in a structure that may leave it out / a text, in a structure: a null number, a null part, a null truth value, a choice with a part, filled in with a part, a number, a part itself
+a truth value, a variable from another / a truth value, a variable told later / a truth value, a variable with a type / a truth value, given by a field / a truth value, given by a list / a truth value, given by a map / a truth value, given by a structure / a truth value, given by a variable / a truth value, in a field / a truth value, in a list in a structure / a truth value, in a list told after / a truth value, in a list with a type / a truth value, in a list / a truth value, in a map that has null / a truth value, in a map told by a first value / a truth value, in a map / a truth value, in a property / a truth value, in a static / a truth value, in a structure by names / a truth value, in a structure in a map / a truth value, in a structure that may leave it out / a truth value, in a structure: a null number, a null part, a null text, a choice with a part, filled in with a part, a number, a part itself
+a whole number, a variable from another / a whole number, a variable told later / a whole number, a variable with a type / a whole number, given by a field / a whole number, given by a list / a whole number, given by a map / a whole number, given by a structure / a whole number, given by a variable / a whole number, in a field / a whole number, in a list in a structure / a whole number, in a list told after / a whole number, in a list with a type / a whole number, in a list / a whole number, in a map that has null / a whole number, in a map told by a first value / a whole number, in a map / a whole number, in a property / a whole number, in a static / a whole number, in a structure by names / a whole number, in a structure in a map / a whole number, in a structure that may leave it out / a whole number, in a structure: a null part, a null truth value, a null text, a part itself
+
+-- unasked
+a whole number, a variable with a type / a whole number, a variable from another / a whole number, a variable told later / a whole number, in a list / a whole number, in a list told after / a whole number, in a list with a type / a whole number, in a map / a whole number, in a map that has null / a whole number, in a map told by a first value / a whole number, in a structure / a whole number, in a structure that may leave it out / a whole number, in a field / a whole number, in a property / a whole number, in a static / a whole number, in a list in a structure / a whole number, in a structure in a map / a whole number, in a structure by names / a whole number, given by a variable / a whole number, given by a list / a whole number, given by a map / a whole number, given by a structure / a whole number, given by a field / a part, a variable with a type / a part, a variable from another / a part, a variable told later / a part, in a list / a part, in a list told after / a part, in a list with a type / a part, in a map / a part, in a map that has null / a part, in a map told by a first value / a part, in a structure / a part, in a structure that may leave it out / a part, in a field / a part, in a property / a part, in a static / a part, in a list in a structure / a part, in a structure in a map / a part, in a structure by names / a part, given by a variable / a part, given by a list / a part, given by a map / a part, given by a structure / a part, given by a field / a truth value, a variable with a type / a truth value, a variable from another / a truth value, a variable told later / a truth value, in a list / a truth value, in a list told after / a truth value, in a list with a type / a truth value, in a map / a truth value, in a map that has null / a truth value, in a map told by a first value / a truth value, in a structure / a truth value, in a structure that may leave it out / a truth value, in a field / a truth value, in a property / a truth value, in a static / a truth value, in a list in a structure / a truth value, in a structure in a map / a truth value, in a structure by names / a truth value, given by a variable / a truth value, given by a list / a truth value, given by a map / a truth value, given by a structure / a truth value, given by a field: a text out of Dynamic
+a text, a variable with a type / a text, a variable from another / a text, a variable told later / a text, in a list / a text, in a list told after / a text, in a list with a type / a text, in a map / a text, in a map that has null / a text, in a map told by a first value / a text, in a structure / a text, in a structure that may leave it out / a text, in a field / a text, in a property / a text, in a static / a text, in a list in a structure / a text, in a structure in a map / a text, in a structure by names / a text, given by a variable / a text, given by a list / a text, given by a map / a text, given by a structure / a text, given by a field: a part out of Dynamic, a whole number out of Dynamic, a truth value out of Dynamic, a part out of a structure, reckoned

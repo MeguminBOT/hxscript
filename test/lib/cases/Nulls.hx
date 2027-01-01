@@ -22,11 +22,22 @@ class Nulls {
 		check('compared with other values',
 			'var n:Null<Int> = null; var b:Null<Bool> = null; var s:String = null; var d:Dynamic = null; return [n == 0, b == false, s == "", d == 0, n == null, b == null, s == null, d == null].join(",");',
 			'false,false,false,false,true,true,true,true');
+		check('the word null into a map that says nothing', 'var m = new Map(); m["a"] = 1; m["b"] = null; return "" + m["a"] + m["b"];', '10');
+		check('the word null into a vector', 'var v = new haxe.ds.Vector<Int>(2); v[0] = null; v[1] = 5; return v[0] + v[1];', '5');
 		check('in a text', 'var s:String = null; var n:Null<Int> = null; return "a" + s + n + null + \' $$s\';',
 			'anullnullnull null');
 		check('chosen in a switch',
 			'var s:String = null; var n:Null<Int> = null; return (switch (s) { case null: 1; case _: 2; }) + (switch (n) { case 0: 10; case null: 20; case _: 30; });',
 			'21');
+		check('negated',
+			'var none:Null<Int> = null; var broken:Null<Float> = null; var nothing:Dynamic = null; var m = new Map<String, Float>(); return [-none == 0, -broken == 0, -nothing == 0, -m.get("a") == 0, -(m.exists("a") ? 1 : none) == 0].join(",");',
+			'true,true,true,true,true');
+		check('in a list of truth values, put in and written',
+			'var l = [true]; l.push(flag); var m = [true]; m[0] = flag; return Std.string(l) + m;', '[true,false][false]', 'static var flag:Null<Bool> = null;');
+		check('of a class with inline methods, one that is not and one that writes',
+			'var none:Said = null; Said.log = []; var a = try Std.string(none.plain()) catch (e:Dynamic) "failed"; var b = try Std.string(none.cleared()) catch (e:Dynamic) "failed"; return a + b + Said.log;',
+			'failedfailed[cleared]', '',
+			'class Said { public static var log:Array<String> = []; public var size:Int = 5; public function new() {} public inline function cleared():Int { log.push("cleared"); size = 0; return 1; } public function plain():Int return size; }');
 		check('type of',
 			'var d:Dynamic = null; return Std.string(Type.typeof(d)) + Std.isOfType(d, String) + (d is Array);',
 			'TNullfalsefalse');

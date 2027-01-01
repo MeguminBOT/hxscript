@@ -82,5 +82,8 @@ class Arrays {
 		check('vector from an array',
 			'var v = haxe.ds.Vector.fromArrayCopy([3, 1, 2]); v.sort(function(a, b) return a - b); return v.toArray().join(",");',
 			'1,2,3');
+		check('a write asks for the array, then the place, then the value',
+			'var log:Array<String> = []; var a = [1]; var of = function(l:Array<Int>):Array<Int> { log.push("l"); return l; }; var at = function(i:Int):Int { log.push("i" + i); return i; }; var to = function(v:Int):Int { log.push("v" + v); return v; }; var got = of(a)[at(3)] = to(4); return got + " " + a.join(",") + " " + log.join(",");',
+			'4 1,0,0,4 l,i3,v4');
 	}
 }

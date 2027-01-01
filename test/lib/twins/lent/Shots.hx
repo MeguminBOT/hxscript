@@ -2,7 +2,7 @@ package twins.lent;
 
 @swift(3)
 class Shot extends HostBase {
-	public static var speed:Int = 6;
+	@:keep public static var speed:Int = 6;
 	public static var count:Int = 0;
 
 	public var n:Int = 3;

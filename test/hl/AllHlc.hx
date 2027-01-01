@@ -4,21 +4,14 @@ import TestCase;
 class AllHlc {
 	/** Each test's name paired with the entry point that runs it. */
 	static var tests:Array<{name:String, run:Void->Void}> = [
+		{name: 'BlacklistTest', run: BlacklistTest.run},
+		{name: 'CompilerTest', run: CompilerTest.run},
 		{name: 'CompiledTest', run: CompiledTest.run},
+		{name: 'ExposeTest', run: ExposeTest.run},
 		{name: 'StressTest', run: StressTest.run}
 	];
 
 	public static function main():Void {
-		for (test in tests) {
-			TestCase.section(test.name);
-
-			try {
-				test.run();
-			} catch (e:Dynamic) {
-				TestCase.bad(test.name, 'threw ' + Std.string(e));
-			}
-		}
-
-		TestCase.finish();
+		TestCase.all(tests);
 	}
 }

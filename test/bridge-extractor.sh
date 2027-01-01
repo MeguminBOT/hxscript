@@ -11,6 +11,7 @@
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/.." && pwd)
+. "$HERE/lib/bridged.sh"
 WORK="$ROOT/bin_test/bridge-extractor"
 
 rm -rf "$WORK"
@@ -42,24 +43,19 @@ class Store {
 }
 EOF
 
-cat > "$WORK/Subject.hx" <<'EOF'
-class Subject {
-	static function main() {
-		Sys.println("RESULT " + new Store("big").label + " " + new Store("x").label);
+cat > "$WORK/script.hx" <<'EOF'
+class Kept extends Store {
+	public function new(start:String) {
+		var whole = start + "g";
+		super(whole);
+	}
+}
+
+class Script {
+	public static function run() {
+		return new Kept("bi").label + " " + new Kept("x").label;
 	}
 }
 EOF
 
-
-echo "bridge to a base switching with an extractor"
-out=$(cd "$WORK" && haxe -cp . -D hxscript_no_banner -D hxscript_bridge_types=Store -lib hxscript -main Subject --interp 2>&1) || true
-
-if printf '%s' "$out" | grep -q '^RESULT B other$'; then
-	echo "  ok    RESULT B other"
-	echo "== ok =="
-	exit 0
-fi
-
-printf '%s\n' "$out" | grep -v '^ ' | sed 's/^/        /' | head -12
-echo "== FAILED =="
-exit 1
+bridged "bridge to a base switching with an extractor" "B other"

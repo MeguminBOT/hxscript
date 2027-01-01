@@ -50,14 +50,17 @@ results.push("cat="   + (5 + " x"));                    // "5 x"
 	static function eval(body:String):Dynamic {
 		var s = new Script("result = (" + body + ");", "e");
 		s.start();
-		return s.variables.get("result");
+		return s.failed ? "the script failed" : s.variables.get("result");
 	}
 
+	/** @return Whether a statement raises, for the type of what it is given. One that does not run at all is a failure. */
 	static function throws(body:String):Bool {
-		var threw = false;
-		var s = new Script("threw = false; try { " + body + " } catch (e:Dynamic) { threw = true; }", "t");
+		var s = new Script("told = ''; try { " + body + " told = 'went on'; } catch (e:Dynamic) { told = 'raised ' + e; }", "t");
 		s.start();
-		return s.variables.get("threw") == true;
+		var told:String = Std.string(s.variables.get("told"));
+		if (s.failed || told != "went on" && told.indexOf(" should be ") < 0)
+			TestCase.bad(body, 'says $told');
+		return told != "went on";
 	}
 
 	static function main():Void {

@@ -9,8 +9,9 @@ import cases.*;
  * @param modules The source of each module, in the order they are added. Each starts with its
  *        `package world...;`, and one of them declares `public static function answer():Dynamic`.
  * @param want What that function should produce.
+ * @param said What the library has to report meanwhile, where that is part of it.
  */
-typedef World = (label:String, modules:Array<String>, want:String) -> Void;
+typedef World = (label:String, modules:Array<String>, want:String, ?said:String) -> Void;
 
 /**
  * Every program a script is asked to run, in one list, for every platform and every mode.
@@ -37,6 +38,9 @@ class Conformance {
 	static var ids:Map<String, Bool> = [];
 
 	static var part:String = 'basics';
+
+	/** How many questions there were when the part began. */
+	static var before:Int = -1;
 
 	static var targets:Array<String> = [];
 
@@ -96,6 +100,14 @@ class Conformance {
 		Nulls.run(single);
 		section('loosened');
 		Loosened.run(single);
+		section('refused nulls');
+		WordNull.run(single);
+		section('mixed');
+		Mixed.run(single);
+		section('released');
+		Released.run(single);
+		section('reckoning');
+		Reckoning.run(single);
 
 		section('reach');
 		Reach.run(single);
@@ -152,9 +164,14 @@ class Conformance {
 					twinned(twin, test, StringTools.replace(twin.hosted, 'package twins;', 'package twins;\n\nimport twins.${twin.name};'), ' of the host');
 			}
 
+		section(Decoys.PART);
+		for (question in Decoys.all())
+			add(question);
+
 		for (test in HaxeTests.all().tests)
 			borrowed(test);
 
+		section('');
 		return list;
 	}
 
@@ -191,14 +208,12 @@ class Conformance {
 		return swap(swap(text, 'w$index.', 'world.'), 'W${index}_', 'World_');
 	}
 
-	/** @return A value on one line, so that a row stays a row. */
-	public static function flat(value:String):String {
-		var out:String = StringTools.replace(value, '\r', '\\r');
-		out = StringTools.replace(out, '\n', '\\n');
-		return StringTools.replace(out, '\t', '\\t');
-	}
-
+	/** Begins a part, once the one before it has asked something. */
 	static function section(name:String):Void {
+		if (list.length == before)
+			throw 'the part $part asks nothing';
+
+		before = list.length;
 		part = name;
 	}
 
@@ -238,13 +253,13 @@ class Conformance {
 	}
 
 	/** Adds a world, and for the compiled columns every way of leaving some of its modules interpreted. */
-	static function world(label:String, sources:Array<String>, want:String):Void {
-		put(label, sources, want, true);
+	static function world(label:String, sources:Array<String>, want:String, ?said:String):Void {
+		put(label, sources, want, said, true);
 	}
 
 	/** Adds a world of more modules than there could be a question for every mix of. */
-	static function whole(label:String, sources:Array<String>, want:String):Void {
-		put(label, sources, want, false);
+	static function whole(label:String, sources:Array<String>, want:String, ?said:String):Void {
+		put(label, sources, want, said, false);
 	}
 
 	/**
@@ -253,9 +268,10 @@ class Conformance {
 	 * @param label How to name it in the report.
 	 * @param sources The source of each module.
 	 * @param want What it answers.
+	 * @param said What the library has to report meanwhile, or null.
 	 * @param isMixed Whether the compiled columns are asked every way of leaving some of its modules interpreted too.
 	 */
-	static function put(label:String, sources:Array<String>, want:String, isMixed:Bool):Void {
+	static function put(label:String, sources:Array<String>, want:String, said:Null<String>, isMixed:Bool):Void {
 		var modules:Array<Source> = [for (code in sources) {path: pathOf(code), code: code}];
 		var entry:Null<String> = null;
 
@@ -271,6 +287,7 @@ class Conformance {
 				id: '$part/$label$mix',
 				part: part,
 				want: want,
+				said: said,
 				modules: modules,
 				entry: entry,
 				method: ANSWER,
@@ -322,7 +339,7 @@ class Conformance {
 			method: test.name,
 			interpreted: left,
 			asked: left.length == 0 ? Everywhere : Compiled,
-			targets: test.targets,
+			targets: Twins.JUDGES,
 			haxe: test.run
 		}));
 	}

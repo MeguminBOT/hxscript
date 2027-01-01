@@ -521,7 +521,6 @@ class Spelled {
 		Say.that({ Till.reset(); var d:Dynamic = new Word(1); var n:Null<Word> = null; Std.string(n + d) + Till.log; });
 	}
 
-	@:judges(eval, hl)
 	public static function addedDynamicElsewhere():Void {
 		Say.that({ Till.reset(); var d:Dynamic = new Word(1); Std.string(d + null) + Till.log; });
 		Say.that({ Till.reset(); var d:Dynamic = new Word(1); Std.string(d + d) + Till.log; });

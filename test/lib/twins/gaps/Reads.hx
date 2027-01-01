@@ -4,7 +4,6 @@ import twins.gaps.Lent;
 
 /** What is read where a list ends, or before it begins. */
 class Reads {
-	@:judges(cpp, hl)
 	public static function ofWrittenTypes():Void {
 		var a:Array<Int> = [1, 2];
 		var b:Array<Float> = [1.5];
@@ -27,7 +26,6 @@ class Reads {
 		Say.that(h[0][5]);
 	}
 
-	@:judges(cpp, hl)
 	public static function ofGuessedTypes():Void {
 		var a = [1, 2];
 		var b = [1.5, 2];
@@ -49,7 +47,6 @@ class Reads {
 		Say.that(i[5]);
 	}
 
-	@:judges(cpp, hl)
 	public static function andReckonedWith():Void {
 		var a = [3, 4];
 		var b = [1.5];
@@ -76,7 +73,6 @@ class Reads {
 		Say.that('${a[7]} ${b[7]}');
 	}
 
-	@:judges(cpp, hl)
 	public static function andKept():Void {
 		var a = [1];
 		var b = [1.5];
@@ -104,7 +100,6 @@ class Reads {
 		Say.that(Std.string(b[9]));
 	}
 
-	@:judges(cpp, hl)
 	public static function andChosenBy():Void {
 		var a = [3];
 		var c = [true];
@@ -120,7 +115,6 @@ class Reads {
 		Say.that(n);
 	}
 
-	@:judges(cpp, hl)
 	public static function ofAnotherModule():Void {
 		Say.that(Lent.wholes[5]);
 		Say.that(Lent.parts[5]);
@@ -136,7 +130,6 @@ class Reads {
 		Say.that(Lent.noTexts()[0]);
 	}
 
-	@:judges(cpp, hl)
 	public static function inAnotherModule():Void {
 		Say.that(Lent.at([1], 5));
 		Say.that(Lent.at([], 0));
@@ -151,7 +144,6 @@ class Reads {
 		Say.that(Lent.more(1, 2));
 	}
 
-	@:judges(cpp, hl)
 	public static function byTypeParameters():Void {
 		var maybe:Null<Int> = 1;
 		Say.that(Lent.listOf("a")[5]);
@@ -166,7 +158,6 @@ class Reads {
 		Say.that(c[5]);
 	}
 
-	@:judges(cpp, hl)
 	public static function ofCopies():Void {
 		var a = [1, 2, 3];
 		var b = [1.5, 2.5];
@@ -189,7 +180,6 @@ class Reads {
 		Say.that(Lambda.map([1], x -> x + 1)[5]);
 	}
 
-	@:judges(cpp, hl)
 	public static function ofChoices():Void {
 		var yes = Lent.wholes.length > 0;
 		var a = yes ? [1, 2] : null;
@@ -215,7 +205,6 @@ class Reads {
 		Say.that([[1], [2]][1][5]);
 	}
 
-	@:judges(cpp, hl)
 	public static function insideOthers():Void {
 		var rows = [[1, 2], [3]];
 		var maps = ["a" => [1], "b" => [2]];
@@ -233,7 +222,6 @@ class Reads {
 		Say.that([for (i in 0...3) [for (j in 0...2) i * j]][2][5]);
 	}
 
-	@:judges(cpp, hl)
 	public static function ofObjects():Void {
 		var b = new Board();
 		Say.that(b.cells[5]);
@@ -253,7 +241,6 @@ class Reads {
 		Say.that(b?.next?.cells[5]);
 	}
 
-	@:judges(cpp, hl)
 	public static function ofTypeParametersOfClasses():Void {
 		var c = new Shelf<String>();
 		Say.that(c.list[5]);
@@ -261,7 +248,6 @@ class Reads {
 	}
 
 	/** Haxe answers null here on hxcpp, where a list made by a function with type parameters can hold anything. */
-	@:judges(hl)
 	public static function ofNumbersInTypeParameters():Void {
 		Say.that(Lent.listOf(1)[5]);
 		Say.that(Lent.listOf(1.5)[5]);
@@ -276,7 +262,6 @@ class Reads {
 	}
 
 	/** Haxe leaves null in the gap here on hxcpp, for the same reason. */
-	@:judges(hl)
 	public static function writtenThroughTypeParameters():Void {
 		var a = new Shelf<Int>();
 		var b = new Shelf<Float>();
@@ -285,14 +270,12 @@ class Reads {
 		Say.that(b.put(2, 0.5).list);
 	}
 
-	@:judges(cpp, hl)
 	public static function ofMaybesInTypeParameters():Void {
 		var a = new Shelf<Null<Int>>();
 		Say.that(a.list[5]);
 		Say.that(a.put(2, 5).list);
 	}
 
-	@:judges(cpp, hl)
 	public static function ofNamedTypes():Void {
 		var a:Array<Whole> = [1];
 		var b:Parts = [1.5];

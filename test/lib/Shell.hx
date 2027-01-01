@@ -19,6 +19,14 @@ class Shell {
 		#end
 	}
 
+	/**
+	 * @param text A text.
+	 * @return It on one line without tabs, so that a row it is a cell of stays a row.
+	 */
+	public static function flat(text:String):String {
+		return StringTools.replace(StringTools.replace(StringTools.replace(text, '\r', '\\r'), '\n', '\\n'), '\t', '\\t');
+	}
+
 	/** @return The arguments the program was started with. */
 	public static function args():Array<String> {
 		#if sys
@@ -38,6 +46,18 @@ class Shell {
 		#elseif js
 		var held:Null<String> = js.Syntax.code('process.env[{0}]', name);
 		return held == null ? null : held;
+		#end
+	}
+
+	/**
+	 * @param path A file.
+	 * @return The text in it.
+	 */
+	public static function read(path:String):String {
+		#if sys
+		return sys.io.File.getContent(path);
+		#elseif js
+		return js.Syntax.code("require('fs').readFileSync({0}, 'utf8')", path);
 		#end
 	}
 

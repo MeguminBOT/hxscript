@@ -44,6 +44,27 @@ class Texts {
 		Say.that({ var a:Null<Array<Int>> = null; a?.length ?? -1; });
 	}
 
+	public static function addedNulls():Void {
+		var m:Map<Int, String> = [2 => "b"];
+		var l:Array<String> = [null, null];
+		var o:{v:Null<String>} = {v: null};
+		Say.that(m[7] + m[8]);
+		Say.that(m.get(7) + m.get(8) + m.exists(8));
+		Say.that(m[7] + true);
+		Say.that({ var told = [2 => "b"]; told[7] + told[8]; });
+		Say.that({ var told = ["b"]; told.push(null); told[1] + told[1]; });
+		Say.that(l[0] + l[1]);
+		Say.that(l[0] + 5);
+		Say.that(5 + l[0]);
+		Say.that(l[0] + 1.5);
+		Say.that(o.v + o.v);
+		Say.that({ var s = "a"; s = null; s + 1; });
+		Say.that({ var s = "a"; s = null; s += s; s; });
+		Say.that({ var s = Till.none(); s += 1; s; });
+		Say.that(Till.none() + Till.none());
+		Say.that(Till.none() + Till.nothing());
+	}
+
 	public static function walking():Void {
 		Say.that("abc".split("").map(c -> c.charCodeAt(0)).join("+"));
 		Say.that([for (w in "the quick fox".split(" ")) if (w.length > 3) w.toUpperCase()].join(" "));
@@ -74,6 +95,26 @@ class Texts {
 	public static function json():Void {
 		Say.that(haxe.Json.parse('{"a": [1, 2.5, {"b": null}], "c": "\\u00e9"}').a[2].b);
 		Say.that({ var o:{a:Array<Dynamic>} = haxe.Json.parse('{"a": [1, 2.5, "s"]}'); o.a.length + o.a.join("|"); });
+	}
+
+	/** The text of a type without what HashLink puts in front of its name, and whether that stands there as with a type of the host. */
+	static function shown(type:Dynamic, beside:Dynamic):String {
+		var text:String = Std.string(type);
+		return StringTools.replace(text, "$", "") + " " + ((text.indexOf("$") >= 0) == (Std.string(beside).indexOf("$") >= 0));
+	}
+
+	public static function types():Void {
+		Say.that(shown(Worded, StringBuf));
+		Say.that(shown(Telling, StringBuf));
+		Say.that(shown(Shade, haxe.ds.Option));
+		Say.that(shown(Spoken, StringBuf));
+		Say.that("" + Worded == Std.string(Worded));
+		Say.that(StringTools.replace('<$Worded>', "$", ""));
+		Say.that(StringTools.replace(Std.string([Worded, Telling]), "$", ""));
+		Say.that(StringTools.replace("" + {c: Worded}, "$", "").indexOf("twins.texts.Worded") > 0);
+		Say.that(StringTools.replace(Std.string(Type.typeof(new Worded())), "$", ""));
+		Say.that(StringTools.replace(Std.string(Type.typeof(Fade(1))), "$", ""));
+		Say.that(Type.getClassName(Worded) + " " + Type.getEnumName(Shade));
 	}
 
 	public static function others():Void {

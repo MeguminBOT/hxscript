@@ -11,7 +11,7 @@ using StringTools;
 /** What the test host keeps for scripts where the target has a system: files, and requests over the network. */
 class HostFiles {
 	#if macro
-	static final TYPES:Array<String> = ['sys.FileSystem', 'sys.io.File', 'sys.io.FileInput', 'sys.io.FileOutput', 'sys.io.FileSeek', 'sys.Http', 'haxe.Http'];
+	static final TYPES:Array<String> = ['sys.FileSystem', 'sys.io.File', 'sys.io.FileInput', 'sys.io.FileOutput', 'sys.io.FileSeek', 'sys.io.Process', 'sys.Http', 'haxe.Http'];
 
 	/** Where the classes of the test host are. */
 	static inline final FIXTURES:String = 'test/common/fixtures';

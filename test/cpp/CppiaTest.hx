@@ -2,6 +2,7 @@ import haxe.io.Bytes;
 import hxscript.Environment;
 import hxscript.Module;
 import hxscript.cppia.Backend;
+import hxscript.compile.Compiler;
 import hxscript.compile.Unit;
 import hxscript.compile.Result;
 import hxscript.types.ScriptedClass;
@@ -13,8 +14,13 @@ import hxscript.types.ScriptedClass;
  * The host must be built with `-D scriptable`.
  */
 class CppiaTest {
-	/** Constructs the emitter declined. Reported, but not a failure: the interpreter still runs them. */
-	static var refused:Int = 0;
+	/** The cases that have no compiled form, with the reason the emitter gives. */
+	static final REFUSED:Map<String, String> = [
+		'a host abstract nothing wraps, constructed' => 'Module HostBare does not define type HostBare'
+	];
+
+	/** The cases the emitter declined. */
+	static var refused:Array<String> = [];
 
 	/**
 	 * Puts the abstract fixture in the build, which naming it in a script cannot do.
@@ -54,12 +60,10 @@ class CppiaTest {
 		 * and still do nothing in a host that turned the JIT on.
 		 *
 		 * `HXSCRIPT_NO_JIT=1` runs the same cases through the interpreting loader instead, which is
-		 * what a host that called `Backend.jit = false` or was dropped to it by `retryWithoutJit` runs.
-		 * Both are shipped configurations, so both are worth a pass.
+		 * what a host that called `Compiler.jit = false` or was dropped to it by `retryWithoutJit` runs.
+		 * Both are shipped configurations, so `test/run.sh` runs both, see `AllCpp`.
 		 */
-		var jit:Bool = Sys.getEnv('HXSCRIPT_NO_JIT') != '1';
-		cpp.cppia.Host.enableJit(jit);
-		TestCase.log('  cppia jit: ' + jit);
+		cpp.cppia.Host.enableJit(Compiler.jit);
 
 		Corpus.run(check);
 
@@ -183,7 +187,8 @@ class CppiaTest {
 		check('a local named like the package of a dotted script class', 'var world:Dynamic = {Sub: 5}; return world.Sub;', '5', '',
 			'class Sub {\n\tpublic function new() {}\n}');
 
-		TestCase.log('  refused by the emitter: ' + refused);
+		for (label in REFUSED.keys())
+			TestCase.ok('$label: is refused', refused.contains(label));
 	}
 
 	static function main():Void {
@@ -192,7 +197,7 @@ class CppiaTest {
 	}
 
 	/**
-	 * Runs one body both ways and compares. A refusal is reported but does not count as a failure.
+	 * Runs one body both ways and compares. A refusal is a failure, unless `REFUSED` says that and why it is one.
 	 *
 	 * @param label How to name the case in the report.
 	 * @param body The method body to run.
@@ -219,9 +224,8 @@ class CppiaTest {
 		var result:Result = Backend.compile([{name: 'world.T', decls: decls}]);
 
 		if (result.bytes == null) {
-			refused++;
-			var why:String = result.skipped.length > 0 ? result.skipped[0].reason : 'no reason given';
-			TestCase.log('  skip ' + label + '   refused: ' + why);
+			refused.push(label);
+			TestCase.eq('$label: why it is refused', result.skipped.length > 0 ? result.skipped[0].reason : 'no reason given', REFUSED.get(label));
 			return;
 		}
 
@@ -231,45 +235,6 @@ class CppiaTest {
 		} else {
 			TestCase.bad(label, 'cppia gave ' + got + ', interpreter gave ' + interpreted);
 		}
-	}
-
-	/**
-	 * Requires that the emitter decline a body, for the reason it should decline it for.
-	 *
-	 * The opposite assertion to `check`, and worth making separately: a construct with no bytecode
-	 * spelling has two possible outcomes, and only one of them is acceptable. Refusing costs the
-	 * module its speedup and nothing else. Emitting something the loader will not take costs every
-	 * module in the batch, and says so in terms that name neither the class nor the field.
-	 *
-	 * @param label How to name the case in the report.
-	 * @param body The method body.
-	 * @param mentions A word the reason must contain, so it is refused for the right cause.
-	 * @param before Declarations preceding the class.
-	 */
-	static function refuses(label:String, body:String, mentions:String, before:String = ''):Void {
-		var source:String = 'package world;\n' + before + '\nclass T {\n\tpublic static function run():Dynamic {\n\t\t' + body + '\n\t}\n}\n';
-
-		var decls = parse(source);
-		if (decls == null) {
-			TestCase.bad(label, 'could not parse');
-			return;
-		}
-
-		var result:Result = Backend.compile([{name: 'world.T', decls: decls}]);
-
-		if (result.bytes != null) {
-			TestCase.bad(label, 'the emitter accepted it');
-			return;
-		}
-
-		refused++;
-
-		var why:String = result.skipped.length > 0 ? result.skipped[0].reason : '';
-
-		if (why.indexOf(mentions) < 0)
-			TestCase.bad(label, 'refused, but for "' + why + '" rather than anything about ' + mentions);
-		else
-			TestCase.ok(label + '   ' + why, true);
 	}
 
 	static function parse(source:String):Array<hxscript.syntax.Expr.ModuleDecl> {

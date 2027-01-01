@@ -4,6 +4,9 @@ import Corpus.Check;
 
 /** Arguments, closures and functions as values. */
 class Functions {
+	/** A function with more arguments than HashLink hands on by itself. */
+	static inline final TEN:String = 'static function ten(a:Int, b:Int, c:Int, d:Int, e:Int, f:Int, g:Int, h:Int, i:Int, j:Int):String return \'$$a $$b $$c $$d $$e $$f $$g $$h $$i $$j\';';
+
 	/**
 	 * Offers every case to a runner.
 	 *
@@ -128,5 +131,13 @@ class Functions {
 			class A { public function new() {} public function f(a:Int, ...r:Int):String return "A" + a + r.length; }
 			class B extends A { override public function f(a:Int, ...r:Int):String return "B" + super.f(a, ...r) + r.toArray().join("/"); }
 		');
+		check('ten arguments, a function nobody knows the type of', 'var f:Dynamic = ten; return f(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);', '1 2 3 4 5 6 7 8 9 10', TEN);
+		check('ten arguments, called through Reflect', 'return Reflect.callMethod(null, ten, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);', '1 2 3 4 5 6 7 8 9 10', TEN);
+		check('ten arguments, an object made through Type',
+			'var o:Wide = Type.createInstance(Wide, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]); return o.sum;', '55', '',
+			'class Wide { public var sum:Int; public function new(a:Int, b:Int, c:Int, d:Int, e:Int, f:Int, g:Int, h:Int, i:Int, j:Int) sum = a + b + c + d + e + f + g + h + i + j; }');
+		check('ten arguments, called by the host', 'return HostWide.through(ten) + "|" + HostWide.through((a, b, c, d, e, f, g, h, i, j) -> \'$$j $$a\');',
+			'1 2 3 4 5 6 7 8 9 10|10 1', TEN);
+		check('twelve arguments for the host, through Reflect', 'return Reflect.callMethod(null, HostWide.sum, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);', '650');
 	}
 }

@@ -4,7 +4,6 @@ import twins.gaps.Lent;
 
 /** Lists nothing is written down about, as they come out of a text, a structure or a loose variable. */
 class Loose {
-	@:judges(cpp, hl)
 	public static function outOfATextWithATypeWritten():Void {
 		var a:Array<Int> = haxe.Json.parse("[1,2]");
 		var b:Array<String> = haxe.Json.parse('["a"]');
@@ -15,7 +14,6 @@ class Loose {
 		Say.that(c.cells.length);
 	}
 
-	@:judges(cpp, hl)
 	public static function asLooseLists():Void {
 		var a:Array<Dynamic> = [1, 2];
 		var b:Array<Dynamic> = [];
@@ -34,7 +32,6 @@ class Loose {
 		Say.that(d[4]);
 	}
 
-	@:judges(cpp, hl)
 	public static function outOfAText():Void {
 		var a = haxe.Json.parse("[1,2,3]");
 		Say.that(a[5]);

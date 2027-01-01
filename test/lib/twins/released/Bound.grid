@@ -1,0 +1,91 @@
+import twins.released.Charts;
+import twins.released.Parcels;
+using twins.released.Parcels;
+
+-- functions
+static function same<T>(v:T):T return v;
+
+-- before
+var yes = true;
+var dn:Dynamic = null;
+var d2:Dynamic = 2.5;
+var gone:Null<Int> = null;
+var five:Null<Int> = 5;
+var bare = null;
+var rec:{n:Null<Int>} = {n: null};
+var few:Array<Null<Int>> = [null];
+var other = ["a" => 1];
+var text:String = null;
+
+-- expressions
+null: null
+a choice: (yes ? null : 1)
+written as one that takes null: (null : Null<Int>)
+written as anything: (null : Dynamic)
+cast: cast null
+a variable: gone
+a variable without a type: bare
+a variable of a block: { var z:Null<Int> = null; z; }
+a choice of a variable: (yes ? gone : 1)
+an if of a variable: if (yes) gone else 1
+a switch of a variable: switch (yes) { case true: gone; case false: 1; }
+a try of a variable: try gone catch (e:Dynamic) 1
+a choice in a block: { (yes ? gone : 1); }
+a static: Charts.none
+out of Dynamic: dn
+of a function: Charts.nothing()
+out of a structure: rec.n
+out of a list: few[0]
+out of a map: other["z"]
+of a type parameter: same(gone)
+filled in by itself: gone ?? gone
+through null: text?.length
+a number: 5
+a part out of Dynamic: d2
+a part out of Dynamic in a choice: (yes ? d2 : 1)
+a number that may be null: five
+
+-- places
+into a function: var n = 0; | Parcels.shown(1, %)
+into a function written out: var n = 0; | Packets.shown(1, %)
+through a function: var n = 0; | Std.string(Parcels.last(1, %))
+through a function written out: var n = 0; | Std.string(Packets.last(1, %))
+alone into a function: var n = 0; | Parcels.only(%)
+alone into a function written out: var n = 0; | Packets.only(%)
+into a function for a map: var m = ["a" => 1]; Parcels.put(m, %); | [Std.string(m["b"]), Std.string(m.exists("b"))]
+into a function for a map written out: var m = ["a" => 1]; Packets.put(m, %); | [Std.string(m["b"]), Std.string(m.exists("b"))]
+into a function that is brought: var n = 0; | 1.beside(%)
+into a function that is brought written out: var n = 0; | 1.near(%)
+into a function inside: function f<T>(a:T, b:T):String return Std.string(b); | f(1, %)
+into a method: var p = new Parcel<Int>(1); | p.shown(%)
+into a method written out: var p = new Packet<Int>(1); | p.shown(%)
+into a method that keeps it: var p = new Parcel<Int>(1); p.put(%); | [p.show(), Std.string(p.held)]
+into a method that keeps it written out: var p = new Packet<Int>(1); p.put(%); | [p.show(), Std.string(p.held)]
+into a method that adds it: var p = new Parcel<Int>(1); p.add(%); | [Std.string(p.list), Std.string(p.list[0])]
+into a method that adds it written out: var p = new Packet<Int>(1); p.add(%); | [Std.string(p.list), Std.string(p.list[0])]
+into a method that puts it by a key: var p = new Parcel<Int>(1); p.name(%); | [Std.string(p.map["b"]), Std.string(p.map.exists("b"))]
+into a method that puts it by a key written out: var p = new Packet<Int>(1); p.name(%); | [Std.string(p.map["b"]), Std.string(p.map.exists("b"))]
+into a constructor: var p = new Parcel<Int>(%); | [p.show(), Std.string(p.held)]
+into a constructor written out: var p = new Packet<Int>(%); | [p.show(), Std.string(p.held)]
+into a constructor without a type: var p = new Parcel(%); | [p.show(), Std.string(p.held)]
+into a constructor without a type written out: var p = new Packet(%); | [p.show(), Std.string(p.held)]
+into a field: var p = new Parcel<Int>(1); p.held = %; | [p.show(), Std.string(p.held)]
+into a property: var p = new Parcel<Int>(1); p.kept = %; | Std.string(p.kept)
+into a property written out: var p = new Packet<Int>(1); p.kept = %; | Std.string(p.kept)
+given back by a field: var p = new Parcel<Int>(1); | Std.string(p.held = %)
+given back by a property: var p = new Parcel<Int>(1); | Std.string(p.kept = %)
+into its list: var p = new Parcel<Int>(1); p.list.push(%); | [Std.string(p.list), Std.string(p.list[0])]
+into an element of its list: var p = new Parcel<Int>(1); p.add(1); p.list[0] = %; | [Std.string(p.list), Std.string(p.list[0])]
+into its map: var p = new Parcel<Int>(1); p.map["b"] = %; | [Std.string(p.map["b"]), Std.string(p.map.exists("b"))]
+into its map by a function: var p = new Parcel<Int>(1); p.map.set("b", %); | [Std.string(p.map["b"]), Std.string(p.map.exists("b"))]
+into a structure: var q:Boxed<Int> = {v: %}; | Std.string(q.v)
+into a field of a structure: var q:Boxed<Int> = {v: 1}; q.v = %; | Std.string(q.v)
+into an abstract: var m = new Store<Int>(); m.put("b", %); | [Std.string(m["b"]), Std.string(m.has("b"))]
+into an abstract written out: var m = new Stock<Int>(); m.put("b", %); | [Std.string(m["b"]), Std.string(m.has("b"))]
+through an abstract: var m = new Store<Int>(); | Std.string(m.put("b", %))
+through an abstract written out: var m = new Stock<Int>(); | Std.string(m.put("b", %))
+into a stack: var m = new haxe.ds.BalancedTree<Int, Int>(); m.set(1, %); | Std.string(m.get(1))
+into a vector: var m = new haxe.ds.Vector<Int>(2); m.set(0, %); | Std.string(m.get(0))
+
+-- unasked
+given back by a field / given back by a property / into a constructor written out / into a constructor / into a field of a structure / into a field / into a function for a map written out / into a function for a map / into a function inside / into a function that is brought written out / into a function that is brought / into a function written out / into a function / into a method that adds it written out / into a method that adds it / into a method that keeps it written out / into a method that keeps it / into a method that puts it by a key written out / into a method that puts it by a key / into a method written out / into a method / into a property written out / into a property / into a stack / into a structure / into a vector / into an abstract written out / into an abstract / into an element of its list / into its list / into its map by a function / through a function written out / through a function / through an abstract written out / through an abstract: null, a choice

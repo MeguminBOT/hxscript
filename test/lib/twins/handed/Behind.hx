@@ -66,7 +66,6 @@ class Behind {
 	}
 
 	/** Haxe refuses null there on hxcpp, and gives null everywhere else. */
-	@:judges(hl)
 	public static function nothingConverted():Void {
 		var nothing:Dynamic = null;
 		Say.that(try { var as:IAimed = cast(nothing, IAimed); as == null ? "null" : "as"; } catch (e:Dynamic) "no");

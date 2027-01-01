@@ -1,0 +1,136 @@
+import twins.released.Coins;
+
+-- functions
+static function any():Dynamic return 2.5;
+static function same<T>(a:T, b:T):T return a;
+static function other<T>(a:T, b:T):T return b;
+
+-- before
+var yes = true;
+var no = false;
+var d3:Dynamic = 3;
+var d2:Dynamic = 2.5;
+var dt:Dynamic = true;
+var d0:Dynamic = 0;
+var dn:Dynamic = null;
+var l:Array<Dynamic> = [2.5];
+var o:Dynamic = {v: 2.5};
+var f:Void->Dynamic = () -> 2.5;
+var some:Null<Float> = 0.5;
+
+-- expressions
+a whole: d3
+a part: d2
+a truth value: dt
+nought: d0
+nothing: dn
+an element: l[0]
+a field: o.v
+an answer: f()
+an answer of a function: any()
+an argument: ((k:Dynamic) -> k)(2.5)
+a choice of two: (yes ? d3 : d2)
+a block: ({ var q:Dynamic = 2.5; q; })
+
+-- places
+first in a choice, beside a part: var x = yes ? % : 0.5; | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+first in a choice, beside a whole: var x = yes ? % : 1; | [x + 1, x * 2]
+first in a choice, beside a truth value: var x = yes ? % : false; | x + (x ? " yes" : " no")
+first in a choice, beside an abstract: var x = yes ? % : new Coin(1); | x.show()
+first in a choice, beside one that takes null: var x = yes ? % : some; | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+second in a choice, beside a part: var x = no ? 0.5 : %; | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+second in a choice, beside a whole: var x = no ? 1 : %; | [x + 1, x * 2]
+second in a choice, beside a truth value: var x = no ? false : %; | x + (x ? " yes" : " no")
+second in a choice, beside an abstract: var x = no ? new Coin(1) : %; | x.show()
+second in a choice, beside one that takes null: var x = no ? some : %; | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+first in an if, beside a part: var x = if (yes) % else 0.5; | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+first in an if, beside a whole: var x = if (yes) % else 1; | [x + 1, x * 2]
+first in an if, beside a truth value: var x = if (yes) % else false; | x + (x ? " yes" : " no")
+first in an if, beside an abstract: var x = if (yes) % else new Coin(1); | x.show()
+first in an if, beside one that takes null: var x = if (yes) % else some; | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+second in an if, beside a part: var x = if (no) 0.5 else %; | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+second in an if, beside a whole: var x = if (no) 1 else %; | [x + 1, x * 2]
+second in an if, beside a truth value: var x = if (no) false else %; | x + (x ? " yes" : " no")
+second in an if, beside an abstract: var x = if (no) new Coin(1) else %; | x.show()
+second in an if, beside one that takes null: var x = if (no) some else %; | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+in a switch, beside a part: var x = switch (yes) { case true: %; case false: 0.5; }; | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+in a switch, beside a whole: var x = switch (yes) { case true: %; case false: 1; }; | [x + 1, x * 2]
+in a switch, beside a truth value: var x = switch (yes) { case true: %; case false: false; }; | x + (x ? " yes" : " no")
+in a switch, beside an abstract: var x = switch (yes) { case true: %; case false: new Coin(1); }; | x.show()
+in a switch, beside one that takes null: var x = switch (yes) { case true: %; case false: some; }; | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+last in a switch, beside a part: var x = switch (yes) { case false: 0.5; case _: %; }; | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+last in a switch, beside a whole: var x = switch (yes) { case false: 1; case _: %; }; | [x + 1, x * 2]
+last in a switch, beside a truth value: var x = switch (yes) { case false: false; case _: %; }; | x + (x ? " yes" : " no")
+last in a switch, beside an abstract: var x = switch (yes) { case false: new Coin(1); case _: %; }; | x.show()
+last in a switch, beside one that takes null: var x = switch (yes) { case false: some; case _: %; }; | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+in a try, beside a part: var x = try % catch (e:Dynamic) 0.5; | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+in a try, beside a whole: var x = try % catch (e:Dynamic) 1; | [x + 1, x * 2]
+in a try, beside a truth value: var x = try % catch (e:Dynamic) false; | x + (x ? " yes" : " no")
+in a try, beside an abstract: var x = try % catch (e:Dynamic) new Coin(1); | x.show()
+in a try, beside one that takes null: var x = try % catch (e:Dynamic) some; | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+in a catch, beside a part: var x = try { if (yes) throw "a"; 0.5; } catch (e:Dynamic) %; | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+in a catch, beside a whole: var x = try { if (yes) throw "a"; 1; } catch (e:Dynamic) %; | [x + 1, x * 2]
+in a catch, beside a truth value: var x = try { if (yes) throw "a"; false; } catch (e:Dynamic) %; | x + (x ? " yes" : " no")
+in a catch, beside an abstract: var x = try { if (yes) throw "a"; new Coin(1); } catch (e:Dynamic) %; | x.show()
+in a catch, beside one that takes null: var x = try { if (yes) throw "a"; some; } catch (e:Dynamic) %; | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+in front of what fills in, beside a part: var x = % ?? 0.5; | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+in front of what fills in, beside a whole: var x = % ?? 1; | [x + 1, x * 2]
+in front of what fills in, beside a truth value: var x = % ?? false; | x + (x ? " yes" : " no")
+in front of what fills in, beside an abstract: var x = % ?? new Coin(1); | x.show()
+in front of what fills in, beside one that takes null: var x = % ?? some; | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+in a choice of a choice, beside a part: var x = yes ? (yes ? % : 0.5) : 0.5; | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+in a choice of a choice, beside a whole: var x = yes ? (yes ? % : 1) : 1; | [x + 1, x * 2]
+in a choice of a choice, beside a truth value: var x = yes ? (yes ? % : false) : false; | x + (x ? " yes" : " no")
+in a choice of a choice, beside an abstract: var x = yes ? (yes ? % : new Coin(1)) : new Coin(1); | x.show()
+in a choice of a choice, beside one that takes null: var x = yes ? (yes ? % : some) : some; | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+in a block of a choice, beside a part: var x = yes ? { var z = 0; %; } : 0.5; | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+in a block of a choice, beside a whole: var x = yes ? { var z = 0; %; } : 1; | [x + 1, x * 2]
+in a block of a choice, beside a truth value: var x = yes ? { var z = 0; %; } : false; | x + (x ? " yes" : " no")
+in a block of a choice, beside an abstract: var x = yes ? { var z = 0; %; } : new Coin(1); | x.show()
+in a block of a choice, beside one that takes null: var x = yes ? { var z = 0; %; } : some; | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+first in a list, beside a part: var x = [%, 0.5][0]; | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+first in a list, beside a whole: var x = [%, 1][0]; | [x + 1, x * 2]
+first in a list, beside a truth value: var x = [%, false][0]; | x + (x ? " yes" : " no")
+first in a list, beside an abstract: var x = [%, new Coin(1)][0]; | x.show()
+first in a list, beside one that takes null: var x = [%, some][0]; | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+second in a list, beside a part: var x = [0.5, %][1]; | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+second in a list, beside a whole: var x = [1, %][1]; | [x + 1, x * 2]
+second in a list, beside a truth value: var x = [false, %][1]; | x + (x ? " yes" : " no")
+second in a list, beside an abstract: var x = [new Coin(1), %][1]; | x.show()
+second in a list, beside one that takes null: var x = [some, %][1]; | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+in a map, beside a part: var x = ["a" => %, "b" => 0.5]["a"] * 1; | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+in a map, beside a whole: var x = ["a" => %, "b" => 1]["a"] * 1; | [x + 1, x * 2]
+in a map, beside one that takes null: var x = ["a" => %, "b" => some]["a"] * 1; | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+in a list made in a loop, beside a part: var x = [for (q in 0...2) q == 0 ? % : 0.5][0]; | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+in a list made in a loop, beside a whole: var x = [for (q in 0...2) q == 0 ? % : 1][0]; | [x + 1, x * 2]
+in a list made in a loop, beside a truth value: var x = [for (q in 0...2) q == 0 ? % : false][0]; | x + (x ? " yes" : " no")
+in a list made in a loop, beside an abstract: var x = [for (q in 0...2) q == 0 ? % : new Coin(1)][0]; | x.show()
+in a list made in a loop, beside one that takes null: var x = [for (q in 0...2) q == 0 ? % : some][0]; | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+first answered, beside a part: var x = (function() { if (yes) return %; return 0.5; })(); | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+first answered, beside a whole: var x = (function() { if (yes) return %; return 1; })(); | [x + 1, x * 2]
+first answered, beside a truth value: var x = (function() { if (yes) return %; return false; })(); | x + (x ? " yes" : " no")
+first answered, beside an abstract: var x = (function() { if (yes) return %; return new Coin(1); })(); | x.show()
+first answered, beside one that takes null: var x = (function() { if (yes) return %; return some; })(); | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+last answered, beside a part: var x = (function() { if (no) return 0.5; return %; })(); | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+last answered, beside a whole: var x = (function() { if (no) return 1; return %; })(); | [x + 1, x * 2]
+last answered, beside a truth value: var x = (function() { if (no) return false; return %; })(); | x + (x ? " yes" : " no")
+last answered, beside an abstract: var x = (function() { if (no) return new Coin(1); return %; })(); | x.show()
+last answered, beside one that takes null: var x = (function() { if (no) return some; return %; })(); | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+answered by a literal, beside a part: var x = (() -> yes ? % : 0.5)(); | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+answered by a literal, beside a whole: var x = (() -> yes ? % : 1)(); | [x + 1, x * 2]
+answered by a literal, beside a truth value: var x = (() -> yes ? % : false)(); | x + (x ? " yes" : " no")
+answered by a literal, beside an abstract: var x = (() -> yes ? % : new Coin(1))(); | x.show()
+answered by a literal, beside one that takes null: var x = (() -> yes ? % : some)(); | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+for one type parameter, beside a part: var x = same(%, 0.5); | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+for one type parameter, beside a whole: var x = same(%, 1); | [x + 1, x * 2]
+for one type parameter, beside a truth value: var x = same(%, false); | x + (x ? " yes" : " no")
+for one type parameter, beside an abstract: var x = same(%, new Coin(1)); | x.show()
+for one type parameter, beside one that takes null: var x = same(%, some); | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+second for one type parameter, beside a part: var x = other(0.5, %); | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+second for one type parameter, beside a whole: var x = other(1, %); | [x + 1, x * 2]
+second for one type parameter, beside a truth value: var x = other(false, %); | x + (x ? " yes" : " no")
+second for one type parameter, beside an abstract: var x = other(new Coin(1), %); | x.show()
+second for one type parameter, beside one that takes null: var x = other(some, %); | [x * 2000000000 * 2, x + 2147483647, x %% 0]
+
+-- unasked
+in a list made in a loop, beside one that takes null: a whole, a truth value

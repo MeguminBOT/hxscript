@@ -99,6 +99,6 @@ class Till {
 	public function at():Int { count++; return 1; }
 	public function me():Till { count++; return this; }
 	public function new() {}
-	public static function reset():Void { si = 5; sf = 1.5; ss = "s"; sb = true; sn = 4; sd = 5; belowi = 5; belowf = 1.5; belows = "s"; belowb = true; belown = 4; belowd = 5; }
+	@:aside public static function reset():Void { si = 5; sf = 1.5; ss = "s"; sb = true; sn = 4; sd = 5; belowi = 5; belowf = 1.5; belows = "s"; belowb = true; belown = 4; belowd = 5; }
 }
 class Gen<T> { public var v:T; public function new(v:T) this.v = v; }

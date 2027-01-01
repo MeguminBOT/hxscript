@@ -16,7 +16,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/.." && pwd)
 BIN="$ROOT/bin_test"
 
-ALL="bridge-abstract-loop bridge-class-value bridge-default-argument bridge-extractor bridge-names preset completion warm-server closed-output"
+ALL="blocked-types bridge-abstract-loop bridge-class-value bridge-default-argument bridge-extractor bridge-names preset completion warm-server closed-output"
 
 cd "$ROOT"
 mkdir -p "$BIN"

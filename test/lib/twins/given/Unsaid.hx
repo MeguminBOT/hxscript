@@ -116,19 +116,6 @@ class Unsaid {
 		Say.that(l);
 		Say.that(l[0][0] + l[1][0]);
 	}
-
-	@:judges(cpp, hlvm)
-	public static function negated():Void {
-		var none:Null<Int> = null;
-		var broken:Null<Float> = null;
-		var nothing:Dynamic = null;
-		var m = new Map<String, Float>();
-		Say.that(-none);
-		Say.that(-broken);
-		Say.that(-nothing);
-		Say.that(-m.get("a"));
-		Say.that(-(m.exists("a") ? 1 : none));
-	}
 }
 
 interface Named {

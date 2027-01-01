@@ -1,0 +1,114 @@
+import twins.widened.Wide;
+import twins.widened.Wide.Few;
+
+-- functions
+public static function three():Int return 3;
+public static function loose() return 3;
+public static function nought():Int return 0;
+public static function more(...k:Float) return [k[0] * 2000000000 * 2, k[0] + 2147483647, -2147483647 - k[0], 1 / -k[0], k[0] % 0];
+public static function behind(i:Int, ...k:Float) return [k[0] * 2000000000 * 2, k[0] + 2147483647, -2147483647 - k[0], 1 / -k[0], k[0] % 0];
+public static function through(f:Float->Array<Float>, x:Float) return f(x);
+public static function valued(x:Float = 0.5) return [x * 2000000000 * 2, x + 2147483647, -2147483647 - x, 1 / -x, x % 0];
+public static function hinted(x = 0.5) return [x * 2000000000 * 2, x + 2147483647, -2147483647 - x, 1 / -x, x % 0];
+public static function maybe(?x:Float) return [x * 2000000000 * 2, x + 2147483647, -2147483647 - x, 1 / -x, x % 0];
+public static function back(x:Float):Float return x;
+
+-- before
+var yes = true;
+var i = 3;
+var w:Int = 3;
+var some:Null<Int> = 3;
+var d:Dynamic = 3;
+var z = 0;
+var zw:Int = 0;
+var none:Null<Int> = 0;
+var dz:Dynamic = 0;
+var h = new Wide();
+var l = [3, 0, 7];
+var m = -2147483647 - 1;
+var least:Null<Int> = m;
+var dm:Dynamic = m;
+
+-- expressions
+a literal: 3
+a variable: i
+a typed variable: w
+one that takes null: some
+nought: 0
+a variable of nought: z
+nought that takes null: none
+a variable of the smallest: m
+
+-- places
+of an enum: var u = (k) -> { return switch (Some(k)) { case Some(n): [n * 2000000000 * 2, n + 2147483647, -2147483647 - n, 1 / -n, n %% 0]; case _: null; }; }; | u(%)
+of an enum by its name: var u = (k) -> { return switch (Few.Some(k)) { case Some(n): [n * 2000000000 * 2, n + 2147483647, -2147483647 - n, 1 / -n, n %% 0]; case _: null; }; }; | u(%)
+of a list of an enum: var u = (k) -> { return switch (More([k])) { case More(a): [a[0] * 2000000000 * 2, a[0] + 2147483647, -2147483647 - a[0], 1 / -a[0], a[0] %% 0]; case _: null; }; }; | u(%)
+behind another one of an enum: var u = (k) -> { return switch (Two(1, k)) { case Two(_, n): [n * 2000000000 * 2, n + 2147483647, -2147483647 - n, 1 / -n, n %% 0]; case _: null; }; }; | u(%)
+of an optional one of an enum: var u = (k) -> { return switch (Maybe(k)) { case Maybe(n): [n * 2000000000 * 2, n + 2147483647, -2147483647 - n, 1 / -n, n %% 0]; case _: null; }; }; | u(%)
+of an option: var u = (k) -> { var e:haxe.ds.Option<Float> = haxe.ds.Option.Some(k); return switch (e) { case Some(n): [n * 2000000000 * 2, n + 2147483647, -2147483647 - n, 1 / -n, n %% 0]; case None: null; }; }; | u(%)
+among the parameters of an enum: var u = (k) -> { var e = Some(k); return [(e.getParameters()[0] : Float) * 2000000000 * 2, (e.getParameters()[0] : Float) + 2147483647, -2147483647 - (e.getParameters()[0] : Float), 1 / -(e.getParameters()[0] : Float), (e.getParameters()[0] : Float) %% 0]; }; | u(%)
+of a rest: var u = (k) -> { return more(k); }; | u(%)
+of a rest behind another: var u = (k) -> { return behind(1, k); }; | u(%)
+of a rest handed on: var u = (k) -> { return more(...[k]); }; | u(%)
+of a function literal: var u = (k) -> { var f:Float->Array<Float> = x -> [x * 2000000000 * 2, x + 2147483647, -2147483647 - x, 1 / -x, x %% 0]; return f(k); }; | u(%)
+of a function with a body: var u = (k) -> { var f:Float->Array<Float> = function(x) { return [x * 2000000000 * 2, x + 2147483647, -2147483647 - x, 1 / -x, x %% 0]; }; return f(k); }; | u(%)
+of a function literal with a type: var u = (k) -> { var f = (x:Float) -> [x * 2000000000 * 2, x + 2147483647, -2147483647 - x, 1 / -x, x %% 0]; return f(k); }; | u(%)
+of a function handed over: var u = (k) -> { return through(x -> [x * 2000000000 * 2, x + 2147483647, -2147483647 - x, 1 / -x, x %% 0], k); }; | u(%)
+of a function in a field: var u = (k) -> { var o = new Wide(); o.f = x -> [x * 2000000000 * 2, x + 2147483647, -2147483647 - x, 1 / -x, x %% 0]; return o.f(k); }; | u(%)
+of a function in a static: var u = (k) -> { Wide.g = x -> [x * 2000000000 * 2, x + 2147483647, -2147483647 - x, 1 / -x, x %% 0]; return Wide.g(k); }; | u(%)
+of a function in a list: var u = (k) -> { var a:Array<Float->Array<Float>> = [x -> [x * 2000000000 * 2, x + 2147483647, -2147483647 - x, 1 / -x, x %% 0]]; return a[0](k); }; | u(%)
+of a function in a structure: var u = (k) -> { var o:{f:Float->Array<Float>} = {f: x -> [x * 2000000000 * 2, x + 2147483647, -2147483647 - x, 1 / -x, x %% 0]}; return o.f(k); }; | u(%)
+of a method held: var u = (k) -> { var f = new Wide().times; return f(k); }; | u(%)
+of a method bound: var u = (k) -> { var f = new Wide().times.bind(k); return f(); }; | u(%)
+of a function that takes null: var u = (k) -> { var f:Null<Float>->Array<Float> = x -> [x * 2000000000 * 2, x + 2147483647, -2147483647 - x, 1 / -x, x %% 0]; return f(k); }; | u(%)
+of a function with an optional one: var u = (k) -> { var f:?Float->Array<Float> = (?x) -> [x * 2000000000 * 2, x + 2147483647, -2147483647 - x, 1 / -x, x %% 0]; return f(k); }; | u(%)
+of a local function: var u = (k) -> { function f(x:Float) return [x * 2000000000 * 2, x + 2147483647, -2147483647 - x, 1 / -x, x %% 0]; return f(k); }; | u(%)
+of a rest of a local function: var u = (k) -> { function f(...x:Float) return [x[0] * 2000000000 * 2, x[0] + 2147483647, -2147483647 - x[0], 1 / -x[0], x[0] %% 0]; return f(k); }; | u(%)
+of an argument with a value: var u = (k) -> { return valued(k); }; | u(%)
+of an argument with a value and no type: var u = (k) -> { return hinted(k); }; | u(%)
+of an optional argument: var u = (k) -> { return maybe(k); }; | u(%)
+of a method: var u = (k) -> { return new Wide().times(k); }; | u(%)
+of a method of an interface: var u = (k) -> { var o:Timing = new Wide(); return o.times(k); }; | u(%)
+of a constructor: var u = (k) -> { return [new Above(k).n * 2000000000 * 2, new Above(k).n + 2147483647, -2147483647 - new Above(k).n, 1 / -new Above(k).n, new Above(k).n %% 0]; }; | u(%)
+of a constructor above: var u = (k) -> { return [new Below(k).n * 2000000000 * 2, new Below(k).n + 2147483647, -2147483647 - new Below(k).n, 1 / -new Below(k).n, new Below(k).n %% 0]; }; | u(%)
+of a class with a type: var u = (k) -> { return [new Holder<Float>(k).v * 2000000000 * 2, new Holder<Float>(k).v + 2147483647, -2147483647 - new Holder<Float>(k).v, 1 / -new Holder<Float>(k).v, new Holder<Float>(k).v %% 0]; }; | u(%)
+of a field of a class with a type: var u = (k) -> { var o = new Holder<Float>(0.5); o.v = k; return [o.v * 2000000000 * 2, o.v + 2147483647, -2147483647 - o.v, 1 / -o.v, o.v %% 0]; }; | u(%)
+of a method of a class with a type: var u = (k) -> { var o = new Holder<Float>(0.5); o.put(k); return [o.v * 2000000000 * 2, o.v + 2147483647, -2147483647 - o.v, 1 / -o.v, o.v %% 0]; }; | u(%)
+given back: var u = (k) -> { return [back(k) * 2000000000 * 2, back(k) + 2147483647, -2147483647 - back(k), 1 / -back(k), back(k) %% 0]; }; | u(%)
+given back by a literal: var u = (k) -> { var f:Void->Float = () -> k; return [f() * 2000000000 * 2, f() + 2147483647, -2147483647 - f(), 1 / -f(), f() %% 0]; }; | u(%)
+given back by a body: var u = (k) -> { var f:Void->Float = function() { return k; }; return [f() * 2000000000 * 2, f() + 2147483647, -2147483647 - f(), 1 / -f(), f() %% 0]; }; | u(%)
+given back by a local function: var u = (k) -> { function f():Float return k; return [f() * 2000000000 * 2, f() + 2147483647, -2147483647 - f(), 1 / -f(), f() %% 0]; }; | u(%)
+of a variable: var u = (k) -> { var x:Float = k; return [x * 2000000000 * 2, x + 2147483647, -2147483647 - x, 1 / -x, x %% 0]; }; | u(%)
+put into a variable: var u = (k) -> { var x:Float = 0.5; x = k; return [x * 2000000000 * 2, x + 2147483647, -2147483647 - x, 1 / -x, x %% 0]; }; | u(%)
+put into a variable without a type: var u = (k) -> { var x = 0.5; x = k; return [x * 2000000000 * 2, x + 2147483647, -2147483647 - x, 1 / -x, x %% 0]; }; | u(%)
+of a variable that takes null: var u = (k) -> { var x:Null<Float> = k; return [x * 2000000000 * 2, x + 2147483647, -2147483647 - x, 1 / -x, x %% 0]; }; | u(%)
+of a type of another name: var u = (k) -> { var x:Part = k; return [x * 2000000000 * 2, x + 2147483647, -2147483647 - x, 1 / -x, x %% 0]; }; | u(%)
+added to a variable: var u = (k) -> { var x:Float = 0; x += k; return [x * 2000000000 * 2, x + 2147483647, -2147483647 - x, 1 / -x, x %% 0]; }; | u(%)
+filled into a variable: var u = (k) -> { var x:Null<Float> = null; x ??= k; return [x * 2000000000 * 2, x + 2147483647, -2147483647 - x, 1 / -x, x %% 0]; }; | u(%)
+beside null: var u = (k) -> { var x:Null<Float> = null; return [(x ?? k) * 2000000000 * 2, (x ?? k) + 2147483647, -2147483647 - (x ?? k), 1 / -(x ?? k), (x ?? k) %% 0]; }; | u(%)
+put into a field: var u = (k) -> { var o = new Wide(); o.n = k; return [o.n * 2000000000 * 2, o.n + 2147483647, -2147483647 - o.n, 1 / -o.n, o.n %% 0]; }; | u(%)
+put into a static: var u = (k) -> { Wide.s = k; return [Wide.s * 2000000000 * 2, Wide.s + 2147483647, -2147483647 - Wide.s, 1 / -Wide.s, Wide.s %% 0]; }; | u(%)
+put through a setter: var u = (k) -> { var o = new Wide(); o.p = k; return [o.n * 2000000000 * 2, o.n + 2147483647, -2147483647 - o.n, 1 / -o.n, o.n %% 0]; }; | u(%)
+of a list: var u = (k) -> { var a:Array<Float> = [k]; return [a[0] * 2000000000 * 2, a[0] + 2147483647, -2147483647 - a[0], 1 / -a[0], a[0] %% 0]; }; | u(%)
+of a list in a list: var u = (k) -> { var a:Array<Array<Float>> = [[k]]; return [a[0][0] * 2000000000 * 2, a[0][0] + 2147483647, -2147483647 - a[0][0], 1 / -a[0][0], a[0][0] %% 0]; }; | u(%)
+beside a part in a list: var u = (k) -> { var a = [0.5, k]; return [a[1] * 2000000000 * 2, a[1] + 2147483647, -2147483647 - a[1], 1 / -a[1], a[1] %% 0]; }; | u(%)
+put into a list: var u = (k) -> { var a:Array<Float> = [0.5]; a[0] = k; return [a[0] * 2000000000 * 2, a[0] + 2147483647, -2147483647 - a[0], 1 / -a[0], a[0] %% 0]; }; | u(%)
+pushed into a list: var u = (k) -> { var a:Array<Float> = []; a.push(k); return [a[0] * 2000000000 * 2, a[0] + 2147483647, -2147483647 - a[0], 1 / -a[0], a[0] %% 0]; }; | u(%)
+joined to a list: var u = (k) -> { var a:Array<Float> = [0.5]; return [a.concat([k])[1] * 2000000000 * 2, a.concat([k])[1] + 2147483647, -2147483647 - a.concat([k])[1], 1 / -a.concat([k])[1], a.concat([k])[1] %% 0]; }; | u(%)
+of a list made in a loop: var u = (k) -> { var a:Array<Float> = [for (q in 0...1) k]; return [a[0] * 2000000000 * 2, a[0] + 2147483647, -2147483647 - a[0], 1 / -a[0], a[0] %% 0]; }; | u(%)
+of a structure: var u = (k) -> { var o:{n:Float} = {n: k}; return [o.n * 2000000000 * 2, o.n + 2147483647, -2147483647 - o.n, 1 / -o.n, o.n %% 0]; }; | u(%)
+put into a structure: var u = (k) -> { var o:{n:Float} = {n: 0.5}; o.n = k; return [o.n * 2000000000 * 2, o.n + 2147483647, -2147483647 - o.n, 1 / -o.n, o.n %% 0]; }; | u(%)
+of a structure in a list: var u = (k) -> { var a:Array<{n:Float}> = [{n: k}]; return [a[0].n * 2000000000 * 2, a[0].n + 2147483647, -2147483647 - a[0].n, 1 / -a[0].n, a[0].n %% 0]; }; | u(%)
+of a class made of a structure: var u = (k) -> { var o:Made = {n: k}; return [o.n * 2000000000 * 2, o.n + 2147483647, -2147483647 - o.n, 1 / -o.n, o.n %% 0]; }; | u(%)
+of a map: var u = (k) -> { var a:Map<String, Float> = ["k" => k]; return [a["k"] * 2000000000 * 2, a["k"] + 2147483647, -2147483647 - a["k"], 1 / -a["k"], a["k"] %% 0]; }; | u(%)
+put into a map: var u = (k) -> { var a:Map<String, Float> = []; a["k"] = k; return [a["k"] * 2000000000 * 2, a["k"] + 2147483647, -2147483647 - a["k"], 1 / -a["k"], a["k"] %% 0]; }; | u(%)
+set in a map: var u = (k) -> { var a = new Map<String, Float>(); a.set("k", k); return [a.get("k") * 2000000000 * 2, a.get("k") + 2147483647, -2147483647 - a.get("k"), 1 / -a.get("k"), a.get("k") %% 0]; }; | u(%)
+added to a linked list: var u = (k) -> { var a = new List<Float>(); a.add(k); return [a.first() * 2000000000 * 2, a.first() + 2147483647, -2147483647 - a.first(), 1 / -a.first(), a.first() %% 0]; }; | u(%)
+put into a vector: var u = (k) -> { var a = new haxe.ds.Vector<Float>(1); a[0] = k; return [a[0] * 2000000000 * 2, a[0] + 2147483647, -2147483647 - a[0], 1 / -a[0], a[0] %% 0]; }; | u(%)
+written as a part: var u = (k) -> { return [(k : Float) * 2000000000 * 2, (k : Float) + 2147483647, -2147483647 - (k : Float), 1 / -(k : Float), (k : Float) %% 0]; }; | u(%)
+of a choice: var u = (k) -> { var x:Float = yes ? k : 0.5; return [x * 2000000000 * 2, x + 2147483647, -2147483647 - x, 1 / -x, x %% 0]; }; | u(%)
+of a choice without a type: var u = (k) -> { var x = yes ? k : 0.5; return [x * 2000000000 * 2, x + 2147483647, -2147483647 - x, 1 / -x, x %% 0]; }; | u(%)
+of a switch: var u = (k) -> { var x:Float = switch (yes) { case true: k; case false: 0.5; }; return [x * 2000000000 * 2, x + 2147483647, -2147483647 - x, 1 / -x, x %% 0]; }; | u(%)
+of a block: var u = (k) -> { var x:Float = { var q = 1; k; }; return [x * 2000000000 * 2, x + 2147483647, -2147483647 - x, 1 / -x, x %% 0]; }; | u(%)
+of a try: var u = (k) -> { var x:Float = try k catch (e:Dynamic) 0.5; return [x * 2000000000 * 2, x + 2147483647, -2147483647 - x, 1 / -x, x %% 0]; }; | u(%)
+first of a fold: var u = (k) -> { return Lambda.fold([1], (_, x:Float) -> x * 2000000000 * 2, k); }; | u(%)

@@ -1,0 +1,61 @@
+-- functions
+static function wholeAsked(?p = 10) return p;
+static function whole(p = 10) return p;
+static function declaredAsked(?p:Int = 10) return p;
+static function declared(p:Int = 10) return p;
+static function partAsked(?p = 2.5) return p;
+static function part(p = 2.5) return p;
+static function partDeclaredAsked(?p:Float = 10) return p;
+static function partDeclared(p:Float = 10) return p;
+static function truthAsked(?p = true) return p;
+static function truth(p = true) return p;
+static inline function inlineAsked(?p = 10) return p;
+static inline function inlineOne(p = 10) return p;
+static function handing(p) return wholeAsked(p);
+static function handingPlain(p) return whole(p);
+static function handingInline(p) return inlineAsked(p);
+static function told(?p = 10):Int return p;
+static function toldNull(?p = 10):Null<Int> return p;
+
+-- before
+var dn:Dynamic = null;
+var n:Null<Int> = null;
+var m:Null<Int> = 7;
+
+-- expressions
+whole with a question mark: wholeAsked()
+whole: whole()
+declared with a question mark: declaredAsked()
+declared: declared()
+with a part and a question mark: partAsked()
+with a part: part()
+declared with a part and a question mark: partDeclaredAsked()
+declared with a part: partDeclared()
+true with a question mark: truthAsked()
+true: truth()
+of an inline one with a question mark: inlineAsked()
+of an inline one: inlineOne()
+handed on: handing(3)
+handed on to one without a question mark: handingPlain(3)
+handed on to an inline one: handingInline(3)
+of one that says what it answers: told()
+of one that says it may be null: toldNull()
+given null: wholeAsked(n)
+given one that may be null: wholeAsked(m)
+handed on null: handing(n)
+
+-- places
+itself: %
+in a variable: var x = %; x = dn; | x
+in a variable set later: var x; x = %; x = dn; | x
+in a list: var l = [%]; l.push(dn); | l
+in a list filled later: var l = []; l.push(%); l.push(dn); | l
+in a structure: var s = {n: %}; s.n = dn; | s.n
+in a map: var m = ['a' => %]; m['b'] = dn; | m['b']
+in a list of lists: var l = [[%]]; l[0].push(dn); | l
+answered by a function: function f() return %; var x = f(); x = dn; | x
+answered by a choice: var x = dn == null ? % : %; x = dn; | x
+beside null: var x = dn != null ? null : %; x = dn; | x
+
+-- unasked
+in a list / in a list filled later / in a list of lists: true

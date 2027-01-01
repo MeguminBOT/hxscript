@@ -13,8 +13,8 @@ class Reflection {
 		check('fields of an object',
 			'var f = Reflect.fields({b: 1, a: 2}); f.sort(Reflect.compare); return f.join(",");', 'a,b');
 		check('field get set has delete',
-			'var o:Dynamic = {a: 1}; Reflect.setField(o, "b", 2); var h = Reflect.hasField(o, "b"); var d = Reflect.deleteField(o, "a"); return [h, d, Reflect.hasField(o, "a"), Reflect.field(o, "b"), Reflect.field(o, "zz") == null].join(",");',
-			'true,true,false,2,true');
+			'var o:Dynamic = {a: 1}; Reflect.setField(o, "b", 2); var h = Reflect.hasField(o, "b"); var d = Reflect.deleteField(o, "a"); return [h, d, Reflect.hasField(o, "a"), Reflect.field(o, "zz") == null].join(",") + "," + Std.string(Reflect.field(o, "b"));',
+			'true,true,false,true,2');
 		check('field of an instance',
 			'var c = new C(); Reflect.setField(c, "n", 5); return Reflect.field(c, "n") + Reflect.callMethod(c, Reflect.field(c, "f"), [2]);',
 			'15', '',

@@ -4,7 +4,6 @@ import twins.gaps.Lent;
 
 /** What stands where a list was made longer without putting anything there. */
 class Writes {
-	@:judges(cpp, hl)
 	public static function behindTheEnd():Void {
 		var a:Array<Int> = [1];
 		var b:Array<Float> = [];
@@ -27,7 +26,6 @@ class Writes {
 		Say.that(a.length + b.length + c.length);
 	}
 
-	@:judges(cpp, hl)
 	public static function ofTruthValues():Void {
 		var a:Array<Bool> = [true];
 		a[3] = true;
@@ -42,7 +40,6 @@ class Writes {
 		Say.that([for (x in b) x ? 1 : 0]);
 	}
 
-	@:judges(cpp, hl)
 	public static function ofGuessedTypes():Void {
 		var a = [1];
 		var b = [1.5];
@@ -67,7 +64,6 @@ class Writes {
 		Say.that(g);
 	}
 
-	@:judges(cpp, hl)
 	public static function reckoned():Void {
 		var a = [1];
 		var b = [1.5];
@@ -91,29 +87,6 @@ class Writes {
 		Say.that(a[25]);
 	}
 
-	/** The C++ compiler chooses on hxcpp whether the index or the value comes first. */
-	@:judges(hl)
-	public static function inOrder():Void {
-		var log:Array<String> = [];
-		var a = [1];
-		var of = function(l:Array<Int>):Array<Int> {
-			log.push("l");
-			return l;
-		};
-		var at = function(i:Int):Int {
-			log.push("i" + i);
-			return i;
-		};
-		var to = function(v:Int):Int {
-			log.push("v" + v);
-			return v;
-		};
-		Say.that(of(a)[at(3)] = to(4));
-		Say.that(a);
-		Say.that(log);
-	}
-
-	@:judges(cpp, hl)
 	public static function onceEach():Void {
 		var log:Array<String> = [];
 		var a = [1];
@@ -138,7 +111,6 @@ class Writes {
 		Say.that(log);
 	}
 
-	@:judges(cpp, hl)
 	public static function madeLonger():Void {
 		var a:Array<Int> = [1];
 		var b:Array<Float> = [1.5];
@@ -165,7 +137,6 @@ class Writes {
 		Say.that(f);
 	}
 
-	@:judges(cpp, hl)
 	public static function andWalked():Void {
 		var a = [1];
 		a[3] = 4;
@@ -193,7 +164,6 @@ class Writes {
 		Say.that(a);
 	}
 
-	@:judges(cpp, hl)
 	public static function ofAnotherModule():Void {
 		Say.that(Lent.put([1], 3, 4));
 		Say.that(Lent.put([], 2, 4));
@@ -209,7 +179,6 @@ class Writes {
 		Say.that(Lent.opened[9]);
 	}
 
-	@:judges(cpp, hl)
 	public static function ofObjects():Void {
 		var b = new Board();
 		b.grow();
@@ -237,7 +206,6 @@ class Writes {
 		Say.that(Board.last[1]);
 	}
 
-	@:judges(cpp, hl)
 	public static function counted():Void {
 		var counts = [];
 		for (c in [3, 1, 3, 0])

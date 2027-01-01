@@ -17,15 +17,15 @@ import TestCase.eq;
  * run against the same literal compiled by Haxe.
  */
 class RegexTest {
-	/** @return The pattern of the regular-expression literal `src` is, null when it is refused. */
+	/** @return The pattern of the regular-expression literal `src` is, `refused` when it does not parse. */
 	static function pattern(src:String):Null<String> {
 		var parser = new Parser();
 		parser.allowTypes = parser.allowJSON = parser.allowMetadata = true;
 
 		try {
 			return find(parser.parseScript(src + ';', 'RegexTest'));
-		} catch (e:Dynamic) {
-			return null;
+		} catch (e:haxe.Exception) {
+			return 'refused';
 		}
 	}
 
@@ -46,7 +46,7 @@ class RegexTest {
 		var s = new Script("result = (" + b + ");", "r");
 		s.onProgramError = function(e:haxe.Exception) trace("ERR " + e.message);
 		s.start();
-		return s.variables.get("result");
+		return s.failed ? "the script failed" : s.variables.get("result");
 	}
 
 	public static function run():Void {
@@ -62,8 +62,8 @@ class RegexTest {
 		eq("escaped slash", pattern("~/a\\/b/"), "a/b");
 		eq("newline, return and tab", pattern("~/a\\nb\\rc\\td/"), "a\nb\rc\td");
 
-		eq("unknown escape refused", pattern("~/\\q/"), null);
-		eq("short unicode escape refused", pattern("~/\\u00g9/"), null);
+		eq("unknown escape refused", pattern("~/\\q/"), 'refused');
+		eq("short unicode escape refused", pattern("~/\\u00g9/"), 'refused');
 
 		eq("digits match", ev("~/^panel_\\d+$/.match('panel_12')"), ~/^panel_\d+$/.match('panel_12'));
 		eq("digits do not match", ev("~/^panel_\\d+$/.match('panel_x')"), ~/^panel_\d+$/.match('panel_x'));

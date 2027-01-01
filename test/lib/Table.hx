@@ -9,7 +9,18 @@ typedef Row = {
 	var status:String;
 	var via:String;
 	var value:String;
+
+	/** What the library reported meanwhile, or nothing. */
 	var note:String;
+
+	/** The modules it was given to compile and left interpreted. */
+	var left:Array<Left>;
+}
+
+/** A module that was not compiled. */
+typedef Left = {
+	var path:String;
+	var reason:String;
 }
 
 /** One line of `known-failing.txt`. */
@@ -22,17 +33,31 @@ typedef Known = {
 /**
  * Reads the collected columns and says which answers are wrong.
  *
- * Everything that is a judgement is here, once. A question has to give the answer written beside it, and in
- * a compiled column it also has to have been compiled: a module the compiler refuses is interpreted, which
- * answers right and is not what the column is about. It may refuse what Haxe refuses, and a world the
- * question itself leaves partly interpreted.
+ * Everything that is a judgement is here, once. A question has to give the answer written beside it, and the
+ * library may report nothing meanwhile that the question does not name. In a compiled column it also has to have been
+ * compiled: a module the compiler refuses is interpreted, which answers right and is not what the column is about. It
+ * may refuse what Haxe refuses. Where the question leaves some modules interpreted, those that name their types stay so
+ * as well, and no others.
+ *
+ * `Decoys` are questions that are wrong on purpose. A column in which one of them comes out right fails.
  *
  * `test/known-failing.txt` lists what is known to be wrong. A wrong answer it does not name fails the run,
  * and so does a line whose question answers right, so that the list only ever gets shorter. What stays the way
  * it is in some columns is in `test/lib/limits.txt` instead, which is read the same way.
  *
+ * Every column that `conformance.sh` collects by itself has to be there, made from the source that is here now and
+ * asked Haxe's own tests, or those that `HXS_COLUMNS` names instead. What was not collected was not checked.
+ *
+ * Every question was asked once more after those before it, and has to answer the same then. No list excuses one that does
+ * not.
+ *
+ * What each column takes the variables of the twins for has to be what Haxe takes them for, see `Inference`.
+ * `test/lib/inferred.txt` names what is another way and may stay so. What is wrong is in `test/known-failing.txt`, as
+ * `<columns>|types of <where>|<type here> for <type in Haxe>: <why>`. Each line of both has to be found.
+ *
  *     haxe test/lib/table.hxml
- *     HXS_RECORD=1 haxe test/lib/table.hxml    write the failures of the collected columns into the list
+ *     HXS_COLUMNS="hl-interp hl-bytecode" haxe test/lib/table.hxml    these columns and no others
+ *     HXS_RECORD=1 haxe test/lib/table.hxml                           write the failures of the columns into the list
  */
 class Table {
 	static inline final DIR:String = 'bin_test/conformance';
@@ -45,11 +70,34 @@ class Table {
 
 	static inline final LIMITS:String = 'test/lib/limits.txt';
 
+	static inline final INFERRED:String = 'test/lib/inferred.txt';
+
+	/** How many of a hundred variables the library has to know the type of. */
+	static inline final KNOWN:Int = 95;
+
+	/** How many written cases have to be looked through at least for values of several sorts in one place. */
+	static inline final WRITTEN:Int = 2000;
+
 	/** The name a failure of a whole column goes by. */
 	static inline final WHOLE:String = '*';
 
+	/** What a line of the known failures begins with that is about the type of a variable. */
+	static inline final TYPES:String = 'types of ';
+
+	/** What the name of a column ends with where its rows are kept that were asked after others. */
+	static inline final AGAIN:String = '.again';
+
+	/** What is wrong with a question that a column says nothing about. */
+	static inline final SILENT:String = 'gives no answer';
+
+	/** What the names of a question that leaves modules interpreted ends with, before those are named. */
+	static inline final MIX:String = ' (interpreted: ';
+
 	/** Every question, those of Haxe's own that the columns were asked last: which there are depends on the target. */
-	static var questions:Array<Question> = Conformance.questions().filter(question -> !question.borrowed);
+	static var questions:Array<Question> = Conformance.questions().filter(question -> !question.borrowed && question.isDecoy != true);
+
+	/** The questions that are wrong on purpose. */
+	static final decoys:Array<Question> = Conformance.questions().filter(question -> question.isDecoy == true);
 
 	/** The questions of Haxe's own by id, once a column names them. */
 	static var borrowed:Map<String, Question> = [];
@@ -68,6 +116,9 @@ class Table {
 
 	static var rows:Map<String, Map<String, Row>> = [];
 
+	/** What the columns answered when they were asked everything once more, each question after all those before it. */
+	static var later:Map<String, Map<String, Row>> = [];
+
 	/** What is wrong per column, by question id. */
 	static var wrong:Map<String, Map<String, String>> = [];
 
@@ -75,20 +126,33 @@ class Table {
 		var source:String = Results.source();
 		var columns:Array<Column> = [];
 		var missing:Array<String> = [];
+		var named:Array<String> = [for (name in (Sys.getEnv('HXS_COLUMNS') ?? '').split(' ')) if (name != '') name];
+
+		for (name in named)
+			if (!Columns.ALL.exists(column -> column.name == name))
+				missing.push('there is no column called $name');
 
 		for (column in Columns.ALL) {
+			if (named.length == 0 ? column.named == true : !named.contains(column.name))
+				continue;
+
 			if (!FileSystem.exists('$DIR/${column.name}.tsv')) {
-				if (!column.named)
-					missing.push(column.name + ' was not collected');
+				missing.push(column.name + ' was not collected');
 				continue;
 			}
 
 			rows.set(column.name, read(column.name));
+			if (FileSystem.exists('$DIR/${column.name}$AGAIN.tsv'))
+				later.set(column.name, read(column.name + AGAIN));
+			else if (!rows.get(column.name).exists(WHOLE))
+				missing.push(column.name + ' was not asked everything once more after other scripts');
 			borrow(column);
 			columns.push(column);
 
 			if (madeFrom(column.name) != source)
 				missing.push(column.name + ' was collected from other source than is here now');
+			if (Twins.JUDGES.contains(column.haxe) && !borrowing.contains(column.name) && !rows.get(column.name).exists(WHOLE))
+				missing.push(column.name + ' was not asked the tests of Haxe itself: sh test/lib/haxe-tests.sh fetches them');
 		}
 
 		for (column in columns)
@@ -103,7 +167,7 @@ class Table {
 			save(known);
 		}
 
-		var failures:Int = 0;
+		var failures:Int = missing.length;
 
 		for (column in columns)
 			failures += verdict(column, known, source);
@@ -111,7 +175,7 @@ class Table {
 		for (line in missing)
 			Sys.println('  $line');
 
-		if (missing.length == 0)
+		if (missing.length == 0 && named.length == 0)
 			page(columns, known);
 		else
 			Sys.println('  $PAGE is left as it is');
@@ -182,7 +246,11 @@ class Table {
 					status: parts[2],
 					via: parts[3] ?? '',
 					value: parts[4] ?? '',
-					note: parts[5] ?? ''
+					note: parts[5] ?? '',
+					left: [
+						for (module in (parts[6] ?? '').split(' ;; '))
+							if (module != '') {path: module.substr(0, module.indexOf(': ')), reason: module.substr(module.indexOf(': ') + 2)}
+					]
 				});
 		}
 
@@ -209,7 +277,7 @@ class Table {
 			if (!Conformance.asks(question, column.haxe, column.compiled, column.form))
 				continue;
 
-			var fault:Null<String> = fault(question, own.get(question.id));
+			var fault:Null<String> = fault(question, own, column);
 			if (fault != null)
 				out.set(question.id, fault);
 		}
@@ -217,22 +285,103 @@ class Table {
 		return out;
 	}
 
-	/** @return What is wrong with one answer, or null when it is right. */
-	static function fault(question:Question, row:Null<Row>):Null<String> {
+	/**
+	 * @param question A question.
+	 * @param own The rows of a column.
+	 * @param column The column.
+	 * @return What is wrong with its answer there, or null when it is right.
+	 */
+	static function fault(question:Question, own:Map<String, Row>, column:Column):Null<String> {
+		var row:Null<Row> = own.get(question.id);
+
 		if (row == null)
-			return 'gives no answer';
+			return SILENT;
 
 		if (row.status == 'killed')
 			return 'ends the process';
 
-		if (row.value != Conformance.flat(question.want))
+		var want:String = Shell.flat(question.want);
+		if (row.value != want && !isSettled(question, row))
 			return 'answers ' + row.value + (row.note == '' ? '' : ' [${row.note}]');
 
-		if (row.status == 'refused' && question.interpreted.length == 0
-			&& !foreign.exists(name -> Listing.names(name, question.id)))
-			return 'is not compiled: ' + row.note;
+		if (row.note != Shell.flat(question.said ?? '') && !StringTools.startsWith(want, 'threw '))
+			return 'reports ' + (row.note == '' ? 'nothing, and not ${question.said}' : row.note);
 
+		if (!column.compiled)
+			return row.via == 'interp' ? null : 'is not answered by the interpreter';
+
+		var via:String = column.jitted == true ? 'jit' : 'class';
+		return row.via == 'interp' || row.via == via ? interpreted(question, row, own) : 'runs as ${row.via} and not as $via';
+	}
+
+	/** @return Whether a twin answers what Haxe does on HashLink, where that is not what it does on hxcpp. */
+	static function isSettled(question:Question, row:Row):Bool {
+		return question.haxe != null && StringTools.startsWith(row.value, Disputed.SETTLED);
+	}
+
+	/**
+	 * @param alone What a question answered in a library no other script had used.
+	 * @param after What it answered after all those before it.
+	 * @return What is another way there, or null when nothing is.
+	 */
+	static function changed(alone:Null<Row>, after:Null<Row>):Null<String> {
+		if (alone == null || after == null)
+			return alone == after ? null : after == null ? SILENT : 'answers, and not alone';
+		if (after.value != alone.value)
+			return 'answers ${after.value} and not ${alone.value}';
+		if (after.note != alone.note)
+			return 'reports ${after.note} and not ${alone.note}';
+		if (after.status != alone.status || after.via != alone.via)
+			return 'is ${after.status} by ${after.via} and not ${alone.status} by ${alone.via}';
 		return null;
+	}
+
+	/** @return Why an answer of a compiled column is not one of what was compiled, or null when it is. */
+	static function interpreted(question:Question, row:Row, own:Map<String, Row>):Null<String> {
+		var at:Int = question.id.indexOf(MIX);
+		var id:String = at < 0 ? question.id : question.id.substr(0, at);
+
+		if (foreign.exists(name -> Listing.names(name, id)))
+			return null;
+
+		var alone:Array<Left> = at < 0 ? [] : own.get(id)?.left ?? [];
+		var rest:Array<Left> = row.left.copy();
+		var apart:Array<String> = question.interpreted.copy();
+		var explained:Null<Left> = null;
+
+		do {
+			explained = rest.find(module -> names(module.reason, question, apart) || alone.exists(one -> one.path == module.path && one.reason == module.reason));
+			if (explained != null) {
+				rest.remove(explained);
+				apart.push(explained.path);
+			}
+		} while (explained != null);
+
+		if (rest.length > 0)
+			return 'is not compiled: ' + [for (module in rest) '${module.path}: ${module.reason}'].join(', ');
+
+		return row.via != 'interp' || question.isStarted == true || apart.contains(question.entry) ? null : 'is not answered by what was compiled';
+	}
+
+	/**
+	 * @param reason Why a module stayed interpreted.
+	 * @param question The question it is of.
+	 * @param apart The modules that are known to be interpreted.
+	 * @return Whether it says so because of a type that one of those declares.
+	 */
+	static function names(reason:String, question:Question, apart:Array<String>):Bool {
+		var used:EReg = ~/^(?:uses )?([\w.]+), which is interpreted(?:$| \(|, extends )/;
+		if (!used.match(reason))
+			return false;
+
+		var type:String = lastOf(used.matched(1));
+		var declared:EReg = new EReg('\\b(class|interface|enum|abstract|typedef)\\s+$type\\b', '');
+		return question.modules.exists(module -> apart.contains(module.path) && (declared.match(module.code) || type == '${lastOf(module.path)}_Fields_'));
+	}
+
+	/** @return The last part of a path. */
+	static inline function lastOf(path:String):String {
+		return path.substr(path.lastIndexOf('.') + 1);
 	}
 
 	/** @return A list as it is on disk. */
@@ -263,14 +412,15 @@ class Table {
 			}
 
 			limits.contains(line) ? kept++ : listed++;
-			var known:Array<Int> = places(line.reason);
-			var more:Array<Int> = places(what).filter(at -> !known.contains(at));
+			var known:Array<Int> = Listing.places(line.reason);
+			var more:Array<Int> = Listing.places(what).filter(at -> !known.contains(at));
 			if (known.length > 0 && more.length > 0)
 				fresh.push('  ${column.name}: $id: also at ${more.join(', ')}, which the list does not name: $what');
 		}
 
+		var open:Array<Known> = lines.filter(line -> StringTools.startsWith(line.id, TYPES));
 		for (line in lines) {
-			var held:Bool = unasked(line.id, column.name);
+			var held:Bool = open.contains(line) || unasked(line.id, column.name);
 			for (id in own.keys())
 				held = held || Listing.names(line.id, id);
 
@@ -278,15 +428,48 @@ class Table {
 				fresh.push('  ${column.name}: ${line.id}: is listed as failing and answers right');
 		}
 
+		var found:Int = 0;
+		for (question in decoys)
+			if (Conformance.asks(question, column.haxe, column.compiled, column.form)) {
+				var what:Null<String> = fault(question, rows.get(column.name), column);
+				if (what == null || (what == SILENT) != (question.modules.length == 0))
+					fresh.push('  ${column.name}: ${question.id}: ' + (what ?? 'was not found out'));
+				else if (what != SILENT)
+					found++;
+			}
+		if (found == 0)
+			fresh.push('  ${column.name}: nothing that is wrong on purpose was found out');
+
+		if (later.exists(column.name))
+			for (question in questions)
+				if (Conformance.asks(question, column.haxe, column.compiled, column.form)) {
+					var changed:Null<String> = changed(rows.get(column.name).get(question.id), later.get(column.name).get(question.id));
+					if (changed != null)
+						fresh.push('  ${column.name}: ${question.id}: after other scripts it $changed');
+				}
+
+		listed += open.length;
+		for (what in inferred(column, open))
+			fresh.push('  ${column.name}: $what');
+
 		fresh.sort(Reflect.compare);
 		for (line in fresh)
 			Sys.println(line);
 
 		var made:String = madeFrom(column.name);
 		var total:Int = 0;
+		var settled:Int = 0;
 		for (question in questions)
-			if (Conformance.asks(question, column.haxe, column.compiled, column.form))
+			if (Conformance.asks(question, column.haxe, column.compiled, column.form)) {
 				total++;
+				var row:Null<Row> = rows.get(column.name).get(question.id);
+				if (row != null && isSettled(question, row))
+					settled++;
+			}
+		if (total == 0) {
+			fresh.push('was asked nothing');
+			Sys.println('  ${column.name}: was asked nothing');
+		}
 
 		if (made == source)
 			Results.write({
@@ -295,9 +478,60 @@ class Table {
 				passed: fresh.length == 0,
 				listed: listed,
 				summary: '$total cases, ${total - listed - kept - fresh.length} right, $listed known to fail, $kept that stay so, ${fresh.length} to look at'
+					+ (settled == 0 ? '' : '; $settled answer as Haxe does on HashLink and not as it does here')
 			});
 
 		return fresh.length;
+	}
+
+	/**
+	 * @param column The column.
+	 * @param open The types that are known to be wrong in it.
+	 * @return What it takes for another type than Haxe does beyond those and the list, and what these name that it does not.
+	 */
+	static function inferred(column:Column, open:Array<Known>):Array<String> {
+		var path:String = '$DIR/${column.name}.types';
+		if (!FileSystem.exists(path))
+			return ['was not asked what it takes the variables of the twins for'];
+
+		var list:Array<Known> = [for (fields in Listing.read(INFERRED)) {columns: [], id: TYPES + fields[0], reason: fields[1]}].concat(open);
+		var found:Array<Known> = [];
+		var out:Array<String> = [];
+		var isWhole:Bool = false;
+		for (raw in File.getContent(path).split('\n'))
+			switch (StringTools.rtrim(raw).split('\t')) {
+				case ['#types', _, _, _, _] if (isWhole):
+					out.push('says twice what it takes the variables of the twins for');
+				case ['#types', asked, unknown, unmatched, written]:
+					isWhole = true;
+					var all:Int = Std.parseInt(asked) + Std.parseInt(unmatched);
+					var known:Int = Std.parseInt(asked) - Std.parseInt(unknown);
+					if (all == 0 || known * 100 < all * KNOWN)
+						out.push('knows the types of $known of $all variables of the twins, fewer than $KNOWN of 100');
+					if (Std.parseInt(written) < WRITTEN)
+						out.push('looked for values of several sorts in $written written cases, fewer than $WRITTEN');
+				case ['#mixed', id]:
+					if (!foreign.exists(name -> Listing.names(name, id)))
+						out.push('takes $id for a program Haxe refuses for the sorts of its values');
+				case ['#blind', one, other]:
+					out.push('takes $one for the same type as $other, so that a wrong one is not found out');
+				case ['#unseen', members]:
+					out.push('does not find out that Haxe refuses a class for the sorts of its values: $members');
+				case [where, ours, theirs]:
+					var line:Null<Known> = list.find(line -> StringTools.startsWith('${line.reason}: ', '$ours for $theirs: ') && Listing.names(line.id, TYPES + where));
+					if (line == null)
+						out.push('$where is $ours and in Haxe $theirs');
+					else if (!found.contains(line))
+						found.push(line);
+				case _:
+			}
+
+		if (!isWhole)
+			out.push('does not get to the end of the variables of the twins');
+		for (line in list)
+			if (isWhole && !found.contains(line))
+				out.push('${line.id} is listed as ${line.reason} and is what it is in Haxe');
+		return out;
 	}
 
 	/**
@@ -320,21 +554,6 @@ class Table {
 			});
 
 		return isListed ? 0 : 1;
-	}
-
-	/** @return The lines an answer such as `answers fails at 3-5,7: ...` names. */
-	static function places(what:String):Array<Int> {
-		var named:EReg = ~/^answers (?:fails|differs) at ([0-9,-]+)/;
-		var out:Array<Int> = [];
-
-		if (named.match(what))
-			for (range in named.matched(1).split(',')) {
-				var ends:Array<Int> = [for (end in range.split('-')) Std.parseInt(end)];
-				for (at in ends[0]...ends[ends.length - 1] + 1)
-					out.push(at);
-			}
-
-		return out;
 	}
 
 	/** Prints how much of each part every column gets right. */
@@ -386,7 +605,7 @@ class Table {
 		var out:Array<Known> = [];
 
 		for (line in known) {
-			var others:Array<String> = line.columns.filter(name -> !names.contains(name) || unasked(line.id, name));
+			var others:Array<String> = StringTools.startsWith(line.id, TYPES) ? line.columns : line.columns.filter(name -> !names.contains(name) || unasked(line.id, name));
 			if (others.length > 0)
 				out.push({columns: others, id: line.id, reason: line.reason});
 		}

@@ -1,10 +1,42 @@
 # Where a script does not answer what Haxe does in some columns, and that stays so: <columns>|<case>|<why>
 #
 # Columns and cases are named as in ../known-failing.txt. Here is what a platform makes impossible, and what one of Haxe's
-# own tests asks that is another way on purpose. What is the other way on purpose in a case of our own is in
-# differences.txt. A line whose case answers right fails the run, as it does there.
+# own tests or a twin asks that is another way on purpose. What is the other way on purpose in a case with a written
+# answer is in differences.txt. A line whose case answers right fails the run, as it does there. Where the reason begins
+# with the places that differ, any other place that does fails the run too.
 
 hl-interp,hlvm-interp|overrides/arguments the host leaves out, with default values of the script|which Bool a call of the host leaves out cannot be told on HashLink: it arrives as false
 hl-interp,hlvm-interp|overrides/flags the host leaves out|which Bool a call of the host leaves out cannot be told on HashLink: it arrives as false
 eval-interp,hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|haxe tests/TestEReg.test|two backslashes in front of an escape of a regular expression are read as one, as scripts always had it
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|twins/given.Absent.results*|answers differs at 1-3,6-10,12: null that comes out of a type parameter stays null, where Haxe makes it 0 or false for a number or a truth value
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|twins/given.Absent.outOfReach*|answers differs at 9-10: null that comes out of a type parameter stays null, where Haxe makes it 0 or false for a number or a truth value
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|twins/given.Absent.ofClasses*|answers differs at 1-2,4,7,12-15: null that comes out of a type parameter stays null, where Haxe makes it 0 or false for a number or a truth value
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|twins/begun.Kinds.inFieldsOfOthers*|answers differs at 1-3: a list that does not say what it holds is told by its own class and by what is put in, Haxe also finds what another class does with it
+hl-interp,hl-bytecode,hlvm-interp|twins/Unsigned.equalToFloats|answers differs at 89,94: Haxe on HashLink compares a UInt with a negative number as an Int, on hxcpp and in a script it is compared as what it is
+hl-interp,hl-bytecode,hlvm-interp|twins/given.Zeros.conditions|answers differs at 1: a condition made of null is null for Haxe on HashLink, on hxcpp and in a script it is false
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit|twins/absent.Spelled.addedDynamicElsewhere*|Haxe itself ends with an error there on hxcpp, so that there is nothing to compare with
 hlvm-interp|twins/calls.Wide.*|HashLink hands at most nine arguments on to a function it has as a value, and this program has not got the native module that gets around that
+hlvm-interp|twins/taken.conditions.TurnedAround.asked|answers differs at 3-6: HashLink's machine code turns only the lowest bit of a truth value around, so that ! of a 2 out of Dynamic is true there; HashLink/C, hxcpp and a script say false
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit|twins/given.Zeros.reckoned*|answers differs at 10-13: null beside a number in <, >, <= and >= is 0 on HashLink and not ordered on hxcpp, for Haxe as for a script, which does as the platform it runs on
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit|twins/over.Hosts.listed*|answers differs at 1,3: which members the host's own reflection names is up to the platform, HashLink names the methods as well
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp@Windows|twins/over.Streams.throughAnother*|answers differs at 4-5: what the host's own streams hand on is up to the platform
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit|twins/texts.Texts.finding*|answers differs at 3: what substr gives for a length below 0 is up to the platform, as its documentation says
+hl-interp@Linux,hl-bytecode|twins/released.Told.arguments*|answers differs at 6,9: an argument that is true by itself is false for Haxe on HashLink/C when it is given a 3 or a -1.5 out of Dynamic, on the HashLink VM, on hxcpp and in a script it is true
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|twins/told.Unwritten.kept*|answers differs at 1-19: an argument nobody wrote a type for keeps a number out of Dynamic as it is, where Haxe makes it what the function does with it
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|twins/told.After.optionalArguments*|answers differs at 9,11: an argument nobody wrote a type for keeps a number out of Dynamic as it is, where Haxe makes it what the function does with it
+hxcpp-interp|reckoning/changing an element|hxcpp keeps a list or a map of numbers as ones with a part as soon as it got one with a part, and gives every whole number put in later back as one of those
+hxcpp-interp|loose reckoning/changing an element|hxcpp keeps a list or a map of numbers as ones with a part as soon as it got one with a part, and gives every whole number put in later back as one of those
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit|reckoning/changing of a map|hxcpp keeps a list or a map of numbers as ones with a part as soon as it got one with a part, and gives every whole number put in later back as one of those
+hxcpp-interp|loose reckoning/changing of a map|hxcpp keeps a list or a map of numbers as ones with a part as soon as it got one with a part, and gives every whole number put in later back as one of those
+hxcpp-interp|reckoning/counting an element|hxcpp keeps a list or a map of numbers as ones with a part as soon as it got one with a part, and gives every whole number put in later back as one of those
+hxcpp-interp|loose reckoning/counting an element|hxcpp keeps a list or a map of numbers as ones with a part as soon as it got one with a part, and gives every whole number put in later back as one of those
+hxcpp-cppia,hxcpp-cppia-jit|refused nulls/into a list with a type|a list of whole numbers has no room for null on hxcpp, and Haxe refuses to put it in
+hxcpp-cppia,hxcpp-cppia-jit|refused nulls/in what is joined to a list|a list of whole numbers has no room for null on hxcpp, and Haxe refuses to put it in
+hxcpp-interp@Windows,hxcpp-cppia@Windows,hxcpp-cppia-jit@Windows|twins/widened.places.JoinedToAList.asked*|answers differs at 25: Haxe writes the smallest whole number into a constant list without its type, and Visual C++ takes it for a positive one, so that the answer of Haxe itself is wrong there
+hxcpp-interp@Windows,hxcpp-cppia@Windows,hxcpp-cppia-jit@Windows|twins/widened.places.OfAListOfAnEnum.asked*|answers differs at 25: Haxe writes the smallest whole number into a constant list without its type, and Visual C++ takes it for a positive one, so that the answer of Haxe itself is wrong there
+hxcpp-interp@Windows,hxcpp-cppia@Windows,hxcpp-cppia-jit@Windows|twins/widened.places.OfARest.asked*|answers differs at 25: Haxe writes the smallest whole number into a constant list without its type, and Visual C++ takes it for a positive one, so that the answer of Haxe itself is wrong there
+hxcpp-interp@Windows,hxcpp-cppia@Windows,hxcpp-cppia-jit@Windows|twins/widened.places.OfARestBehindAnother.asked*|answers differs at 25: Haxe writes the smallest whole number into a constant list without its type, and Visual C++ takes it for a positive one, so that the answer of Haxe itself is wrong there
+hxcpp-interp@Windows,hxcpp-cppia@Windows,hxcpp-cppia-jit@Windows|twins/widened.places.OfARestHandedOn.asked*|answers differs at 25: Haxe writes the smallest whole number into a constant list without its type, and Visual C++ takes it for a positive one, so that the answer of Haxe itself is wrong there
+hxcpp-interp@Windows,hxcpp-cppia@Windows,hxcpp-cppia-jit@Windows|twins/widened.places.OfARestOfALocalFunction.asked*|answers differs at 25: Haxe writes the smallest whole number into a constant list without its type, and Visual C++ takes it for a positive one, so that the answer of Haxe itself is wrong there
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|twins/released.bound.IntoItsMapByAFunction.asked*|answers differs at 16: Haxe keeps null there for an element of a list alone, and makes it 0 for a variable, a field, a value of a map and what a function answers, as a script does for all of them
+hxcpp-interp,hxcpp-cppia,hxcpp-cppia-jit,hl-interp,hl-bytecode,hlvm-interp|twins/released.keyed.GivenToItsFunction.asked*|answers differs at 12: Haxe keeps null there for an element of a list alone, and makes it 0 for a variable, a field, a value of a map and what a function answers, as a script does for all of them

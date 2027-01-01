@@ -1,18 +1,19 @@
 #!/bin/sh
-# Builds the portable suite on every target, and runs it wherever the target's runtime is installed.
+# Builds the portable suite on every target and runs it there.
 #
 #   sh test/run.sh              every supported target
-#   sh test/run.sh cpp js       just those
+#   sh test/run.sh cpp js       just those, where the runtime of another one is not installed
 #   sh test/run.sh variants     the same suite built other ways: see VARIANTS
+#   sh test/run.sh hlvm         on HashLink's virtual machine, before a release
 #
 # Eval, python, java, lua and php are built and run only when they are named.
 #
-# `cpp` also builds and runs the suite for compiled scripts, which is reported as `cppia`, and `hlc` is the
-# same for HashLink.
+# `cpp` also builds and runs the suite for compiled scripts, which is reported as `cppia` and, with the JIT off, as
+# `cppia-nojit`. So does `hl`, which makes both programs through C and reports the second one as `hl-bytecode`.
 #
 # What is known to fail is listed in known-failing.txt under `suite-` and the target, by the name of the
-# check, or `*` for a target that does not build or start. Exits non-zero on anything else that fails, and on
-# a listed check that passes. The outcome is kept in bin_test/results.
+# check, or `*` for a target that does not build or start. Exits non-zero on anything else that fails, on a target
+# that was asked for and could not be run, and on a listed check that passes. The outcome is kept in bin_test/results.
 set -eu
 
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -21,7 +22,7 @@ BIN="$ROOT/bin_test"
 HL=${HLPATH:-/c/hashlink/hashlink-1.16.0-win}
 export HXCPP_COMPILE_THREADS="${HXCPP_COMPILE_THREADS:-8}"
 
-ALL="cpp js neko hl hlc"
+ALL="cpp js neko hl"
 
 # What a host may add to its build: full dead code elimination, a build that checks every null, modern js.
 VARIANTS="cpp-full cpp-checked js-full js-es6"
@@ -43,13 +44,17 @@ have() {
 # Builds one suite.
 build() {
 	case "$1" in
-		hlc)
-			HLPATH="$HL" haxe test/hl/hlc.hxml || return 1
+		hl)
+			HLPATH="$HL" haxe test/hl/build.hxml || return 1
 
 			for lib in libhl.dll libhl.so libhl.dylib; do
-				if [ -f "$HL/$lib" ]; then cp "$HL/$lib" "$BIN/hlc/" || return 1; fi
+				if [ -f "$HL/$lib" ]; then
+					cp "$HL/$lib" "$BIN/hl/common/" || return 1
+					cp "$HL/$lib" "$BIN/hl/bytecode/" || return 1
+				fi
 			done
 			;;
+		hlvm) haxe test/hl/vm.hxml ;;
 		cpp-full) variant "$1" -dce full -cpp "$BIN/$1" ;;
 		cpp-checked) variant "$1" -debug -D HXCPP_CHECK_POINTER -cpp "$BIN/$1" ;;
 		js-full) variant "$1" -cp test/js -dce full -js "$BIN/js/full.js" ;;
@@ -71,7 +76,9 @@ runner() {
 		cpp-full) binary "$BIN/$1/AllCommon" ;;
 		cpp-checked) binary "$BIN/$1/AllCommon-debug" ;;
 		cppia) binary "$BIN/cpp/cppia/AllCpp" ;;
-		hlc) binary "$BIN/hlc/main" ;;
+		cppia-nojit) echo "env HXSCRIPT_NO_JIT=1 $(binary "$BIN/cpp/cppia/AllCpp")" ;;
+		hl) binary "$BIN/hl/common/main" ;;
+		hl-bytecode) binary "$BIN/hl/bytecode/main" ;;
 		js) have node && echo "node $BIN/js/all.js" ;;
 		js-full) have node && echo "node $BIN/js/full.js" ;;
 		js-es6) have node && echo "node $BIN/js/es6.js" ;;
@@ -80,7 +87,7 @@ runner() {
 		java) have java && echo "java -jar $BIN/java/all.jar" ;;
 		lua) have lua && echo "lua $BIN/lua/all.lua" ;;
 		php) have php && echo "php $BIN/php/index.php" ;;
-		hl)
+		hlvm)
 			if have hl; then
 				echo "hl $BIN/hl/all.hl"
 			elif [ -x "$HL/hl.exe" ]; then
@@ -127,7 +134,7 @@ execute() {
 	command=$(runner "$1")
 
 	if [ -z "$command" ]; then
-		printf '%-12s %-12s %s\n' "$1" built 'its runtime is not installed'
+		report "$1" FAIL 0 'was built and not run, its runtime is not installed'
 		return 0
 	fi
 
@@ -137,8 +144,8 @@ execute() {
 }
 
 for target in $TARGETS; do
-	if [ "$target" = hlc ] && [ ! -d "$HL" ]; then
-		printf '%-12s %-12s %s\n' hlc skipped 'no HashLink at HLPATH'
+	if [ "$target" = hl ] && [ ! -d "$HL" ]; then
+		report hl FAIL 0 'no HashLink at HLPATH'
 		continue
 	fi
 
@@ -157,7 +164,8 @@ for target in $TARGETS; do
 		fi
 	else
 		execute "$target"
-		if [ "$target" = cpp ]; then execute cppia; fi
+		if [ "$target" = cpp ]; then execute cppia; execute cppia-nojit; fi
+		if [ "$target" = hl ]; then execute hl-bytecode; fi
 	fi
 done
 

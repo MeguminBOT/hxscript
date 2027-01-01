@@ -194,7 +194,6 @@ class Chosen {
 		Say.that({ var t = new Till(); Std.string(t.l ?? t.l); });
 	}
 
-	@:judges(eval, hl)
 	public static function fillingOthersElsewhere():Void {
 		Say.that({ var q:String = null; Std.string(q ?? q); });
 		Say.that({ var t = new Till(); Std.string(t.q ?? t.q); });

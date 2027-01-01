@@ -1,0 +1,36 @@
+import twins.followed.Bags;
+import twins.followed.Holders;
+import twins.followed.Kinds;
+using Lambda;
+using twins.brought.ForHolders;
+
+-- functions
+static function list(k:Kind):String return k.said();
+
+-- brought
+bag, array: var b = new Bag(); b.add(2.0); var l = b.array(); | list(l)
+bag, open, array: var b = new Bag(); var l = b.array(); l.push(2.0); b.add(1); | list(b.l)
+bag, open, list: var b = new Bag(); var l = b.list(); b.add(2.0); l.add(1); | list([for (q in l) q])
+bag, open, mapped: var b = new Bag(); b.iter(q -> { var r = q + 0.5; }); b.add(1); | list(b.l)
+bag, open, folded: var b = new Bag<Float>(); b.add(1); var s = Lambda.fold(b, (q, r) -> r + q, 0.0); | list([s])
+bag, open, exists: var b = new Bag(); b.exists(q -> q > 0.5); b.add(1); | list(b.l)
+bag, open, count: var b = new Bag(); b.count(q -> q > 0.5); b.add(1); | list(b.l)
+bag, found: var b = new Bag<Float>(); b.add(2); | list([b.find(q -> q > 0) * 1])
+bag, open, found: var b = new Bag(); var x = b.find(q -> true); b.add(2.0); b.add(1); | list(b.l)
+steps, open, array: var b = new Steps(); var l = b.array(); l.push(2.0); b.add(1); | list(b.l)
+row by its interface, array: var b = new Row(); var w:Walked<Float> = b; | list(w.array())
+holder has no array: var h = new Holder([2.0]); | list(h.v.array())
+own using: var h = new Holder(); h.poured([2.0]); h.put(1); | list(h.all())
+own using, answered: var h = new Holder(); h.kept().put(2.0); h.put(1); | list(h.all())
+own using, a base: var h = new Named(); h.poured([2.0]); h.put(1); | list(h.all())
+own using, a base, answered: var h = new Named(); h.kept().put(2.0); h.put(1); | list(h.all())
+own using, told: var h = new Named<Float>(); h.put(2); | list([h.kept().take()])
+own using, an open list: var h = new Holder(); var l = []; h.poured(l); l.push(2.0); h.put(1); | list(h.all())
+own using, asked of the list: var h = new Holder(); var l = []; h.poured(l); h.put(2.0); l.push(1); | list(l)
+own using, a function: var h = new Holder(); h.eachOf(q -> { var r = q + 0.5; }); h.put(1); | list(h.all())
+own using, floats: var h = new Holder(); h.asFloats(); h.put(1); | list(h.all())
+own using, floats of a base: var h = new Named(); h.asFloats(); h.put(1); | list(h.all())
+own using, any: var h = new Holder(); h.anyOf(); h.put(2.0); h.put(1); | list(h.all())
+own using, as a value: var h = new Holder(); var f = h.poured; f([2.0]); h.put(1); | list(h.all())
+own using, an enum: var o = Non; o.filled(2.0); o = Som(1); | list([o.value() * 1])
+own using, an enum, told: var o = Som(2.0); | list([o.value() * 1])

@@ -21,7 +21,7 @@ import hxscript.types.ScriptedClass;
  */
 class StaticInitTest {
 	public static function run():Void {
-		cpp.cppia.Host.enableJit(true);
+		cpp.cppia.Host.enableJit(Compiler.jit);
 
 		check('map literal static', 'Map<String, Int>', 'new Map<String, Int>()', 'store.set("a", 5); return store.exists("a") ? store.get("a") : -1;', '5');
 
@@ -181,20 +181,17 @@ class Reader {
 
 		var want:String = '-56,60,5';
 
-		var cases:Array<{name:String, compile:Array<String>}> = [
+		var refused:String = 'threw: not compiled: Reader, Reader, which did not start: Type not found: w.Holder';
+		var cases:Array<{name:String, compile:Array<String>, ?want:String}> = [
 			{name: 'nothing compiled', compile: []},
 			{name: 'holder compiled only', compile: ['w.Holder']},
-			{name: 'reader compiled only', compile: ['w.Reader']},
+			{name: 'reader compiled only', compile: ['w.Reader'], want: refused},
 			{name: 'both compiled', compile: ['w.Holder', 'w.Reader']}
 		];
 
 		for (item in cases) {
 			var got:String = build(holder, reader, item.compile);
-			if (got != want) {
-				TestCase.bad('static chain, ' + item.name, 'gave ' + got + ', expected ' + want);
-			} else {
-				TestCase.ok('static chain, ' + item.name + '   ' + got, true);
-			}
+			TestCase.eq('static chain, ' + item.name, got, item.want ?? want);
 		}
 	}
 
@@ -273,20 +270,19 @@ class Reader {
 		}
 
 		var result:Result = Backend.compile(inputs, null, outside, []);
-		if (result.bytes == null)
-			return;
+		if (result.bytes == null || result.skipped.length > 0)
+			throw 'not compiled: ' + [for (skip in result.skipped) skip.name + ', ' + skip.reason].join('; ');
 
 		var loaded = cpp.cppia.Module.fromData(result.bytes.getData());
 		loaded.boot();
 
-		#if hxscript_cppia
 		for (path in wanted) {
 			var cls:Class<Dynamic> = loaded.resolveClass(path);
-			if (cls != null)
-				env.compiled.set(path, cls);
+			if (cls == null)
+				throw '$path is not in the bytecode';
+			env.compiled.set(path, cls);
 		}
 
-		env.substituting = env.compiled.keys().hasNext();
-		#end
+		env.substituting = true;
 	}
 }

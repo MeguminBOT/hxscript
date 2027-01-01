@@ -151,10 +151,10 @@ class ErrorTest {
 
 	static function loose():Void {
 		var script:Script = new Script('var a = 1;\nvar b = 2;\nnowhere(a);\n', 'loose.hx');
-		var mark:Int = Sink.history.length;
+		Sink.clear();
 		script.start();
 
-		var d:Null<Diagnostic> = Sink.history.length > mark ? Sink.history[Sink.history.length - 1] : null;
+		var d:Null<Diagnostic> = Sink.history[Sink.history.length - 1];
 		TestCase.eq('a loose script that fails names the line', d == null ? 'nothing' : d.origin + ':' + d.line,
 			'loose.hx:3');
 	}

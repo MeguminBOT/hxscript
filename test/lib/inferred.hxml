@@ -1,0 +1,13 @@
+# Writes down what types Haxe itself finds in the twins, for the conformance program to hold the library against.
+# Run from the repository root, `sh test/lib/conformance.sh` does it by itself.
+#
+#   haxe test/lib/inferred.hxml
+test/lib/host.hxml
+-main Inferred
+--macro Inferred.write('bin_test/conformance/haxe.types')
+--no-inline
+-dce no
+-D hl-ver=1.16.0
+-D hxscript_no_native
+-hl bin_test/conformance/inferred.hl
+--no-output

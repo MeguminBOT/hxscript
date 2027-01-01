@@ -16,6 +16,7 @@ class AllCommon {
 		{name: 'AccessTest', run: AccessTest.run},
 		{name: 'ArgsTest', run: ArgsTest.run},
 		{name: 'BitwiseTest', run: BitwiseTest.run},
+		{name: 'BlacklistTest', run: BlacklistTest.run},
 		{name: 'BoundTest', run: BoundTest.run},
 		{name: 'ClassProbe', run: ClassProbe.run},
 		{name: 'DiagnosticTest', run: DiagnosticTest.run},
@@ -56,18 +57,6 @@ class AllCommon {
 	];
 
 	public static function main():Void {
-		for (test in tests) {
-			TestCase.section(test.name);
-
-			// One test throwing must not take the others with it, or a single regression hides the state
-			// of everything after it.
-			try {
-				test.run();
-			} catch (e:Dynamic) {
-				TestCase.bad(test.name, 'threw ' + Std.string(e));
-			}
-		}
-
-		TestCase.finish();
+		TestCase.all(tests);
 	}
 }

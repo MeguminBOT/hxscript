@@ -190,9 +190,11 @@ class ScriptArrays {
 		check('Array<Int> through a Dynamic as Array<Float>',
 			'var a:Array<Int> = [1, 2]; var d:Dynamic = a; var b:Array<Float> = d; return a.length + ":" + b.length;',
 			'2:2');
-		check('a Dynamic that is no array', 'var d:Dynamic = "abc"; var a:Array<Int> = d; return a != null;', 'true');
-		check('a Dynamic structure kept in an array field', 'held = other(); return Std.string((held : Dynamic).x);',
-			'5', 'static var held:Array<Int>; static function other():Dynamic return {x: 5};');
+		check('a Dynamic that is no array',
+			'var d:Dynamic = "abc"; try { var a:Array<Int> = d; return "kept " + (a != null); } catch (e:Dynamic) { return "refused"; }', 'refused');
+		check('a Dynamic structure put in an array field',
+			'try { held = other(); return "kept " + Std.string((held : Dynamic).x); } catch (e:Dynamic) { return "refused"; }',
+			'refused', 'static var held:Array<Int>; static function other():Dynamic return {x: 5};');
 	}
 
 	/** An index straight after a call. */

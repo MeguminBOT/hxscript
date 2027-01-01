@@ -4,7 +4,6 @@ import twins.gaps.Lent;
 
 /** Lists of values of abstracts, whose gaps hold what stands under them. */
 class Named {
-	@:judges(cpp, hl)
 	public static function overNumbers():Void {
 		var a:Array<Meters> = [1.5];
 		var b:Array<Steps> = [new Steps(4)];
@@ -24,7 +23,6 @@ class Named {
 		Say.that([for (x in d) x.show()]);
 	}
 
-	@:judges(cpp, hl)
 	public static function overConstants():Void {
 		var a:Array<Level> = [High];
 		Say.that(a[5].show());
@@ -39,7 +37,6 @@ class Named {
 		Say.that(b);
 	}
 
-	@:judges(cpp, hl)
 	public static function overWholes():Void {
 		var a:Array<UInt> = [1];
 		Say.that(a[5]);

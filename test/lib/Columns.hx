@@ -18,6 +18,9 @@ typedef Column = {
 	/** Whether scripts are compiled, which decides what it is asked. */
 	var compiled:Bool;
 
+	/** Whether the program has to say that machine code was made of what is compiled. */
+	var ?jitted:Bool;
+
 	/** Whether it is collected only when `conformance.sh` is given its name. */
 	var ?named:Bool;
 }
@@ -52,7 +55,8 @@ class Columns {
 			target: 'hxcpp',
 			haxe: 'cpp',
 			how: 'cppia bytecode, JIT on',
-			compiled: true
+			compiled: true,
+			jitted: true
 		},
 		{
 			name: 'hl-interp',
@@ -76,7 +80,8 @@ class Columns {
 			haxe: 'hl',
 			form: 'hlvm',
 			how: 'interpreter',
-			compiled: false
+			compiled: false,
+			named: true
 		},
 		{
 			name: 'js-interp',

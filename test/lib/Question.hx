@@ -9,6 +9,9 @@ typedef Question = {
 	/** What it has to answer, as text. Starting with `threw ` it is the error it has to raise. */
 	var want:String;
 
+	/** What the library has to report meanwhile. Where nothing is written here it may report nothing. */
+	var ?said:String;
+
 	/** The modules, in the order they are added to the world. */
 	var modules:Array<Source>;
 
@@ -33,8 +36,14 @@ typedef Question = {
 	/** For a twin, the same function as Haxe compiled it, which is what the script is compared with. */
 	var ?haxe:Void->Void;
 
+	/** What is taken for disputed in it in place of what `Disputed` has. */
+	var ?disputed:Map<Int, String>;
+
 	/** Whether it is a test of Haxe's own, which Haxe answers `ok` already. */
 	var ?borrowed:Bool;
+
+	/** Whether it is wrong on purpose: see `Decoys`. */
+	var ?isDecoy:Bool;
 }
 
 /** One module as a case writes it, with `world` standing for the package it will really have. */

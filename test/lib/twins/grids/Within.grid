@@ -1,0 +1,56 @@
+import twins.grids.Kinds;
+import twins.grids.Nil;
+
+-- functions
+as in Absent
+
+-- before
+var none:Nil = null;
+var some:Nil = "some";
+
+-- expressions
+a method: k.said()
+a method that takes another: k.with(some)
+given to a method: some.with(k)
+a property: k.long
+a sum: (k + "x").said()
+a difference: k - some
+a difference turned: some - k
+less: k < some
+the same: k == some
+the same as null: k == null
+not null: k != null
+a minus: -k
+any field: k.whatever
+an index: k[2]
+beside a text: "x" + k
+in a text: 'x${k}'
+instead of null: (k ?? some).said()
+a condition: (if (k) "holds" else "does not")
+walked: [for (x in k) x].join(",")
+given: takes(k)
+given as a whole: takesWhole(k)
+given as anything: takesAnything(k)
+put into a whole: { var i:Int = k; i; }
+made a text: Std.string(k)
+matched: (switch (k) { case null: "null"; case _: "else"; })
+a safe method: k?.said()
+through a function: same(k).said()
+in a list: [k][0].said()
+in a structure: ({k: k}).k.said()
+checked: (k : Nil).said()
+
+-- places
+an argument: var f = (k) -> %; | f(none)
+a loop: var r = null; for (k in [none]) r = (%); | r
+a pattern: switch (Told(none)) { case Told(k): %; }
+a pattern of an option: switch (haxe.ds.Option.Some(none)) { case Some(k): %; case _: null; }
+a pattern of a list: switch ([none]) { case [k]: %; case _: null; }
+a pattern of a structure: switch ({k: none}) { case {k: k}: %; }
+a pattern of everything: switch (none) { case k: %; }
+a local function: function f(k) return %; | f(none)
+an argument of a method: [none].map(k -> %)[0]
+a pattern of a structure in a variable: var o = {k: none}; | switch (o) { case {k: k}: %; }
+
+-- refused
+an argument / a local function: a method, a method that takes another, a property, a sum, a difference, any field, an index, beside a text, in a text, walked, a safe method, through a function, in a list, in a structure

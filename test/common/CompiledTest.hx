@@ -27,6 +27,7 @@ class CompiledTest {
 		refused();
 		threw();
 		reloaded();
+		enumsAgain();
 		homes();
 		apart();
 		unbridged();
@@ -135,7 +136,7 @@ class CompiledTest {
 
 		Compiler.reset();
 		var before:Environment = world(source('one'));
-		Compiler.compile(before);
+		TestCase.eq('both classes of the first world are compiled, $how', compiledOf(Compiler.compile(before), ['Held', 'Maker']), 'Held,Maker');
 		var first:Dynamic = call(before, 'p.Maker');
 		var firstTells:Dynamic = Reflect.field(first, 'tell');
 
@@ -144,7 +145,7 @@ class CompiledTest {
 		if (isCleared)
 			Compiler.reset();
 		var after:Environment = world(source('two'));
-		Compiler.compile(after);
+		TestCase.eq('and those of the second, $how', compiledOf(Compiler.compile(after), ['Held', 'Maker']), 'Held,Maker');
 		call(after, 'p.Maker');
 		var second:Dynamic = call(after, 'p.Maker');
 
@@ -154,6 +155,42 @@ class CompiledTest {
 			Reflect.callMethod(first, Reflect.field(first, 'tell'), []), 'one:1:1');
 	}
 
+	/** A project loaded twice in one process: values of its enum are taken in the second world as in the first, whichever module stays interpreted. */
+	static function enumsAgain():Void {
+		for (pack in ['', 'p'])
+			for (left in ['', 'Tones', 'User'])
+				for (isCleared in [true, false]) {
+					var how:String = (pack == '' ? 'without a package' : 'in a package') + (left == '' ? '' : ', $left interpreted') + (isCleared ? ', after a reset' : '');
+					var gap:String = '\tpublic var v(nonesuch, never):Int = 1;\n';
+					Compiler.reset();
+
+					for (time in ['once', 'twice']) {
+						if (isCleared)
+							Compiler.reset();
+
+						var env:Environment = new Environment();
+						var named:Array<String> = pack == '' ? [] : [pack];
+						var head:String = pack == '' ? '' : 'package $pack;\n';
+						env.addModule(new Module(head
+							+ 'enum Tone {\n\tInk;\n\tFade(by:Float);\n}\nclass Tones {\n${left == 'Tones' ? gap : ''}'
+							+ '\tpublic static function of(tone:Tone):String return switch (tone) {\n\t\tcase Ink: "ink ";\n\t\tcase Fade(by): "fade " + by + " ";\n\t}\n'
+							+ '\tpublic static function ink():Tone return Ink;\n}\n', 'Tones', named, 'Tones.hx'));
+						env.addModule(new Module(head + 'import ${pack == '' ? '' : '$pack.'}Tones;\nclass User {\n${left == 'User' ? gap : ''}'
+							+ '\tpublic static function go():String {\n\t\tvar t:Tone = Tone.Fade(0.5);\n'
+							+ '\t\treturn Tones.of(Tone.Fade(0.25)) + Tones.of(t) + Tones.of(Tone.Ink) + Tones.of(Tones.ink()) + (t == Tone.Ink) + (Tones.ink() == Tone.Ink);\n\t}\n}\n',
+							'User', named, 'User.hx'));
+						env.start();
+
+						var report:Report = Compiler.compile(env);
+						var path:String = pack == '' ? 'User' : '$pack.User';
+						TestCase.eq('its user is compiled $time $how', report.compiled.contains(path), left == '');
+
+						var got:String = try Std.string(call(env, path)) catch (e:Dynamic) 'threw ' + Std.string(e);
+						TestCase.eq('an enum loaded $time $how', got, 'fade 0.25 fade 0.5 ink ink falsetrue');
+					}
+				}
+	}
+
 	/** A static has one home: the host, the compiled class and the scripted one read and write the same value. */
 	static function homes():Void {
 		Compiler.reset();
@@ -161,7 +198,7 @@ class CompiledTest {
 		var env:Environment = world([
 			'class Store {\n\tpublic static var n:Int = 1;\n\tpublic static function go(by:Int):Int { n += by; return n * CompiledTest.level; }\n}\n'
 		]);
-		Compiler.compile(env);
+		TestCase.eq('the class is compiled', compiledOf(Compiler.compile(env), ['Store']), 'Store');
 
 		var scripted:ScriptedClass = cast env.resolve('p.Store');
 
@@ -440,20 +477,20 @@ class CompiledTest {
 		TestCase.ok('it is compiled', report.compiled.indexOf('p.Fails') >= 0);
 
 		for (how => what in [
-			'a thrown text',
-			'a method called through null',
-			'a method of an array called through null',
-			'a field written through null',
-			'an error of the host'
+			{name: 'a thrown text', says: 'thrown'},
+			{name: 'a method called through null', says: #if cpp 'Null Object Reference' #else 'Null access to field tell' #end},
+			{name: 'a method of an array called through null', says: #if cpp 'Null Object Reference' #else 'Null access to field push' #end},
+			{name: 'a field written through null', says: #if cpp 'Null Object Reference' #else 'Null access to field n' #end},
+			{name: 'an error of the host', says: 'of the host'}
 		]) {
 			var got:String = 'no error';
 			try {
 				call(env, 'p.Fails', [how]);
 			} catch (e:Dynamic) {
-				got = 'an error';
+				got = Std.string(e);
 			}
 
-			TestCase.eq('$what reaches the host', got, 'an error');
+			TestCase.eq('${what.name} reaches the host and says what', got, what.says);
 			TestCase.eq('and the class answers afterwards', call(env, 'p.Fails', [9]), 'went on');
 		}
 	}

@@ -1,0 +1,57 @@
+import twins.wanted.Holding;
+
+-- functions
+static function isHere():Bool return true;
+
+-- of the standard library
+a variable: var o:haxe.ds.Option<Float> = Some(1.5); | "" + o
+a variable, without a value: var o:haxe.ds.Option<Float> = None; | "" + o
+assigned: var o:haxe.ds.Option<Float> = null; o = Some(1.5); | "" + o
+assigned where no type is written: var o = haxe.ds.Option.None; o = Some(1.5); | "" + o
+an argument: Holding.shown(Some(1.5))
+an argument, without a value: Holding.shown(None)
+the second argument: Holding.shownBeside(1, Some(1.5))
+an argument of a local function: var f = (o:haxe.ds.Option<Float>) -> "" + o; | f(Some(1.5))
+instead of an argument that was left out: Holding.withDefault()
+returned: "" + Holding.gives()
+returned by a local function: var f = function():haxe.ds.Option<Float> { return Some(1.5); }; | "" + f()
+in a list: var l:Array<haxe.ds.Option<Float>> = [Some(1.5), None]; | "" + l
+pushed: var l:Array<haxe.ds.Option<Float>> = []; l.push(Some(1.5)); | "" + l
+in a map: var m:Map<String, haxe.ds.Option<Float>> = ["a" => Some(1.5)]; | "" + m["a"]
+set in a map: var m:Map<String, haxe.ds.Option<Float>> = []; m.set("a", None); | "" + m["a"]
+in a structure: var o:{v:haxe.ds.Option<Float>} = {v: Some(1.5)}; | "" + o.v
+a static: Holding.held = Some(1.5); | "" + Holding.held
+the first value of a static: "" + Holding.begun
+a field: var h = new Holding(); h.own = Some(1.5); | "" + h.own
+the first value of a field: "" + new Holding().first
+given to a constructor: var h = new Holding(Some(1.5)); | "" + h.own
+a choice: var o:haxe.ds.Option<Float> = isHere() ? Some(1.5) : None; | "" + o
+an if: var o:haxe.ds.Option<Int> = if (!isHere()) Some(1) else None; | "" + o
+a switch: var o:haxe.ds.Option<Int> = switch (3) { case 3: Some(1); case _: None; }; | "" + o
+a block: var o:haxe.ds.Option<Int> = { var x = 1; Some(x); }; | "" + o
+compared: var o = haxe.ds.Option.None; | "" + (o == None)
+compared, not the same: var o = haxe.ds.Option.Some(1); | "" + (o != None)
+compared, the other way round: var o = haxe.ds.Option.None; | "" + (haxe.ds.Option.None == o)
+inside another: var o:haxe.ds.Option<haxe.ds.Option<Int>> = Some(Some(1)); | "" + o
+inside another, without a value: var o:haxe.ds.Option<haxe.ds.Option<Int>> = Some(None); | "" + o
+instead of null: var o:haxe.ds.Option<Int> = null; o = o ?? Some(1); | "" + o
+with its type behind it: "" + (Some(1) : haxe.ds.Option<Int>)
+in a comprehension: var l:Array<haxe.ds.Option<Int>> = [for (x in [1, 2]) x > 1 ? Some(x) : None]; | "" + l
+
+-- of a script
+a variable: var o:twins.wanted.Hidden.Shade = Dark; | "" + o
+a variable, with a value: var o:twins.wanted.Hidden.Shade = Grey(0.5); | "" + o
+an argument: twins.wanted.Hidden.Paint.name(Grey(0.5))
+compared: var o = twins.wanted.Hidden.Shade.Dark; | "" + (o == Dark)
+assigned: var o = twins.wanted.Hidden.Shade.Dark; o = Grey(1); | "" + o
+
+-- of an enum abstract
+a variable: var o:twins.wanted.Hidden.Level = High; | "" + o
+an argument: twins.wanted.Hidden.Paint.level(High)
+compared: var o:twins.wanted.Hidden.Level = twins.wanted.Hidden.Level.Low; | "" + (o == High)
+assigned: var o = twins.wanted.Hidden.Level.Low; o = High; | "" + o
+returned: "" + twins.wanted.Hidden.Paint.highest()
+in a list: var l:Array<twins.wanted.Hidden.Level> = [Low, High]; | "" + l
+a choice: var o:twins.wanted.Hidden.Level = isHere() ? High : Low; | "" + o
+a key: var m:Map<twins.wanted.Hidden.Level, Int> = [High => 1]; | "" + [for (k in m.keys()) k]
+a key that is asked for: var m:Map<twins.wanted.Hidden.Level, Int> = [High => 1]; | "" + m.exists(Low)

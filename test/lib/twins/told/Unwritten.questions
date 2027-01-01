@@ -1,0 +1,40 @@
+-- functions
+static var dn:Dynamic = null;
+static var dh:Dynamic = 2.5;
+static var twice = (x) -> x * 2;
+static function double(x) return x * 2;
+static function bring(f) { var r:Int = f(dh); return r + ''; }
+static function written(f:Int->Int) return f(dh) + '';
+
+-- types
+class Unsaid { public var own = (x) -> x * 2; public function new() {} }
+
+-- kept
+variable: var f = (x) -> x * 2; | '' + f(dh)
+static: '' + twice(dh)
+field: '' + new Unsaid().own(dh)
+method: '' + double(dh)
+method as a value: var f = double; | '' + f(dh)
+function of its own: function f(x) return x * 2; | '' + f(dh)
+another name: var f = (x) -> x * 2; var g = f; | '' + g(dh)
+at once: '' + ((x) -> x * 2)(dh)
+structure: var o = {g: (x) -> x * 2}; | '' + o.g(dh)
+structure, by a variable: var f = (x) -> x * 2; var o = {g: f}; | '' + o.g(dh)
+list: var l = [(x) -> x * 2]; | '' + l[0](dh)
+list, by a variable: var f = (x) -> x * 2; var l = [f]; | '' + l[0](dh)
+map: var m = ['a' => (x) -> x * 2]; | '' + m['a'](dh)
+choice: var f = (x) -> x * 2; | '' + (dn == null ? f : f)(dh)
+bound: var f = (x) -> x * 2; | '' + f.bind(dh)()
+bound with a gap: var f = (x) -> x * 2; | '' + f.bind(_)(dh)
+bound with a gap, held: var f = (x) -> x * 2; var g = f.bind(_); | '' + g(dh)
+given to one without a type: bring((x) -> x * 2)
+answered: var f = () -> (x) -> x * 2; | '' + f()(dh)
+
+-- cut
+given to one with a type: written((x) -> x * 2)
+null for a variable: var f = (x) -> x * 2; | '' + f(dn)
+null for a static: '' + twice(dn)
+null for a method: '' + double(dn)
+null for a structure: var o = {g: (x) -> x * 2}; | '' + o.g(dn)
+null for a list: var l = [(x) -> x * 2]; | '' + l[0](dn)
+null, bound with a gap: var f = (x) -> x * 2; var g = f.bind(_); | '' + g(dn)

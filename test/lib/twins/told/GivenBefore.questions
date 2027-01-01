@@ -1,0 +1,312 @@
+-- functions
+static function whole(v:Int):Int return v;
+static function part(v:Float):Float return v;
+static function truth(v:Bool):Bool return v;
+static var m1 = null;
+static var m2 = null;
+static var m3 = null;
+static var m4 = null;
+static var m5 = null;
+static var m6 = null;
+static var m7 = null;
+static var m8 = null;
+static var m9 = null;
+static var m10 = null;
+static var m11 = null;
+static var m12 = null;
+static var m13 = null;
+static var m14 = null;
+static var m15 = null;
+static var m16 = null;
+
+-- before
+var d:Dynamic = 2.5;
+var dt:Dynamic = true;
+var yes = true;
+
+-- a variable
+into a whole: var t; t = d; var y:Int = t; | Std.string(y)
+given for a whole: var t; t = d; | Std.string(whole(t))
+written as a whole: var t; t = d; | Std.string((t : Int))
+answered as a whole: var t; t = d; function g():Int { return t; } | Std.string(g())
+put into a whole: var t; t = d; var y:Int = 1; y = t; | Std.string(y)
+pushed among wholes: var t; t = d; var n:Array<Int> = []; n.push(t); | Std.string(n[0])
+listed among wholes: var t; t = d; var n:Array<Int> = [t]; | Std.string(n[0])
+chosen for a whole: var t; t = d; var y:Int = yes ? t : 1; | Std.string(y)
+in a structure of wholes: var t; t = d; var n:{a:Int} = {a: t}; | Std.string(n.a)
+mapped among wholes: var t; t = d; var n:Map<String, Int> = ['a' => t]; | Std.string(n['a'])
+into a whole that may be null: var t; t = d; var y:Null<Int> = t; | Std.string(y)
+given to the language: var t; t = d; | Std.string('abcd'.charAt(t))
+into a part: var t; t = dt; var y:Float = t; | Std.string(y)
+given for a part: var t; t = dt; | Std.string(part(t))
+into a truth value: var t; t = d; var y:Bool = t; | Std.string(y)
+given for a truth value: var t; t = d; | Std.string(truth(t))
+
+-- a variable that begins with it
+into a whole: var t = d; var y:Int = t; | Std.string(y)
+given for a whole: var t = d; | Std.string(whole(t))
+written as a whole: var t = d; | Std.string((t : Int))
+answered as a whole: var t = d; function g():Int { return t; } | Std.string(g())
+put into a whole: var t = d; var y:Int = 1; y = t; | Std.string(y)
+pushed among wholes: var t = d; var n:Array<Int> = []; n.push(t); | Std.string(n[0])
+listed among wholes: var t = d; var n:Array<Int> = [t]; | Std.string(n[0])
+chosen for a whole: var t = d; var y:Int = yes ? t : 1; | Std.string(y)
+in a structure of wholes: var t = d; var n:{a:Int} = {a: t}; | Std.string(n.a)
+mapped among wholes: var t = d; var n:Map<String, Int> = ['a' => t]; | Std.string(n['a'])
+into a whole that may be null: var t = d; var y:Null<Int> = t; | Std.string(y)
+given to the language: var t = d; | Std.string('abcd'.charAt(t))
+into a part: var t = dt; var y:Float = t; | Std.string(y)
+given for a part: var t = dt; | Std.string(part(t))
+into a truth value: var t = d; var y:Bool = t; | Std.string(y)
+given for a truth value: var t = d; | Std.string(truth(t))
+
+-- a variable that begins with null
+into a whole: var t = null; t = d; var y:Int = t; | Std.string(y)
+given for a whole: var t = null; t = d; | Std.string(whole(t))
+written as a whole: var t = null; t = d; | Std.string((t : Int))
+answered as a whole: var t = null; t = d; function g():Int { return t; } | Std.string(g())
+put into a whole: var t = null; t = d; var y:Int = 1; y = t; | Std.string(y)
+pushed among wholes: var t = null; t = d; var n:Array<Int> = []; n.push(t); | Std.string(n[0])
+listed among wholes: var t = null; t = d; var n:Array<Int> = [t]; | Std.string(n[0])
+chosen for a whole: var t = null; t = d; var y:Int = yes ? t : 1; | Std.string(y)
+in a structure of wholes: var t = null; t = d; var n:{a:Int} = {a: t}; | Std.string(n.a)
+mapped among wholes: var t = null; t = d; var n:Map<String, Int> = ['a' => t]; | Std.string(n['a'])
+into a whole that may be null: var t = null; t = d; var y:Null<Int> = t; | Std.string(y)
+given to the language: var t = null; t = d; | Std.string('abcd'.charAt(t))
+into a part: var t = null; t = dt; var y:Float = t; | Std.string(y)
+given for a part: var t = null; t = dt; | Std.string(part(t))
+into a truth value: var t = null; t = d; var y:Bool = t; | Std.string(y)
+given for a truth value: var t = null; t = d; | Std.string(truth(t))
+
+-- a variable in a function
+into a whole: var t; function put() { t = d; } put(); var y:Int = t; | Std.string(y)
+given for a whole: var t; function put() { t = d; } put(); | Std.string(whole(t))
+written as a whole: var t; function put() { t = d; } put(); | Std.string((t : Int))
+answered as a whole: var t; function put() { t = d; } put(); function g():Int { return t; } | Std.string(g())
+put into a whole: var t; function put() { t = d; } put(); var y:Int = 1; y = t; | Std.string(y)
+pushed among wholes: var t; function put() { t = d; } put(); var n:Array<Int> = []; n.push(t); | Std.string(n[0])
+listed among wholes: var t; function put() { t = d; } put(); var n:Array<Int> = [t]; | Std.string(n[0])
+chosen for a whole: var t; function put() { t = d; } put(); var y:Int = yes ? t : 1; | Std.string(y)
+in a structure of wholes: var t; function put() { t = d; } put(); var n:{a:Int} = {a: t}; | Std.string(n.a)
+mapped among wholes: var t; function put() { t = d; } put(); var n:Map<String, Int> = ['a' => t]; | Std.string(n['a'])
+into a whole that may be null: var t; function put() { t = d; } put(); var y:Null<Int> = t; | Std.string(y)
+given to the language: var t; function put() { t = d; } put(); | Std.string('abcd'.charAt(t))
+into a part: var t; function put() { t = dt; } put(); var y:Float = t; | Std.string(y)
+given for a part: var t; function put() { t = dt; } put(); | Std.string(part(t))
+into a truth value: var t; function put() { t = d; } put(); var y:Bool = t; | Std.string(y)
+given for a truth value: var t; function put() { t = d; } put(); | Std.string(truth(t))
+
+-- a static
+into a whole: m1 = d; var y:Int = m1; | Std.string(y)
+given for a whole: m2 = d; | Std.string(whole(m2))
+written as a whole: m3 = d; | Std.string((m3 : Int))
+answered as a whole: m4 = d; function g():Int { return m4; } | Std.string(g())
+put into a whole: m5 = d; var y:Int = 1; y = m5; | Std.string(y)
+pushed among wholes: m6 = d; var n:Array<Int> = []; n.push(m6); | Std.string(n[0])
+listed among wholes: m7 = d; var n:Array<Int> = [m7]; | Std.string(n[0])
+chosen for a whole: m8 = d; var y:Int = yes ? m8 : 1; | Std.string(y)
+in a structure of wholes: m9 = d; var n:{a:Int} = {a: m9}; | Std.string(n.a)
+mapped among wholes: m10 = d; var n:Map<String, Int> = ['a' => m10]; | Std.string(n['a'])
+into a whole that may be null: m11 = d; var y:Null<Int> = m11; | Std.string(y)
+given to the language: m12 = d; | Std.string('abcd'.charAt(m12))
+into a part: m13 = dt; var y:Float = m13; | Std.string(y)
+given for a part: m14 = dt; | Std.string(part(m14))
+into a truth value: m15 = d; var y:Bool = m15; | Std.string(y)
+given for a truth value: m16 = d; | Std.string(truth(m16))
+
+-- an argument
+into a whole: function h(q) { var y:Int = q; return Std.string(y); } | h(d)
+given for a whole: function h(q) {  return Std.string(whole(q)); } | h(d)
+written as a whole: function h(q) {  return Std.string((q : Int)); } | h(d)
+answered as a whole: function h(q) { function g():Int { return q; } return Std.string(g()); } | h(d)
+put into a whole: function h(q) { var y:Int = 1; y = q; return Std.string(y); } | h(d)
+pushed among wholes: function h(q) { var n:Array<Int> = []; n.push(q); return Std.string(n[0]); } | h(d)
+listed among wholes: function h(q) { var n:Array<Int> = [q]; return Std.string(n[0]); } | h(d)
+chosen for a whole: function h(q) { var y:Int = yes ? q : 1; return Std.string(y); } | h(d)
+in a structure of wholes: function h(q) { var n:{a:Int} = {a: q}; return Std.string(n.a); } | h(d)
+mapped among wholes: function h(q) { var n:Map<String, Int> = ['a' => q]; return Std.string(n['a']); } | h(d)
+into a whole that may be null: function h(q) { var y:Null<Int> = q; return Std.string(y); } | h(d)
+given to the language: function h(q) {  return Std.string('abcd'.charAt(q)); } | h(d)
+into a part: function h(q) { var y:Float = q; return Std.string(y); } | h(dt)
+given for a part: function h(q) {  return Std.string(part(q)); } | h(dt)
+into a truth value: function h(q) { var y:Bool = q; return Std.string(y); } | h(d)
+given for a truth value: function h(q) {  return Std.string(truth(q)); } | h(d)
+
+-- an argument that is put
+into a whole: function h(?p) { p = d; var y:Int = p; return Std.string(y); } | h()
+given for a whole: function h(?p) { p = d;  return Std.string(whole(p)); } | h()
+written as a whole: function h(?p) { p = d;  return Std.string((p : Int)); } | h()
+answered as a whole: function h(?p) { p = d; function g():Int { return p; } return Std.string(g()); } | h()
+put into a whole: function h(?p) { p = d; var y:Int = 1; y = p; return Std.string(y); } | h()
+pushed among wholes: function h(?p) { p = d; var n:Array<Int> = []; n.push(p); return Std.string(n[0]); } | h()
+listed among wholes: function h(?p) { p = d; var n:Array<Int> = [p]; return Std.string(n[0]); } | h()
+chosen for a whole: function h(?p) { p = d; var y:Int = yes ? p : 1; return Std.string(y); } | h()
+in a structure of wholes: function h(?p) { p = d; var n:{a:Int} = {a: p}; return Std.string(n.a); } | h()
+mapped among wholes: function h(?p) { p = d; var n:Map<String, Int> = ['a' => p]; return Std.string(n['a']); } | h()
+into a whole that may be null: function h(?p) { p = d; var y:Null<Int> = p; return Std.string(y); } | h()
+given to the language: function h(?p) { p = d;  return Std.string('abcd'.charAt(p)); } | h()
+into a part: function h(?p) { p = dt; var y:Float = p; return Std.string(y); } | h()
+given for a part: function h(?p) { p = dt;  return Std.string(part(p)); } | h()
+into a truth value: function h(?p) { p = d; var y:Bool = p; return Std.string(y); } | h()
+given for a truth value: function h(?p) { p = d;  return Std.string(truth(p)); } | h()
+
+-- an element
+into a whole: var l = []; l[0] = d; var y:Int = l[0]; | Std.string(y)
+given for a whole: var l = []; l[0] = d; | Std.string(whole(l[0]))
+written as a whole: var l = []; l[0] = d; | Std.string((l[0] : Int))
+answered as a whole: var l = []; l[0] = d; function g():Int { return l[0]; } | Std.string(g())
+put into a whole: var l = []; l[0] = d; var y:Int = 1; y = l[0]; | Std.string(y)
+pushed among wholes: var l = []; l[0] = d; var n:Array<Int> = []; n.push(l[0]); | Std.string(n[0])
+listed among wholes: var l = []; l[0] = d; var n:Array<Int> = [l[0]]; | Std.string(n[0])
+chosen for a whole: var l = []; l[0] = d; var y:Int = yes ? l[0] : 1; | Std.string(y)
+in a structure of wholes: var l = []; l[0] = d; var n:{a:Int} = {a: l[0]}; | Std.string(n.a)
+mapped among wholes: var l = []; l[0] = d; var n:Map<String, Int> = ['a' => l[0]]; | Std.string(n['a'])
+into a whole that may be null: var l = []; l[0] = d; var y:Null<Int> = l[0]; | Std.string(y)
+given to the language: var l = []; l[0] = d; | Std.string('abcd'.charAt(l[0]))
+into a part: var l = []; l[0] = dt; var y:Float = l[0]; | Std.string(y)
+given for a part: var l = []; l[0] = dt; | Std.string(part(l[0]))
+into a truth value: var l = []; l[0] = d; var y:Bool = l[0]; | Std.string(y)
+given for a truth value: var l = []; l[0] = d; | Std.string(truth(l[0]))
+
+-- an element that is pushed
+into a whole: var l = []; l.push(d); var y:Int = l[0]; | Std.string(y)
+given for a whole: var l = []; l.push(d); | Std.string(whole(l[0]))
+written as a whole: var l = []; l.push(d); | Std.string((l[0] : Int))
+answered as a whole: var l = []; l.push(d); function g():Int { return l[0]; } | Std.string(g())
+put into a whole: var l = []; l.push(d); var y:Int = 1; y = l[0]; | Std.string(y)
+pushed among wholes: var l = []; l.push(d); var n:Array<Int> = []; n.push(l[0]); | Std.string(n[0])
+listed among wholes: var l = []; l.push(d); var n:Array<Int> = [l[0]]; | Std.string(n[0])
+chosen for a whole: var l = []; l.push(d); var y:Int = yes ? l[0] : 1; | Std.string(y)
+in a structure of wholes: var l = []; l.push(d); var n:{a:Int} = {a: l[0]}; | Std.string(n.a)
+mapped among wholes: var l = []; l.push(d); var n:Map<String, Int> = ['a' => l[0]]; | Std.string(n['a'])
+given to the language: var l = []; l.push(d); | Std.string('abcd'.charAt(l[0]))
+into a part: var l = []; l.push(dt); var y:Float = l[0]; | Std.string(y)
+given for a part: var l = []; l.push(dt); | Std.string(part(l[0]))
+into a truth value: var l = []; l.push(d); var y:Bool = l[0]; | Std.string(y)
+given for a truth value: var l = []; l.push(d); | Std.string(truth(l[0]))
+
+-- the first of a list
+into a whole: var l = [d]; var y:Int = l[0]; | Std.string(y)
+given for a whole: var l = [d]; | Std.string(whole(l[0]))
+written as a whole: var l = [d]; | Std.string((l[0] : Int))
+answered as a whole: var l = [d]; function g():Int { return l[0]; } | Std.string(g())
+put into a whole: var l = [d]; var y:Int = 1; y = l[0]; | Std.string(y)
+pushed among wholes: var l = [d]; var n:Array<Int> = []; n.push(l[0]); | Std.string(n[0])
+listed among wholes: var l = [d]; var n:Array<Int> = [l[0]]; | Std.string(n[0])
+chosen for a whole: var l = [d]; var y:Int = yes ? l[0] : 1; | Std.string(y)
+in a structure of wholes: var l = [d]; var n:{a:Int} = {a: l[0]}; | Std.string(n.a)
+mapped among wholes: var l = [d]; var n:Map<String, Int> = ['a' => l[0]]; | Std.string(n['a'])
+into a whole that may be null: var l = [d]; var y:Null<Int> = l[0]; | Std.string(y)
+given to the language: var l = [d]; | Std.string('abcd'.charAt(l[0]))
+into a part: var l = [dt]; var y:Float = l[0]; | Std.string(y)
+given for a part: var l = [dt]; | Std.string(part(l[0]))
+into a truth value: var l = [d]; var y:Bool = l[0]; | Std.string(y)
+given for a truth value: var l = [d]; | Std.string(truth(l[0]))
+
+-- what a loop takes
+into a whole: var y9 = ''; for (i in [d]) { var y:Int = i; y9 += Std.string(y); } | y9
+given for a whole: var y9 = ''; for (i in [d]) {  y9 += Std.string(whole(i)); } | y9
+written as a whole: var y9 = ''; for (i in [d]) {  y9 += Std.string((i : Int)); } | y9
+answered as a whole: var y9 = ''; for (i in [d]) { function g():Int { return i; } y9 += Std.string(g()); } | y9
+put into a whole: var y9 = ''; for (i in [d]) { var y:Int = 1; y = i; y9 += Std.string(y); } | y9
+pushed among wholes: var y9 = ''; for (i in [d]) { var n:Array<Int> = []; n.push(i); y9 += Std.string(n[0]); } | y9
+listed among wholes: var y9 = ''; for (i in [d]) { var n:Array<Int> = [i]; y9 += Std.string(n[0]); } | y9
+chosen for a whole: var y9 = ''; for (i in [d]) { var y:Int = yes ? i : 1; y9 += Std.string(y); } | y9
+in a structure of wholes: var y9 = ''; for (i in [d]) { var n:{a:Int} = {a: i}; y9 += Std.string(n.a); } | y9
+mapped among wholes: var y9 = ''; for (i in [d]) { var n:Map<String, Int> = ['a' => i]; y9 += Std.string(n['a']); } | y9
+into a whole that may be null: var y9 = ''; for (i in [d]) { var y:Null<Int> = i; y9 += Std.string(y); } | y9
+given to the language: var y9 = ''; for (i in [d]) {  y9 += Std.string('abcd'.charAt(i)); } | y9
+into a part: var y9 = ''; for (i in [dt]) { var y:Float = i; y9 += Std.string(y); } | y9
+given for a part: var y9 = ''; for (i in [dt]) {  y9 += Std.string(part(i)); } | y9
+into a truth value: var y9 = ''; for (i in [d]) { var y:Bool = i; y9 += Std.string(y); } | y9
+given for a truth value: var y9 = ''; for (i in [d]) {  y9 += Std.string(truth(i)); } | y9
+
+-- a field of a structure
+into a whole: var s = {a: null}; s.a = d; var y:Int = s.a; | Std.string(y)
+given for a whole: var s = {a: null}; s.a = d; | Std.string(whole(s.a))
+written as a whole: var s = {a: null}; s.a = d; | Std.string((s.a : Int))
+answered as a whole: var s = {a: null}; s.a = d; function g():Int { return s.a; } | Std.string(g())
+put into a whole: var s = {a: null}; s.a = d; var y:Int = 1; y = s.a; | Std.string(y)
+pushed among wholes: var s = {a: null}; s.a = d; var n:Array<Int> = []; n.push(s.a); | Std.string(n[0])
+listed among wholes: var s = {a: null}; s.a = d; var n:Array<Int> = [s.a]; | Std.string(n[0])
+chosen for a whole: var s = {a: null}; s.a = d; var y:Int = yes ? s.a : 1; | Std.string(y)
+in a structure of wholes: var s = {a: null}; s.a = d; var n:{a:Int} = {a: s.a}; | Std.string(n.a)
+mapped among wholes: var s = {a: null}; s.a = d; var n:Map<String, Int> = ['a' => s.a]; | Std.string(n['a'])
+into a whole that may be null: var s = {a: null}; s.a = d; var y:Null<Int> = s.a; | Std.string(y)
+given to the language: var s = {a: null}; s.a = d; | Std.string('abcd'.charAt(s.a))
+into a part: var s = {a: null}; s.a = dt; var y:Float = s.a; | Std.string(y)
+given for a part: var s = {a: null}; s.a = dt; | Std.string(part(s.a))
+into a truth value: var s = {a: null}; s.a = d; var y:Bool = s.a; | Std.string(y)
+given for a truth value: var s = {a: null}; s.a = d; | Std.string(truth(s.a))
+
+-- a value of a map
+into a whole: var m = new Map(); m['a'] = d; var y:Int = m['a']; | Std.string(y)
+given for a whole: var m = new Map(); m['a'] = d; | Std.string(whole(m['a']))
+written as a whole: var m = new Map(); m['a'] = d; | Std.string((m['a'] : Int))
+answered as a whole: var m = new Map(); m['a'] = d; function g():Int { return m['a']; } | Std.string(g())
+put into a whole: var m = new Map(); m['a'] = d; var y:Int = 1; y = m['a']; | Std.string(y)
+pushed among wholes: var m = new Map(); m['a'] = d; var n:Array<Int> = []; n.push(m['a']); | Std.string(n[0])
+listed among wholes: var m = new Map(); m['a'] = d; var n:Array<Int> = [m['a']]; | Std.string(n[0])
+chosen for a whole: var m = new Map(); m['a'] = d; var y:Int = yes ? m['a'] : 1; | Std.string(y)
+in a structure of wholes: var m = new Map(); m['a'] = d; var n:{a:Int} = {a: m['a']}; | Std.string(n.a)
+mapped among wholes: var m = new Map(); m['a'] = d; var n:Map<String, Int> = ['a' => m['a']]; | Std.string(n['a'])
+into a whole that may be null: var m = new Map(); m['a'] = d; var y:Null<Int> = m['a']; | Std.string(y)
+given to the language: var m = new Map(); m['a'] = d; | Std.string('abcd'.charAt(m['a']))
+into a part: var m = new Map(); m['a'] = dt; var y:Float = m['a']; | Std.string(y)
+given for a part: var m = new Map(); m['a'] = dt; | Std.string(part(m['a']))
+into a truth value: var m = new Map(); m['a'] = d; var y:Bool = m['a']; | Std.string(y)
+given for a truth value: var m = new Map(); m['a'] = d; | Std.string(truth(m['a']))
+
+-- the answer of a function
+into a whole: function f() { return d; } var y:Int = f(); | Std.string(y)
+given for a whole: function f() { return d; } | Std.string(whole(f()))
+written as a whole: function f() { return d; } | Std.string((f() : Int))
+answered as a whole: function f() { return d; } function g():Int { return f(); } | Std.string(g())
+put into a whole: function f() { return d; } var y:Int = 1; y = f(); | Std.string(y)
+pushed among wholes: function f() { return d; } var n:Array<Int> = []; n.push(f()); | Std.string(n[0])
+listed among wholes: function f() { return d; } var n:Array<Int> = [f()]; | Std.string(n[0])
+chosen for a whole: function f() { return d; } var y:Int = yes ? f() : 1; | Std.string(y)
+in a structure of wholes: function f() { return d; } var n:{a:Int} = {a: f()}; | Std.string(n.a)
+mapped among wholes: function f() { return d; } var n:Map<String, Int> = ['a' => f()]; | Std.string(n['a'])
+into a whole that may be null: function f() { return d; } var y:Null<Int> = f(); | Std.string(y)
+given to the language: function f() { return d; } | Std.string('abcd'.charAt(f()))
+into a part: function f() { return dt; } var y:Float = f(); | Std.string(y)
+given for a part: function f() { return dt; } | Std.string(part(f()))
+into a truth value: function f() { return d; } var y:Bool = f(); | Std.string(y)
+given for a truth value: function f() { return d; } | Std.string(truth(f()))
+
+-- a variable that got it from another
+into a whole: var t; t = d; var u = t; var y:Int = u; | Std.string(y)
+given for a whole: var t; t = d; var u = t; | Std.string(whole(u))
+written as a whole: var t; t = d; var u = t; | Std.string((u : Int))
+answered as a whole: var t; t = d; var u = t; function g():Int { return u; } | Std.string(g())
+put into a whole: var t; t = d; var u = t; var y:Int = 1; y = u; | Std.string(y)
+pushed among wholes: var t; t = d; var u = t; var n:Array<Int> = []; n.push(u); | Std.string(n[0])
+listed among wholes: var t; t = d; var u = t; var n:Array<Int> = [u]; | Std.string(n[0])
+chosen for a whole: var t; t = d; var u = t; var y:Int = yes ? u : 1; | Std.string(y)
+in a structure of wholes: var t; t = d; var u = t; var n:{a:Int} = {a: u}; | Std.string(n.a)
+mapped among wholes: var t; t = d; var u = t; var n:Map<String, Int> = ['a' => u]; | Std.string(n['a'])
+into a whole that may be null: var t; t = d; var u = t; var y:Null<Int> = u; | Std.string(y)
+given to the language: var t; t = d; var u = t; | Std.string('abcd'.charAt(u))
+into a part: var t; t = dt; var u = t; var y:Float = u; | Std.string(y)
+given for a part: var t; t = dt; var u = t; | Std.string(part(u))
+into a truth value: var t; t = d; var u = t; var y:Bool = u; | Std.string(y)
+given for a truth value: var t; t = d; var u = t; | Std.string(truth(u))
+
+-- a variable that got it later from another
+into a whole: var t; t = d; var u; u = t; var y:Int = u; | Std.string(y)
+given for a whole: var t; t = d; var u; u = t; | Std.string(whole(u))
+written as a whole: var t; t = d; var u; u = t; | Std.string((u : Int))
+answered as a whole: var t; t = d; var u; u = t; function g():Int { return u; } | Std.string(g())
+put into a whole: var t; t = d; var u; u = t; var y:Int = 1; y = u; | Std.string(y)
+pushed among wholes: var t; t = d; var u; u = t; var n:Array<Int> = []; n.push(u); | Std.string(n[0])
+listed among wholes: var t; t = d; var u; u = t; var n:Array<Int> = [u]; | Std.string(n[0])
+chosen for a whole: var t; t = d; var u; u = t; var y:Int = yes ? u : 1; | Std.string(y)
+in a structure of wholes: var t; t = d; var u; u = t; var n:{a:Int} = {a: u}; | Std.string(n.a)
+mapped among wholes: var t; t = d; var u; u = t; var n:Map<String, Int> = ['a' => u]; | Std.string(n['a'])
+into a whole that may be null: var t; t = d; var u; u = t; var y:Null<Int> = u; | Std.string(y)
+given to the language: var t; t = d; var u; u = t; | Std.string('abcd'.charAt(u))
+into a part: var t; t = dt; var u; u = t; var y:Float = u; | Std.string(y)
+given for a part: var t; t = dt; var u; u = t; | Std.string(part(u))
+into a truth value: var t; t = d; var u; u = t; var y:Bool = u; | Std.string(y)
+given for a truth value: var t; t = d; var u; u = t; | Std.string(truth(u))

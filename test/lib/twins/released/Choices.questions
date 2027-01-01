@@ -1,0 +1,139 @@
+import twins.released.Coins;
+
+-- functions
+static function anything(v:Dynamic):String return "" + v;
+static function part(v:Float):Float return v;
+static function whole(v:Int):Int return v;
+static function open(v) return Std.string(v);
+static function same<T>(a:T, b:T):T return a;
+static function later<T>(a:T, b:T):T return b;
+static function count():Int return 1;
+static function word():String return "a";
+static function nothing():Void {}
+
+-- before
+var yes = true;
+var no = false;
+var d2:Dynamic = 2.5;
+var dn:Dynamic = null;
+var dt:Dynamic = "text";
+var o:Dynamic = {f: (v:Dynamic) -> "" + v, word: () -> "a", x: 1};
+var half:Null<Float> = null;
+var gone:Null<Int> = null;
+
+-- where anything goes
+a variable: var x:Dynamic = yes ? d2 : 1; | "" + x
+a variable, what fills in: var x:Dynamic = d2 ?? 1; | "" + x
+put into a variable: var x:Dynamic = null; x = no ? 1 : d2; | "" + x
+put into a variable, what fills in: var x:Dynamic = null; x = gone ?? d2; | "" + x
+given: anything(yes ? d2 : 1)
+given, what fills in: anything(d2 ?? 1)
+given to a function of the language: Std.string(yes ? d2 : 1)
+given to a function of the language, what fills in: Std.string(d2 ?? 1)
+given to a function without a type: open(yes ? d2 : 1)
+in a list of anything: var a:Array<Dynamic> = [yes ? d2 : 1]; | "" + a[0]
+in a list of anything, what fills in: var a:Array<Dynamic> = [d2 ?? 1]; | "" + a[0]
+in a list, beside another: var a:Array<Dynamic> = [d2, 1]; | "" + a[0]
+pushed into a list of anything: var a:Array<Dynamic> = []; a.push(yes ? d2 : 1); | "" + a[0]
+put into a list of anything: var a:Array<Dynamic> = [null]; a[0] = yes ? d2 : 1; | "" + a[0]
+a list for anything: var x:Dynamic = [d2, 1]; | "" + (x : Array<Dynamic>)[0]
+a map for anything: var x:Dynamic = ["a" => d2, "b" => 1]; | "" + (x : Map<String, Dynamic>)["a"]
+a structure for anything: var x:Dynamic = {n: yes ? d2 : 1}; | "" + x.n
+a structure with a field of anything: var x:{n:Dynamic} = {n: yes ? d2 : 1}; | "" + x.n
+put into a field of anything: o.x = yes ? d2 : 1; | "" + o.x
+put into a field of anything, what fills in: o.x = d2 ?? 1; | "" + o.x
+given to a method of anything: "" + o.f(yes ? d2 : 1)
+answered: function f():Dynamic return yes ? d2 : 1; | "" + f()
+answered by a literal: var f:Void->Dynamic = () -> yes ? d2 : 1; | "" + f()
+written as anything: "" + (yes ? d2 : 1 : Dynamic)
+
+-- where nothing is handed on
+in front of a text: "" + (yes ? d2 : 1)
+in a text: '${yes ? d2 : 1}'
+beside a part: (yes ? d2 : 1) + 0.5
+behind a part: 0.5 + (no ? 1 : d2)
+minus: -(yes ? d2 : 1)
+an index: [10, 11, 12][yes ? d2 : 1]
+looked at: switch (yes ? d2 : 1) { case 2: "whole"; case _: "else"; }
+raised: var e:Dynamic = null; try { throw yes ? d2 : 1; } catch (caught:Dynamic) e = caught; | "" + e
+raised, what fills in: var e:Dynamic = null; try { throw d2 ?? 1; } catch (caught:Dynamic) e = caught; | "" + e
+on the left of a comparison: (yes ? d2 : 1) == 2
+walked: var all = []; for (one in (yes ? ([1, 2] : Dynamic) : [3])) all.push(one * 2); | "" + all
+
+-- handed on by what stands on the left
+on the right of a comparison with a part: var x = 2.5; | x == (yes ? d2 : 1)
+on the right of a comparison with a whole: var x = 2; | x == (yes ? d2 : 1)
+on the right of what is less: var x = 2.25; | x < (yes ? d2 : 1)
+filling in for a part: "" + (half ?? (yes ? d2 : 1))
+filling in for a whole: "" + (gone ?? (yes ? d2 : 1))
+added to a part: var x = 0.5; x += yes ? d2 : 1; | x
+filled into a part: var x = null; x = 0.5; x = null; x ??= yes ? d2 : 1; | "" + x
+
+-- several answers
+a part first: function f(q:Bool) { if (q) return 0.5; return yes ? d2 : 1; } | f(false)
+a whole first: function f(q:Bool) { if (q) return 1; return yes ? d2 : 1; } | f(false)
+out of anything first, then a whole: function f(q:Bool) { if (q) return d2; return 1; } | "" + f(true)
+out of anything first, then a part: function f(q:Bool) { if (q) return d2; return 0.5; } | "" + f(true)
+a choice first, then a part: function f(q:Bool) { if (q) return d2 ?? 0.5; return 0.25; } | "" + f(true)
+null first, then out of anything, then a whole: function f(q:Int) { if (q == 0) return null; if (q == 1) return d2; return 1; } | f(1) + " " + f(0)
+
+-- what a loop makes
+a part behind it: var a = [for (i in 0...2) if (i == 0) d2 else 0.5]; | "" + a
+a whole behind it: var a = [for (i in 0...2) if (i == 0) d2 else 1]; | "" + a
+a choice behind a part: var a = [for (i in 0...2) if (i == 0) 0.5 else (yes ? d2 : 1)]; | "" + a
+a choice behind a whole: var a = [for (i in 0...2) if (i == 0) 1 else (yes ? d2 : 1)]; | "" + a
+a choice: var a = [for (i in 0...2) i == 0 ? d2 : 1]; | "" + a
+a choice for a list of parts: var a:Array<Float> = [for (i in 0...2) i == 0 ? d2 : 1]; | "" + a
+a choice for a list of anything: var a:Array<Dynamic> = [for (i in 0...2) i == 0 ? d2 : 1]; | "" + a
+a choice for a map: var a = [for (i in 0...2) i => (i == 0 ? d2 : 1)]; | "" + a[0]
+a choice of parts for a map: var a:Map<Int, Float> = [for (i in 0...2) i => (i == 0 ? d2 : 0.5)]; | "" + a[0]
+a choice for the key of a map: var a = [for (i in 0...2) (i == 0 ? d2 : 1) => i]; | a.exists(2)
+a list in a list: var a = [[d2, 1], [2]]; | "" + a
+
+-- type parameters
+beside a whole: "" + same(d2, 1)
+beside a part: "" + same(d2, 0.5)
+behind a whole: "" + later(1, d2)
+a choice behind a part: "" + later(0.5, yes ? d2 : 1)
+
+-- nothing out of anything
+beside a whole: var x = yes ? dn : 1; | x + 1
+beside a part: var x = no ? 0.5 : dn; | x + 1
+beside a truth value: var x = yes ? dn : true; | !x
+beside what may be null: var x = yes ? dn : gone; | "" + x
+in front of what fills in: var x = dn ?? 1; | x + 1
+filling in: var x = gone ?? dn; | x + 1
+in a choice in front of what fills in: var x = (yes ? dn : 1) ?? 5; | x + 1
+in a list: var a = [dn, 1]; | a[0] + 1
+pushed beside a whole: var a = [1]; a.push(yes ? dn : 1); | a[1] + 1
+answered beside a whole: function f(q:Bool) { if (q) return dn; return 1; } | f(true) + 1
+
+-- statements
+in an if: var n = 0; if (yes) o.word(); else count(); n++; | n
+in an if, the other way: var n = 0; if (no) count(); else o.word(); n++; | n
+in an if beside nothing: var n = 0; if (yes) o.word(); else nothing(); n++; | n
+in a choice: var n = 0; yes ? o.word() : count(); n++; | n
+in a switch: var n = 0; switch (yes) { case true: o.word(); case false: count(); } n++; | n
+in a try: var n = 0; try { o.word(); } catch (e:Dynamic) { count(); } n++; | n
+in a catch: var n = 0; try { throw "a"; count(); } catch (e:Dynamic) { o.word(); } n++; | n
+in a block: var n = 0; { if (yes) { o.word(); } else { count(); } } n++; | n
+at the end of a loop: var n = 0; for (i in 0...2) { n++; if (yes) o.word(); else count(); } | n
+as a loop: var n = 0; for (i in 0...2) if (i < 1) o.word(); else n++; | n
+at the end of a function: var n = 0; function f() { n++; if (yes) o.word(); else count(); } f(); | n
+at the end of a literal: var n = 0; var f = function() { n++; if (yes) o.word(); else count(); }; f(); | n
+in a function for nothing: var n = 0; var f:Void->Void = () -> yes ? o.word() : count(); f(); n++; | n
+in a switch at the end of a branch: var n = 0; if (yes) { switch (n) { case 0: o.word(); case _: count(); } } n++; | n
+in front of the last of a block: var x = { if (yes) o.word(); else count(); 5; }; | x
+in front of what a loop puts: var a = [for (i in 0...2) { if (yes) o.word(); else count(); i; }]; | "" + a
+
+-- objects
+of a class: var w:Dynamic = new Whole(3); var x = yes ? w : new Whole(4); | x.n
+in front of what fills in: var w:Dynamic = new Whole(3); | (w ?? new Whole(4)).n
+of an enum: var w:Dynamic = Amount(3); var x = yes ? w : Empty; | switch (x) { case Amount(n): n; case Empty: 0; }
+of an abstract: var w:Dynamic = 3; var x = yes ? w : new Coin(4); | x.show()
+an abstract that fills in: var w:Dynamic = null; var x = w ?? new Coin(4); | x.show()
+in front of an abstract that fills in: var w:Dynamic = 3; var x = w ?? new Coin(4); | x.show()
+a list: var w:Dynamic = [1, 2]; var x = yes ? w : [3]; | x.length
+a text: var x = yes ? dt : "a"; | x.length
+a function: var w:Dynamic = (v:Int) -> v + 1; var x = yes ? w : (v:Int) -> v; | x(2)
+a structure: var w:Dynamic = {n: 3}; var x = yes ? w : {n: 4}; | x.n

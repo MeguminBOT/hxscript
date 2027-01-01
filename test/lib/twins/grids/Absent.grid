@@ -1,0 +1,89 @@
+import twins.grids.Kinds;
+import twins.grids.Nil;
+
+-- functions
+public static function takes(k:Nil):String return k.said();
+public static function takesWhole(k:Int):String return "" + k;
+public static function takesAnything(k:Dynamic):String return "" + k;
+public static function same<T>(v:T):T return v;
+
+-- before
+var none:Nil = null;
+var some:Nil = "some";
+var yes = true;
+var gone:{k:Nil} = null;
+var kept = new Kept();
+var copied = none;
+var later = some;
+later = none;
+var o = {k: none};
+var left = {k: some};
+left.k = none;
+var l = [none];
+var open = [];
+open.push(none);
+var m = ["a" => none];
+var held = new Holder(none);
+
+-- expressions
+declared: none
+a variable: copied
+put later: later
+a static: Kept.st
+a field: kept.fd
+a typed field: kept.typed
+a function: Kept.make()
+a typed function: Kept.given()
+a method: kept.give()
+a field of a structure: o.k
+put into a structure: left.k
+an element: l[0]
+no element: l[3]
+an element of an open list: open[0]
+popped: [none].pop()
+an element of a map: m["a"]
+no element of a map: m["b"]
+got from a map: m.get("b")
+a choice: (yes ? none : some)
+an if: (if (yes) none else some)
+a try: (try none catch (e:Dynamic) some)
+through null: (gone?.k)
+instead of null: (none ?? none)
+an object with a type parameter: held.v
+from an object with a type parameter: held.swap(none)
+a function of any type: same(none)
+a called literal: (() -> none)()
+checked: (none : Nil)
+a block: ({ var q = none; q; })
+
+-- places
+a method: %.said()
+a method that takes another: %.with(some)
+given to a method: some.with(%)
+a property: %.long
+a sum: (% + "x").said()
+a difference: % - some
+a difference turned: some - %
+less: % < some
+the same: % == some
+the same as null: % == null
+not null: % != null
+a minus: -%
+any field: %.whatever
+an index: %[2]
+beside a text: "x" + %
+in a text: 'x${%}'
+instead of null: (% ?? some).said()
+a condition: (if (%) "holds" else "does not")
+walked: [for (x in %) x].join(",")
+given: takes(%)
+given as a whole: takesWhole(%)
+given as anything: takesAnything(%)
+put into a whole: var i:Int = %; | i
+made a text: Std.string(%)
+matched: (switch (%) { case null: "null"; case _: "else"; })
+a safe method: %?.said()
+through a function: same(%).said()
+in a list: [%][0].said()
+in a structure: ({k: %}).k.said()
+checked: (% : Nil).said()

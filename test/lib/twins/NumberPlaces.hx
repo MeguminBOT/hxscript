@@ -210,7 +210,6 @@ class NumberPlaces {
 		}
 	}
 
-	@:judges(cpp, hl)
 	public static function wholeGivenToFloat():Void {
 		var typed:Float = 100;
 		var maybe:Null<Float> = 100;

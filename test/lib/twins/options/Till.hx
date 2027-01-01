@@ -27,7 +27,7 @@ class Till {
 	public static function gives(n:Int):Either<Cents, String> return switch (n) { case 0: Left(1.5); case 1: Left(Cents.make(2.5)); case _: Right("no"); }
 	public static function given(b:Bool) return b ? Some(Cents.make(1.5)) : None;
 	public static function list():Array<Option<Cents>> return [for (i in 0...3) i == 1 ? None : Some(i + 0.5)];
-	public static function reset():Void { opt = Some(1.5); opts = [Some(1.5), None, Some(Cents.make(2.5))]; byName = ["a" => Some(1.5), "b" => None]; ei = Left(1.5); ie = Right(1.5); told = Some(Cents.make(1.5)); }
+	@:aside public static function reset():Void { opt = Some(1.5); opts = [Some(1.5), None, Some(Cents.make(2.5))]; byName = ["a" => Some(1.5), "b" => None]; ei = Left(1.5); ie = Right(1.5); told = Some(Cents.make(1.5)); }
 }
 enum Wrap { Held(o:Option<Cents>); Two(a:Either<Cents, String>, n:Int); Bare; }
 typedef Maybe = Option<Cents>;

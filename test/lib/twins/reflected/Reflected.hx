@@ -25,7 +25,6 @@ class Reflected {
 		Say.that(Type.getEnumName(Type.getEnum(One(1))) + " " + Type.getEnumName(Kind));
 	}
 
-	@:judges(cpp, hl)
 	public static function empty():Void {
 		Say.that(Type.createEmptyInstance(Low).n + "|" + Type.createInstance(Low, []).more);
 	}

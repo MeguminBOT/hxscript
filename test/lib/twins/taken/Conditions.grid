@@ -1,0 +1,85 @@
+-- functions
+static function given(v:Dynamic):Dynamic return v;
+static function wants(v:Bool):String return v ? "yes" : "no";
+static function loose(v):String { if (v) return "yes"; return "no"; }
+static function told(v:Dynamic):Bool return v;
+
+-- before
+var yes = true;
+var no = false;
+var d1:Dynamic = 1;
+var d0:Dynamic = 0;
+var d2:Dynamic = 2;
+var dm:Dynamic = -1;
+var dp:Dynamic = 2.5;
+var dw:Dynamic = 3.0;
+var dh:Dynamic = 0.5;
+var dz:Dynamic = 0.0;
+var dt:Dynamic = true;
+var df:Dynamic = false;
+var dn:Dynamic = null;
+var rec:Dynamic = {on: 1, off: 0, part: 0.5, yes: true};
+var few:Array<Dynamic> = [1, 0, true];
+var by:Map<String, Dynamic> = ["a" => 1, "b" => 0];
+var unsaid:Null<Bool> = null;
+var said:Null<Bool> = true;
+var truths:Array<Bool> = [true];
+
+-- expressions
+one: d1
+zero: d0
+two: d2
+below zero: dm
+a part: dp
+a whole part: dw
+a part below one: dh
+zero with a part: dz
+true: dt
+false: df
+null: dn
+one in a field: rec.on
+zero in a field: rec.off
+half in a field: rec.part
+true in a field: rec.yes
+a field that is not there: rec.gone
+one in a list: few[0]
+zero in a list: few[1]
+one in a map: by["a"]
+nothing in a map: by["c"]
+one of a function: given(1)
+a truth value that is null: unsaid
+a truth value that may be null: said
+behind the end of a list: truths[4]
+a choice: (yes ? d1 : false)
+filled in: dn ?? d2
+a truth value: yes
+
+-- places
+if: var s = "no"; if (%) s = "yes"; | s
+if with else: var s = ""; if (%) s = "yes" else s = "no"; | s
+choice: (%) ? "yes" : "no"
+while: var n = 0; while (%) { n++; if (n > 2) break; } | n
+do while: var n = 0; do { n++; if (n > 2) break; } while (%); | n
+guard: switch (3) { case 3 if (%): "yes"; case _: "no"; }
+filter: [for (i in 0...3) if (%) i]
+filter with an else: [for (i in 0...3) if (%) i else -i]
+turned around: !(%)
+turned around in an if: var s = "no"; if (!(%)) s = "yes"; | s
+both, on the left: (%) && yes
+both, on the right: yes && (%)
+both, itself twice: (%) && (%)
+both, in an if: var s = "no"; if (yes && (%)) s = "yes"; | s
+both, in a variable: var b = yes && (%); | b
+either, on the left: (%) || no
+either, on the right: no || (%)
+either, in an if: var s = "no"; if (no || (%)) s = "yes"; | s
+either, turned around: !((%) || no)
+either, beside both: no || yes && (%)
+asked by a function: wants(%)
+asked by a function without a type: loose(%)
+answered by a function: told(%)
+answered by a function without a type: var f = function() return %; | f() ? "yes" : "no"
+of a filter of the library: [1, 2].filter(function(n) return %)
+in a variable: var b:Bool = %; | b
+in a variable begun with true: var b = true; b = %; | b
+in a variable, looked at: var b:Bool = %; | b ? "yes" : "no"

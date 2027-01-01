@@ -47,7 +47,6 @@ class Handed {
 		Say.that({ var t = new Till(); var b = t.bump(); b(1); b(2); t.n; });
 	}
 
-	@:judges(eval, hl)
 	public static function givenElsewhere():Void {
 		Say.that(Till.gen(v -> v + 1, 5) + Till.gen(v -> v + "!", "a"));
 	}

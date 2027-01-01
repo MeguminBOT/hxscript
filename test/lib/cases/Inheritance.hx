@@ -283,13 +283,13 @@ class Inheritance {
 				class Base { public function new() {} public function run():String return helper(); function helper():String return "base-helper"; }',
 			'package world.game;
 				class Child extends world.base.Base { public function new() super(); function helper():String return "child-helper"; public static function answer():Dynamic return new Child().run(); }'
-		], 'child-helper');
+		], 'child-helper', 'Field helper should be declared with \'override\' since it is inherited from superclass world.base.Base');
 		world('private base helper, subclass helper with other arguments', [
 			'package world.base;
 				class Base { public function new() {} public function run():String return helper(1); private function helper(n:Int):String return "base-helper" + n; }',
 			'package world.game;
 				class Child extends world.base.Base { public function new() super(); private function helper():String return "child-helper"; public static function answer():Dynamic return new Child().run() + "," + new Child().helper(); }'
-		], 'child-helper,child-helper');
+		], 'child-helper,child-helper', 'Field helper should be declared with \'override\' since it is inherited from superclass world.base.Base');
 		world('field redeclared in the subclass, read bare in the base', [
 			'package world.base;
 				class Base { public var speed:Int = 1; public function new() {} public function read():Int return speed; public function bump():Void speed = speed + 100; }',
@@ -531,7 +531,7 @@ class Inheritance {
 			'package world.game;
 				import world.base.Mid;
 				@:safe class Leaf extends Mid { public function new() { super(); } public static function answer():Dynamic { var l = new Leaf(); try { l.tick(); } catch (e:Dynamic) {} return l.name; } }'
-		], 'good');
+		], 'good', 'Leaf.update: bad');
 		world('default argument naming a constant of the base\'s module', [
 			'package world.lib;
 				class Hub { public static var K:Int = 7; }',

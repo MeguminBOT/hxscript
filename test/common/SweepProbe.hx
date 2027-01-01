@@ -24,8 +24,9 @@ class SweepProbe {
 	 *
 	 * @param name What is being checked.
 	 * @param source The script source to round-trip.
+	 * @param want What it is, as text.
 	 */
-	static function roundTrip(name:String, source:String) {
+	static function roundTrip(name:String, source:String, want:String) {
 		var parser = new hxscript.syntax.Parser();
 		parser.allowTypes = parser.allowJSON = parser.allowMetadata = true;
 
@@ -36,13 +37,11 @@ class SweepProbe {
 			s.onParsingError = function(e:haxe.Exception) {};
 			s.onProgramError = function(e:haxe.Exception) {};
 			s.start();
-			return Std.string(s.variables.get("res"));
+			return s.failed ? "the script failed" : Std.string(s.variables.get("res"));
 		}
 
-		var want:String = run(source);
-		var got:String = run(printed);
-
-		TestCase.gap(name + ' => printed ' + printed, got, want);
+		TestCase.gap(name, run(source), want);
+		TestCase.gap(name + ' => printed ' + printed, run(printed), want);
 	}
 
 	public static function run():Void {
@@ -76,16 +75,16 @@ class SweepProbe {
 		trace("-- printing round-trip --");
 		// A printed expression has to parse back to the same value: escaping the quotes but not the
 		// backslashes meant a string holding one stopped round-tripping.
-		roundTrip("plain", "'hello'");
-		roundTrip("quote", "'say " + String.fromCharCode(34) + "hi" + String.fromCharCode(34) + "'");
-		roundTrip("backslash", "'a" + BS + BS + "b'");
-		roundTrip("tab", "'a\tb'");
+		roundTrip("plain", "'hello'", "hello");
+		roundTrip("quote", "'say " + String.fromCharCode(34) + "hi" + String.fromCharCode(34) + "'", 'say "hi"');
+		roundTrip("backslash", "'a" + BS + BS + "b'", "a" + BS + "b");
+		roundTrip("tab", "'a\tb'", "a\tb");
 		// `identChars` includes digits, but an identifier cannot start with one, so `$5` is literal.
-		roundTrip("dollar then digit", "'costs $5'");
+		roundTrip("dollar then digit", "'costs $5'", "costs $5");
 		// A cast printed its type through the declaration helper, which prefixes ` : `, so the output
 		// was `cast(v, : T)` and did not parse.
-		roundTrip("cast to type", "cast(5, Float)");
-		roundTrip("check type", "(5 : Float)");
+		roundTrip("cast to type", "cast(5, Float)", "5");
+		roundTrip("check type", "(5 : Float)", "5");
 
 		trace("-- errors --");
 		p("multi-catch", "{ try { throw 5; } catch (s:String) { 'str'; } catch (i:Int) { 'int'; } }", "int");

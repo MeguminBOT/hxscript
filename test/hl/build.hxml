@@ -1,7 +1,27 @@
-# The portable suite on the HashLink VM. Run from the repository root.
+# The portable suite, then the suite for compiled scripts, each in a program made through C. Run from the repository root,
+# with HLPATH naming a HashLink distribution.
 #
-#   haxe test/hl/build.hxml && hl bin_test/hl/all.hl
+#   haxe test/hl/build.hxml && ./bin_test/hl/common/main && ./bin_test/hl/bytecode/main
+#
+# A binary looks for libhl beside itself, `test/run.sh` copies it there.
 test/lib/host.hxml
+-D hxs_suite=hl
+-D hxscript_hl
+-D hxscript_no_jit
+-D hl-ver=1.16.0
+-D no-compilation
 
 -main AllCommon
--hl bin_test/hl/all.hl
+-hl bin_test/hl/common/main.c
+
+--next
+
+test/lib/host.hxml
+-cp test/hl
+-D hxs_suite=hl-bytecode
+-D hxscript_hl
+-D hl-ver=1.16.0
+-D no-compilation
+
+-main AllHlc
+-hl bin_test/hl/bytecode/main.c

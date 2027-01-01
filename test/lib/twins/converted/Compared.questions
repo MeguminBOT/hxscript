@@ -1,0 +1,37 @@
+import twins.converted.Comparing;
+import twins.converted.Comparing.Comparing.*;
+
+-- before
+var yes = true;
+
+-- by a function that takes another abstract
+a text: var b = new Bare(""); | after(b == "a")
+a choice of texts: var b = new Bare(""); | after(b == (yes ? "a" : "b"))
+an if of texts: var b = new Bare(""); | after(b == (if (yes) "a" else "b"))
+a block: var b = new Bare(""); | after(b == { var q = "a"; q; })
+a text, not the same: var b = new Bare(""); | after(b != "a")
+a choice of texts, not the same: var b = new Bare(""); | after(b != (yes ? "a" : "b"))
+a number: var b = new Bare(""); | after(b == 1.5)
+a whole number, more: var b = new Bare(""); | after(b > 1)
+a value of that abstract: var b = new Bare(""); var one = new Seen("mine"); | after(b == one)
+a choice of them: var b = new Bare(""); var one = new Seen("mine"); | after(b == (yes ? one : one))
+one of its own: var b = new Bare(""); | after(b == b)
+
+-- where no function takes it
+a text: var t:Texts = "a"; | after(t == "a")
+a number: var t:Texts = "a"; | after(t == 1)
+a choice of texts: var t:Texts = "a"; | after(t == (yes ? "a" : "b"))
+a text to one that is a text: var u:Both = "a"; | after(u == "a")
+a choice to one that is a text: var u:Both = "a"; | after(u == (yes ? "a" : "b"))
+another choice to one that is a text: var u:Both = "a"; | after(u == (yes ? "b" : "a"))
+
+-- for an argument without a type
+set first: var f = (k) -> { k = 5; return whole(k); }; | f(new Num("a"))
+set after it was read: var f = (k) -> { var w = k; k = 5; return whole(k) + whole(w); }; | f(new Num("a"))
+set first, in a list: var f = (k) -> { k = 5; return wholes([k]); }; | f(new Num("a"))
+behind a minus: var sub = new Sub("s"); var f = (k) -> sub - k; | f(sub)
+behind a times: var sub = new Sub("s"); var f = (k) -> sub * k; | f(new Num("a"))
+in front of a slash: var sub = new Sub("s"); var f = (k) -> k / sub; | f(new Num("a"))
+in front of one that may be turned: var sub = new Sub("s"); var f = (k) -> k % sub; | f(new Num("a"))
+behind one that may be turned: var sub = new Sub("s"); var f = (k) -> sub % k; | f(new Num("a"))
+behind a plus, by its first function: var sub = new Sub("s"); var f = (k) -> sub + k; | f(new Num("a"))

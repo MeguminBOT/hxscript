@@ -8,16 +8,20 @@ import TestCase.ok;
  */
 class StructTest {
 	/**
-	 * Runs a script and reports whether it completed or raised.
+	 * Runs a script and reports whether it completed or raised, for the type of a value. One that does not run at all
+	 * or raises something else is a failure.
 	 *
 	 * @param body The script source.
 	 * @return True if the script ran to completion.
 	 */
 	static function ran(body:String):Bool {
-		var s = new Script("res = 'ran'; try { " + body + " } catch (e:Dynamic) { res = 'threw'; }", "p");
+		var s = new Script("res = ''; try { " + body + " res = 'went on'; } catch (e:Dynamic) { res = 'raised ' + e; }", "p");
 		s.onProgramError = function(e:haxe.Exception) {};
 		s.start();
-		return s.variables.get("res") == "ran";
+		var res:String = Std.string(s.variables.get("res"));
+		if (s.failed || res != "went on" && res.indexOf(" should be ") < 0)
+			TestCase.bad(body, 'says $res');
+		return res == "went on";
 	}
 
 	/**
@@ -29,10 +33,13 @@ class StructTest {
 	 * @return True if the expression evaluated to true.
 	 */
 	static function yes(pre:String, test:String):Bool {
-		var s = new Script(pre + "res = false; try { res = (" + test + "); } catch (e:Dynamic) { res = false; }", "p");
+		var s = new Script(pre + "res = null; res = (" + test + ");", "p");
 		s.onProgramError = function(e:haxe.Exception) {};
 		s.start();
-		return s.variables.get("res") == true;
+		var res:Dynamic = s.variables.get("res");
+		if (s.failed || !(res is Bool))
+			TestCase.bad(test, 'says $res');
+		return res == true;
 	}
 
 	public static function run():Void {

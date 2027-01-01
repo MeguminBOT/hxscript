@@ -71,7 +71,6 @@ class Unsigned {
 	}
 
 	/** HashLink takes 0xFFFFFFFF and 4294967295.0 for different numbers. */
-	@:judges(eval, cpp)
 	public static function equalToFloats():Void {
 		for (a in values) {
 			Say.that([a == 1.0, a == -1.0, a != 1.0, a != -1.0, -1.0 == a]);

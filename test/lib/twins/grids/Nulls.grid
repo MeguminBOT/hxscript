@@ -1,0 +1,101 @@
+import twins.grids.Kinds;
+using Lambda;
+
+-- functions
+as in Places
+public static function nothing():Null<Float> return null;
+public static function empty() { var r = null; if (r != null) r = 1.5; return r; }
+
+-- before
+var yes = true;
+var no = false;
+var i = 1;
+var n:Null<Float> = null;
+var w:Null<Int> = null;
+var t:String = null;
+var b:Null<Bool> = null;
+var gone:{x:Float, s:String} = null;
+var none:One = null;
+var on:Null<One> = null;
+var some:One = "some";
+var m = ["k" => 0.5];
+var ln:Array<Null<Float>> = [null];
+var o:{x:Null<Float>} = {x: null};
+
+-- expressions
+null: null
+a null number: n
+a null whole: w
+a null text: t
+a null truth value: b
+a null of it: none
+a nullable null of it: on
+a choice of null: yes ? null : 1.5
+a choice of null turned: no ? 1.5 : null
+a choice beside null: no ? null : 1.5
+a whole beside null: no ? null : 1
+a choice beside null turned: yes ? 1.5 : null
+a text beside null: no ? null : "a"
+a choice of a null number: yes ? n : 1.5
+a choice of a null number beside a whole: yes ? n : 1
+a choice of a null number behind a whole: no ? 1 : n
+a whole beside a null number: yes ? 1 : n
+a choice of a null whole: yes ? w : 1.5
+a choice of a null whole turned: no ? 1.5 : w
+a choice of two nulls: yes ? w : n
+a choice of a null of it: yes ? none : 1.5
+a choice beside a null of it: no ? none : 1.5
+a choice of a nullable null of it: yes ? on : 1.5
+a choice of a null text: yes ? t : "a"
+a choice of a null text beside a number: yes ? t : 1.5
+a choice beside a null text: no ? t : 1.5
+an if of null: (if (yes) null else 1.5)
+an if beside null: (if (no) null else 1.5)
+an if of a null number: (if (yes) n else 1)
+an if of a null text: (if (yes) t else 1)
+a switch of null: (switch (i) { case 1: null; case _: 1.5; })
+a switch beside null: (switch (i) { case 2: null; case _: 1; })
+a switch of a null number: (switch (i) { case 1: n; case _: 1; })
+a switch of a null of it: (switch (i) { case 1: none; case _: 1; })
+a try of null: (try null catch (e:Dynamic) 1.5)
+a try of a null number: (try n catch (e:Dynamic) 1)
+a catch of null: (try { if (yes) throw 1; 1.5; } catch (e:Dynamic) null)
+a catch of a null number: (try { if (yes) throw 1; 1; } catch (e:Dynamic) n)
+a block: { var q = n; q; }
+a block with a choice: { i = 1; yes ? null : 1.5; }
+a block with a choice of a null number: { i = 1; yes ? n : 1; }
+a choice in a choice: yes ? (no ? 1 : null) : 1.5
+a null number in a choice in a choice: yes ? (no ? 1 : n) : 1.5
+a choice beside null in a choice: no ? 1 : (no ? null : 1.5)
+a choice beside a null number in a choice: no ? 1 : (no ? n : 1.5)
+null instead of null: (n ?? n)
+something instead of null: (n ?? 1.5)
+something instead of a null of it: (none ?? some)
+null instead of a null of it: (on ?? on)
+a choice instead of a null of it: (none ?? (yes ? null : 1.5))
+out of a map: m["none"]
+out of a list: ln[0]
+out of a structure: o.x
+through null: gone?.x
+a text through null: gone?.s
+from a function: nothing()
+from a function without a type: empty()
+parentheses: ((n))
+a choice in parentheses: ((yes ? null : 1))
+checked: (n : Null<Float>)
+a checked choice: ((yes ? null : 1) : Null<Float>)
+a choice checked as one of it: ((yes ? null : 1) : One)
+put: n = null
+a choice beside a truth value: (yes ? null : true)
+a choice of a null truth value: (yes ? b : true)
+
+-- places
+a nullable variable: var k:Null<One> = %; | one(k)
+a nullable element: var ks:Array<Null<One>> = [%]; | one(ks[0])
+a nullable result: var f = function():Null<One> return %; | one(f())
+as in Places
+
+-- refused
+looked for / looked for from the end / contained / taken out: a null of it, a nullable null of it, a choice of a null of it, a choice beside a null of it, a choice of a nullable null of it, a switch of a null of it, something instead of a null of it, null instead of a null of it, a choice instead of a null of it, a choice checked as one of it
+an element of a map / an index / put by an index / a Vector: a choice of a null of it, a choice beside a null of it, a choice of a nullable null of it, a choice of a null text beside a number, a choice beside a null text, an if of a null text, a switch of a null of it
+instead of null: a null number, a null whole, a null text, a null truth value, a block, null instead of null, something instead of null, out of a map, out of a list, out of a structure, through null, a text through null, from a function, from a function without a type, parentheses, checked, a checked choice, put

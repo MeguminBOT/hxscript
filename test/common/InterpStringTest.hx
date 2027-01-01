@@ -19,7 +19,7 @@ class InterpStringTest {
 		var s = new Script("result = (" + body + ");", "b");
 		s.onProgramError = function(e:haxe.Exception) trace("ERR " + e.message);
 		s.start();
-		return s.variables.get("result");
+		return s.failed ? "the script failed" : s.variables.get("result");
 	}
 
 	public static function run():Void {

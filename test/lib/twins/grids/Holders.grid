@@ -1,0 +1,124 @@
+import twins.grids.Kinds;
+using Lambda;
+
+-- functions
+public static function one(k:One):String return k.said();
+public static function many(k:Many):String return k.said();
+public static function chart(k:Chart):String return k.said();
+public static function box(k:Box):String return k.said();
+public static function maker(k:Maker):String return k.said();
+
+-- before
+var yes = true;
+var v = 0.5;
+var i = 1;
+var n:Null<Float> = null;
+var h = new Held();
+var l = [0.5];
+var m = ["k" => 0.5];
+var o = {x: 0.5};
+var whole:Int = 1;
+var part:Float = 1;
+var some:Null<Int> = 1;
+v = 1;
+l[0] = 1;
+m["k"] = 1;
+o.x = 1;
+
+-- expressions
+a variable: v
+a typed variable: { var t:Float = 1; t; }
+a field: h.part
+a field without a type: h.began
+a property: h.got
+a static: Held.fixed
+a static without a type: Held.first
+a method: h.gives()
+a method without a type: h.untold()
+a static function: Held.makes()
+a function of any type: Held.same(v)
+an element: l[0]
+an element of a map: m["k"]
+a field of a structure: o.x
+a sum: v + 1
+a sum turned: 1 + v
+a sum with a written part: i + 1.0
+a sum of wholes: i + 1
+a difference: v - 1
+a product: i * 1.0
+a division: 4 / 2
+a division of wholes: i / 1
+a rest: 5 % 2.0
+a rest of wholes: 5 % 2
+a minus: -v
+bits: i | 2
+counted up: v++
+counted up before: ++v
+put: v = 1
+added to: v += 1
+put into a field: h.part = 1
+put into an element: l[0] = 1
+put into a whole: i = 1
+a choice: yes ? v : 1
+a choice turned: yes ? 1 : v
+an if: (if (yes) v else 1)
+an if turned: (if (yes) 1 else v)
+a switch: (switch (i) { case 1: v; case _: 1; })
+a switch turned: (switch (i) { case 1: 1; case _: v; })
+a try: (try v catch (e:Dynamic) 1)
+a try turned: (try 1 catch (e:Dynamic) v)
+a choice in a sum: (yes ? 1 : v) + 1
+a choice in a block: { if (yes) whole else part; }
+a choice of typed ones: (yes ? whole : part)
+a choice of typed ones turned: (yes ? part : whole)
+a choice of texts: (yes ? "a" : "b")
+instead of null: (n ?? v)
+a whole or a part: (some ?? v)
+a whole or a written part: (some ?? 0.5)
+a whole or null: (some ?? some)
+a number or a written whole: (n ?? 1)
+a block: { var q = v; q; }
+parentheses: ((v))
+checked: (1 : Float)
+cast to: cast(v, Float)
+a literal: 1.0
+a whole literal: 1
+Math.floor: Math.floor(v)
+Math.ffloor: Math.ffloor(v)
+Math.max: Math.max(1, 1)
+Math.abs: Math.abs(v)
+Math.PI: Math.PI
+Std.int: Std.int(v)
+Std.parseFloat: Std.parseFloat("1")
+folded: l.fold((q, sum) -> sum + q, 0.0)
+mapped: l.map(q -> q)[0]
+put together: l.concat([1])[0]
+a called literal: (() -> v)()
+a called literal with an argument: (q -> q + v)(1)
+a length: l.length
+an index: l.indexOf(1)
+a comparison: v > 1
+a text: v + ""
+
+-- places
+itself: one(%)
+in a list: many([%])
+twice in a list: many([%, %])
+in front of a whole: many([%, 1])
+behind a whole: many([1, %])
+in a structure: box({x: %})
+in a map: chart(["k" => %])
+from a function: maker(() -> %)
+from a function that returns: maker(function() { return %; })
+in a comprehension: many([for (z in 0...1) %])
+in a choice of lists: many(yes ? [%] : [%])
+through a variable: var w = %; | one(w)
+in a list in a variable: var w = [%]; | many(w)
+
+-- refused
+in a list / twice in a list / in a choice of lists / in a list in a variable: a comparison
+in front of a whole / behind a whole / in a structure / in a map / from a function / from a function that returns: a choice of texts, a comparison, a text
+in a comprehension: an if turned, a choice in a block, a comparison
+
+-- unasked
+in a list / twice in a list / in front of a whole / behind a whole / in a comprehension / in a choice of lists / in a list in a variable: an element of a map, a whole or null

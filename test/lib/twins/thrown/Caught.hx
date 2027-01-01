@@ -315,10 +315,4 @@ class Caught {
 		Say.that({ var r = ""; try { r = Till.last(() -> { throw null; }); } catch (e:Dynamic) { r = "out" + Till.text(e); }; r; });
 		Say.that({ var r = ""; try { new Till(null); r = "made"; } catch (e:Dynamic) { r = Till.text(e); }; r; });
 	}
-
-	@:judges(eval, cpp, hlvm)
-	public static function flowElsewhere():Void {
-		Say.that({ var r = ""; var a = 0; try { a = 1; throw "x"; } catch (e:String) { r = e + a; } a++; r + a; });
-		Say.that({ var r = ""; try { try { throw 1; } catch (e:Int) { r += "a"; throw "b"; } } catch (e:String) { r += e; }; r; });
-	}
 }

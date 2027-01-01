@@ -1,0 +1,47 @@
+# Where the library takes a variable of a twin for another type than Haxe does, and that stays so:
+# <where>|<type here> for <type in Haxe>|<why>
+#
+# `Table` reads it. Where is the module, the function, the line and the name, or the start of that followed by `*`. A line
+# that is not found any more fails the run. What is wrong is not here but in test/known-failing.txt.
+
+twins.basics.Anything Anything.*|Dynamic for String|a variable that begins with something of the type Dynamic can be anything, Haxe goes by what is done with it first
+twins.basics.Anything Anything.captured *|()->Dynamic for ()->String|a function that answers such a variable answers anything
+twins.begun.Kinds Kinds.byOtherNames 95 a|Array<Float> for {push:(Float)->Int}|Haxe knows no more of what an argument without a type is given than the function that is called on it, the library knows what it is
+twins.gaps.Loose Loose.outOfAText *|Dynamic for Array<Null<<?>>>|a variable that begins with something of the type Dynamic can be anything, Haxe goes by what is done with it first
+twins.gaps.Loose Loose.outOfAText 39 o|Dynamic for {l:Array<Null<<?>>>, o:{l:Array<<?>>}}|a variable that begins with something of the type Dynamic can be anything, Haxe goes by what is done with it first
+twins.given.Overloads Many.opt|(<given>)->String for (String, ?Int)->String|of several functions with one name one stands for all of them
+twins.places.Anything AtAny.rest 272 z|Dynamic for String|a variable that begins with something of the type Dynamic can be anything, Haxe goes by what is done with it first
+twins.reflected.Reflected Reflected.functions 52 f|Dynamic for (String, Int)-><?>|a variable that begins with something of the type Dynamic can be anything, Haxe goes by what is done with it first
+twins.brought.everywhere.Kept Kept.asked *|Dynamic for (Int)->String|a member of something of the type Dynamic can be its own or one a using brings, which only the value tells
+twins.brought.everywhere.Kept Kept.asked 204 f|Dynamic for Null<(Int)->String>|a member of something of the type Dynamic can be its own or one a using brings, which only the value tells
+twins.brought.everywhere.Bound Bound.asked *|Dynamic for ()->String|a member of something of the type Dynamic can be its own or one a using brings, which only the value tells
+twins.taken.conditions.AnsweredByAFunctionWithoutAType AnsweredByAFunctionWithoutAType.asked *|()->Dynamic for ()->Bool|a function that answers such a variable answers anything
+twins.taken.conditions.AnsweredByAFunctionWithoutAType AnsweredByAFunctionWithoutAType.asked 57 f|()->Dynamic for ()->Null<Bool>|a function that answers such a variable answers anything
+twins.told.chosen.AVariableInALoop AVariableInALoop.asked *|Dynamic for Null<Int>|a variable that begins with something of the type Dynamic can be anything, Haxe goes by what is done with it first
+twins.told.chosen.AVariableInALoop AVariableInALoop.asked *|Dynamic for Null<Float>|a variable that begins with something of the type Dynamic can be anything, Haxe goes by what is done with it first
+twins.followed.Aliases Aliases.*|Array<Float> for {push:(Float)->Int}|Haxe knows no more of what an argument without a type is given than the function that is called on it, the library knows what it is
+twins.followed.Aliases Aliases.twoNames 22 go|(Array<Float>)->Int for ({push:(Float)->Int})->Int|Haxe knows no more of what an argument without a type is given than the function that is called on it, the library knows what it is
+twins.followed.Calls Calls.callingThemselves *|Array<Float> for {push:(Float)->Int}|Haxe knows no more of what an argument without a type is given than the function that is called on it, the library knows what it is
+twins.followed.Calls Calls.callingThemselves 69 q|{l:Array<Float>} for {l:{push:(Float)->Int}}|Haxe knows no more of what an argument without a type is given than the function that is called on it, the library knows what it is
+twins.followed.Objects Objects.holders 63 go|(twins.followed.Holder<Float>)->Void for ({put:(Float)->Void})->Void|Haxe knows no more of what an argument without a type is given than the function that is called on it, the library knows what it is
+twins.followed.Objects Objects.holders 63 k|twins.followed.Holder<Float> for {put:(Float)->Void}|Haxe knows no more of what an argument without a type is given than the function that is called on it, the library knows what it is
+twins.followed.Settled Settled.push|(Array<Float>, Float)->Array<Float> for ({push:(Float)->Int}, Float)->{push:(Float)->Int}|Haxe knows no more of what an argument without a type is given than the function that is called on it, the library knows what it is
+twins.followed.Settled Settled.*|Array<Float> for {push:(Float)->Int}|Haxe knows no more of what an argument without a type is given than the function that is called on it, the library knows what it is
+twins.followed.Settled Settled.front|(Array<Float>, Float)->Array<Float> for ({unshift:(Float)->Void}, Float)->{unshift:(Float)->Void}|Haxe knows no more of what an argument without a type is given than the function that is called on it, the library knows what it is
+twins.followed.Settled Settled.*|Array<Float> for {unshift:(Float)->Void}|Haxe knows no more of what an argument without a type is given than the function that is called on it, the library knows what it is
+twins.followed.Settled Settled.between|(Array<Float>, Float)->Array<Float> for ({insert:(Int, Float)->Void}, Float)->{insert:(Int, Float)->Void}|Haxe knows no more of what an argument without a type is given than the function that is called on it, the library knows what it is
+twins.followed.Settled Settled.*|Array<Float> for {insert:(Int, Float)->Void}|Haxe knows no more of what an argument without a type is given than the function that is called on it, the library knows what it is
+twins.followed.SettledTruths SettledTruths.push|(Array<Bool>, Bool)->Array<Bool> for ({push:(Bool)->Int}, Bool)->{push:(Bool)->Int}|Haxe knows no more of what an argument without a type is given than the function that is called on it, the library knows what it is
+twins.followed.SettledTruths SettledTruths.*|Array<Bool> for {push:(Bool)->Int}|Haxe knows no more of what an argument without a type is given than the function that is called on it, the library knows what it is
+twins.followed.SettledTruths SettledTruths.front|(Array<Bool>, Bool)->Array<Bool> for ({unshift:(Bool)->Void}, Bool)->{unshift:(Bool)->Void}|Haxe knows no more of what an argument without a type is given than the function that is called on it, the library knows what it is
+twins.followed.SettledTruths SettledTruths.*|Array<Bool> for {unshift:(Bool)->Void}|Haxe knows no more of what an argument without a type is given than the function that is called on it, the library knows what it is
+twins.followed.SettledTruths SettledTruths.between|(Array<Bool>, Bool)->Array<Bool> for ({insert:(Int, Bool)->Void}, Bool)->{insert:(Int, Bool)->Void}|Haxe knows no more of what an argument without a type is given than the function that is called on it, the library knows what it is
+twins.followed.SettledTruths SettledTruths.*|Array<Bool> for {insert:(Int, Bool)->Void}|Haxe knows no more of what an argument without a type is given than the function that is called on it, the library knows what it is
+twins.followed.Shared Shared.*|{f:(Null<Float>)->{}} for {f:(Null<Float>)->Void}|an arrow function with nothing in its body answers an empty structure here
+twins.followed.Shared Shared.*|Array<Float> for {push:(Float)->Int}|Haxe knows no more of what an argument without a type is given than the function that is called on it, the library knows what it is
+twins.told.GivenBefore GivenBefore.aVariableThatBeginsWithIt *|Dynamic for Bool|a variable that begins with something of the type Dynamic can be anything, Haxe goes by what is done with it first
+twins.told.GivenBefore GivenBefore.aVariableThatBeginsWithIt *|Dynamic for Int|a variable that begins with something of the type Dynamic can be anything, Haxe goes by what is done with it first
+twins.told.GivenBefore GivenBefore.aVariableThatBeginsWithIt 63 t|Dynamic for Null<Int>|a variable that begins with something of the type Dynamic can be anything, Haxe goes by what is done with it first
+twins.told.GivenBefore GivenBefore.aVariableThatBeginsWithIt *|Dynamic for Float|a variable that begins with something of the type Dynamic can be anything, Haxe goes by what is done with it first
+twins.told.Made Made.classes 50 h|(Int, Float)->twins.told.Exactly for (Int, Dynamic)->{f:Float}|Haxe knows no more of an argument without a type than what the function does with it, the library goes by what it is given to as well
+twins.told.Unwritten Unwritten.bring 13 f|(Int)->Int for (Dynamic)->Int|Haxe knows no more of an argument without a type than what the function does with it, the library goes by what it is given to as well

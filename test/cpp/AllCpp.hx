@@ -1,4 +1,5 @@
 import TestCase;
+import hxscript.compile.Compiler;
 
 /**
  * Every hxcpp-only test, in one program.
@@ -22,6 +23,7 @@ class AllCpp {
 		{name: 'StaticInitTest', run: StaticInitTest.run},
 		{name: 'StressTest', run: StressTest.run},
 		{name: 'SweepTest', run: SweepTest.run},
+		{name: 'BlacklistTest', run: BlacklistTest.run},
 		{name: 'CompilerTest', run: CompilerTest.run},
 		{name: 'CompiledTest', run: CompiledTest.run},
 		{name: 'ExposeTest', run: ExposeTest.run},
@@ -30,20 +32,19 @@ class AllCpp {
 		{name: 'GlobalsTest', run: GlobalsTest.run},
 		{name: 'CatchNative', run: CatchNative.run},
 		{name: 'DceProbe', run: DceProbe.run},
-		{name: 'SafeHookTest', run: SafeHookTest.run}
+		{name: 'SafeHookTest', run: SafeHookTest.run},
+		{name: 'Jit', run: jit}
 	];
 
+	/** What ran before was made machine code of, or was not, as this run was told. */
+	static function jit():Void {
+		TestCase.ok('the C++ runtime tells whether machine code is made', Jit.tells());
+		TestCase.eq('machine code is made', Jit.runs(), Sys.getEnv('HXSCRIPT_NO_JIT') != '1');
+	}
+
+	/** `HXSCRIPT_NO_JIT=1` in the environment runs everything without the JIT. */
 	public static function main():Void {
-		for (test in tests) {
-			TestCase.section(test.name);
-
-			try {
-				test.run();
-			} catch (e:Dynamic) {
-				TestCase.bad(test.name, 'threw ' + Std.string(e));
-			}
-		}
-
-		TestCase.finish();
+		Compiler.jit = Sys.getEnv('HXSCRIPT_NO_JIT') != '1';
+		TestCase.all(tests);
 	}
 }

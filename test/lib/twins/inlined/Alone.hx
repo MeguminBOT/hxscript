@@ -120,15 +120,6 @@ class Alone {
 		Say.that(Said.log);
 	}
 
-	@:judges(hl)
-	public static function othersFail():Void {
-		var none:Said = null;
-		Said.log = [];
-		Say.that(try Std.string(none.plain()) catch (e:Dynamic) "failed");
-		Say.that(try Std.string(none.cleared()) catch (e:Dynamic) "failed");
-		Say.that(Said.log);
-	}
-
 	public static function untold():Void {
 		var none = null;
 		var some = tree();

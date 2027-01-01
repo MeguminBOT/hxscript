@@ -5,7 +5,7 @@ class ArgsTest {
 	static function ev(body:String):Dynamic {
 		var s = new Script("result = (" + body + ");", "a");
 		s.start();
-		return s.variables.get("result");
+		return s.failed ? "the script failed" : s.variables.get("result");
 	}
 
 	public static function run():Void {

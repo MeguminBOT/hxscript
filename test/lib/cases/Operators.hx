@@ -4,6 +4,10 @@ import Corpus.Check;
 
 /** Operators, their order, and statements used as values. */
 class Operators {
+	/** A number of every kind as a field. */
+	static inline final TILL:String = 'class Till { public var i:Int = 7; public var j:Int = -3; public var z:Int = 0; public var g:Int = 2147483647; '
+		+ 'public var n:Null<Int> = 4; public var d:Dynamic = 3; public function new() {} }';
+
 	/**
 	 * Offers every case to a runner.
 	 *
@@ -68,5 +72,29 @@ class Operators {
 		check('null assignment leaves its right side alone',
 			'var n = 0; function f():Int { n++; return 9; } var a:Null<Int> = 4; a ??= f(); var b:Null<Int> = null; b ??= f(); return a + ":" + b + ":" + n;',
 			'4:9:1');
+		check('shift to the left by a count beyond the bits',
+			'var i:Int = 7; var j:Int = -3; var z:Int = 0; var g:Int = 2147483647; return [i << j, i << g, j << j, j << g, z << j, z << g, g << j, g << g].join(",");',
+			'-536870912,-2147483648,-1610612736,-2147483648,0,0,-536870912,-2147483648');
+		check('shift to the left by a count beyond the bits, fields', 'var t = new Till(); return [t.i << t.g, t.z << t.j, t.g << t.g, t.n << t.g, t.d << t.j].join(",");',
+			'-2147483648,0,-2147483648,0,1610612736', '', TILL);
+		check('shift to the left by a count beyond the bits, no plain Int',
+			'var n:Null<Int> = 4; var d:Dynamic = 3; var j:Int = -3; var g:Int = 2147483647; return [n << j, n << g, d << j, d << g].join(",");',
+			'-2147483648,0,1610612736,-2147483648');
+		check('shift to the right by a count beyond the bits',
+			'var i:Int = 7; var j:Int = -3; var z:Int = 0; var g:Int = 2147483647; return [i >> j, i >> g, j >> j, j >> g, z >> j, z >> g, g >> j, g >> g].join(",");',
+			'0,0,-1,-1,0,0,3,0');
+		check('shift to the right by a count beyond the bits, fields', 'var t = new Till(); return [t.i >> t.g, t.z >> t.j, t.g >> t.g, t.n >> t.g, t.d >> t.j].join(",");',
+			'0,0,0,0,0', '', TILL);
+		check('shift to the right by a count beyond the bits, no plain Int',
+			'var n:Null<Int> = 4; var d:Dynamic = 3; var j:Int = -3; var g:Int = 2147483647; return [n >> j, n >> g, d >> j, d >> g].join(",");',
+			'0,0,0,0');
+		check('shift to the right without the sign by a count beyond the bits',
+			'var i:Int = 7; var j:Int = -3; var z:Int = 0; var g:Int = 2147483647; return [i >>> j, i >>> g, j >>> j, j >>> g, z >>> j, z >>> g, g >>> j, g >>> g].join(",");',
+			'0,0,7,1,0,0,3,0');
+		check('shift to the right without the sign by a count beyond the bits, fields', 'var t = new Till(); return [t.i >>> t.g, t.z >>> t.j, t.g >>> t.g, t.n >>> t.g, t.d >>> t.j].join(",");',
+			'0,0,0,0,0', '', TILL);
+		check('shift to the right without the sign by a count beyond the bits, no plain Int',
+			'var n:Null<Int> = 4; var d:Dynamic = 3; var j:Int = -3; var g:Int = 2147483647; return [n >>> j, n >>> g, d >>> j, d >>> g].join(",");',
+			'0,0,0,0');
 	}
 }
