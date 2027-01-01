@@ -57,6 +57,9 @@ class Backend {
 	 * when the last of them is gone.
 	 */
 	static var retained:Array<Loader.Loaded> = [];
+
+	/** What the host has under the path of each class made so far, or null where it has nothing. */
+	static var hosts:Map<String, Null<hl.BaseType>> = [];
 	#end
 
 	/** Types a script may name without importing them, as full paths. */
@@ -141,7 +144,7 @@ class Backend {
 	}
 
 	/**
-	 * @param name A module name.
+	 * @param name A module's name or its path.
 	 * @return Why it was left interpreted, or null when it compiled or was never offered.
 	 */
 	public static function reasonFor(name:String):Null<String> {
@@ -188,7 +191,7 @@ class Backend {
 		if (loaded == null) {
 			var fault:String = Loader.error() ?? 'the loader gave no reason';
 			for (module in written)
-				Built.reject(module.name, fault, 'The modules are left interpreted and everything else still runs.', report);
+				Built.reject(module, fault, 'The modules are left interpreted and everything else still runs.', report);
 			return;
 		}
 
@@ -212,7 +215,8 @@ class Backend {
 	}
 
 	/**
-	 * Makes the class of the VM for a class of a script, with its functions in it and its variables still empty.
+	 * Makes the class of the VM for a class of a script, with its functions in it and its variables still empty. A class of the
+	 * host with the same path stays the one the host finds by that.
 	 *
 	 * @param form The class as it was written.
 	 * @param layout What the types of the batch look like.
@@ -222,7 +226,13 @@ class Backend {
 	@:access(Type)
 	static function typeOf(form:Form, layout:Layout, loaded:Loader.Loaded):hl.BaseType.Class {
 		var type:hl.Type = Loader.typeAt(loaded, form.type);
-		var made:hl.BaseType.Class = Type.initClass(Loader.typeAt(loaded, form.holder), type, @:privateAccess form.plan.path.bytes);
+		var path:String = form.plan.path;
+		if (!hosts.exists(path))
+			hosts.set(path, Type.allTypes.get(@:privateAccess path.bytes));
+
+		var made:hl.BaseType.Class = Type.initClass(Loader.typeAt(loaded, form.holder), type, @:privateAccess path.bytes);
+		if (hosts.get(path) != null)
+			Type.register(@:privateAccess path.bytes, hosts.get(path));
 
 		var maker:Null<Form> = form.constructing();
 		var host:Null<String> = layout.hostOf(form.plan);
@@ -237,8 +247,8 @@ class Backend {
 
 		var interfaces:Array<String> = [];
 		gather(form.plan, layout, interfaces);
-		for (path in interfaces)
-			implement(type, cast Type.resolveClass(path));
+		for (one in interfaces)
+			implement(type, cast Type.resolveClass(one));
 		return made;
 	}
 

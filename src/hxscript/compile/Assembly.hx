@@ -54,8 +54,8 @@ class Assembly {
 			if (made.decls != null)
 				ready.push({name: input.name, decls: made.decls, scope: input.scope, key: input.key, module: input.module});
 			else
-				leave(input.name, declaredPaths(input.decls, input.module.name),
-					made.reason == null ? {name: input.name, reason: input.skip} : Skip.from(input.name, made.reason), true);
+				leave(input.name, namesOf(input.module),
+					made.reason == null ? {name: input.name, path: input.key, reason: input.skip} : Skip.from(input, made.reason), true);
 		}
 
 		for (path => made in batch.library) {
@@ -76,7 +76,7 @@ class Assembly {
 				var failure:Null<Skip> = null;
 				for (path in declaredPaths(input.decls))
 					if (extended.exists(path))
-						failure = {name: input.name, reason: '${extended.get(path)}, which is interpreted, extends $path'};
+						failure = {name: input.name, path: input.key, reason: '${extended.get(path)}, which is interpreted, extends $path'};
 
 				failure ??= attempt(input, write);
 				if (failure == null)
@@ -99,9 +99,9 @@ class Assembly {
 			write(input);
 			return null;
 		} catch (e:Unsupported) {
-			return Skip.from(input.name, e);
+			return Skip.from(input, e);
 		} catch (e:Dynamic) {
-			return {name: input.name, reason: 'the compiler failed on it: ' + Std.string(e)};
+			return {name: input.name, path: input.key, reason: 'the compiler failed on it: ' + Std.string(e)};
 		}
 	}
 
@@ -159,6 +159,11 @@ class Assembly {
 	/** @return The paths of every class, interface, enum and abstract a module declares. */
 	public static inline function pathsOf(module:Module):Array<String> {
 		return declaredPaths(module.decls, module.name);
+	}
+
+	/** @return What the types a module declares are called in the bytecode, the class that has its fields included. */
+	public static function namesOf(module:Module):Array<String> {
+		return module.moduleFields == null ? pathsOf(module) : pathsOf(module).concat([World.pathOf(module.moduleFields)]);
 	}
 
 	/**

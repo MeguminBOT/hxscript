@@ -19,7 +19,7 @@ class Built {
 	static var shared:Map<String, Dynamic> = [];
 	#end
 
-	/** Why modules stayed interpreted, by the name of each. */
+	/** Why modules stayed interpreted, by the name and by the path of each. */
 	static var refused:Map<String, String> = [];
 
 	/** What each module was compiled from, by its path. */
@@ -31,6 +31,29 @@ class Built {
 	/** @return The class compiled from a type of a script, or null when that is interpreted. */
 	public static inline function of(path:String):Null<Class<Dynamic>> {
 		return classes.get(path);
+	}
+
+	#if hxscript_cppia
+	/** What the bytecode puts in front of the path of a type of a script that the host has a type under as well, which the loader would take for it. */
+	static inline final APART:String = 'hxscript.own.';
+
+	/** What the bytecode calls the types of scripts, by their paths, which is settled before the first of a path is loaded. */
+	static final called:Map<String, String> = [];
+
+	/** @return What the bytecode calls a type of a script. */
+	public static function loadedAs(path:String):String {
+		var name:Null<String> = called.get(path);
+		if (name == null) {
+			name = Type.resolveClass(path) == null && Type.resolveEnum(path) == null ? path : APART + path;
+			called.set(path, name);
+		}
+		return name;
+	}
+	#end
+
+	/** @return The path of a type of a script by what it is called at runtime, or any other name as it is. */
+	public static inline function writtenAs(name:Null<String>):Null<String> {
+		return #if hxscript_cppia name != null && StringTools.startsWith(name, APART) ? name.substr(APART.length) : #end name;
 	}
 
 	/** @return Whether compiled scripts use a type of a script. */
@@ -171,7 +194,7 @@ class Built {
 	public static function outside(modules:Array<Module>, env:Environment):Array<String> {
 		var own:Map<String, Bool> = [];
 		for (module in modules)
-			for (path in Assembly.pathsOf(module))
+			for (path in Assembly.namesOf(module))
 				own.set(path, true);
 
 		var out:Array<String> = [for (path in classes.keys()) path];
@@ -181,7 +204,7 @@ class Built {
 		#end
 		for (module in env.modules)
 			if (module != null && module.decls != null)
-				for (path in Assembly.pathsOf(module))
+				for (path in Assembly.namesOf(module))
 					if (!own.exists(path) && !isMade(path))
 						out.push(path);
 		return out;
@@ -295,7 +318,7 @@ class Built {
 	 */
 	public static function collect(result:Result, report:Report):Void {
 		for (entry in result.skipped) {
-			refused.set(entry.name, entry.reason);
+			refuse(entry);
 			report.skipped.push(entry);
 			Sink.report({
 				phase: PEmit,
@@ -330,15 +353,23 @@ class Built {
 	/**
 	 * Puts a module into the report that the host could not load, and tells the host.
 	 *
-	 * @param name The module's name.
+	 * @param module The module.
 	 * @param fault What was wrong with it.
 	 * @param hint What to do about it.
 	 * @param report The report.
 	 */
-	public static function reject(name:String, fault:String, hint:String, report:Report):Void {
-		refused.set(name, fault);
-		report.failed.push({name: name, reason: fault});
-		Sink.report({phase: PLoad, message: 'the bytecode loader refused $name: $fault', hint: hint, fatal: false});
+	public static function reject(module:Module, fault:String, hint:String, report:Report):Void {
+		var entry:Skip = {name: module.name, path: module.path, reason: fault};
+		refuse(entry);
+		report.failed.push(entry);
+		Sink.report({phase: PLoad, message: 'the bytecode loader refused ${module.name}: $fault', hint: hint, fatal: false});
+	}
+
+	/** Remembers why a module stayed interpreted. */
+	static function refuse(entry:Skip):Void {
+		refused.set(entry.name, entry.reason);
+		if (entry.path != null)
+			refused.set(entry.path, entry.reason);
 	}
 }
 #end

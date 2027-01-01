@@ -2,6 +2,7 @@ package hxscript.cppia;
 
 #if hxscript_cppia
 import haxe.io.Bytes;
+import hxscript.compile.Built;
 import hxscript.compile.GlobalUse;
 import hxscript.compile.Result.Placed;
 import hxscript.compile.Step;
@@ -246,7 +247,7 @@ class Emitter {
 		var constructs:Map<String, Array<String>> = layout.of(path).constructs;
 		w.newline();
 		w.token('ENUM');
-		w.type(path);
+		w.type(Built.loadedAs(path));
 		w.int(e.names.length);
 		for (name in e.names) {
 			var args:Array<Argument> = e.constructs.get(name).arguments ?? [];
@@ -267,7 +268,7 @@ class Emitter {
 		plan = layout.of(path);
 		w.newline();
 		w.token(isInterface ? 'INTERFACE' : 'CLASS');
-		w.type(path);
+		w.type(Built.loadedAs(path));
 		w.type(plan.above == null ? '' : used(plan.above));
 		w.int(plan.interfaces.length);
 		for (one in plan.interfaces)
@@ -368,7 +369,7 @@ class Emitter {
 		settle([], what);
 		slots = [];
 		var line:Int = lineOf(what);
-		var into:Node = new Node('FSTATIC', line, givenBy(place), [PType(plan.path), PText(field.name)]);
+		var into:Node = new Node('FSTATIC', line, givenBy(place), [PType(Built.loadedAs(plan.path)), PText(field.name)]);
 		firsts.push({rank: rank ?? -1, at: firsts.length, node: set(into, place, value(what), line), path: plan.path, name: name});
 		isBooting = false;
 	}
@@ -1048,7 +1049,7 @@ class Emitter {
 		if (place == null)
 			return null;
 		if (held == plan && owner.e.match(EIdent('this')))
-			return new Node('FTHISINST', line, givenBy(place), [PType(plan.path), PText(name)]);
+			return new Node('FTHISINST', line, givenBy(place), [PType(Built.loadedAs(plan.path)), PText(name)]);
 		return new Node('FLINK', line, givenBy(place), [PType(used(held.path)), PText(name), PNode(value(owner))]);
 	}
 
@@ -1107,7 +1108,7 @@ class Emitter {
 	/** @return The name the loader finds a type under. */
 	function used(path:String):String {
 		if (layout.of(path) != null)
-			return path;
+			return Built.loadedAs(path);
 
 		var native:Null<String> = natives.get(path);
 		if (native != null)

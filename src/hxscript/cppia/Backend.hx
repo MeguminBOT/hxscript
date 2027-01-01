@@ -289,9 +289,9 @@ class Backend {
 		var paths:Map<String, String> = [];
 		for (module in modules) {
 			for (path in Assembly.pathsOf(module))
-				paths.set(path, path);
+				paths.set(path, Built.loadedAs(path));
 			if (module.moduleFields != null)
-				paths.set(module.moduleFields.path, World.pathOf(module.moduleFields));
+				paths.set(module.moduleFields.path, Built.loadedAs(World.pathOf(module.moduleFields)));
 			Assembly.bindGlobals(module, env);
 		}
 		return hxscript.runtime.Compiled.await(env, paths);
@@ -422,7 +422,7 @@ class Backend {
 
 		if (group.length == 1 || !narrowOnFailure) {
 			for (module in group)
-				rejected(module.name, fault, group.length > 1, report);
+				rejected(module, fault, group.length > 1, report);
 
 			return;
 		}
@@ -465,7 +465,7 @@ class Backend {
 
 			report.bytes += attempt.bytes.length;
 			Built.collect(attempt, report);
-			rejected(culprit.name, fault, false, report);
+			rejected(culprit, fault, false, report);
 			return true;
 		}
 
@@ -605,7 +605,7 @@ class Backend {
 			return Std.string(e);
 		}
 
-		return Built.install([for (module in offered) if (result.compiled.contains(module.path)) module], env, path -> loaded.resolveClass(path),
+		return Built.install([for (module in offered) if (result.compiled.contains(module.path)) module], env, path -> loaded.resolveClass(Built.loadedAs(path)),
 			function():Array<Step> {
 				loaded.boot();
 				return [
@@ -618,14 +618,14 @@ class Backend {
 	/**
 	 * Records why the loader would not take a module, and says so.
 	 *
-	 * @param name The module's name.
+	 * @param module The module.
 	 * @param fault The loader's complaint.
 	 * @param shared Whether the fault was still shared by several modules when it was given up on,
 	 *        in which case it names a group rather than a culprit.
 	 * @param report The report being filled.
 	 */
-	static function rejected(name:String, fault:String, shared:Bool, report:Report):Void {
-		Built.reject(name, fault, shared ? 'Reported against every module in the batch, because narrowing was off. Set\n' +
+	static function rejected(module:Module, fault:String, shared:Bool, report:Report):Void {
+		Built.reject(module, fault, shared ? 'Reported against every module in the batch, because narrowing was off. Set\n' +
 			'Compiler.narrowOnFailure to true to find which one it is.' : 'The module is left interpreted and everything else still runs. The loader names the fault\n'
 			+ 'and nothing inside the module, so the construct has to be found by elimination: an\n'
 			+ 'assignment or increment through a chain of fields is the usual cause of a Set or\n'
@@ -655,7 +655,7 @@ class Backend {
 	}
 
 	/**
-	 * @param name A module name.
+	 * @param name A module's name or its path.
 	 * @return Why it was left interpreted, or null when it compiled or was never offered.
 	 */
 	public static function reasonFor(name:String):Null<String> {

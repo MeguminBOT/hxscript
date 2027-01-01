@@ -128,7 +128,7 @@ class TypeProxy {
 		if (c is ScriptedInterface)
 			return cast(c, ScriptedInterface).path;
 
-		var name:String = Type.getClassName(c);
+		var name:String = #if (hxscript_cppia || hxscript_hl) hxscript.compile.Built.writtenAs(Type.getClassName(c)) #else Type.getClassName(c) #end;
 		return proxied().get(name) ?? name;
 	}
 
@@ -155,7 +155,7 @@ class TypeProxy {
 		if (e is ScriptedEnum)
 			return cast(e, ScriptedEnum).path;
 
-		return Type.getEnumName(aClass(e));
+		return #if (hxscript_cppia || hxscript_hl) hxscript.compile.Built.writtenAs(Type.getEnumName(aClass(e))) #else Type.getEnumName(aClass(e)) #end;
 	}
 
 	/**
@@ -240,7 +240,7 @@ class TypeProxy {
 	 */
 	@:access(hxscript.runtime.Interp.isRestType)
 	public static function gathered(cl:Class<Dynamic>, args:Array<Dynamic>):Array<Dynamic> {
-		var path:String = Type.getClassName(cl);
+		var path:String = hxscript.compile.Built.writtenAs(Type.getClassName(cl));
 		if (environment.compiled.get(path) != cl)
 			return args;
 
