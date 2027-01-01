@@ -146,6 +146,8 @@ class Keep {
 			Compiler.addGlobalMetadata(path, '@:keep', false, true, true);
 		}
 
+		Natives.reveal('Sys');
+
 		// Typing a path is what puts it in the build. Deferred, because a type asked for too early is
 		Context.onAfterInitMacros(function():Void {
 			for (path in types) {
