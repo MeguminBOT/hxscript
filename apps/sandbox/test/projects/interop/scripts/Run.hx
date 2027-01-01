@@ -46,6 +46,10 @@ class Run {
 		Sys.println('BAD  ' + name + ' = ' + got + '   (wants ' + want + ')');
 	}
 
+	static function main():Void {
+		go();
+	}
+
 	static function go():Void {
 		properties();
 		constants();

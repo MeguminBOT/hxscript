@@ -75,6 +75,14 @@
 	-->
 	<assets path="assets/templates" rename="assets/templates" />
 
+	<!-- The scripts of the projects as Haxe compiles them, which `test/sandbox.sh` compares with: `./build.sh --with-tests` -->
+	<section if="sandbox_tests">
+		<source path="../../test/apps" />
+		<haxedef name="sandbox_tests" />
+		<haxeflag name="--macro" value="Own.add('assets/templates', 'export/own', 'import host.Api.*; import host.Project; import host.Probe;')" />
+		<haxeflag name="--macro" value="Own.add('test/projects', 'export/own', 'import host.Api.*; import host.Project; import host.Probe;')" />
+	</section>
+
 	<!-- Uncomment to see exactly what the setup wired. Worth it once, and after any upgrade. -->
 	<!-- <haxedef name="hxscript_verbose" /> -->
 

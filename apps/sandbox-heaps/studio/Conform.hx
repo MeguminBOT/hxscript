@@ -1,40 +1,42 @@
 package studio;
 
 import host.Sandbox;
-import hxscript.Module;
+import hxscript.compile.Compiler;
+import hxscript.compile.Report;
 import hxscript.error.Diagnostic;
 import hxscript.error.Sink;
 import hxscript.types.ScriptedClass;
 
 /**
- * Runs a project's cases interpreted and again compiled, and says where the two disagree.
+ * Runs a project's cases interpreted and compiled, and compares both with what Haxe itself answers.
  *
- * The shared corpus in `test/lib` asks the language 266 questions against a bare host. This asks a
- * real one: every case here is an ordinary script reaching heaps, which is the half a project spends
- * its time in and the half the corpus cannot reach at all. Extending `h2d.Object` goes through a
- * generated bridge; reading `x` off one is a host property with a setter; `hxd.Math.iabs` is
- * `inline`, so whether it exists at runtime is a question about the build rather than the language.
+ * The shared list in `test/lib` asks the language against a bare host. This asks a real one: every case here is an
+ * ordinary script reaching heaps. Extending `h2d.Object` goes through a generated bridge, `x` of one is a property of
+ * the host with a setter, and `hxd.Math.iabs` is `inline`, so whether it exists at runtime is a question about the
+ * build.
  *
- * **A case is a no-argument static, and a module names its own.** `cases():Array<String>` is what the
- * runner reads, so the list lives beside the code it describes and adding one is editing a script
- * rather than this file. Names rather than closures on purpose: a closure crossing the boundary is
- * itself one of the things under test, and a runner should not depend on what it is measuring.
+ * A case is a static function without arguments, and a class names its own: `cases():Array<String>` is what is read
+ * here, so that adding one is editing a script. The scripts are part of this program too, see `Own`, and what they
+ * answer there is what is wanted.
  *
- * Three outcomes, and they mean different things. **agree** is the one worth having. **DIFFERS** is a
- * script getting a different answer for a reason its author did not choose, which is the only real
- * failure. **interpreted** in the compiled pass means the module was refused and fell back, which is
- * safe and costs speed; it is reported rather than counted as agreement, because a fallback compares
- * the interpreter with itself and would otherwise read as a pass.
+ * A case is right when Haxe, the interpreter and the compiled script give one answer, which is no error, and when it was
+ * compiled code that gave the last: a module the compiler refuses is interpreted, which answers right and compares
+ * the interpreter with itself.
  */
 class Conform {
-	static var same:Int = 0;
-	static var differs:Int = 0;
-	static var fellBack:Int = 0;
-	static var bothThrew:Int = 0;
-	static var at:Int = 0;
+	static inline final RIGHT:String = 'right';
+
+	/** The cases as `Class.method`, in the order they were first run. */
+	static var ordered:Array<String> = [];
+
+	/** What Haxe's own program answers, by case. */
+	static var own:Map<String, String> = [];
+
+	/** The cases that compiled code answered. */
+	static var reached:Array<String> = [];
 
 	/**
-	 * Loads a project twice and compares.
+	 * Loads a project twice and ends the program with 0 when every case of it is right.
 	 *
 	 * @param name The project folder's name.
 	 */
@@ -49,93 +51,94 @@ class Conform {
 			Sys.exit(2);
 		}
 
-		say('-- host interop, interpreted against compiled --');
+		say('-- host interop: Haxe, interpreted, compiled --');
 		say('project   ${project.name}, ${project.scripts.length} script(s)');
 
-		Sandbox.load(project, false);
-		var interpreted:Map<String, String> = answers(null);
-
-		Sandbox.load(project, false);
-		var compiled:Map<String, String> = null;
-
-		#if hxscript_hl
-		if (!hxscript.compile.Compiler.available) {
-			say('no compiler in this build: ' + (hxscript.compile.Compiler.unavailable() ?? 'no reason given'));
+		if (!proven()) {
+			say('== a wrong answer is not found out ==');
 			Sys.exit(1);
 		}
 
-		var report = hxscript.compile.Compiler.compile(Sandbox.world);
-		say('compiled  ${report.compiled.length} function(s), ${report.skipped.length} skipped, '
+		#if (hxscript_hl && sandbox_tests)
+		if (!Compiler.available) {
+			say('no compiler in this build: ' + (Compiler.unavailable() ?? 'no reason given'));
+			Sys.exit(1);
+		}
+
+		Sandbox.load(project, false);
+		var interpreted:Map<String, String> = answers(false);
+
+		Sandbox.load(project, false);
+		var report:Report = Compiler.compile(Sandbox.world);
+		say('compiled  ${report.compiled.length} class(es), ${report.skipped.length} skipped, '
 			+ '${report.failed.length} failed, ${report.bytes} bytes');
+		var compiled:Map<String, String> = answers(true);
+		var wrong:Int = report.skipped.length + report.failed.length;
 
-		for (skip in report.skipped)
-			say('  skipped ' + skip.toString());
-
-		compiled = answers(report.compiled);
-		#else
-		say('this build carries no HashLink backend');
-		Sys.exit(1);
-		#end
+		for (left in report.skipped.concat(report.failed))
+			say('  not compiled: $left');
 
 		say('');
 
 		for (label in ordered) {
-			var was:String = interpreted.get(label);
-			var now:String = compiled.get(label);
-			var via:String = reached.get(label);
+			var found:String = verdict(own.get(label), interpreted.get(label), compiled.get(label), reached.contains(label));
+			say(pad(label, 30) + pad(found, 16) + clip(own.get(label) ?? 'nothing'));
 
-			var verdict:String = if (via == 'interp') {
-				fellBack++;
-				'interpreted';
-			} else if (was == now) {
-				if (StringTools.startsWith(was, 'threw')) {
-					bothThrew++;
-					'unsupported';
-				} else {
-					same++;
-					'agree';
-				}
-			} else {
-				differs++;
-				'DIFFERS';
-			}
-
-			say(pad(label, 30) + pad(verdict, 13) + pad(clip(was), 34) + clip(now));
-
-			/**
-			 * **The whole of both, whenever they disagree.**
-			 *
-			 * A row has to stay a row, so the table clips, and for a case that agrees there is nothing
-			 * in the clipped part worth reading. A case that differs is the opposite: the difference is
-			 * usually a thrown message, and a thrown message says which type could not be cast to which
-			 * somewhere past the thirtieth character. Clipping it leaves `threw Can't cast ...`, which
-			 * names the problem as precisely as `it broke`.
-			 */
-			if (verdict == 'DIFFERS') {
-				say('    interpreted  ' + was);
-				say('    compiled     ' + now);
+			if (found != RIGHT) {
+				wrong++;
+				say('    Haxe         ' + own.get(label));
+				say('    interpreted  ' + interpreted.get(label));
+				say('    compiled     ' + compiled.get(label));
 			}
 		}
 
 		say('');
-		say('== ' + same + ' agree, ' + differs + ' differ, ' + fellBack + ' fell back, ' + bothThrew + ' unsupported on both ==');
-		Sys.exit(differs == 0 ? 0 : 1);
+		say('== ${ordered.length} cases, $wrong wrong ==');
+		Sys.exit(wrong == 0 && ordered.length > 0 ? 0 : 1);
+		#else
+		say('this build carries no HashLink backend, or not the scripts as Haxe compiles them: ./build.sh --with-tests');
+		Sys.exit(1);
+		#end
 	}
 
-	/** Case labels in the order they were first run, so both passes report in one order. */
-	static var ordered:Array<String> = [];
+	/**
+	 * @param own What Haxe answers, or null when its program has no such case.
+	 * @param was What the interpreter answers.
+	 * @param now What the script answers after it was compiled.
+	 * @param isCompiled Whether it was compiled code that did.
+	 * @return `right`, or what is wrong with the case.
+	 */
+	static function verdict(own:Null<String>, was:Null<String>, now:Null<String>, isCompiled:Bool):String {
+		if (own == null)
+			return 'not in Haxe';
+		if (StringTools.startsWith(own, 'threw '))
+			return 'throws in Haxe';
+		if (was != own || now != own)
+			return 'DIFFERS';
+		return isCompiled ? RIGHT : 'not compiled';
+	}
 
-	/** What each case's owner turned out to be, by label. */
-	static var reached:Map<String, String> = new Map();
+	/** @return Whether each kind of wrong answer is found out, and a right one is not. */
+	static function proven():Bool {
+		return verdict('1', '1', '1', true) == RIGHT
+			&& verdict('1', '2', '1', true) != RIGHT
+			&& verdict('1', '1', '2', true) != RIGHT
+			&& verdict('2', '1', '1', true) != RIGHT
+			&& verdict('1', null, '1', true) != RIGHT
+			&& verdict('1', '1', null, true) != RIGHT
+			&& verdict(null, '1', '1', true) != RIGHT
+			&& verdict('threw 1', 'threw 1', 'threw 1', true) != RIGHT
+			&& verdict('1', '1', '1', false) != RIGHT;
+	}
 
 	/**
 	 * Runs every case the loaded world declares.
 	 *
-	 * @param compiledFields What the compiler said it compiled, or null for the interpreted pass.
-	 * @return Each case's answer, by label.
+	 * @param isCompiled Whether to call what was compiled, where a class was.
+	 * @return Each case's answer.
 	 */
-	static function answers(compiledFields:Null<Array<String>>):Map<String, String> {
-		var out:Map<String, String> = new Map();
+	static function answers(isCompiled:Bool):Map<String, String> {
+		var out:Map<String, String> = [];
 
 		for (module in Sandbox.world.modules) {
 			for (type in module.types) {
@@ -143,21 +146,20 @@ class Conform {
 					continue;
 
 				var cls:ScriptedClass = cast type;
-				var list:Null<Array<String>> = names(cls);
+				var native:Dynamic = isCompiled ? Compiler.substitute(cls.path) : null;
 
-				if (list == null)
-					continue;
+				for (method in names(cls)) {
+					var label:String = cls.path + '.' + method;
 
-				for (method in list) {
-					var label:String = cls.name + '.' + method;
-
-					if (compiledFields == null && ordered.indexOf(label) < 0)
+					if (!isCompiled) {
+						var asked:Null<Void->Dynamic> = #if sandbox_tests Own.of(Sandbox.current.name, cls.path, method) #else null #end;
+						if (asked != null)
+							own.set(label, call(asked));
 						ordered.push(label);
+					} else if (native != null)
+						reached.push(label);
 
-					if (compiledFields != null)
-						reached.set(label, compiledFields.indexOf(cls.path + '.' + method) >= 0 ? 'method' : 'interp');
-
-					out.set(label, call(cls, method));
+					out.set(label, call(native == null ? cls.reflectGetField(method) : Reflect.field(native, method)));
 				}
 			}
 		}
@@ -167,34 +169,22 @@ class Conform {
 
 	/**
 	 * @param cls A class the project declares.
-	 * @return The case names it offers, or null when it offers none.
+	 * @return The names of its cases.
 	 */
-	static function names(cls:ScriptedClass):Null<Array<String>> {
+	static function names(cls:ScriptedClass):Array<String> {
 		var lister:Dynamic = cls.reflectGetField('cases');
-
-		if (lister == null)
-			return null;
-
-		try {
-			var list:Dynamic = Reflect.callMethod(null, lister, []);
-			return (list is Array) ? (list : Array<Dynamic>).map(function(v:Dynamic):String return Std.string(v)) : null;
-		} catch (e:Dynamic) {
-			return null;
-		}
+		return lister == null ? [] : Reflect.callMethod(null, lister, []);
 	}
 
 	/**
-	 * @param cls The case's owner.
-	 * @param method Its name.
+	 * @param fn What answers a case.
 	 * @return What it answered, or what went wrong, on one line.
 	 */
-	static function call(cls:ScriptedClass, method:String):String {
+	static function call(fn:Null<Dynamic>):String {
+		if (fn == null)
+			return 'threw no such case';
+
 		try {
-			var fn:Dynamic = cls.reflectGetField(method);
-
-			if (fn == null)
-				return 'threw no such case';
-
 			return flatten(Std.string(Reflect.callMethod(null, fn, [])));
 		} catch (e:Dynamic) {
 			return 'threw ' + flatten(Std.string(e));
@@ -210,14 +200,11 @@ class Conform {
 
 	/** @return Short enough that a row stays a row. */
 	static function clip(v:String):String {
-		return v.length > 32 ? v.substr(0, 29) + '...' : v;
+		return v.length > 60 ? v.substr(0, 57) + '...' : v;
 	}
 
 	static function pad(v:String, width:Int):String {
-		var out:String = v;
-		while (out.length < width)
-			out += ' ';
-		return out + ' ';
+		return StringTools.rpad(v, ' ', width) + ' ';
 	}
 
 	static function say(what:String):Void {

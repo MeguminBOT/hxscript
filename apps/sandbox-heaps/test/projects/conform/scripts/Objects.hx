@@ -16,12 +16,12 @@ class Objects {
 	 * means running each one twice, which is the runner's job rather than a script's.
 	 */
 	public static function main():Void {
-		log('This project is a list of questions rather than a program.');
-		log('');
-		log('  Sandbox --conform conform');
-		log('');
-		log('Every module here names its own cases, and the runner asks each one interpreted and again');
-		log('compiled and says where the two disagree.');
+		host.Api.log('This project is a list of questions rather than a program.');
+		host.Api.log('');
+		host.Api.log('  Sandbox --conform conform');
+		host.Api.log('');
+		host.Api.log('Every module here names its own cases, and the runner asks each one interpreted and again');
+		host.Api.log('compiled and says where the two disagree.');
 	}
 
 	/** @return The names of this module's cases, which is how the runner finds them. */

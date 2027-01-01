@@ -96,7 +96,12 @@ rem --- build ------------------------------------------------------------------
 if "%CLEAN%"=="1" if exist "export\hlc" rmdir /s /q "export\hlc"
 
 echo Building (%MODE%) ...
-if "%MODE%"=="debug" ( call haxe sandbox.hxml -debug ) else ( call haxe sandbox.hxml )
+set "OWN="
+if "%TESTS%"=="1" (
+	if exist "export\own" rmdir /s /q "export\own"
+	set OWN=-cp ../../test/apps -D sandbox_tests --macro "Own.add('test/projects', 'export/own', 'import host.Api.*; import host.Project; import host.Probe;', 'function cases()')"
+)
+if "%MODE%"=="debug" ( call haxe sandbox.hxml -debug %OWN% ) else ( call haxe sandbox.hxml %OWN% )
 if errorlevel 1 exit /b 1
 
 echo Compiling the native binary ...

@@ -4,7 +4,7 @@
 #   ./build.sh                 build it
 #   ./build.sh run             build, then launch it
 #   ./build.sh bundle          build, then assemble a folder that runs on a machine without HashLink
-#   ./build.sh --with-tests    including the conformance projects, which test/all.sh drives
+#   ./build.sh --with-tests    including the conformance projects, which test/all.sh drives, and Haxe's answers to them
 #   ./build.sh --no-jit        without the loader, which is the build an arm64 target gets
 #   ./build.sh --debug         debug build
 #   ./build.sh --clean         wipe the build output first
@@ -151,6 +151,12 @@ flags=()
 [ "$mode" = "debug" ] && flags+=(-debug)
 
 [ "$clean" = "yes" ] && rm -rf export/hlc
+
+# What Haxe itself answers is part of the program: it compiles the scripts of the conformance projects as well.
+if [ "$tests" = "yes" ]; then
+	rm -rf export/own
+	flags+=(-cp ../../test/apps -D sandbox_tests --macro "Own.add('test/projects', 'export/own', 'import host.Api.*; import host.Project; import host.Probe;', 'function cases()')")
+fi
 
 echo "Building ($mode) ..."
 haxe sandbox.hxml "${flags[@]}"

@@ -4,6 +4,7 @@ rem Builds the hxScript Sandbox (Lime HXCPP) on Windows.
 rem
 rem   build.bat                 release build
 rem   build.bat run             build, then launch it
+rem   build.bat --with-tests    with the scripts of the projects as Haxe compiles them, which test\sandbox.sh needs
 rem   build.bat --debug         debug build
 rem   build.bat --clean         wipe the build output first
 rem   build.bat linux           build for a named target: windows ^| linux ^| mac
@@ -27,6 +28,7 @@ set "TARGET="
 set "MODE=release"
 set "CLEANFIRST=no"
 set "LAUNCH=no"
+set "TESTS=no"
 set "FLAGS="
 
 :args
@@ -37,6 +39,7 @@ if /I "%~1"=="mac"     set "TARGET=mac"     & goto argsnext
 if /I "%~1"=="html5"   set "TARGET=html5"   & goto argsnext
 if /I "%~1"=="hl"      set "TARGET=hl"      & goto argsnext
 if /I "%~1"=="run"     set "LAUNCH=yes"     & goto argsnext
+if /I "%~1"=="--with-tests" set "TESTS=yes" & goto argsnext
 if /I "%~1"=="--debug" set "MODE=debug"     & goto argsnext
 if /I "%~1"=="-debug"  set "MODE=debug"     & goto argsnext
 if /I "%~1"=="--clean" set "CLEANFIRST=yes" & goto argsnext
@@ -53,6 +56,10 @@ goto args
 
 if "%TARGET%"=="" set "TARGET=windows"
 if "%MODE%"=="debug" set "FLAGS=-debug"
+if "%TESTS%"=="yes" (
+	set "FLAGS=%FLAGS% -Dsandbox_tests"
+	if exist "%HERE%export\own" rmdir /s /q "%HERE%export\own"
+)
 
 rem ---- the toolchain ---------------------------------------------------------
 
