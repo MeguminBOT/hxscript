@@ -183,6 +183,19 @@ static void *hxs_get_wrapper( hl_type *t ) {
 	return hxs_jit_get_wrapper ? hxs_jit_get_wrapper(t) : NULL;
 }
 
+#if defined(__MINGW32__) && defined(__x86_64__)
+#	define HXS_THROW_JUMP
+/**
+	Goes to a trap without looking at what lies between, where code of a module has nothing that tells how to unwind it.
+	The way out the JIT brings does the same, but gives back one half of the registers xmm6 to xmm15 alone, and a C compiler
+	keeps two values of the function that catches in each of them.
+*/
+static void hxs_throw_jump( jmp_buf at, int code ) {
+	((_JUMP_BUFFER*)at)->Frame = 0;
+	longjmp(at,code);
+}
+#endif
+
 /** Copies hl_setup as the host had it, before anything of ours writes to it. */
 static void hxs_setup_snapshot( void ) {
 	hxs_setup_before = hl_setup;
@@ -241,9 +254,14 @@ static void hxs_setup_reconcile( void ) {
 	}
 
 	if( changed & HXS_HOOK_THROW_JUMP ) {
+#		ifdef HXS_THROW_JUMP
+		if( !hxs_setup_before.static_call_ref )
+			hl_setup.throw_jump = hxs_throw_jump;
+#		else
 		void (*plain)( jmp_buf, int ) = (void (*)( jmp_buf, int ))longjmp;
 		if( hxs_setup_before.throw_jump == NULL || hxs_setup_before.throw_jump == plain )
 			hl_setup.throw_jump = taken.throw_jump;
+#		endif
 	}
 
 	hxs_setup_taken |= changed;
