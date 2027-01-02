@@ -371,7 +371,10 @@ enum Either<L, R> {
 	/** @return The type of a function that takes and answers this. */
 	public static function ofFunction(args:Array<Argument>, ret:Null<CType>):CType {
 		var any:CType = CTPath(['Dynamic'], null);
-		return CTFun([for (arg in args) CTNamed(arg.name, arg.opt ? CTOpt(arg.t ?? any) : arg.t ?? any)], ret ?? any);
+		return CTFun([
+			for (arg in args)
+				CTNamed(arg.name, arg.rest == true ? CTPath(['haxe', 'Rest'], [arg.t ?? any]) : arg.opt ? CTOpt(arg.t ?? any) : arg.t ?? any)
+		], ret ?? any);
 	}
 
 	/**

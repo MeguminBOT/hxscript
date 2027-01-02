@@ -1,0 +1,50 @@
+import twins.told.Leavings;
+
+-- before
+var whole:Null<Int> = null;
+var flag:Null<Bool> = null;
+var dn:Dynamic = null;
+var d2:Dynamic = 2.5;
+var yes = true;
+
+-- expressions
+a number and null: 1, whole
+null and a number: whole, 1
+a number and null out of Dynamic: 1, dn
+null out of Dynamic and a number: dn, 1
+a number and a part out of Dynamic: 1, d2
+a part out of Dynamic and a number: d2, 1
+a number with null and null out of Dynamic: 1, whole, dn
+a number with null and a part out of Dynamic: 1, whole, d2
+a number and one with a part: 1, 2.5
+two numbers and null: 1, 2.5, whole
+a number and the word null: 1, null
+a number with the word null and null out of Dynamic: 1, null, dn
+a number and a choice: 1, yes ? whole : 2
+a number and a choice out of Dynamic: 1, yes ? dn : 2
+truth values: true, flag
+only null: whole, whole
+one that is null: whole
+one out of Dynamic: dn
+a number alone: 1
+
+-- places
+given to a function: Leavings.each(%).toString()
+given to a function, the first: Leavings.each(%)[0]
+given to a function, walked: var s = ''; for (x in Leavings.each(%)) s += Std.string(x) + ','; | s
+given to a function, kept: var l = Leavings.each(%); | l[l.length - 1]
+behind a number: Leavings.after(2, %).toString()
+behind a number, the last: var l = Leavings.after(2, %); | l[l.length - 1]
+behind null: Leavings.after(whole, %).toString()
+behind null, the last: var l = Leavings.after(whole, %); | l[l.length - 1]
+behind a text: Leavings.others('a', %).toString()
+behind a text, the last: var l = Leavings.others('a', %); | l[l.length - 1]
+given to a method: new Leavings().own(%).toString()
+given to a method, walked: var s = ''; for (x in new Leavings().own(%)) s += Std.string(x) + ','; | s
+given to an object: new Remains(%).all().toString()
+given to an object, the last: var l = new Remains(%).all(); | l[l.length - 1]
+in a list: Std.string([%])
+
+-- refused
+behind a number / behind a number, the last: a number and one with a part, two numbers and null, a number and the word null, a number with the word null and null out of Dynamic, truth values
+behind null / behind null, the last: a number and one with a part, two numbers and null, truth values

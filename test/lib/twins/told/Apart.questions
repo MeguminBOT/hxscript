@@ -1,0 +1,77 @@
+import twins.told.Leavings;
+
+-- before
+var whole:Null<Int> = null;
+var dn:Dynamic = null;
+var d2:Dynamic = 2.5;
+
+-- of an object
+null and a part out of Dynamic: new Remains(1, whole, d2).all()
+null out of Dynamic: new Remains(1, dn).all()
+null first: new Remains(whole, 2).all()
+declared: new Remains<Int>(whole, d2).all()
+declared with null: new Remains<Null<Int>>(whole, d2).all()
+
+-- of a number
+a part out of Dynamic: Leavings.some(1, d2)
+null out of Dynamic: Leavings.some(1, dn)
+null: Leavings.some(1, whole)
+a part first: Leavings.some(1.5, d2)
+
+-- of structures
+null second: Leavings.parts({v: 1}, {v: whole})
+null first: Leavings.parts({v: whole}, {v: 1})
+null out of Dynamic first: Leavings.parts({v: dn}, {v: 1})
+a part out of Dynamic second: Leavings.parts({v: 1}, {v: d2})
+
+-- of lists
+null second: Leavings.lists([1], [whole])
+null first: Leavings.lists([whole], [1])
+null out of Dynamic first: Leavings.lists([dn], [1])
+a part out of Dynamic second: Leavings.lists([1], [d2])
+
+-- of texts
+null: Leavings.each('a', null, 'b')
+null out of Dynamic: Leavings.each('a', dn)
+
+-- of a list of its own
+numbers: var all:Array<Int> = [1, 2]; | Leavings.each(...all)
+with null: var some:Array<Null<Int>> = [1, null]; | Leavings.each(...some)
+with null, the second: var some:Array<Null<Int>> = [1, null]; | Leavings.each(...some)[1]
+
+-- kept
+the second: Leavings.each(1, whole)[1]
+the second, kept first: var a = Leavings.each(1, whole); | a[1]
+added to: Leavings.each(1, whole, 3)[0] + 1
+as whole numbers: var t:Array<Int> = Leavings.each(1, dn); | t
+
+-- of two structures
+null first: Leavings.both({v: whole}, {v: 1})
+null second: Leavings.both({v: 1}, {v: whole})
+null out of Dynamic first: Leavings.both({v: dn}, {v: 1})
+null out of Dynamic second: Leavings.both({v: 1}, {v: dn})
+a part out of Dynamic first: Leavings.both({v: d2}, {v: 1})
+of an object, null first: new Sides({v: whole}, {v: 1}).all()
+of an object, null second: new Sides({v: 1}, {v: whole}).all()
+of an object, null out of Dynamic first: new Sides({v: dn}, {v: 1}).all()
+
+-- of two lists
+null first: Leavings.bothLists([whole], [1])
+null second: Leavings.bothLists([1], [whole])
+null out of Dynamic first: Leavings.bothLists([dn], [1])
+null out of Dynamic second: Leavings.bothLists([1], [dn])
+
+-- of two arguments
+null first: Leavings.two(whole, 1)
+null second: Leavings.two(1, whole)
+null out of Dynamic first: Leavings.two(dn, 1)
+a part out of Dynamic first: Leavings.two(d2, 1)
+a structure and a number, null first: Leavings.bothWays({v: whole}, 1)
+a structure and a number, null second: Leavings.bothWays({v: 1}, whole)
+a structure and a number, null out of Dynamic first: Leavings.bothWays({v: dn}, 1)
+a number and a structure, null first: Leavings.otherWays(whole, {v: 1})
+a number and a structure, null second: Leavings.otherWays(1, {v: whole})
+a number and a structure, null out of Dynamic first: Leavings.otherWays(dn, {v: 1})
+one that may be left out: Leavings.maybe(1, whole)
+one that may be left out, out of Dynamic: Leavings.maybe(1, dn)
+one that may be left out, a part: Leavings.maybe(1, d2)
