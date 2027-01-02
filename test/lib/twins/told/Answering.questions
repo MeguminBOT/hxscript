@@ -1,0 +1,154 @@
+-- functions
+static var dh:Dynamic = 2.5;
+static var dn:Dynamic = null;
+static var dw:Dynamic = 1;
+static var dt:Dynamic = true;
+static var dneg:Dynamic = -1.5;
+static var yes = true;
+static var gone:Null<Int> = null;
+static var kept:Void->Int;
+static var prop(default, set):Void->Int;
+static function set_prop(f:Void->Int):Void->Int { prop = f; return f; }
+static function any(v:Dynamic):Dynamic return v;
+static function take(f:Void->Int):String return Std.string(f());
+static function takeOne(f:Int->Int):String return Std.string(f(3));
+static function takePart(f:Void->Float):String return Std.string(f() + 0.25);
+static function takeTruth(f:Void->Bool):String return Std.string(f());
+static function takeMay(f:Void->Null<Int>):String return Std.string(f());
+static function takeAny<T>(a:T, f:Void->T):String return Std.string(f());
+static function takeAnyFirst<T>(f:Void->T, a:T):String return Std.string(f());
+static function takeAlone<T>(f:Void->T):String return Std.string(f());
+static function takeSome(f:Void->Dynamic):String return Std.string(f());
+static function takeLeft(?f:Void->Int):String return Std.string(f());
+static function takeAll(...all:Void->Int):String return Std.string(all[0]());
+static function give():Void->Int return () -> dh;
+static function giveBlock():Void->Int { var z = 1; return () -> dh; }
+static function giveChoice():Void->Int return yes ? () -> dh : () -> 1;
+
+-- types
+class Hold { public var f:Void->Int; public function new(?f:Void->Int) this.f = f; public function take(f:Void->Int):String return Std.string(f()); public dynamic function own():Int return 1; public function called():String return Std.string(own()); }
+class HoldOf<T> { public var v:T; public function new(v:T) this.v = v; public function made(f:Void->T):String return Std.string(f()); public function turned(f:T->T):T return f(v); }
+typedef Whole = Int;
+typedef Asked = Void->Int;
+abstract Fn(Void->Int) from Void->Int { public function go():Int return this(); }
+enum Way { Go(f:Void->Int); Of<T>(v:T, f:Void->T); }
+
+-- written
+a variable: var f:Void->Int = () -> dh; | f()
+a variable, null: var f:Void->Int = () -> dn; | f()
+a variable, null of a type: var f:Void->Int = () -> gone; | f()
+a variable, a part: var f:Void->Float = () -> dw; | f() + 0.25
+a variable, a truth value: var f:Void->Bool = () -> dt; | f()
+a variable, no truth value: var f:Void->Bool = () -> dn; | f()
+a variable that may be null: var f:Void->Null<Int> = () -> dh; | f()
+a variable that may be null, null: var f:Void->Null<Int> = () -> dn; | f()
+a variable of another name: var f:Void->Whole = () -> dh; | f()
+a variable of a name for the function: var f:Asked = () -> dh; | f()
+a variable of anything: var f:Void->Dynamic = () -> dh; | f()
+a variable without a type: var f = () -> dh; | Std.string(f())
+a block: var f:Void->Int = () -> { return dh; }; | f()
+a block with two: var f:Void->Int = () -> { var z = 1; if (z > 1) return 3; return dh; }; | f()
+a block with two out of Dynamic: var f:Void->Int = () -> { var z = 1; if (z > 1) return dn; return dh; }; | f()
+a function: var f:Void->Int = function() return dh; | f()
+a function with a block: var f:Void->Int = function() { return dh; }; | f()
+later: var f:Void->Int; f = () -> dh; | f()
+later, without a type: var f = () -> 1; f = () -> dh; | f()
+a choice: var f:Void->Int = yes ? () -> dh : () -> 1; | f()
+an if: var f:Void->Int = if (yes) () -> dh else () -> 1; | f()
+a switch: var f:Void->Int = switch (yes) { case true: () -> dh; case _: () -> 1; }; | f()
+a choice without a type: var f = yes ? () -> 1 : () -> dh; | yes ? f() : 0
+a choice without a type, the other: var f = !yes ? () -> 1 : () -> dh; | f()
+filled in: var f:Void->Int = null; f = f ?? () -> dh; | f()
+filled in later: var f:Void->Int = null; f ??= () -> dh; | f()
+in brackets: var f:Void->Int = (() -> dh); | f()
+checked: ((() -> dh) : Void->Int)()
+in another: var f:Void->(Void->Int) = () -> () -> dh; | f()()
+an argument: var f:Dynamic->Int = x -> x; | f(dh)
+a whole argument: var f:Int->Int = x -> dh; | f(1)
+two arguments: var f:(Int, Int)->Int = (a, b) -> dh; | f(1, 2)
+an argument with a type: var f:Int->Int = (x:Int) -> dh; | f(1)
+by an abstract: var f:Fn = () -> dh; | f.go()
+held first, then put: var f = () -> dh; var g:Void->Int = f; | g()
+held first, then put, null: var f = () -> dn; var g:Void->Int = f; | g()
+held first, then given: var f = () -> dh; | take(f)
+held first, then beside another: var f = () -> dh; var l = [() -> 1, f]; | l[1]()
+held first, asked before it is given: var f = () -> dh; var s = Std.string(f()); take(f); | s
+with a name, then put: function f() return dh; var g:Void->Int = f; | g()
+with a name, then given: function f() return dh; | take(f)
+
+-- answered
+a choice: var f:Void->Int = () -> yes ? dh : 1; | f()
+a choice, null: var f:Void->Int = () -> yes ? dn : 1; | f()
+a switch: var f:Void->Int = () -> switch (yes) { case true: dh; case _: 1; }; | f()
+a try: var f:Void->Int = () -> try dh catch (e:Dynamic) 1; | f()
+filled in: var f:Void->Int = () -> dn ?? dh; | f()
+filled in with a whole one: var f:Void->Int = () -> dn ?? 7; | f()
+filled in beside a whole one: var f:Void->Int = () -> dh ?? 7; | f()
+of a function: var f:Void->Int = () -> any(dh); | f()
+out of a list: var l:Array<Dynamic> = [2.5]; var f:Void->Int = () -> l[0]; | f()
+out of a structure: var o:Dynamic = {v: 2.5}; var f:Void->Int = () -> o.v; | f()
+an assignment: var d:Dynamic = 1; var f:Void->Int = () -> d = dh; | f()
+a sum: var f:Void->Int = () -> dw + dw; | f()
+a cast: var f:Void->Int = () -> cast dh; | f()
+a variable of its own: var f:Void->Int = () -> { var z = dh; return z; }; | f()
+
+-- put
+a static: kept = () -> dh; | kept()
+a static, null: kept = () -> dn; | kept()
+a property: prop = () -> dh; | prop()
+a field: var o = new Hold(); o.f = () -> dh; | o.f()
+a method: var o = new Hold(); o.own = () -> dh; | o.own()
+a method that is called by another: var o = new Hold(); o.own = () -> dh; | o.called()
+a list: var l:Array<Void->Int> = [() -> dh]; | l[0]()
+pushed: var l:Array<Void->Int> = []; l.push(() -> dh); | l[0]()
+pushed without a type: var l = [() -> 1]; l.push(() -> dh); | l[1]()
+an element: var l:Array<Void->Int> = [() -> 1]; l[0] = () -> dh; | l[0]()
+beside another: var l = [() -> 1, () -> dh]; | l[1]()
+a map: var m:Map<String, Void->Int> = ['a' => () -> dh]; | m['a']()
+a map by its function: var m = new Map<String, Void->Int>(); m.set('a', () -> dh); | m['a']()
+a map by its key: var m = new Map<String, Void->Int>(); m['a'] = () -> dh; | m['a']()
+a structure: var o:{f:Void->Int} = {f: () -> dh}; | o.f()
+a part of a structure: var o:{f:Void->Int} = {f: () -> 1}; o.f = () -> dh; | o.f()
+a part of one without a type: var o = {f: () -> 1}; o.f = () -> dh; | o.f()
+a loop: var l:Array<Void->Int> = [for (i in 0...2) () -> dh]; | l[1]()
+
+-- handed on
+to a function: take(() -> dh)
+to a function, null: take(() -> dn)
+to a function, a block: take(() -> { var z = 1; return dh; })
+to a function, with its own argument: takeOne(x -> dh)
+to a function, a part: takePart(() -> dw)
+to a function, a truth value: takeTruth(() -> dn)
+to a function, one that may be null: takeMay(() -> dh)
+to a function, one that may be null, null: takeMay(() -> dn)
+to a function of anything: takeSome(() -> dh)
+to one that may be left out: takeLeft(() -> dh)
+to one of any number: takeAll(() -> dh, () -> 1)
+to a method: new Hold().take(() -> dh)
+to a constructor: new Hold(() -> dh).f()
+to a constructor of an enum: switch (Go(() -> dh)) { case Go(f): f(); case _: 0; }
+to a local function: function t(f:Void->Int):Int return f(); | t(() -> dh)
+to an arrow function: var t = (f:Void->Int) -> f(); | t(() -> dh)
+to a bound one: var t = take.bind(_); | t(() -> dh)
+bound: var t = take.bind(() -> dh); | t()
+answered by a function: give()()
+answered behind more: giveBlock()()
+answered by a choice: giveChoice()()
+by a type parameter: takeAny(1, () -> dh)
+by a type parameter, null: takeAny(1, () -> dn)
+by a type parameter, a truth value: takeAny(true, () -> dn)
+by a type parameter told later: takeAnyFirst(() -> dh, 1)
+by a type parameter nothing tells: takeAlone(() -> dh)
+by one of a class: new HoldOf(1).made(() -> dh)
+by one of a class, null: new HoldOf(1).made(() -> dn)
+by one of a class, with an argument: new HoldOf(1).turned(x -> dh)
+by one of an enum: switch (Of(1, () -> dh)) { case Of(v, f): Std.string(f()); case _: ''; }
+mapped: [1, 2].map(x -> dh)
+mapped into a type: var l:Array<Int> = [1, 2].map(x -> dh); | l
+mapped into a type, null: var l:Array<Int> = [1, 2].map(x -> dn); | l
+mapped for a function: function t(l:Array<Int>):String return Std.string(l); | t([1, 2].map(x -> dh))
+mapped with a type: [1, 2].map(function(x):Int return dh)
+filtered: [1, 2].filter(x -> dt)
+sorted: var l = [3, 1, 2]; l.sort((a, b) -> dneg); | l.length
+folded: Lambda.fold([1, 2], (x, a:Int) -> dh, 0)
+folded, told by the first: Lambda.fold([1, 2], (x, a) -> dh, 0)

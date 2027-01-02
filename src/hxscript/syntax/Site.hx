@@ -58,6 +58,15 @@ class Site {
 	/** What a function that is called there takes of a value out of `Dynamic`, where the type of that is written where it is held, or null. */
 	public var takes:Null<Array<Null<CType>>> = null;
 
+	/** Whether `gives` is known. */
+	public var isRead:Bool = false;
+
+	/** What null is that is read there from something declared with nothing but a type parameter, see `Origin.firmRead`. */
+	public var gives:Null<CType> = null;
+
+	/** Whether what is written there stays what it is where it goes, see `Origin.isLeftThere` and `Origin.isPartBare`. Null while nobody asked. */
+	public var isLeftThere:Null<Bool> = null;
+
 	/** Whether null from there was taken for what is wanted of the whole that this is a branch of. */
 	public var isSettled:Bool = false;
 

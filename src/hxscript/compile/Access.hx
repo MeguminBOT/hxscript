@@ -6,6 +6,7 @@ import hxscript.compile.Kind;
 import hxscript.compile.Names.Named;
 import hxscript.runtime.Gaps.Gap;
 import hxscript.runtime.Interp;
+import hxscript.runtime.Origin;
 import hxscript.syntax.Expr;
 import hxscript.syntax.ExprTools;
 import hxscript.syntax.Site;
@@ -82,7 +83,10 @@ class Access {
 			given = body.firmed(given, e, false, isKeyed);
 		else if (isKeyed && Types.mayBeNull(given.kind))
 			place.isOpen = place.isOpen || body.isHandedOn(e);
-		given = place.fitted(given);
+		else if (place.isOpen && Origin.isTakingOn(e))
+			given = body.firmed(given, e);
+		var isLeft:Bool = place.isOpen && Types.isAnything(given.kind) && Types.isBasic(Types.solid(place.kind)) && body.isLeftThere(e);
+		given = isLeft ? body.convert.open(given) : place.fitted(given);
 		place.keep(mark);
 		var made:Term = place.write(given);
 		return isKeyed && !isDropped && (place.isOpen || Types.mayBeNull(made.kind)) ? body.withoutNull(made, target, true) : made;

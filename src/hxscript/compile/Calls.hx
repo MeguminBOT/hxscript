@@ -6,6 +6,7 @@ import hxscript.compile.Names.Named;
 import hxscript.compile.Types.Fit;
 import hxscript.lib.stdlib.Shims;
 import hxscript.runtime.Interp;
+import hxscript.runtime.Origin;
 import hxscript.syntax.Expr;
 import hxscript.syntax.ExprTools;
 import hxscript.syntax.Spot;
@@ -1182,12 +1183,12 @@ class Calls {
 			throw new Unsupported('Invalid number of parameters. Got ${args.length}, required ${args.length - spare}', from);
 
 		for (param in params) {
-			var kind:Kind = taken(param.kind, known);
+			var kind:Kind = taken(param.kind, known, at < args.length ? args[at] : null);
 
 			if (param.rest == true) {
 				fixed = terms.length;
 				while (at < args.length) {
-					var of:Kind = taken(Types.elementOf(param.kind), known);
+					var of:Kind = taken(Types.elementOf(param.kind), known, args[at]);
 					var mark:Int = body.out.length;
 					switch (args[at].e) {
 						case EUnop('...', true, inner):
@@ -1229,6 +1230,8 @@ class Calls {
 				kind = Types.nullable(kind);
 			var given:Term = body.value(args[at], kind);
 			body.at = from;
+			if (Types.solid(param.kind).match(KParameter(_, _)) && Types.isBasic(Types.solid(kind)) && Types.isAnything(given.kind) && body.isLeftThere(args[at]))
+				kind = KUnknown;
 			if (param.isUnsaid == true && Types.isAnything(given.kind)) {
 				given = body.filledIn(given, args[at]);
 				kind = KUnknown;
@@ -1286,10 +1289,16 @@ class Calls {
 		};
 	}
 
-	/** @return What a function takes in a place, which can be null where only a type parameter is declared, whatever that stands for. */
-	static function taken(declared:Kind, known:Map<String, Kind>):Kind {
+	/**
+	 * @param declared What a function declares in a place.
+	 * @param known What the type parameters stand for.
+	 * @param arg What it is given there, or null for nothing.
+	 * @return What it takes, which can be null where only a type parameter is declared, whatever that stands for. A choice is made
+	 *         what it is wanted as, a value of an abstract at once and a number by `Body.firmed`.
+	 */
+	static function taken(declared:Kind, known:Map<String, Kind>, ?arg:Expr):Kind {
 		var kind:Kind = Types.substitute(declared, known);
-		return declared.match(KParameter(_, _)) && Types.isBasic(kind) ? KNull(kind) : kind;
+		return declared.match(KParameter(_, _)) && (Types.isBasic(kind) || Types.isAbstract(kind) && (arg == null || !Origin.isTakingOn(arg))) ? KNull(kind) : kind;
 	}
 
 	/**
