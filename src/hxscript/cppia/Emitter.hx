@@ -684,7 +684,24 @@ class Emitter {
 				choice(v, cases, other, line);
 
 			case _:
-				value(e);
+				unused(value(e));
+		}
+	}
+
+	/**
+	 * What a statement leaves of a value. cppia's JIT looks for a place to put a sum with a broken number in even where
+	 * nobody takes it, and fails as there is none, so the two sides stand alone.
+	 *
+	 * @param node The value.
+	 */
+	static function unused(node:Node):Node {
+		return switch (node) {
+			case {token: '+', gives: GFloat, parts: [PNode(left), PNode(right)]}:
+				block([unused(left), unused(right)], node.line);
+			case {token: 'IFELSE', parts: [PNode(test), PNode(yes), PNode(no)]}:
+				new Node('IFELSE', node.line, GNothing, [PNode(test), PNode(unused(yes)), PNode(unused(no))]);
+			case _:
+				node;
 		}
 	}
 

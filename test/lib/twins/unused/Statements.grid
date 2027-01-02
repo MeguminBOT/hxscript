@@ -1,0 +1,101 @@
+import twins.unused.Values;
+
+-- functions
+static var calls:String = "";
+static function part():Float { calls += "p"; return 1.5; }
+static function whole():Int { calls += "w"; return 1; }
+static function any():Dynamic { calls += "a"; return 1.5; }
+static function none():Null<Float> { calls += "n"; return null; }
+static function yes():Bool { calls += "y"; return true; }
+static function text():String { calls += "t"; return "a"; }
+static function first<T>(of:Array<T>):T { calls += "f"; return of[0]; }
+static function says():String { var said = calls + " " + Values.held; calls = ""; Values.held = 1.5; return said; }
+
+-- before
+says();
+var here = 2.5;
+var list:Array<Float> = [1, 2];
+var kept = new Values(2.5);
+
+-- expressions
+a sum of a part: part() + 0.5
+a sum of a whole number and a part: whole() + 0.5
+a part and a whole number: part() + whole()
+variables: here + here
+a static and a variable: Values.held + here
+a field: kept.at + 0.5
+a sum of sums: (part() + 1.5) + 2.5
+a sum of whole numbers and a part: whole() + 1 + 0.5
+a sum turned around: -(part() + 0.5)
+a sum times something: (part() + 0.5) * 2
+a sum taken from something: 2 - (part() + 0.5)
+a difference: part() - 0.5
+a product: part() * 0.5
+a quotient: part() / 0.5
+a rest: part() % 0.5
+a sum of whole numbers: whole() + 1
+a difference of whole numbers: whole() - 1
+a product of whole numbers: whole() * 2
+a quotient of whole numbers: whole() / 2
+a rest of whole numbers: whole() % 2
+bits: whole() & 1
+bits moved: whole() << 1
+bits turned around: ~whole()
+a whole number turned around: -whole()
+a truth value turned around: !yes()
+both: yes() && yes()
+one of both: yes() || yes()
+the same: part() == 1.5
+less: part() < 1
+a sum beside another: part() + 0.5 > 1
+texts put together: text() + "b"
+a part behind a text: "" + part()
+something out of Dynamic and a whole number: any() + 1
+something out of Dynamic as a part: (any() : Float) + 0.5
+something out of Dynamic by a cast: cast(any(), Float) + 0.5
+a sum in a choice: yes() ? part() + 0.5 : 1.5
+a sum beside a whole number in a choice: yes() ? whole() + 0.5 : whole()
+a sum in a choice in a choice: yes() ? yes() ? part() + 0.5 : 1.5 : 2.5
+a part in a choice: yes() ? part() : 1.5
+a text in a choice: yes() ? text() : "b"
+a sum in a switch: switch (whole()) { case 1: part() + 0.5; case _: 2.5; }
+a sum in a try: try part() + 0.5 catch (e:Dynamic) 1.5
+a sum in a block: { whole(); part() + 0.5; }
+a sum with its type: (part() + 0.5 : Float)
+a sum as Dynamic: (part() + 0.5 : Dynamic)
+a sum by a cast: cast (part() + 0.5)
+an element: list[0]
+an element and a part: list[0] + 0.5
+a list: [part() + 0.5]
+a structure: {v: part() + 0.5}
+what was put in: Values.held = Values.held + 0.5
+what was added: Values.held += 0.5
+one more: Values.held++
+one less: --Values.held
+what stands for nothing: none() ?? 1.5
+what stands for nothing and a part: (none() ?? 1.5) + 0.5
+what a function of anything gives: first(list) + 0.5
+what is given on: Math.sin(part() + 0.5)
+a number of many digits: 0.12345678901234567
+a constant of the library: Math.PI + 1
+a name: here
+a part turned around: -here
+
+-- places
+between others: %; whole(); | says()
+in a condition: if (yes()) %; whole(); | says()
+in the other case: if (!yes()) whole(); else %; whole(); | says()
+in both cases: if (yes()) %; else %; whole(); | says()
+in a loop over numbers: for (i in 0...2) %; whole(); | says()
+in a loop: var left = 2; while (left-- > 0) %; whole(); | says()
+in a loop that asks last: var left = 2; do % while (left-- > 0); whole(); | says()
+in a try: try { %; } catch (e:Dynamic) {} whole(); | says()
+in a try at its end: try { whole(); %; } catch (e:Dynamic) { whole(); } | says()
+behind an error: try { throw 1; } catch (e:Dynamic) { %; } whole(); | says()
+in a switch: switch (whole()) { case 1: %; case _: whole(); } whole(); | says()
+in a switch over texts: switch (text()) { case "a": %; case _: whole(); } whole(); | says()
+in a function without an answer: function run():Void { %; } run(); whole(); | says()
+in a function of no written type: function run() { %; } run(); whole(); | says()
+in an arrow function: var run = () -> { %; }; run(); whole(); | says()
+in front of what a block gives: var x = { %; 1; }; whole(); | says() + x
+in front of an answer: function run():Int { %; return 1; } var x = run(); whole(); | says() + x
