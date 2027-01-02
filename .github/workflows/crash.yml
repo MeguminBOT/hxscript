@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        flags: ['-O3 -fno-strict-aliasing -fwrapv', '-O2 -fno-strict-aliasing -fwrapv', '-O1 -fno-strict-aliasing -fwrapv']
+        flags: ['-O3 -fno-strict-aliasing -fwrapv', '-O3 -fno-strict-aliasing -fwrapv -D__USE_MINGW_SETJMP_NON_SEH', '-O2 -fno-strict-aliasing -fwrapv -D__USE_MINGW_SETJMP_NON_SEH']
     steps:
       - uses: actions/checkout@v7
       - uses: krdlab/setup-haxe@18e4b483cfffca2fb8881530bf8a6cec39dac8fb # v2.1.1
