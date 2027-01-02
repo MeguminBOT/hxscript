@@ -876,7 +876,8 @@ class Abstracts {
 		var params:Array<Parameter> = body.world.parameters(functionOf(field).args, rules.shape.scope).slice(1);
 		var known:Map<String, Kind> = boundOf(owner.kind);
 		if (!rules.isChanging(field.name)) {
-			var held:Array<Term> = [body.convert.to(body.convert.open(owner), Types.plain(Types.solid(owner.kind)))];
+			var kind:Kind = owner.kind.match(KNull(_)) ? kindWithin(rules) : owner.kind;
+			var held:Array<Term> = [Types.isLong(kind, true) ? asItIs(owner, kind) : body.convert.to(body.convert.open(owner), Types.plain(kind))];
 			var given:Given = body.calls.arrange(params, args, held, false, null, known);
 			given.args.unshift(held[0].e);
 			return finish(rules, field, given);

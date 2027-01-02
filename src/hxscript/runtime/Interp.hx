@@ -3619,31 +3619,50 @@ class Interp {
 			return null;
 
 		return switch (absolute(t)) {
-			case CTPath(_, params): params;
+			case CTPath(['Null'], [CTPath(_, params)]) | CTPath(_, params): params;
 			case _: null;
 		}
 	}
 
 	/** @return What null is where a type is declared: 0 or false for a number, a truth value and an abstract over one, in its box. Else null. */
 	function emptyOf(t:Null<CType>):Dynamic {
-		return unsetHere(t) ?? (t == null || t.match(CTPath(['Null'], _) | CTOpt(_)) ? null : (abstractNamed(t)?.empty() : Dynamic));
+		return unsetHere(t) ?? (t == null ? null : (emptied(t) : Dynamic));
 	}
 
-	/** @return A null in the box of the abstract a type names, whose methods can be called on it. */
-	function nullOf(t:CType):Dynamic {
+	/** @return The same in the box of the abstract a type names, itself or by a typedef, for what is given there for its type parameters. */
+	function emptied(t:CType):Null<ScriptedAbstractValue> {
 		return switch (t) {
-			case CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner):
-				nullOf(inner);
+			case CTParent(inner) | CTNamed(_, inner):
+				emptied(inner);
+			case CTPath(['Dynamic'] | ['Array'] | ['String'] | ['Map'] | ['Null'], _):
+				null;
 			case CTPath(path, _):
-				var named:Dynamic = typeNamed(path.length == 1 ? path[0] : path.join('.'));
-				if (named is ScriptedAbstract)
-					!isReady(cast named) ? null : (cast named : ScriptedAbstract).empty() ?? (cast named : ScriptedAbstract).boxOf(null);
-				else if (named is ScriptedTypedef && (cast named : ScriptedTypedef).stands != null)
-					(cast named : ScriptedTypedef).checker.nullOf((cast named : ScriptedTypedef).stands);
+				var full:Null<CType> = behind(t);
+				var named:Dynamic = full == null ? typeNamed(path.length == 1 ? path[0] : path.join('.')) : null;
+				if (full != null)
+					emptied(full);
+				else if (named is ScriptedAbstract && isReady(cast named))
+					(cast named : ScriptedAbstract).empty(givenIn(t, cast named));
 				else
 					null;
 			case _:
 				null;
+		}
+	}
+
+	/**
+	 * @return A null in the box of the abstract a type names, whose methods can be called on it. Where null is among the values, it
+	 *         stays null in those of an abstract that is declared over its type parameter, and is 0 or false in all others.
+	 */
+	function nullOf(t:CType):Dynamic {
+		return switch (t) {
+			case CTPath(['Null'], [inner]) | CTOpt(inner):
+				abstractNamed(inner)?.empty(null) ?? madeOf(null, inner);
+			case CTParent(inner) | CTNamed(_, inner):
+				nullOf(inner);
+			case _:
+				var full:Null<CType> = behind(t);
+				full == null ? emptied(t) ?? madeOf(null, t) : nullOf(full);
 		}
 	}
 
@@ -4016,7 +4035,7 @@ class Interp {
 			return v;
 
 		var box:ScriptedAbstractValue = cast was;
-		return isDynamic(e2) ? box.owner.fromAny(v) : box.owner.fromValue(v, box.given);
+		return isDynamic(e2) ? box.owner.fromAny(v, box.given) : box.owner.fromValue(v, box.given);
 	}
 
 	/**
@@ -5598,11 +5617,7 @@ class Interp {
 
 	/** @return What a list of values of a type has where nothing was put. */
 	function gapFor(t:CType):Gap {
-		if (t.match(CTPath(['Null'], _) | CTOpt(_)))
-			return GNull;
-		if (TypeParams.isName(t) || t.match(CTPath(['Dynamic'], [])))
-			return GShown;
-		return Gaps.of(unsetHere(t) ?? (isAbstractType(t) ? AbstractTools.underlying(nullOf(t)) : null));
+		return TypeParams.isName(t) || t.match(CTPath(['Dynamic'], [])) ? GShown : Gaps.of(AbstractTools.underlying(emptyOf(t)));
 	}
 
 	/**
@@ -9892,15 +9907,8 @@ class Interp {
 		return #if !target.static [] #else switch (t) {
 			case CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner): blankOf(inner);
 			case CTPath(path, [element]) if (typeNamed(path.join('.')) == hxscript.lib.stdlib.Abstracts.resolve('haxe.ds.Vector')):
-				switch (element) {
-					case CTPath(['Int' | 'UInt'], _): [0];
-					case CTPath(['Float' | 'Single'], _): [0.0];
-					case CTPath(['Bool'], _): [false];
-					case CTPath(['Null'], _): [];
-					case _:
-						var blank:Null<AbstractValue> = nullOf(element);
-						blank == null || AbstractTools.underlying(blank) == null ? [] : [blank];
-				}
+				var blank:Dynamic = emptyOf(element);
+				blank == null ? [] : [blank];
 			case _: [];
 		} #end;
 	}
@@ -13085,13 +13093,13 @@ class Interp {
 						ready(named);
 
 					if (e == null)
-						return named.empty();
+						return emptied(type);
 					var given:Null<Array<CType>> = givenIn(type, named);
 					var made:ScriptedAbstractValue = null;
 					var from:Null<CType> = named.isMade() || named.isChoosing() ? sourceType(type) : null;
 					var isAny:Bool = !(e is AbstractValue) && named.isMade() && isFromAny(from);
 					if (isAny || !(e is AbstractValue) && isUnchecked()) {
-						made = isAny || isBareCast() ? named.taking(e) : named.fromAny(e);
+						made = isAny || isBareCast() ? named.taking(e, given) : named.fromAny(e, given);
 					} else if (named.isChoosing()) {
 						made = named.fromValue(e, given, shownBy(e, from), isLiteral());
 					} else {

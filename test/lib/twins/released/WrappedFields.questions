@@ -1,0 +1,42 @@
+import twins.released.Wraps;
+
+-- statics nobody sets
+over a whole number: Wraps.whole
+over a number: Wraps.part
+over a truth value: Wraps.truth
+over a long number: Wraps.long
+over one over a whole number: Wraps.over
+over one over a long number: Wraps.longOver
+given one of its own: Wraps.twice
+by another name: Wraps.named
+by another name with a type parameter: Wraps.called
+one that may be null: Wraps.unsure
+over what may be null: Wraps.maybe
+over a text: Wraps.text
+what its function gives: Wraps.whole.same()
+what its function gives in a text: 'n' + Wraps.long.same()
+whether it is there: Wraps.long.lacks()
+
+-- fields nobody sets
+over a whole number: new Wraps().ownWhole
+over a number: new Wraps().ownPart
+over a truth value: new Wraps().ownTruth
+over a long number: new Wraps().ownLong
+over one over a whole number: new Wraps().ownOver
+over one over a long number: new Wraps().ownLongOver
+given one of its own: new Wraps().ownTwice
+by another name: new Wraps().ownNamed
+by another name with a type parameter: new Wraps().ownCalled
+one that may be null: new Wraps().ownUnsure
+over what may be null: new Wraps().ownMaybe
+over a text: new Wraps().ownText
+what its function gives: new Wraps().ownWhole.same()
+what its function gives in a text: 'n' + new Wraps().ownLong.same()
+whether it is there: new Wraps().ownLong.lacks()
+
+-- fields set to null
+over a whole number: var h = new Wraps(); h.ownWhole = cast null; | h.ownWhole
+over a truth value: var h = new Wraps(); h.ownTruth = cast null; | h.ownTruth
+over a long number: var h = new Wraps(); h.ownLong = cast null; | h.ownLong
+one that may be null: var h = new Wraps(); h.ownUnsure = null; | h.ownUnsure
+over what may be null: var h = new Wraps(); h.ownMaybe = null; | h.ownMaybe

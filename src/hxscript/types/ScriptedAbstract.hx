@@ -115,8 +115,11 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 		return name == 'Int64' && Abstracts.owns(this);
 	}
 
-	/** Whether what it holds for null is being looked for, which one declared over itself asks for again. */
-	var isEmptying:Bool = false;
+	/** How often what it holds for null is being looked for, which one declared over itself asks for without end. */
+	var emptying:Int = 0;
+
+	/** How often that is done, for one that is given another of itself: `Crate<Crate<Int>>`. */
+	static inline var DEEPEST:Int = 16;
 
 	#if (hxscript_cppia || hxscript_hl)
 	/** Which of its functions may put another value in the place of the one they are called on. */
@@ -561,16 +564,18 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 	 * Boxes a value of something declared `Dynamic`, which only a method made for that converts.
 	 *
 	 * @param v The value.
+	 * @param given What is given for the type parameters, with full paths, or null.
 	 * @return The boxed value.
 	 */
-	public function fromAny(v:Dynamic):ScriptedAbstractValue {
+	public function fromAny(v:Dynamic, ?given:Array<CType>):ScriptedAbstractValue {
 		var way:Null<Way> = wayFromAny();
-		return way == null ? taking(v) : convert(way.by, v);
+		return way == null ? taking(v, given) : convert(way.by, v);
 	}
 
-	/** @return A value out of `Dynamic` boxed as it is, which has to be one of the type underneath. */
-	public function taking(v:Dynamic):ScriptedAbstractValue {
-		return boxOf(underlying == null || v is AbstractValue ? v : isLong ? Numbers.toLong(v) : impl.interp.releasedAs(v, underlying));
+	/** @return A value out of `Dynamic` boxed as it is, which has to be one of the type underneath with what is given there. */
+	public function taking(v:Dynamic, ?given:Array<CType>):ScriptedAbstractValue {
+		return boxOf(underlying == null || v is AbstractValue ? v : isLong ? Numbers.toLong(v) : impl.interp.releasedAs(v, given != null
+			&& Numbers.isConvertible(v) ? beneath(given) : underlying));
 	}
 
 	/** @return How something declared `Dynamic` goes into it, or null when it is taken as it is. */
@@ -671,16 +676,19 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 		}
 	}
 
-	/** @return What null is where this abstract is declared: 0 or false in its box over a type that cannot hold null. */
-	public function empty():Null<ScriptedAbstractValue> {
+	/**
+	 * @param given What is given for the type parameters, with full paths, or null.
+	 * @return What null is where this abstract is declared: 0 or false in its box over a type that cannot hold null.
+	 */
+	public function empty(given:Null<Array<CType>>):Null<ScriptedAbstractValue> {
 		#if target.static
-		if (isEmptying)
+		if (emptying == DEEPEST)
 			return null;
-		isEmptying = true;
-		var held:Dynamic = isLong ? Numbers.toLong(null) : AbstractTools.underlying(impl.interp.emptyOf(underlying));
-		isEmptying = false;
+		emptying++;
+		var held:Dynamic = isLong ? Numbers.toLong(null) : AbstractTools.underlying(impl.interp.emptyOf(given == null ? underlying : beneath(given)));
+		emptying--;
 		if (held != null)
-			return new ScriptedAbstractValue(held, this);
+			return new ScriptedAbstractValue(held, this).give(given);
 		#end
 		return null;
 	}
