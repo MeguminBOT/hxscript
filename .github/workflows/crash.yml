@@ -42,19 +42,7 @@ jobs:
           gcc --version | head -1
           command -v gdb && gdb --version | head -1
           cd bin_test/crash
-          time gcc ${{ matrix.flags }} -g1 -std=gnu11 -municode -I "$HL/include" -I . main.c "$HL/libhl.dll" -ldbghelp -luser32 -lkernel32 -Wl,--stack,8388608 -o crash.exe
+          time gcc ${{ matrix.flags }} -g1 -std=gnu11 -municode -I "$HL/include" -I . main.c ../../.github/crash/handler.c "$HL/libhl.dll" -ldbghelp -luser32 -lkernel32 -Wl,--stack,8388608 -o crash.exe
           cp "$HL/libhl.dll" .
       - name: Run it
-        run: |
-          set +e +o pipefail
-          cd bin_test/crash
-          for i in 1 2 3; do ./crash.exe 400 > said.txt 2>&1; echo "ended with $?, $(tail -1 said.txt)"; done
-      - name: Stack
-        run: |
-          set +e +o pipefail
-          cd bin_test/crash
-          for i in 1 2; do
-            echo "######## $i"
-            gdb -q -batch -x ../../.github/crash/cmds.gdb ./crash.exe > gdb.txt 2>&1
-            grep -v "^.New\|^.Thread\|^round" gdb.txt | tail -190 | cut -c1-240
-          done
+        run: sh .github/crash/stack.sh
