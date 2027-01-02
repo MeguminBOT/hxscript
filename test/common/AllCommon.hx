@@ -53,6 +53,8 @@ class AllCommon {
 		{name: 'NekoTest', run: NekoTest.run},
 		#elseif python
 		{name: 'PythonTest', run: PythonTest.run},
+		#elseif hl
+		{name: 'CaughtTest', run: CaughtTest.run},
 		#end
 	];
 
