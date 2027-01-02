@@ -1,0 +1,43 @@
+import twins.told.Spares;
+
+-- before
+var yes = true;
+var dn:Dynamic = null;
+
+-- expressions
+one that is null: Spares.gone
+one that is there: Spares.there
+a plain one: 3
+a choice with one that is null: (yes ? Spares.gone : 3)
+filled in by itself: (Spares.gone ?? Spares.gone)
+a number that is null: Spares.goneNumber
+a choice with a number that is null: (yes ? Spares.goneNumber : 3.5)
+a truth value that is null: Spares.goneTruth
+a choice with a truth value that is null: (yes ? Spares.goneTruth : true)
+null out of Dynamic: dn
+
+-- places
+an object, its field: new Spare(%).v
+an object, its field kept first: var x = new Spare(%); | x.v
+an object, what its function gives: new Spare(%).get()
+an object, in the list it gives: new Spare(%).all()[0]
+an object, in the structure it gives: new Spare(%).pair().a
+an object made with what may be null, its field: new SpareNull(%).v
+an object made with what may be null, what its function gives: new SpareNull(%).get()
+an object by a method, its field: new SpareMaker().make(%).v
+an object by a method, what its function gives: new SpareMaker().make(%).get()
+an object by a function, its field: Spares.made(%).v
+an object by a function, what its function gives: Spares.made(%).get()
+a value of an abstract, what its function gives: new SpareBox(%).get()
+a function, that may be given nothing: Spares.maybe(%)
+a function, that may be given null: Spares.perhaps(%)
+a function, that answers what may be null: Spares.again(%)
+a function, a list of what it may be given: Spares.listed(%)[0]
+a function, a list of what may be null: Spares.held(%)[0]
+a function, a structure of what it may be given: Spares.inside(%).v
+a method, that may be given null: new SpareMaker().give(%)
+an argument without a type, given to an object: function f(q) return new Spare(q).get(); f(3); | f(%)
+an argument without a type, given to a function: function f(q) return Spares.maybe(q); f(3); | f(%)
+
+-- refused
+an argument without a type, given to an object / an argument without a type, given to a function: a number that is null, a choice with a number that is null, a truth value that is null, a choice with a truth value that is null
