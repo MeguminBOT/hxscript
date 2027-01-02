@@ -35,6 +35,13 @@ enum abstract Gap(Int) from Int to Int {
  * Where Haxe knows numbers and truth values as what they are, a list of them has 0 or false there. The lists of a script hold
  * anything, and have null there by themselves.
  */
+@:cppFileCode('
+static bool isPackedList(::cpp::VirtualArray_obj *list, bool isWhole)
+{
+	::hx::ArrayStore store = list->store==::hx::arrayFixed && list->base ? list->base->getStoreType() : list->store;
+	return store==::hx::arrayInt || store==::hx::arrayBool || (store==::hx::arrayFloat && !isWhole);
+}
+')
 class Gaps {
 	/** How many elements are looked at to tell what a list holds. */
 	static inline var LOOKED:Int = 32;
@@ -78,6 +85,38 @@ class Gaps {
 			for (i in count...to)
 				#if hl Elements.put(list, i, v) #else list[i] = v #end;
 	}
+
+	/**
+	 * Makes what is in a list what a type parameter stands for that it was made with.
+	 *
+	 * @param list The list.
+	 * @param blank What that has for null.
+	 * @param isWhole Whether numbers with a part become whole ones there.
+	 */
+	public static function close(list:Array<Dynamic>, blank:Dynamic, isWhole:Bool):Void {
+		#if hl
+		Elements.close(list, blank, isWhole);
+		#else
+		#if cpp
+		if (isPacked(list, isWhole))
+			return;
+		#end
+		for (i in 0...list.length) {
+			var v:Dynamic = list[i];
+			if (v == null)
+				list[i] = blank;
+			else if (isWhole && Numbers.kind(v) == Numbers.FLOAT)
+				list[i] = Numbers.toInt(v);
+		}
+		#end
+	}
+
+	#if cpp
+	/** @return Whether a list has nothing that is changed in it, as it stores truth values or numbers as what they are. */
+	static inline function isPacked(list:Array<Dynamic>, isWhole:Bool):Bool {
+		return untyped __cpp__('isPackedList({0}.mPtr, {1})', list, isWhole);
+	}
+	#end
 
 	/** Makes a list longer with what it has where nothing was put, or with null. */
 	public static function lengthen(list:Array<Dynamic>, to:Int, gap:Gap):Void {

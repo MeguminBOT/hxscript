@@ -1,0 +1,89 @@
+import twins.released.Charts;
+import twins.released.Coins;
+
+-- before
+var yes = true;
+var dn:Dynamic = null;
+var d2:Dynamic = 2.5;
+var d3:Dynamic = 3;
+var dt:Dynamic = true;
+
+-- expressions
+null out of Dynamic: dn
+null out of Dynamic by a cast: cast dn
+null by a cast: cast null
+null in a choice: (yes ? dn : 1)
+null in an if: if (yes) dn else 1
+one that may be null: Charts.none
+one that may be null in a choice: (yes ? Charts.none : 1)
+one that may be null filled in by itself: Charts.none ?? Charts.none
+a part: d2
+a part by a cast: cast d2
+a part in a choice: (yes ? d2 : 1)
+a truth value: dt
+a number: d3
+
+-- places
+into a tree, whole numbers: var c = new haxe.ds.BalancedTree<Int, Int>(); c.set(1, %); var s = ""; for (x in c) s += Std.string(x) + ","; | [Std.string(c.get(1)), Std.string(c.get(9)), s]
+into a tree, parts: var c = new haxe.ds.BalancedTree<Int, Float>(); c.set(1, %); var s = ""; for (x in c) s += Std.string(x) + ","; | [Std.string(c.get(1)), Std.string(c.get(9)), s]
+into a tree, truth values: var c = new haxe.ds.BalancedTree<Int, Bool>(); c.set(1, %); var s = ""; for (x in c) s += Std.string(x) + ","; | [Std.string(c.get(1)), Std.string(c.get(9)), s]
+into a map of objects, whole numbers: var key = new Coded(1); var c = new haxe.ds.ObjectMap<Coded, Int>(); c.set(key, %); var s = ""; for (x in c) s += Std.string(x) + ","; | [Std.string(c.get(key)), Std.string(c.get(new Coded(2))), s]
+into a map of objects, parts: var key = new Coded(1); var c = new haxe.ds.ObjectMap<Coded, Float>(); c.set(key, %); var s = ""; for (x in c) s += Std.string(x) + ","; | [Std.string(c.get(key)), Std.string(c.get(new Coded(2))), s]
+into a map of objects, truth values: var key = new Coded(1); var c = new haxe.ds.ObjectMap<Coded, Bool>(); c.set(key, %); var s = ""; for (x in c) s += Std.string(x) + ","; | [Std.string(c.get(key)), Std.string(c.get(new Coded(2))), s]
+into a map of values of an enum, whole numbers: var c = new haxe.ds.EnumValueMap<Purse, Int>(); c.set(Empty, %); var s = ""; for (x in c) s += Std.string(x) + ","; | [Std.string(c.get(Empty)), Std.string(c.get(Amount(1))), s]
+into a map of values of an enum, parts: var c = new haxe.ds.EnumValueMap<Purse, Float>(); c.set(Empty, %); var s = ""; for (x in c) s += Std.string(x) + ","; | [Std.string(c.get(Empty)), Std.string(c.get(Amount(1))), s]
+into a map of values of an enum, truth values: var c = new haxe.ds.EnumValueMap<Purse, Bool>(); c.set(Empty, %); var s = ""; for (x in c) s += Std.string(x) + ","; | [Std.string(c.get(Empty)), Std.string(c.get(Amount(1))), s]
+into a map of numbers, whole numbers: var c = new haxe.ds.IntMap<Int>(); c.set(1, %); var s = ""; for (x in c) s += Std.string(x) + ","; | [Std.string(c.get(1)), Std.string(c.get(9)), s]
+into a map of numbers, parts: var c = new haxe.ds.IntMap<Float>(); c.set(1, %); var s = ""; for (x in c) s += Std.string(x) + ","; | [Std.string(c.get(1)), Std.string(c.get(9)), s]
+into a map of numbers, truth values: var c = new haxe.ds.IntMap<Bool>(); c.set(1, %); var s = ""; for (x in c) s += Std.string(x) + ","; | [Std.string(c.get(1)), Std.string(c.get(9)), s]
+into a map of texts, whole numbers: var c = new haxe.ds.StringMap<Int>(); c.set("b", %); var s = ""; for (x in c) s += Std.string(x) + ","; | [Std.string(c.get("b")), Std.string(c.get("z")), s]
+into a map of texts, parts: var c = new haxe.ds.StringMap<Float>(); c.set("b", %); var s = ""; for (x in c) s += Std.string(x) + ","; | [Std.string(c.get("b")), Std.string(c.get("z")), s]
+into a map of texts, truth values: var c = new haxe.ds.StringMap<Bool>(); c.set("b", %); var s = ""; for (x in c) s += Std.string(x) + ","; | [Std.string(c.get("b")), Std.string(c.get("z")), s]
+into a structure by names, whole numbers: var c = ({} : haxe.DynamicAccess<Int>); c.set("b", %); var s = ""; for (x in c) s += Std.string(x) + ","; | [Std.string(c.get("b")), Std.string(c.get("z")), s]
+into a structure by names, parts: var c = ({} : haxe.DynamicAccess<Float>); c.set("b", %); var s = ""; for (x in c) s += Std.string(x) + ","; | [Std.string(c.get("b")), Std.string(c.get("z")), s]
+into a structure by names, truth values: var c = ({} : haxe.DynamicAccess<Bool>); c.set("b", %); var s = ""; for (x in c) s += Std.string(x) + ","; | [Std.string(c.get("b")), Std.string(c.get("z")), s]
+into a structure by names and brackets, whole numbers: var c = ({} : haxe.DynamicAccess<Int>); var r = Std.string(c["b"] = %); var s = ""; for (x in c) s += Std.string(x) + ","; | [r, Std.string(c["b"]), Std.string(c["z"]), s]
+into a structure by names and brackets, parts: var c = ({} : haxe.DynamicAccess<Float>); var r = Std.string(c["b"] = %); var s = ""; for (x in c) s += Std.string(x) + ","; | [r, Std.string(c["b"]), Std.string(c["z"]), s]
+into a structure by names and brackets, truth values: var c = ({} : haxe.DynamicAccess<Bool>); var r = Std.string(c["b"] = %); var s = ""; for (x in c) s += Std.string(x) + ","; | [r, Std.string(c["b"]), Std.string(c["z"]), s]
+into a hash map, whole numbers: var key = new Coded(1); var c = new haxe.ds.HashMap<Coded, Int>(); c.set(key, %); var s = ""; for (x in c) s += Std.string(x) + ","; | [Std.string(c.get(key)), Std.string(c.get(new Coded(2))), s]
+into a hash map, parts: var key = new Coded(1); var c = new haxe.ds.HashMap<Coded, Float>(); c.set(key, %); var s = ""; for (x in c) s += Std.string(x) + ","; | [Std.string(c.get(key)), Std.string(c.get(new Coded(2))), s]
+into a hash map, truth values: var key = new Coded(1); var c = new haxe.ds.HashMap<Coded, Bool>(); c.set(key, %); var s = ""; for (x in c) s += Std.string(x) + ","; | [Std.string(c.get(key)), Std.string(c.get(new Coded(2))), s]
+into a hash map by brackets, whole numbers: var key = new Coded(1); var c = new haxe.ds.HashMap<Coded, Int>(); c[key] = %; var s = ""; for (x in c) s += Std.string(x) + ","; | [Std.string(c[key]), Std.string(c[new Coded(2)]), s]
+into a hash map by brackets, parts: var key = new Coded(1); var c = new haxe.ds.HashMap<Coded, Float>(); c[key] = %; var s = ""; for (x in c) s += Std.string(x) + ","; | [Std.string(c[key]), Std.string(c[new Coded(2)]), s]
+into a hash map by brackets, truth values: var key = new Coded(1); var c = new haxe.ds.HashMap<Coded, Bool>(); c[key] = %; var s = ""; for (x in c) s += Std.string(x) + ","; | [Std.string(c[key]), Std.string(c[new Coded(2)]), s]
+into a stack, whole numbers: var c = new haxe.ds.GenericStack<Int>(); c.add(%); var s = ""; for (x in c) s += Std.string(x) + ","; | [Std.string(c.first()), s]
+into a stack, parts: var c = new haxe.ds.GenericStack<Float>(); c.add(%); var s = ""; for (x in c) s += Std.string(x) + ","; | [Std.string(c.first()), s]
+into a stack, truth values: var c = new haxe.ds.GenericStack<Bool>(); c.add(%); var s = ""; for (x in c) s += Std.string(x) + ","; | [Std.string(c.first()), s]
+into a linked list, whole numbers: var c = new haxe.ds.List<Int>(); c.add(%); var s = ""; for (x in c) s += Std.string(x) + ","; | [Std.string(c.first()), s]
+into a linked list, parts: var c = new haxe.ds.List<Float>(); c.add(%); var s = ""; for (x in c) s += Std.string(x) + ","; | [Std.string(c.first()), s]
+into a linked list, truth values: var c = new haxe.ds.List<Bool>(); c.add(%); var s = ""; for (x in c) s += Std.string(x) + ","; | [Std.string(c.first()), s]
+into a linked list from its end, whole numbers: var c = new haxe.ds.List<Int>(); c.push(%); var s = ""; for (x in c) s += Std.string(x) + ","; | [Std.string(c.last()), s]
+into a linked list from its end, parts: var c = new haxe.ds.List<Float>(); c.push(%); var s = ""; for (x in c) s += Std.string(x) + ","; | [Std.string(c.last()), s]
+into a linked list from its end, truth values: var c = new haxe.ds.List<Bool>(); c.push(%); var s = ""; for (x in c) s += Std.string(x) + ","; | [Std.string(c.last()), s]
+into a vector, whole numbers: var c = new haxe.ds.Vector<Int>(2); c.set(0, %); | [Std.string(c.get(0)), Std.string(c.get(1))]
+into a vector, parts: var c = new haxe.ds.Vector<Float>(2); c.set(0, %); | [Std.string(c.get(0)), Std.string(c.get(1))]
+into a vector, truth values: var c = new haxe.ds.Vector<Bool>(2); c.set(0, %); | [Std.string(c.get(0)), Std.string(c.get(1))]
+into a vector by brackets, whole numbers: var c = new haxe.ds.Vector<Int>(2); var r = Std.string(c[0] = %); | [r, Std.string(c[0]), Std.string(c[1])]
+into a vector by brackets, parts: var c = new haxe.ds.Vector<Float>(2); var r = Std.string(c[0] = %); | [r, Std.string(c[0]), Std.string(c[1])]
+into a vector by brackets, truth values: var c = new haxe.ds.Vector<Bool>(2); var r = Std.string(c[0] = %); | [r, Std.string(c[0]), Std.string(c[1])]
+into an abstract written out, whole numbers: var c = new Stock<Int>(); c.put("b", %); | [Std.string(c.read("b")), Std.string(c.read("z"))]
+into an abstract written out, parts: var c = new Stock<Float>(); c.put("b", %); | [Std.string(c.read("b")), Std.string(c.read("z"))]
+into an abstract written out, truth values: var c = new Stock<Bool>(); c.put("b", %); | [Std.string(c.read("b")), Std.string(c.read("z"))]
+into an abstract written out by brackets, whole numbers: var c = new Stock<Int>(); var r = Std.string(c["b"] = %); | [r, Std.string(c["b"]), Std.string(c["z"])]
+into an abstract written out by brackets, parts: var c = new Stock<Float>(); var r = Std.string(c["b"] = %); | [r, Std.string(c["b"]), Std.string(c["z"])]
+into an abstract written out by brackets, truth values: var c = new Stock<Bool>(); var r = Std.string(c["b"] = %); | [r, Std.string(c["b"]), Std.string(c["z"])]
+into an abstract with functions, whole numbers: var c = new Store<Int>(); c.put("b", %); | [Std.string(c.read("b")), Std.string(c.read("z"))]
+into an abstract with functions, parts: var c = new Store<Float>(); c.put("b", %); | [Std.string(c.read("b")), Std.string(c.read("z"))]
+into an abstract with functions, truth values: var c = new Store<Bool>(); c.put("b", %); | [Std.string(c.read("b")), Std.string(c.read("z"))]
+into an abstract with functions by brackets, whole numbers: var c = new Store<Int>(); var r = Std.string(c["b"] = %); | [r, Std.string(c["b"]), Std.string(c["z"])]
+into an abstract with functions by brackets, parts: var c = new Store<Float>(); var r = Std.string(c["b"] = %); | [r, Std.string(c["b"]), Std.string(c["z"])]
+into an abstract with functions by brackets, truth values: var c = new Store<Bool>(); var r = Std.string(c["b"] = %); | [r, Std.string(c["b"]), Std.string(c["z"])]
+into an abstract with an operator, whole numbers: var c = new Shelf<Int>(); var r = Std.string(c["b"] = %); | [r, Std.string(c["b"]), Std.string(c["z"])]
+into an abstract with an operator, parts: var c = new Shelf<Float>(); var r = Std.string(c["b"] = %); | [r, Std.string(c["b"]), Std.string(c["z"])]
+into an abstract with an operator, truth values: var c = new Shelf<Bool>(); var r = Std.string(c["b"] = %); | [r, Std.string(c["b"]), Std.string(c["z"])]
+
+-- refused
+into a tree, truth values / into a map of objects, truth values / into a map of values of an enum, truth values / into a map of numbers, truth values / into a map of texts, truth values / into a structure by names, truth values / into a structure by names and brackets, truth values / into a hash map, truth values / into a hash map by brackets, truth values / into a stack, truth values / into a linked list, truth values / into a linked list from its end, truth values / into a vector, truth values / into a vector by brackets, truth values / into an abstract written out, truth values / into an abstract written out by brackets, truth values / into an abstract with functions, truth values / into an abstract with functions by brackets, truth values / into an abstract with an operator, truth values: null in a choice, null in an if, one that may be null, one that may be null in a choice, one that may be null filled in by itself, a part in a choice
+
+-- unasked
+into a tree, truth values / into a map of objects, truth values / into a map of values of an enum, truth values / into a map of numbers, truth values / into a map of texts, truth values / into a structure by names, truth values / into a structure by names and brackets, truth values / into a hash map, truth values / into a hash map by brackets, truth values / into a stack, truth values / into a linked list, truth values / into a linked list from its end, truth values / into a vector, truth values / into a vector by brackets, truth values / into an abstract written out, truth values / into an abstract written out by brackets, truth values / into an abstract with functions, truth values / into an abstract with functions by brackets, truth values / into an abstract with an operator, truth values: a part, a part by a cast, a number

@@ -64,7 +64,7 @@ class ScriptedAbstractValue extends AbstractValue {
 	 *         parameter its own one is declared over where that is so.
 	 */
 	public function inner():Dynamic {
-		if (given != null) {
+		if (given != null && __a != null) {
 			var under:Null<ScriptedAbstractValue> = below();
 			if (under != null)
 				return under;

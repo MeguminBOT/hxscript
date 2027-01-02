@@ -1255,7 +1255,7 @@ class Calls {
 				kind = given.kind;
 			if (read != null)
 				read.push(given);
-			Types.inferMore(param.kind, given.kind, known, bound, body.access.kindIn);
+			Types.inferMore(param.opt ? KNull(param.kind) : param.kind, given.kind, known, bound, body.access.kindIn);
 			if (isSeeking && at == 0 && Types.isAnything(given.kind))
 				terms.push(body.convert.open(given));
 			else

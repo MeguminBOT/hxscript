@@ -1,0 +1,56 @@
+import haxe.Int64;
+import twins.released.Wraps;
+
+-- before
+var dn:Dynamic = null;
+
+-- expressions
+over a whole number: Wrap<Int>
+over a number: Wrap<Float>
+over a truth value: Wrap<Bool>
+over a long number: Wrap<Int64>
+over a text: Wrap<String>
+over one over a whole number: WrapOver<Int>
+over one over a long number: WrapOver<Int64>
+given one of its own: Wrap<Wrap<Int>>
+given an abstract over a number: Wrap<WrapSmall>
+by another name: WrapWhole
+by another name with a type parameter: WrapOf<Int>
+one that may be null: Null<Wrap<Int>>
+one that may be null by another name: WrapUnsure
+given one that may be null: Wrap<Null<Int>>
+given a long one that may be null: Wrap<Null<Int64>>
+over what may be null: WrapMaybe<Int>
+over a long one that may be null: WrapMaybe<Int64>
+of a long number: WrapLong
+of a long number that may be null: Null<WrapLong>
+
+-- places
+a variable: var x:% = dn; | x
+a variable, whether it is there: var x:% = dn; | (x : Dynamic) == null
+a variable, in a text: var x:% = dn; | 'n' + x
+a variable, by a cast: var x:% = cast null; | x
+a variable, by a cast of something out of Dynamic: var x:% = cast dn; | x
+a variable, set later: var x:% = dn; x = dn; | x
+a variable, filled by another one: var x:% = dn; var y:% = x; | y
+a function, what it answers: function give(d:Dynamic):% return d; | give(dn)
+a function, what it is given: function take(v:%):String return Std.string(v); | take(dn)
+a function, what it may be given: function take(?v:%):String return Std.string(v); | [take(dn), take()].join(' ')
+a list, pushed: var l:Array<%> = []; l.push(dn); | l[0]
+a list, written down: var l:Array<%> = [dn]; | l[0]
+a list, behind its end: var l:Array<%> = []; | l[3]
+a list, a gap: var l:Array<%> = []; l[3] = dn; | l[1]
+a list, in a loop: var s = ''; var l:Array<%> = [dn]; for (x in l) s += x; | s
+a map, by its key: var m:Map<String, %> = []; m['a'] = dn; | m['a']
+a map, what it has not: var m:Map<String, %> = []; | m['b']
+a map, in a loop: var s = ''; var m:Map<String, %> = []; m['a'] = dn; for (x in m) s += x; | s
+a structure, a part: var b:{a:%} = {a: dn}; | b.a
+a structure, a part it leaves out: var b:{?a:%} = {}; | b.a
+a vector, never set: var c = new haxe.ds.Vector<%>(2); | c[0]
+an object with a type parameter, never set: new WrapHolder<%>().v
+an object with a type parameter, set: new WrapHolder<%>().put(dn).v
+an object with a type parameter, given back: new WrapHolder<%>().put(dn).get()
+what its functions give, written out: var x:% = dn; | x.same()
+what its functions give, written out and in a text: var x:% = dn; | 'n' + x.same()
+what its functions give, called: var x:% = dn; | x.given()
+what its functions give, whether it is there: var x:% = dn; | x.lacks()

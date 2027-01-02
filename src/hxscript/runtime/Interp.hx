@@ -3441,7 +3441,7 @@ class Interp {
 			case CTPath(['Null'], [inner]) | CTParent(inner) | CTOpt(inner): elementType(inner);
 			case CTPath(['Array'] | ['List'] | ['Iterable'] | ['Iterator'], [inner]): inner;
 			case CTPath(['haxe', 'ds', 'List' | 'Vector' | 'GenericStack'] | ['haxe', 'Rest'] | ['Rest'], [inner]): inner;
-			case CTPath(['Map'] | ['haxe', 'ds', 'Map'], [_, inner]): inner;
+			case CTPath(['Map'] | ['haxe', 'ds', 'Map' | 'ObjectMap' | 'EnumValueMap' | 'BalancedTree'], [_, inner]): inner;
 			case CTPath(['haxe', 'ds', 'StringMap'] | ['haxe', 'ds', 'IntMap'] | ['StringMap'] | ['IntMap'], [inner]): inner;
 			case _: null;
 		}
@@ -3619,31 +3619,50 @@ class Interp {
 			return null;
 
 		return switch (absolute(t)) {
-			case CTPath(_, params): params;
+			case CTPath(['Null'], [CTPath(_, params)]) | CTPath(_, params): params;
 			case _: null;
 		}
 	}
 
 	/** @return What null is where a type is declared: 0 or false for a number, a truth value and an abstract over one, in its box. Else null. */
 	function emptyOf(t:Null<CType>):Dynamic {
-		return unsetHere(t) ?? (t == null || t.match(CTPath(['Null'], _) | CTOpt(_)) ? null : (abstractNamed(t)?.empty() : Dynamic));
+		return unsetHere(t) ?? (t == null ? null : (emptied(t) : Dynamic));
 	}
 
-	/** @return A null in the box of the abstract a type names, whose methods can be called on it. */
-	function nullOf(t:CType):Dynamic {
+	/** @return The same in the box of the abstract a type names, itself or by a typedef, for what is given there for its type parameters. */
+	function emptied(t:CType):Null<ScriptedAbstractValue> {
 		return switch (t) {
-			case CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner):
-				nullOf(inner);
+			case CTParent(inner) | CTNamed(_, inner):
+				emptied(inner);
+			case CTPath(['Dynamic'] | ['Array'] | ['String'] | ['Map'] | ['Null'], _):
+				null;
 			case CTPath(path, _):
-				var named:Dynamic = typeNamed(path.length == 1 ? path[0] : path.join('.'));
-				if (named is ScriptedAbstract)
-					!isReady(cast named) ? null : (cast named : ScriptedAbstract).empty() ?? (cast named : ScriptedAbstract).boxOf(null);
-				else if (named is ScriptedTypedef && (cast named : ScriptedTypedef).stands != null)
-					(cast named : ScriptedTypedef).checker.nullOf((cast named : ScriptedTypedef).stands);
+				var full:Null<CType> = behind(t);
+				var named:Dynamic = full == null ? typeNamed(path.length == 1 ? path[0] : path.join('.')) : null;
+				if (full != null)
+					emptied(full);
+				else if (named is ScriptedAbstract && isReady(cast named))
+					(cast named : ScriptedAbstract).empty(givenIn(t, cast named));
 				else
 					null;
 			case _:
 				null;
+		}
+	}
+
+	/**
+	 * @return A null in the box of the abstract a type names, whose methods can be called on it. Where null is among the values, it
+	 *         stays null in those of an abstract that is declared over its type parameter, and is 0 or false in all others.
+	 */
+	function nullOf(t:CType):Dynamic {
+		return switch (t) {
+			case CTPath(['Null'], [inner]) | CTOpt(inner):
+				abstractNamed(inner)?.empty(null) ?? madeOf(null, inner);
+			case CTParent(inner) | CTNamed(_, inner):
+				nullOf(inner);
+			case _:
+				var full:Null<CType> = behind(t);
+				full == null ? emptied(t) ?? madeOf(null, t) : nullOf(full);
 		}
 	}
 
@@ -4300,7 +4319,7 @@ class Interp {
 				v = handedInto(asDeclared(v, held, e2), held);
 			if (v is ScriptedClass && isClassType(held))
 				v = Lending.given(v);
-			if (v == null || held == null && !(arr is AbstractValue) && isChanging(v, e2))
+			if (v == null || held == null && (arr is AbstractValue ? isReleased(e2) : isChanging(v, e2)))
 				v = firmed(v, e2, false, !(arr is Array));
 		}
 		reassigned = null;
@@ -4650,7 +4669,7 @@ class Interp {
 				var from:Null<{index:Expr, owner:Dynamic, key:Dynamic}> = elementOf;
 				var read:Dynamic = obj == null ? aloneIn(e, f, 'get_$f') : null;
 				var written:Dynamic = obj == null ? aloneIn(e, f, 'set_$f') : null;
-				v = placed(read == null ? get(obj, f) : ask(null, read, [null]), e1, obj);
+				v = asParameter(placed(read == null ? get(obj, f) : ask(null, read, [null]), e1, obj), e1);
 				if (v is AbstractValue) {
 					var changed:Dynamic = operateOn(op, e1, v, e2);
 					if (changed != undeclared)
@@ -4667,12 +4686,7 @@ class Interp {
 			case EArray(e, at):
 				var arr:Dynamic = expr(e) ?? absentIn(e, null, '[]');
 				var index:Dynamic = keyOf(at, e, arr);
-				v = readFrom(arr, index, e, at);
-				#if target.static
-				if (v == null && arr is Array)
-					v = outside(e, at, arr, index);
-				#end
-				v = placed(v, e1, arr);
+				v = placed(elementAs(readFrom(arr, index, e, at), e, at, arr, index), e1, arr);
 				if (v is AbstractValue) {
 					elementOf = {index: at, owner: arr, key: index};
 					var changed:Dynamic = operateOn(op, e1, v, e2);
@@ -5598,11 +5612,7 @@ class Interp {
 
 	/** @return What a list of values of a type has where nothing was put. */
 	function gapFor(t:CType):Gap {
-		if (t.match(CTPath(['Null'], _) | CTOpt(_)))
-			return GNull;
-		if (TypeParams.isName(t) || t.match(CTPath(['Dynamic'], [])))
-			return GShown;
-		return Gaps.of(unsetHere(t) ?? (isAbstractType(t) ? AbstractTools.underlying(nullOf(t)) : null));
+		return TypeParams.isName(t) || t.match(CTPath(['Dynamic'], [])) ? GShown : Gaps.of(AbstractTools.underlying(emptyOf(t)));
 	}
 
 	/**
@@ -5664,6 +5674,23 @@ class Interp {
 		return TypeParams.filled(t, names, given);
 	}
 	#end
+
+	/**
+	 * @param v What something has at an index or a key.
+	 * @param owner What has it, as it is written.
+	 * @param index The index or the key, as it is written.
+	 * @param held What has it.
+	 * @param at The index or the key.
+	 * @return What a script reads there: what a list has where nothing was put, and what a type parameter stands for.
+	 */
+	inline function elementAs(v:Dynamic, owner:Expr, index:Expr, held:Dynamic, at:Dynamic):Dynamic {
+		#if target.static
+		return v == null ? (held is Array ? outside(owner, index, held, at) : null)
+			: TypeParams.any && mayStandForMore(v) ? standingFor(v, siteOf(index, owner), owner, 1) : v;
+		#else
+		return v;
+		#end
+	}
 
 	/** @return What a script reads from a list at an index where that has null, which stays where it was put there. */
 	@:noinline function outside(owner:Expr, index:Expr, list:Array<Dynamic>, at:Dynamic):Dynamic {
@@ -5956,7 +5983,7 @@ class Interp {
 				var obj:Dynamic = owning(expr(e)) ?? absentIn(e, f, '.');
 				var read:Dynamic = obj == null ? aloneIn(e, f, 'get_$f') : null;
 				var written:Dynamic = obj == null ? aloneIn(e, f, 'set_$f') : null;
-				var v:Dynamic = orAbsent(placed(read == null ? get(obj, f) : ask(null, read, [null]), target, obj), target);
+				var v:Dynamic = orAbsent(asParameter(placed(read == null ? get(obj, f) : ask(null, read, [null]), target, obj), target), target);
 				if (v is AbstractValue)
 					return stepAbstract(target, v, prefix, delta);
 				reassigned = null;
@@ -5968,11 +5995,7 @@ class Interp {
 			case EArray(e, at):
 				var arr:Dynamic = expr(e) ?? absentIn(e, null, '[]');
 				var index:Dynamic = keyOf(at, e, arr);
-				var held:Dynamic = readFrom(arr, index, e, at);
-				#if target.static
-				if (held == null && arr is Array)
-					held = outside(e, at, arr, index);
-				#end
+				var held:Dynamic = elementAs(readFrom(arr, index, e, at), e, at, arr, index);
 				var v:Dynamic = orAbsent(placed(held, target, arr), target);
 				if (v is AbstractValue) {
 					fillGap(e, at, arr, index, v);
@@ -9455,11 +9478,16 @@ class Interp {
 	 *         there: 0 or false in the place of null.
 	 */
 	inline function asParameter(v:Dynamic, from:Expr):Dynamic {
-		return TypeParams.any && (v == null || Numbers.kind(v) == Numbers.FLOAT) ? standingFor(v, siteOf(from, from), from, 0) : v;
+		return TypeParams.any && mayStandForMore(v) ? standingFor(v, siteOf(from, from), from, 0) : v;
+	}
+
+	/** @return Whether it is null, a number with a part or a list, which are something else where a type parameter stands for a number or a truth value. */
+	static inline function mayStandForMore(v:Dynamic):Bool {
+		return v == null || Numbers.kind(v) == Numbers.FLOAT || #if hl v is hl.types.ArrayDyn #else v is Array #end;
 	}
 
 	/**
-	 * @param v Null, or a number with a part.
+	 * @param v Null, a number with a part or a list.
 	 * @param place Where it is kept what these become.
 	 * @param from Something as it is written.
 	 * @param out How many steps out of that the expression is that gave it.
@@ -9471,13 +9499,23 @@ class Interp {
 			var at:Null<Spot> = Config.typedMode ? placeOf(from) : null;
 			if (at != null) {
 				at = at.out(out);
-				place.gives = telling(at).firmRead(at);
+				var by:Origin = telling(at);
+				place.gives = by.firmRead(at);
+				if (place.gives == null) {
+					place.gives = by.firmList(at);
+					place.isListed = place.gives != null;
+				}
 			}
 			place.isRead = true;
 		}
-		if (v == null)
-			return place.gives == null ? null : emptyOf(place.gives);
-		return isIntType(place.gives) ? Numbers.toInt(v) : v;
+		if (place.gives == null)
+			return v;
+		if (place.isListed) {
+			if (v is Array)
+				Gaps.close(v, emptyOf(place.gives), isIntType(place.gives));
+			return v;
+		}
+		return v == null ? emptyOf(place.gives) : Numbers.kind(v) == Numbers.FLOAT && isIntType(place.gives) ? Numbers.toInt(v) : v;
 		#else
 		return v;
 		#end
@@ -9892,15 +9930,8 @@ class Interp {
 		return #if !target.static [] #else switch (t) {
 			case CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner): blankOf(inner);
 			case CTPath(path, [element]) if (typeNamed(path.join('.')) == hxscript.lib.stdlib.Abstracts.resolve('haxe.ds.Vector')):
-				switch (element) {
-					case CTPath(['Int' | 'UInt'], _): [0];
-					case CTPath(['Float' | 'Single'], _): [0.0];
-					case CTPath(['Bool'], _): [false];
-					case CTPath(['Null'], _): [];
-					case _:
-						var blank:Null<AbstractValue> = nullOf(element);
-						blank == null || AbstractTools.underlying(blank) == null ? [] : [blank];
-				}
+				var blank:Dynamic = emptyOf(element);
+				blank == null ? [] : [blank];
 			case _: [];
 		} #end;
 	}
@@ -10229,8 +10260,9 @@ class Interp {
 
 		if (obj is Array || obj is IMap || obj is List)
 			return asGiven(ofElements(owner, obj, f, args), callee, obj, learned);
-		if ((obj is AbstractValue || obj is haxe.ds.GenericStack) && taken.exists(f) && taken.get(f) < params.length && args[taken.get(f)] == null)
-			args[taken.get(f)] = firmed(null, params[taken.get(f)]);
+		var at:Null<Int> = obj is AbstractValue || obj is haxe.ds.GenericStack ? taken.get(f) : null;
+		if (at != null && at < params.length && (args[at] == null || obj is haxe.ds.GenericStack && isChanging(args[at], params[at])))
+			args[at] = firmed(args[at], params[at]);
 
 		#if (hxscript_cppia || hxscript_hl)
 		if (Shapes.any && environment != null && environment.substituting && AbstractTools.isStructure(obj)) {
@@ -10749,11 +10781,7 @@ class Interp {
 		arr ??= absentIn(owner, null, '[]');
 
 		var key:Dynamic = keyOf(index, owner, arr);
-		var v:Dynamic = readFrom(arr, key, owner, index);
-		#if target.static
-		if (v == null && arr is Array)
-			v = outside(owner, index, arr, key);
-		#end
+		var v:Dynamic = elementAs(readFrom(arr, key, owner, index), owner, index, arr, key);
 
 		if (v != null && !(v is AbstractValue)) {
 			var t:Null<CType> = heldType(owner, arr);
@@ -13084,7 +13112,7 @@ class Interp {
 						ready(named);
 
 					if (e == null)
-						return named.empty();
+						return emptied(type);
 					var given:Null<Array<CType>> = givenIn(type, named);
 					var made:ScriptedAbstractValue = null;
 					var from:Null<CType> = named.isMade() || named.isChoosing() ? sourceType(type) : null;

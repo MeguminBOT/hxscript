@@ -121,7 +121,7 @@ class Access {
 		var place:Place = placeOf(target);
 		body.at = from;
 		place.hold();
-		var now:Term = present(place);
+		var now:Term = body.asParameter(target, present(place));
 
 		if (op == '??')
 			return fillIn(place, now, e);
@@ -181,7 +181,7 @@ class Access {
 		body.at = from;
 		place.hold();
 
-		var now:Term = present(place);
+		var now:Term = body.asParameter(target, present(place));
 		if (Types.isAbstract(now.kind)) {
 			var made:Null<Term> = body.abstracts.step(place, now, isPrefix, by, isDropped);
 			if (made != null)

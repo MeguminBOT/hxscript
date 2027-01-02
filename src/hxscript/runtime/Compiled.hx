@@ -334,6 +334,13 @@ class Compiled {
 		return v == null ? none : v;
 	}
 
+	/** @return A list with what a type parameter stands for that it was made with, see `Gaps.close`. */
+	public static function closed(v:Dynamic, blank:Dynamic, isWhole:Bool):Dynamic {
+		if (v is Array)
+			Gaps.close(v, blank, isWhole);
+		return v;
+	}
+
 	/** @return The value, which has to be a map. */
 	public static function mapped(v:Dynamic):Dynamic {
 		return v == null || v is IMap ? v : wrong(v, 'Map');

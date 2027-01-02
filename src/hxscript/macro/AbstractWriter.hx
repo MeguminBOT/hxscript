@@ -574,8 +574,8 @@ class AbstractWriter {
 			return access(field, false) + 'function new$taken this = cast $call;';
 
 		var own:Array<String> = [for (param in field.params) if (!Lambda.exists(type.params, other -> other.name == param.name)) param.name];
-		var head:String = marked(field.meta, MARKS) + access(field, !shape.isAsked) + 'function ${field.name}' + (own.length == 0 ? '' : '<' + own.join(', ') + '>')
-			+ taken + ':' + spell(shape.ret);
+		var head:String = marked(field.meta, MARKS) + access(field, !shape.isAsked) + (field.kind.match(FMethod(MethInline)) ? 'inline ' : '')
+			+ 'function ${field.name}' + (own.length == 0 ? '' : '<' + own.join(', ') + '>') + taken + ':' + spell(shape.ret);
 		var isVoid:Bool = isVoid(shape.ret);
 
 		if (shape.isChanging)

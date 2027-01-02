@@ -185,18 +185,18 @@ abstract EnumFlags<T>(Int) {
 abstract Rest<T>(Array<T>) {
 	public var length(get, never):Int;
 	function get_length():Int return this.length;
-	@:from public static function of(array:Array<T>):Rest return new Rest(array);
+	@:from public static inline function of<T>(array:Array<T>):Rest<T> return new Rest(array);
 	function new(array:Array<T>):Void this = array;
-	@:arrayAccess function get(index:Int):T return this[index];
-	@:to public function toArray():Array<T> return this.copy();
+	@:arrayAccess inline function get(index:Int):T return this[index];
+	@:to public inline function toArray():Array<T> return this.copy();
 	public function iterator():Iterator<T> return this.iterator();
 	public function keyValueIterator():KeyValueIterator<Int, T> return this.keyValueIterator();
-	public function append(item:T):Rest {
+	public function append(item:T):Rest<T> {
 		var result = this.copy();
 		result.push(item);
 		return new Rest(result);
 	}
-	public function prepend(item:T):Rest {
+	public function prepend(item:T):Rest<T> {
 		var result = this.copy();
 		result.unshift(item);
 		return new Rest(result);
@@ -207,12 +207,12 @@ abstract Rest<T>(Array<T>) {
 	static inline var HASH_MAP:String = 'package haxe.ds;
 abstract HashMap<K, V>(Dynamic) {
 	public function new() this = __host.create();
-	@:arrayAccess public function set(k:K, v:V):Void __host.set(this, k.hashCode(), k, v);
-	@:arrayAccess public function get(k:K):V return __host.get(this, k.hashCode());
+	@:arrayAccess public inline function set(k:K, v:V):Void __host.set(this, k.hashCode(), k, v);
+	@:arrayAccess public inline function get(k:K):Null<V> return __host.get(this, k.hashCode());
 	public function exists(k:K):Bool return __host.exists(this, k.hashCode());
 	public function remove(k:K):Bool return __host.remove(this, k.hashCode());
 	public function keys():Iterator<K> return __host.keys(this);
-	public function copy():HashMap return __host.copy(this);
+	public function copy():HashMap<K, V> return __host.copy(this);
 	public function iterator():Iterator<V> return __host.values(this);
 	public function keyValueIterator():KeyValueIterator<K, V> return __host.pairs(this);
 	public function clear():Void __host.clear(this);
@@ -223,9 +223,9 @@ abstract Vector<T>(Dynamic) {
 	public function new(length:Int, ?defaultValue:T) this = __host.create(length, defaultValue);
 	public var length(get, never):Int;
 	function get_length():Int return __host.length(this);
-	@:op([]) public function get(index:Int):T return __host.get(this, index);
-	@:op([]) public function set(index:Int, val:T):T return __host.set(this, index, val);
-	public function fill(value:T):Void __host.fill(this, value);
+	@:op([]) public inline function get(index:Int):T return __host.get(this, index);
+	@:op([]) public inline function set(index:Int, val:T):T return __host.set(this, index, val);
+	public inline function fill(value:T):Void __host.fill(this, value);
 	public static function blit<T>(src:Vector<T>, srcPos:Int, dest:Vector<T>, destPos:Int, len:Int):Void __host.blit(src, srcPos, dest, destPos, len);
 	public function toArray():Array<T> return __host.toArray(this);
 	public function toData():Dynamic return this;

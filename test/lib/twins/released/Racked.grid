@@ -1,0 +1,85 @@
+import twins.released.Racks;
+
+-- before
+var yes = true;
+var dn:Dynamic = null;
+var d2:Dynamic = 2.5;
+
+-- expressions
+a method: new Rack<Int>(dn).all()
+a method, a part: new Rack<Int>(d2).all()
+a field: new Rack<Int>(dn).list
+a field, a part: new Rack<Int>(d2).list
+a property: new Rack<Int>(dn).seen
+a property, a part: new Rack<Int>(d2).seen
+a row: new Rack<Int>(dn).rows[0]
+a row, a part: new Rack<Int>(d2).rows[0]
+a row by a method: new Rack<Int>(dn).table()[0]
+a row by a method, a part: new Rack<Int>(d2).table()[0]
+the last row: new Rack<Int>(dn).rows.pop()
+the last row, a part: new Rack<Int>(d2).rows.pop()
+a map: new Rack<Int>(dn).byName['a']
+a map, a part: new Rack<Int>(d2).byName['a']
+a structure: new Rack<Int>(dn).packed.list
+a structure, a part: new Rack<Int>(d2).packed.list
+a structure by a method: new Rack<Int>(dn).pack().list
+a structure by a method, a part: new Rack<Int>(d2).pack().list
+a field of a field: new Rack<Int>(dn).inner.list
+a field of a field, a part: new Rack<Int>(d2).inner.list
+an object in a list: [new Rack<Int>(dn)][0].list
+an object in a list, a part: [new Rack<Int>(d2)][0].list
+a function: Rack.listed(1, dn)
+a function, a part: Rack.listed(1, d2)
+a function told by its type: (Rack.plain(dn) : Array<Int>)
+a function told by its type, a part: (Rack.plain(d2) : Array<Int>)
+a class that tells: new RackOfNumbers(dn).own()
+a class that tells, a part: new RackOfNumbers(d2).own()
+a class that tells, from outside: new RackOfNumbers(dn).list
+a class that tells, from outside, a part: new RackOfNumbers(d2).list
+what a pattern takes: (switch (new Rack<Int>(dn).slot()) { case Filled(l): l; case Free: null; })
+what a pattern takes, a part: (switch (new Rack<Int>(d2).slot()) { case Filled(l): l; case Free: null; })
+a choice: (yes ? new Rack<Int>(dn).list : [])
+a choice, a part: (yes ? new Rack<Int>(d2).list : [])
+what a function hands on: RackHands.given(new Rack<Int>(dn).list)
+what a function hands on, a part: RackHands.given(new Rack<Int>(d2).list)
+
+-- places
+by its index: %[0]
+by its index, kept first: var l = %; | l[0]
+by its index, kept by its type: var l:Array<Int> = %; | l[0]
+by its index, kept in a field: RackHands.kept = %; | RackHands.kept[0]
+by its index, from a function: function of() return %; | of()[0]
+in a loop: var s = ''; for (x in %) s += Std.string(x) + ','; | s
+in a loop over pairs: var s = ''; for (i => x in %) s += i + ':' + Std.string(x); | s
+in a loop, kept first: var s = ''; var l = %; for (x in l) s += Std.string(x) + ','; | s
+popped: %.pop()
+shifted: %.shift()
+of a copy: %.copy()[0]
+of a part: %.slice(0)[0]
+of a longer one: %.concat([])[0]
+handed to a function: %.map(x -> x)[0]
+handed to a function that tells: %.map(x -> Std.string(x))[0]
+handed to a function with a type: %.map((x:Int) -> x)[0]
+filtered: %.filter(x -> true)[0]
+by its iterator: %.iterator().next()
+in a comprehension: [for (x in %) x][0]
+put into a variable of its type: var n:Int = %[0]; | n
+reckoned with: %[0] * 2
+changed: var l = %; l[0] += 1; | l[0]
+counted: var l = %; l[0]++; | l[0]
+in a text: 'n' + %[0]
+the whole: %
+the whole, kept first: var l = %; | l
+joined: %.join(',')
+given to a function: RackHands.shown(%[0])
+the whole given to a function: RackHands.first(%)
+looked for: %.indexOf(2)
+looked for a nought: %.indexOf(0)
+compared: %[0] == 2
+compared with a nought: %[0] == 0
+more than a nought: %[0] > 0
+by Lambda: Lambda.fold(%, (x, s:String) -> s + x, '')
+by Lambda, counted: Lambda.count(%, x -> x == 2)
+sorted: var l = %; l.sort((a, b) -> a - b); | l[0]
+spread: RackHands.rest(...%)
+by a pattern: switch (%) { case [x]: Std.string(x); case _: 'other'; }

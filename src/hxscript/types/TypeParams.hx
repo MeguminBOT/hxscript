@@ -381,6 +381,7 @@ class TypeParams {
 			case [CTPath(['Dynamic'], [CTNamed(name, _)]), CTPath(['Null'], [_])] if (isWhole && names.contains(name)):
 				given[names.indexOf(name)] ??= t;
 				true;
+			case [CTPath(['Null'], [inner]) | CTOpt(inner), CTPath(['Null'], [held]) | CTOpt(held)]: compare(inner, held, names, given, isBare, isWhole);
 			case [CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner), _] if (!open.match(CTPath(['Dynamic'], _))): compare(inner, t, names, given, isBare, isWhole);
 			case [_, CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner)]: compare(open, inner, names, given, isBare, isWhole);
 			case [_, CTPath(['Dynamic'], _)] if (!isBare || !mentions(t)): false;

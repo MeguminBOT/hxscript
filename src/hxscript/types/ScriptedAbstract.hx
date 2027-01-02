@@ -115,8 +115,11 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 		return name == 'Int64' && Abstracts.owns(this);
 	}
 
-	/** Whether what it holds for null is being looked for, which one declared over itself asks for again. */
-	var isEmptying:Bool = false;
+	/** How often what it holds for null is being looked for, which one declared over itself asks for without end. */
+	var emptying:Int = 0;
+
+	/** How often that is done, for one that is given another of itself: `Crate<Crate<Int>>`. */
+	static inline var DEEPEST:Int = 16;
 
 	#if (hxscript_cppia || hxscript_hl)
 	/** Which of its functions may put another value in the place of the one they are called on. */
@@ -671,16 +674,19 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 		}
 	}
 
-	/** @return What null is where this abstract is declared: 0 or false in its box over a type that cannot hold null. */
-	public function empty():Null<ScriptedAbstractValue> {
+	/**
+	 * @param given What is given for the type parameters, with full paths, or null.
+	 * @return What null is where this abstract is declared: 0 or false in its box over a type that cannot hold null.
+	 */
+	public function empty(given:Null<Array<CType>>):Null<ScriptedAbstractValue> {
 		#if target.static
-		if (isEmptying)
+		if (emptying == DEEPEST)
 			return null;
-		isEmptying = true;
-		var held:Dynamic = isLong ? Numbers.toLong(null) : AbstractTools.underlying(impl.interp.emptyOf(underlying));
-		isEmptying = false;
+		emptying++;
+		var held:Dynamic = isLong ? Numbers.toLong(null) : AbstractTools.underlying(impl.interp.emptyOf(given == null ? underlying : beneath(given)));
+		emptying--;
 		if (held != null)
-			return new ScriptedAbstractValue(held, this);
+			return new ScriptedAbstractValue(held, this).give(given);
 		#end
 		return null;
 	}

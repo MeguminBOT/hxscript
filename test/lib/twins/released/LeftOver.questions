@@ -1,0 +1,64 @@
+-- functions
+static var dn:Dynamic = null;
+static var d2:Dynamic = 2.5;
+static function text(...r:Int):String return r.toArray().join(',');
+static function appended(...r:Int):Int { var q = r.append(dn); return q[1]; }
+static function appendedAtOnce(...r:Int):Int return r.append(dn)[1];
+static function prepended(...r:Int):Int { var q = r.prepend(dn); return q[0]; }
+static function partAppended(...r:Int):Int { var q = r.append(d2); return q[1]; }
+static function asList(...r:Int):Null<Int> return r.append(dn).toArray()[1];
+static function walked(...r:Int):String { var s = ''; for (x in r.append(dn)) s += Std.string(x) + ','; return s; }
+static function collected(...r:Int):Array<Int> return [for (x in r.append(d2)) x];
+static function byName(...r:Int):Int { var k = r; return k.append(dn)[k.length]; }
+static function twice(...r:Int):Int { var a = r.append(4).append(dn); return a[r.length + 1]; }
+static function all(...r:Int):Array<Int> return r.append(4).append(dn).toArray();
+static function kept(...r:Int):Int { r.append(dn); return r.length; }
+static function sum(...r:Int):Int { var s = 0; for (x in r) s += x; return s; }
+static function halves(...r:Int):Array<Float> return [for (x in r) x / 2];
+static function byPlaces(...r:Int):Array<Int> return [for (i => x in r) i * x];
+static function pushed(...r:Int):Null<Int> { var l = r.toArray(); l.push(dn); return l[l.length - 1]; }
+static function behind(...r:Int):Int return r[9];
+static function handedOn(...r:Int):String return text(...r.append(dn));
+static function chosen(...r:Int):Int return (dn == null ? r : r.append(1)).length;
+static function none(...r:Int):Int return r.length == 0 ? -1 : r[0];
+static function declared(r:haxe.Rest<Int>):Int { var q = r.append(dn); return q[1]; }
+static function parts(...r:Float):Float return r.append(dn)[1];
+static function wholeAsPart(a:Int, ...r:Float):Float { var q = r.append(a); return q[q.length - 1] / 2; }
+static function truths(...r:Bool):Bool return r.append(dn)[1];
+static function texts(...r:String):String return r.append('z').toArray().join('') + r.prepend('a')[0].length;
+static function objects(...r:{v:Int}):Int return r.append({v: 7})[r.length].v;
+static function anything<T>(...r:T):String { var s = ''; for (x in r.append(r[0])) s += Std.string(x); return s; }
+
+-- added to
+behind the others: appended(1)
+behind the others, read at once: appendedAtOnce(1)
+in front of the others: prepended(1)
+a part: partAppended(1)
+twice: twice(1, 2, 3)
+twice, all of them: all(1, 2)
+by another name: byName(1, 2)
+to one that is declared by its type: declared(...[1])
+to parts: parts(1)
+a whole number to parts: wholeAsPart(3, 1, 2)
+to truth values: truths(true)
+to texts: texts('b', 'c')
+to objects: objects({v: 1}, {v: 2})
+to anything: anything(1, 2)
+to anything, parts: anything(1.5, 2)
+without changing them: kept(1, 2)
+
+-- read
+as a list: asList(1)
+in a loop: walked(1)
+in a list that is made of them: collected(1, 2)
+added up: sum(1, 2, 3)
+halved: halves(1, 2, 3)
+by their places: byPlaces(1, 2, 3)
+in a list something is pushed to: pushed(1)
+behind the last one: behind(1)
+handed on: handedOn(1, 2)
+chosen: chosen(1, 2)
+none: none()
+out of a list: none(...[5, 6])
+by a function of its own: var f = function(...r:Int) return r.append(dn)[1]; | f(1)
+in a variable: var g:haxe.Rest<Int> = [1, 2]; | g.append(dn)[2]
