@@ -564,16 +564,18 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 	 * Boxes a value of something declared `Dynamic`, which only a method made for that converts.
 	 *
 	 * @param v The value.
+	 * @param given What is given for the type parameters, with full paths, or null.
 	 * @return The boxed value.
 	 */
-	public function fromAny(v:Dynamic):ScriptedAbstractValue {
+	public function fromAny(v:Dynamic, ?given:Array<CType>):ScriptedAbstractValue {
 		var way:Null<Way> = wayFromAny();
-		return way == null ? taking(v) : convert(way.by, v);
+		return way == null ? taking(v, given) : convert(way.by, v);
 	}
 
-	/** @return A value out of `Dynamic` boxed as it is, which has to be one of the type underneath. */
-	public function taking(v:Dynamic):ScriptedAbstractValue {
-		return boxOf(underlying == null || v is AbstractValue ? v : isLong ? Numbers.toLong(v) : impl.interp.releasedAs(v, underlying));
+	/** @return A value out of `Dynamic` boxed as it is, which has to be one of the type underneath with what is given there. */
+	public function taking(v:Dynamic, ?given:Array<CType>):ScriptedAbstractValue {
+		return boxOf(underlying == null || v is AbstractValue ? v : isLong ? Numbers.toLong(v) : impl.interp.releasedAs(v, given != null
+			&& Numbers.isConvertible(v) ? beneath(given) : underlying));
 	}
 
 	/** @return How something declared `Dynamic` goes into it, or null when it is taken as it is. */

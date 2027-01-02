@@ -92,11 +92,16 @@ class Clashes {
 			case ECall(callee = {e: EField(owner, f, _)}, args) if (Interp.taken.exists(f) && by.isHolder(at.at(callee).at(owner))):
 				var of:Null<CType> = by.of(at.at(callee).at(owner));
 				var place:Int = Interp.taken.get(f);
-				place < args.length && (f != 'remove' || sortOf(of) != MAP) && isOther(at.at(args[place]), by.held(of));
+				place < args.length && (f != 'remove' || isOfElements(of)) && isOther(at.at(args[place]), by.held(of));
 			case ECall(callee, args) if (args.length > 0): isGivenOther(at, by.of(at.at(callee)), args, isOfScript(at.at(callee)));
 			case EReturn(v) if (v != null): isAnsweringOther(at, v);
 			case _: false;
 		}
+	}
+
+	/** @return Whether something holds no keys, so that an element is what is removed from it. */
+	static function isOfElements(t:Null<CType>):Bool {
+		return Origin.solid(t).match(CTPath(['Array'] | ['haxe', 'ds', 'List' | 'GenericStack'], _));
 	}
 
 	/** @return Whether what is called is a function of a script, and the only one of its name. */

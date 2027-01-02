@@ -27,6 +27,7 @@ static function wholeAsPart(a:Int, ...r:Float):Float { var q = r.append(a); retu
 static function truths(...r:Bool):Bool return r.append(dn)[1];
 static function texts(...r:String):String return r.append('z').toArray().join('') + r.prepend('a')[0].length;
 static function objects(...r:{v:Int}):Int return r.append({v: 7})[r.length].v;
+static function given(...r:Int) return r;
 static function anything<T>(...r:T):String { var s = ''; for (x in r.append(r[0])) s += Std.string(x); return s; }
 
 -- added to
@@ -62,3 +63,12 @@ none: none()
 out of a list: none(...[5, 6])
 by a function of its own: var f = function(...r:Int) return r.append(dn)[1]; | f(1)
 in a variable: var g:haxe.Rest<Int> = [1, 2]; | g.append(dn)[2]
+
+-- of a function that does not say what it gives
+behind the others: given(1, 2).append(dn).toArray()
+behind the others, read: var q = given(1, 2).append(dn); | q[2]
+in front of the others: given(1, 2).prepend(dn).toArray()
+a part: given(1, 2).append(d2).toArray()
+a part in front: given(1, 2).prepend(d2).toArray()
+twice: given(1).append(dn).append(d2).toArray()
+behind its end: given(1)[9]

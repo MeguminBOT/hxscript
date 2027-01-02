@@ -1,0 +1,37 @@
+import haxe.Int64;
+import twins.released.Wraps;
+
+-- before
+var d2:Dynamic = 2.5;
+var dt:Dynamic = true;
+
+-- expressions
+over a whole number: Wrap<Int>
+over a number: Wrap<Float>
+over a truth value: Wrap<Bool>
+over a long number: Wrap<Int64>
+over one over a whole number: WrapOver<Int>
+given an abstract over a number: Wrap<WrapSmall>
+by another name: WrapWhole
+by another name with a type parameter: WrapOf<Int>
+one that may be null: Null<Wrap<Int>>
+given one that may be null: Wrap<Null<Int>>
+over what may be null: WrapMaybe<Int>
+
+-- places
+a part in a variable: var x:% = d2; | x
+a part in a variable, what its function gives: var x:% = d2; | x.given()
+a part in a variable, by a cast: var x:% = cast d2; | x
+a part in a function, what it answers: function give(d:Dynamic):% return d; | give(d2)
+a part in a function, what it is given: function take(v:%):String return Std.string(v); | take(d2)
+a part in a list, pushed: var l:Array<%> = []; l.push(d2); | l[0]
+a part in a list, written down: var l:Array<%> = [d2]; | l[0]
+a part in a map: var m:Map<String, %> = ['a' => d2]; | m['a']
+a part in a structure: var o:{v:%} = {v: d2}; | o.v
+a part in an object: new WrapHolder<%>().put(d2).get()
+a truth value in a variable: var x:% = dt; | x
+a truth value in a variable, by a cast: var x:% = cast dt; | x
+a truth value in a function, what it answers: function give(d:Dynamic):% return d; | give(dt)
+a truth value in a function, what it is given: function take(v:%):String return Std.string(v); | take(dt)
+a truth value in a list: var l:Array<%> = []; l.push(dt); | l[0]
+a truth value in a structure: var o:{v:%} = {v: dt}; | o.v

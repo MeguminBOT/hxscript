@@ -1,0 +1,36 @@
+import haxe.DynamicAccess;
+import haxe.ds.BalancedTree;
+import haxe.ds.EnumValueMap;
+import haxe.ds.GenericStack;
+import haxe.ds.HashMap;
+import haxe.ds.IntMap;
+import haxe.ds.ObjectMap;
+import haxe.ds.StringMap;
+import twins.released.Charts;
+import twins.released.Coins;
+
+-- before
+var dn:Dynamic = null;
+var d2:Dynamic = 2.5;
+var key = new Coded(1);
+
+-- expressions
+null in a variable: (function() { var n = 1; n = dn; return n; })()
+a part in a variable: (function() { var n = 1; n = d2; return n; })()
+null in a list: (function() { var l = [1]; l[0] = dn; return l[0]; })()
+null in an argument: (function(n:Int) return n)(dn)
+null behind a comparison: (function() { var b = true; b = dn; return b; })()
+
+-- places
+out of a tree by its text: var c = new BalancedTree<String, Int>(); c.set('a', 1); var was = c.remove('a'); | [Std.string(was), Std.string(c.exists('a')), Std.string(%)]
+out of a tree by its number: var c = new BalancedTree<Int, String>(); c.set(1, 'a'); var was = c.remove(1); | [Std.string(was), Std.string(c.exists(1)), Std.string(%)]
+out of a map of objects: var c = new ObjectMap<Coded, Int>(); c.set(key, 1); var was = c.remove(key); | [Std.string(was), Std.string(c.exists(key)), Std.string(%)]
+out of a map of values of an enum: var c = new EnumValueMap<Purse, Int>(); c.set(Empty, 1); var was = c.remove(Empty); | [Std.string(was), Std.string(c.exists(Empty)), Std.string(%)]
+out of a map of texts: var c = new StringMap<Int>(); c.set('a', 1); var was = c.remove('a'); | [Std.string(was), Std.string(c.exists('a')), Std.string(%)]
+out of a map of numbers: var c = new IntMap<String>(); c.set(1, 'a'); var was = c.remove(1); | [Std.string(was), Std.string(c.exists(1)), Std.string(%)]
+out of a hash map: var c = new HashMap<Coded, Int>(); c.set(key, 1); var was = c.remove(key); | [Std.string(was), Std.string(c.exists(key)), Std.string(%)]
+out of a map written down: var c = ['a' => 1]; var was = c.remove('a'); | [Std.string(was), Std.string(c.exists('a')), Std.string(%)]
+out of a structure by names: var c:DynamicAccess<Int> = {a: 1}; var was = c.remove('a'); | [Std.string(was), Std.string(c.exists('a')), Std.string(%)]
+out of a stack: var c = new GenericStack<Int>(); c.add(1); var was = c.remove(1); | [Std.string(was), Std.string(c.isEmpty()), Std.string(%)]
+out of a linked list: var c = new List<Int>(); c.add(1); var was = c.remove(1); | [Std.string(was), Std.string(c.isEmpty()), Std.string(%)]
+out of a list: var c = ['a']; var was = c.remove('a'); | [Std.string(was), Std.string(c.length), Std.string(%)]

@@ -35,14 +35,43 @@ jobs:
             os: ubuntu-latest
             runtime: hxcpp hashlink
             judge: true
+          - name: hxcpp suites Windows
+            os: windows-latest
+            runtime: hxcpp
+            suites: cpp
+          - name: hxcpp full dce Linux
+            os: ubuntu-latest
+            runtime: hxcpp
+            suites: cpp-full cpp-checked
+            full: true
+          - name: hxcpp suites Linux
+            os: ubuntu-latest
+            runtime: hxcpp
+            suites: cpp
           - name: hxcpp interpreted Linux
             os: ubuntu-latest
             runtime: hxcpp
             columns: hxcpp-interp
+          - name: hxcpp compiled Linux
+            os: ubuntu-latest
+            runtime: hxcpp
+            columns: hxcpp-cppia hxcpp-cppia-jit
+          - name: hxcpp suites macOS
+            os: macos-latest
+            runtime: hxcpp
+            suites: cpp
+          - name: HashLink suites Linux
+            os: ubuntu-latest
+            runtime: hashlink
+            suites: hl
           - name: HashLink interpreted Linux
             os: ubuntu-latest
             runtime: hashlink
             columns: hl-interp
+          - name: HashLink bytecode Linux
+            os: ubuntu-latest
+            runtime: hashlink
+            columns: hl-bytecode
     steps:
       - uses: actions/checkout@v7
 
@@ -138,3 +167,47 @@ jobs:
             bin_test/*.out
             bin_test/*.log
 
+  steps:
+    if: ${{ contains(github.event.head_commit.message || '', '[part]') }}
+    name: Build steps
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      HXCPP_CPP17: 1
+      HXCPP_COMPILE_THREADS: 4
+    steps:
+      - uses: actions/checkout@v7
+      - uses: krdlab/setup-haxe@18e4b483cfffca2fb8881530bf8a6cec39dac8fb # v2.1.1
+        with:
+          haxe-version: 4.3.7
+      - name: Install libraries
+        run: |
+          haxelib install libhxcpp --quiet
+          haxelib run libhxcpp setup
+          haxelib install lime 8.4.0 --quiet --always --skip-dependencies
+          haxelib install native-desktop 1.2.2 --quiet --always --skip-dependencies
+          haxelib install native-ipc 1.0.0 --quiet --always --skip-dependencies
+          haxelib install StageWebView 1.1.2 --quiet --always --skip-dependencies
+          haxelib install wsproto 1.2.0 --quiet --always --skip-dependencies
+          haxelib install openfl 9.6.0 --quiet --always --skip-dependencies
+          haxelib install flixel 6.2.1 --quiet --always --skip-dependencies
+      - name: Install HashLink
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/hashlink" && cd "$RUNNER_TEMP/hashlink"
+          gh release download 1.16 --repo HaxeFoundation/hashlink -p hashlink-1.16.0-linux-amd64.tar.gz
+          tar -xzf hashlink-1.16.0-linux-amd64.tar.gz
+          hl=$(cd "$(dirname "$(find "$PWD" -name hl.h | head -1)")/.." && pwd)
+          echo "LD_LIBRARY_PATH=$hl:$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
+          echo "HLPATH=$hl" >> "$GITHUB_ENV"
+          echo "$hl" >> "$GITHUB_PATH"
+      - name: Steps
+        run: sh test/steps.sh
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: Build steps
+          path: |
+            bin_test/step-*.log
+            bin_test/results

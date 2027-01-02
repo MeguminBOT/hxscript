@@ -4035,7 +4035,7 @@ class Interp {
 			return v;
 
 		var box:ScriptedAbstractValue = cast was;
-		return isDynamic(e2) ? box.owner.fromAny(v) : box.owner.fromValue(v, box.given);
+		return isDynamic(e2) ? box.owner.fromAny(v, box.given) : box.owner.fromValue(v, box.given);
 	}
 
 	/**
@@ -13118,7 +13118,7 @@ class Interp {
 					var from:Null<CType> = named.isMade() || named.isChoosing() ? sourceType(type) : null;
 					var isAny:Bool = !(e is AbstractValue) && named.isMade() && isFromAny(from);
 					if (isAny || !(e is AbstractValue) && isUnchecked()) {
-						made = isAny || isBareCast() ? named.taking(e) : named.fromAny(e);
+						made = isAny || isBareCast() ? named.taking(e, given) : named.fromAny(e, given);
 					} else if (named.isChoosing()) {
 						made = named.fromValue(e, given, shownBy(e, from), isLiteral());
 					} else {
