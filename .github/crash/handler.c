@@ -28,6 +28,6 @@ static LONG CALLBACK told( EXCEPTION_POINTERS *e ) {
 	return EXCEPTION_CONTINUE_SEARCH;
 }
 
-__attribute__((constructor)) static void listen( void ) {
+__attribute__((constructor)) static void noteViolations( void ) {
 	AddVectoredExceptionHandler(1, told);
 }
