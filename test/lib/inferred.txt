@@ -42,6 +42,7 @@ twins.followed.SettledTruths SettledTruths.between|(Array<Bool>, Bool)->Array<Bo
 twins.followed.SettledTruths SettledTruths.*|Array<Bool> for {insert:(Int, Bool)->Void}|Haxe knows no more of what an argument without a type is given than the function that is called on it, the library knows what it is
 twins.followed.Shared Shared.*|{f:(Null<Float>)->{}} for {f:(Null<Float>)->Void}|an arrow function with nothing in its body answers an empty structure here
 twins.followed.Shared Shared.*|Array<Float> for {push:(Float)->Int}|Haxe knows no more of what an argument without a type is given than the function that is called on it, the library knows what it is
+twins.released.handedKinds.NullToAFunctionThatAnswersIt NullToAFunctionThatAnswersIt.asked 19 x|Dynamic for String|an argument of a function that is given where one that takes something of the type Dynamic is wanted can be anything, Haxe goes by what is done with it first
 twins.told.GivenBefore GivenBefore.aVariableThatBeginsWithIt *|Dynamic for Bool|a variable that begins with something of the type Dynamic can be anything, Haxe goes by what is done with it first
 twins.told.GivenBefore GivenBefore.aVariableThatBeginsWithIt *|Dynamic for Int|a variable that begins with something of the type Dynamic can be anything, Haxe goes by what is done with it first
 twins.told.GivenBefore GivenBefore.aVariableThatBeginsWithIt 63 t|Dynamic for Null<Int>|a variable that begins with something of the type Dynamic can be anything, Haxe goes by what is done with it first

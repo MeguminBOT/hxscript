@@ -4529,7 +4529,7 @@ class Origin {
 				var t:Null<CType> = declaredFrom(callee.at(owner), seen);
 				switch (name) {
 					case 'pop' | 'shift' | 'get': heldFrom(t);
-					case 'toArray': CTPath(['Array'], [heldFrom(t)]);
+					case 'toArray' if (t != null): CTPath(['Array'], [heldFrom(t)]);
 					case _: t;
 				}
 			case _: given(declared(callee));
@@ -4550,8 +4550,8 @@ class Origin {
 		if (isKey)
 			return t == null ? null : step(t, true);
 
-		var own:Null<CType> = Interp.elementType(solid(t)) == null ? ownNamed(of(over)) : null;
-		return own == null ? heldFrom(t) : walkedAs(own, false) ?? t;
+		var walked:Null<CType> = Interp.elementType(solid(t)) == null ? of(over) : null;
+		return walked == null || Interp.elementType(solid(walked)) != null ? heldFrom(t) : walkedAs(ownNamed(walked), false) ?? t;
 	}
 
 	/** @return The same for an argument of a function, as what the function is handed to declares that it gives there. */
