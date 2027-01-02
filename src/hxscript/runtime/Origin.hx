@@ -1623,10 +1623,15 @@ class Origin {
 		var bound:Array<Null<CType>> = given.copy();
 		var hidden:Array<String> = [];
 		var nulled:Array<String> = [];
+		var left:Int = leftAt(by);
 		for (i => arg in args) {
 			var takes:Null<CType> = Interp.takenAt(by, i);
 			if (!TypeParams.mentions(takes))
 				continue;
+			if (i == left && args.length > i + 1 && TypeParams.isName(takes)) {
+				learn(takes, joined([for (j in i...args.length) at.at(args[j])]), names, given, true);
+				break;
+			}
 			if (Spot.isNothing(arg)) {
 				switch (takes) {
 					case CTPath(['Dynamic'], [CTNamed(name, _)]) if (given[names.indexOf(name)] == null): nulled.push(name);
@@ -4631,9 +4636,11 @@ class Origin {
 		}
 	}
 
-	/** @return What a function of a type takes in a place, with the mark of one that may be left out. */
+	/** @return What a function of a type takes in a place, with the mark of one that may be left out, or of all that are left. */
 	static function argumentOf(t:Null<CType>, place:Int):Null<CType> {
+		var left:Int = leftAt(t);
 		return switch (solid(t)) {
+			case CTFun(_, _) if (left != -1 && place >= left): CTPath(['haxe', 'Rest'], [Interp.takenAt(t, place)]);
 			case CTFun(takes, _) if (place >= 0 && place < takes.length && isLeftOut(takes[place])): CTOpt(Interp.takenAt(t, place));
 			case CTFun(_, _) if (place >= 0): Interp.takenAt(t, place);
 			case _: null;
@@ -4646,7 +4653,9 @@ class Origin {
 	 * @return Whether null stays null in that, as it is declared with nothing but a type parameter.
 	 */
 	function isTakenLoosely(callee:Spot, place:Int):Bool {
-		return TypeParams.isName(argumentThere(callee, place));
+		return switch (argumentThere(callee, place)) {
+			case CTPath(['haxe', 'Rest'], [t]) | t: TypeParams.isName(t);
+		}
 	}
 
 	/**
@@ -4690,7 +4699,7 @@ class Origin {
 		var by:Spot = at.out(1);
 		return switch (by.e.e) {
 			case EParent(_) | EMeta(_, _, _): isLeftThere(by);
-			case ENew(path, args): TypeParams.isName(Interp.takenAt(maker(reader.typeNamed(path)), args.indexOf(at.e)));
+			case ENew(path, args): TypeParams.isName(argumentOf(maker(reader.typeNamed(path)), args.indexOf(at.e)));
 			case EBinop('=', target = {e: EField(_, _, _)}, v) if (v == at.e): TypeParams.isName(declared(by.at(target)));
 			case ECall(callee, args) if (callee != at.e):
 				switch (argumentThere(by.at(callee), args.indexOf(at.e))) {
@@ -5449,7 +5458,10 @@ class Origin {
 		} else {
 			gives = full(ret);
 		}
-		return CTFun([for (i => arg in args) arg.opt ? CTOpt(takes[i]) : takes[i]], gives ?? LEFT);
+		return CTFun([
+			for (i => arg in args)
+				arg.rest == true ? CTPath(['haxe', 'Rest'], [takes[i]]) : arg.opt ? CTOpt(takes[i]) : takes[i]
+		], gives ?? LEFT);
 	}
 
 	/** @return The type of what a function answers, by its body. */
@@ -5537,12 +5549,24 @@ class Origin {
 		if (gives.match(CTPath(_, _)) && makesValue(gives) && isConstructor(call))
 			TypeParams.compare(gives, wanted(call, false, true), names, given, false, true);
 		var nulled:Null<Array<Int>> = null;
+		var own:Array<Int> = [];
+		var left:Int = leftAt(type);
 		for (i => arg in args) {
 			if (isBefore && i >= but)
 				break;
-			var takes:Null<CType> = i == but ? null : Interp.takenAt(type, i);
+			if (i == left && args.length > i + 1 && TypeParams.isName(Interp.takenAt(type, i))) {
+				if (given.contains(null))
+					learn(Interp.takenAt(type, i), joined([for (j in i...(isBefore ? but : args.length)) if (j != but) call.at(args[j])]), names, given);
+				break;
+			}
+			var takes:Null<CType> = Interp.takenAt(type, i);
 			if (takes == null || !TypeParams.mentions(takes))
 				continue;
+			if (i == but) {
+				if (arg.e.match(EObject(_) | EArrayDecl(_)))
+					own = toldByItself(takes, call.at(arg), names, given);
+				continue;
+			}
 			if (Spot.isNothing(arg)) {
 				var at:Int = switch (takes) {
 					case CTPath(['Dynamic'], [CTNamed(name, _)]): names.indexOf(name);
@@ -5554,17 +5578,47 @@ class Origin {
 			}
 			TypeParams.compare(takes, writtenIn(arg), names, given, false, true);
 			for (i => one in given)
-				if (isHollow(one))
+				if (isHollow(one) || own.contains(i))
 					given[i] = null;
 			if (!given.contains(null))
 				break;
 			learn(takes, of(call.at(arg)), names, given);
+			for (at in own)
+				given[at] = null;
 		}
 		if (gives != null && given.contains(null) && !isBefore)
 			learnWanted(gives, call, names, given, but < 0 ? null : args[but], but < 0 ? null : Interp.takenAt(type, but));
 		for (at in nulled ?? [])
 			given[at] = given[at] == null ? NOTHING : maybe(given[at]);
 		return TypeParams.filled(t, names, [for (one in given) unbound(one)]);
+	}
+
+	/**
+	 * @param takes The type of an argument, which mentions type parameters.
+	 * @param at The place of a structure or a list as it is written that is given for it.
+	 * @param names The type parameters.
+	 * @param given What the arguments before it tell.
+	 * @return Which of the type parameters that one tells by itself, so that the arguments behind it do not.
+	 */
+	function toldByItself(takes:CType, at:Spot, names:Array<String>, given:Array<Null<CType>>):Array<Int> {
+		var own:Array<Null<CType>> = given.copy();
+		learn(takes, of(at), names, own);
+		return [
+			for (i => one in own)
+				if (given[i] == null && one != null && !isAny(solid(one)) && !isHollow(one)) i
+		];
+	}
+
+	/**
+	 * @param type The type of a function.
+	 * @return Which argument takes all that are left, or -1. Haxe puts those into a list first and each becomes what that holds,
+	 *         which all of them tell together where it is nothing but a type parameter.
+	 */
+	static function leftAt(type:Null<CType>):Int {
+		return switch (solid(type)) {
+			case CTFun(takes, _) if (takes.length > 0 && Interp.isRestType(solid(takes[takes.length - 1]))): takes.length - 1;
+			case _: -1;
+		}
 	}
 
 	/** @return Whether it is a constructor of an enum that is called, and no function that answers a value of one. */
