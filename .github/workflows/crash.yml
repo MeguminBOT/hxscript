@@ -46,12 +46,15 @@ jobs:
           cp "$HL/libhl.dll" .
       - name: Run it
         run: |
+          set +e +o pipefail
           cd bin_test/crash
-          for i in 1 2 3; do ./crash.exe 400 | tail -2; echo "ended with ${PIPESTATUS[0]}"; done
+          for i in 1 2 3; do ./crash.exe 400 > said.txt 2>&1; echo "ended with $?, $(tail -1 said.txt)"; done
       - name: Stack
         run: |
+          set +e +o pipefail
           cd bin_test/crash
-          for i in 1 2 3; do
+          for i in 1 2; do
             echo "######## $i"
-            gdb -q -batch -ex "set disable-randomization off" -ex run -ex "bt 20" -ex "info registers" -ex "x/24i \$pc-60" --args ./crash.exe 400 2>&1 | grep -v "^\[New\|^\[Thread\|^round" | tail -90 | cut -c1-240
+            gdb -q -batch -ex "set disable-randomization off" -ex run -ex "bt 12" -ex "info registers" -ex "x/40i \$pc-120" -ex "info source" -ex "frame 1" -ex "info registers rip rsp rbp" -ex "x/30i \$pc-90" --args ./crash.exe 400 > gdb.txt 2>&1
+            grep -v "^.New\|^.Thread\|^round" gdb.txt | tail -150 | cut -c1-240
           done
