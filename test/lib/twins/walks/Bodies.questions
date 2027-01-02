@@ -1,0 +1,72 @@
+-- functions
+static var calls:String = "";
+static function part():Float { calls += "p"; return 1.5; }
+static function whole():Int { calls += "w"; return 1; }
+static function yes():Bool { calls += "y"; return true; }
+static function says():String { var said = calls + " "; calls = ""; return said; }
+public static function note(what:String):Void calls += what;
+
+-- types
+class Noting { public function new() Bodies.note("N"); }
+
+-- the body begins with a sign
+a minus: var left = 2; var here = 2.5; while (left-- > 0) -here; | says()
+a wave: var left = 2; while (left-- > 0) ~left; | says()
+a not: var left = 2; while (left-- > 0) !yes(); | says()
+one more: var left = 2; var other = 3; while (left-- > 0) ++other; | says() + other
+one less: var left = 2; var other = 3; while (left-- > 0) --other; | says() + other
+
+-- the body begins with a bracket
+a bracket: var left = 2; while (left-- > 0) (part()); | says()
+a bracket and more: var left = 2; while (left-- > 0) (part()) + 1; | says()
+a bracket and a field: var left = 2; var list = [7]; while (left-- > 0) (list).push(left); | says() + list
+a choice: var left = 2; var list = [7]; var more = [8]; while (left-- > 0) (left > 0 ? list : more).push(left); | says() + list + more
+a type: var left = 2; var list = [7]; while (left-- > 0) (list : Array<Int>).push(left); | says() + list
+an arrow called: var left = 2; while (left-- > 0) (() -> part())(); | says()
+a function called: var left = 2; while (left-- > 0) (function() part())(); | says()
+a list: var left = 2; while (left-- > 0) [part()]; | says()
+a list and a call: var left = 2; while (left-- > 0) [1, 2].push(whole()); | says()
+a structure in brackets: var left = 2; while (left-- > 0) ({v: part()}); | says()
+
+-- other bodies
+a text: var left = 2; while (left-- > 0) "a"; | says()
+a number: var left = 2; while (left-- > 0) 1; | says()
+a cast: var left = 2; while (left-- > 0) cast part(); | says()
+a new one: var left = 2; while (left-- > 0) new Noting(); | says()
+another loop: var left = 2; var inner = 2; while (left-- > 0) while (inner-- > 0) (part()); | says()
+another loop in brackets: var left = 2; var inner = 2; while (left-- > 0) (while (inner-- > 0) (part())); | says()
+a loop over numbers: var left = 2; while (left-- > 0) for (i in 0...2) (part()); | says()
+a condition: var left = 2; while (left-- > 0) if (yes()) (part()); | says()
+an assignment: var left = 2; var other = 3; while (left-- > 0) other = -left; | says() + other
+a switch: var left = 2; var here = 2.5; while (left-- > 0) switch (left) { case 1: (part()); case _: -here; } | says()
+a try: var left = 2; var here = 2.5; while (left-- > 0) try (part()) catch (e:Dynamic) -here; | says()
+
+-- brackets in the condition
+a condition with brackets in it: var left = 2; while ((left--) > 0) (part()); | says()
+a condition with a type in it: var left = 2; while ((left-- : Int) > 0) (part()); | says()
+a condition with a call: var left = 2; while (yes() && left-- > 0) (part()); | says()
+a whole condition with a type: var left = 2; while ((left-- > 0 : Bool)) (part()); | says()
+
+-- in a list
+in a list minus: var left = 2; | says() + [while (left-- > 0) -left]
+in a list brackets: var left = 2; | says() + [while (left-- > 0) (left)]
+in a list brackets and more: var left = 2; | says() + [while (left-- > 0) (left) * 2]
+in a list a list: var left = 2; | says() + [while (left-- > 0) [left]]
+in a list a choice: var left = 2; | says() + [while (left-- > 0) (left > 0 ? "a" : "b")]
+in a list a wave: var left = 2; | says() + [while (left-- > 0) ~left]
+in a map: var left = 2; | says() + [while (left-- > 0) (left) => -left].exists(1)
+
+-- asking last
+asking last a minus: var left = 2; var here = 2.5; do -here while (left-- > 0); | says()
+asking last a bracket: var left = 2; do (part()) while (left-- > 0); | says()
+asking last and a bracket behind it: var left = 2; do part() while (left-- > 0); (part()); | says()
+asking last and a list behind it: var left = 2; do part() while (left-- > 0); [part()]; | says()
+
+-- behind braces
+in braces behind it: var left = 2; while (left-- > 0) {} (part()); | says()
+in braces and a list behind it: var left = 2; while (left-- > 0) { part(); } [part()]; | says()
+in braces and a minus behind it: var left = 2; var here = 2.5; while (left-- > 0) { part(); } -here; | says()
+
+-- in a function
+in a function: var left = 2; var f = function() { while (left-- > 0) (part()); }; f(); | says()
+in a function with an answer: var left = 2; var f = function() { while (left-- > 0) return (part()); return 2.0; }; f(); | says()

@@ -982,6 +982,11 @@ class Parser extends Lexer {
 		return e;
 	}
 
+	/** @return Whether it is the condition of a loop as far as its brackets go, so that the body may begin behind it. */
+	function isCondition(e:Expr):Bool {
+		return atCondition && expr(e).match(EParent(_) | ECheckType(_, _));
+	}
+
 	/**
 	 * Parses a variable of a function, behind its `var` or `final`.
 	 *
@@ -1107,7 +1112,10 @@ class Parser extends Lexer {
 	function parseExprNext(e1:Expr) {
 		var tk = token();
 		switch (tk) {
-			case TPOpen | TBkOpen if (isClosed(e1)):
+			case TPOpen | TBkOpen if (isClosed(e1) || isCondition(e1)):
+				push(tk);
+				return e1;
+			case TOp("-" | "~" | "!" | "++" | "--") if (isCondition(e1)):
 				push(tk);
 				return e1;
 			case TOp(op):
@@ -1120,7 +1128,7 @@ class Parser extends Lexer {
 				}
 
 				if (opPriority.get(op) == -1 || op == "!") {
-					if (isBlock(e1) || (atCondition && expr(e1).match(EParent(_) | ECheckType(_, _)))) {
+					if (isBlock(e1)) {
 						push(tk);
 						return e1;
 					}
