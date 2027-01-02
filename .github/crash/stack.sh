@@ -1,24 +1,28 @@
 #!/bin/sh
-# stack.sh : runs the program until it ends by itself, and names the places the handler noted
+# stack.sh : runs the program until it ends by itself, then under debuggers that leave the addresses as they are
 set +e
 cd bin_test/crash
-base=$(objdump -p crash.exe | awk '/ImageBase/{print $2}')
-echo "image base $base"
+echo "image base $(objdump -p crash.exe | awk '/ImageBase/{print $2}'), $(objdump -p crash.exe | grep -i "DllCharacteristics" | head -1)"
+objdump -p crash.exe | grep -i "HIGH_ENTROPY\|DYNAMIC_BASE\|NX_COMPAT\|StackReserve\|StackCommit"
 for i in 1 2; do
 	echo "######## $i"
 	./crash.exe 400 > said.txt 2> err.txt
-	echo "ended with $?, $(tail -1 said.txt)"
-	cat err.txt | head -40
+	echo "ended with $?"
+	head -40 err.txt
 done
-at=$(awk '/VIOLATION/{print $NF; exit}' err.txt)
-echo "-------- the places"
-for off in $at $(awk '/^STACK/{print $3}' err.txt); do
-	addr2line -f -e crash.exe $(printf '0x%x' $((0x$base + 0x$off))) | tr '\n' ' '; echo " ($off)"
-done
-echo "-------- the code"
-from=$(printf '0x%x' $((0x$base + 0x$at - 200))); to=$(printf '0x%x' $((0x$base + 0x$at + 40)))
-objdump -d -l --start-address=$from --stop-address=$to crash.exe | tail -n +5 | cut -c1-160
-line=$(addr2line -e crash.exe $(printf '0x%x' $((0x$base + 0x$at))) | sed 's/.*:\([0-9]*\).*/\1/')
-file=$(addr2line -e crash.exe $(printf '0x%x' $((0x$base + 0x$at))) | sed 's/:[0-9]*.*$//')
-echo "-------- $file line $line"
-[ -f "$file" ] && awk -v l="$line" 'NR>=l-40 && NR<=l+5{print NR": "$0}' "$file" | cut -c1-200
+echo "######## gdb"
+cat > cmds.gdb <<'END'
+set pagination off
+set disable-randomization off
+show disable-randomization
+run 400
+bt 12
+info registers
+x/30i $pc-90
+END
+gdb -q -batch -x cmds.gdb ./crash.exe > gdb.txt 2>&1
+grep -v "^.New\|^.Thread" gdb.txt | tail -70 | cut -c1-200
+echo "######## cdb"
+cdb="/c/Program Files (x86)/Windows Kits/10/Debuggers/x64/cdb.exe"
+ls -la "$cdb"
+[ -f "$cdb" ] && "$cdb" -g -G -c ".lastevent; r; kb 20; u @rip-40 L30; !address @rsp; q" ./crash.exe 400 > cdb.txt 2>&1 && tail -90 cdb.txt | cut -c1-200

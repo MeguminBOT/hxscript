@@ -2,23 +2,30 @@ import twins.followed.Emptied;
 
 /** Calls the functions of one twin again and again, to see where the process ends on HashLink/C on Windows. */
 class Crash {
+	static function note(text:String):Void {
+		Sys.stderr().writeString(text + '\n');
+		Sys.stderr().flush();
+	}
+
 	static function main():Void {
 		var times:Int = Std.parseInt(Sys.args()[0]);
-		var kept:Array<Array<String>> = [];
+		note('begins');
 
 		for (i in 0...times) {
-			for (run in [Emptied.aVariable, Emptied.anArgument, Emptied.anotherNameOfIt, Emptied.toldBefore]) {
-				Say.all();
-				run();
-				kept.push(Say.all());
-			}
-
-			if (kept.length > 400)
-				kept = [];
-			if (i % 50 == 0)
-				Sys.println('round $i');
+			if (i < 3) note('$i a variable');
+			Emptied.aVariable();
+			Say.all();
+			if (i < 3) note('$i an argument');
+			Emptied.anArgument();
+			Say.all();
+			if (i < 3) note('$i another name');
+			Emptied.anotherNameOfIt();
+			Say.all();
+			if (i < 3) note('$i told before');
+			Emptied.toldBefore();
+			Say.all();
 		}
 
-		Sys.println('done');
+		note('done');
 	}
 }
