@@ -7,6 +7,7 @@ import hxscript.runtime.Origin;
 import hxscript.runtime.Shapes;
 import hxscript.syntax.Expr;
 import hxscript.syntax.ExprTools;
+import hxscript.syntax.Site;
 import hxscript.syntax.Spot;
 import hxscript.types.TypeParams;
 
@@ -948,10 +949,10 @@ class Body {
 
 	/**
 	 * @return Something that is read, with 0 or false in the place of null where it is declared with nothing but a type parameter
-	 *         that stands for a number or a truth value there, see `Origin.firmRead`.
+	 *         that stands for a number or a truth value there, see `Origin.firmRead`. A text in a part of a structure stays one.
 	 */
 	public function asParameter(e:Expr, made:Term):Term {
-		if (!TypeParams.any)
+		if (!TypeParams.any && !Site.parts)
 			return made;
 		switch (made.kind) {
 			case KNothing | KVoid | KNever: return made;
@@ -969,7 +970,25 @@ class Body {
 		var kind:Kind = Types.kindOf(t, shape.scope);
 		if (!Types.isOpen(made.kind) && !Types.same(Types.solid(made.kind), Types.solid(kind)))
 			return made;
-		return Types.isBasic(Types.solid(kind)) ? convert.to(made.as(KAny, false), kind) : filledAs(made, t);
+		if (shape.origin.isStructurePart(place))
+			return asPart(made, kind);
+		var held:Kind = Types.plain(kind);
+		if (!Types.isBasic(Types.solid(held)))
+			return filledAs(made, t);
+		var given:Term = convert.to(convert.open(made).as(KAny, false), held);
+		return given.as(kind, given.isSure);
+	}
+
+	/**
+	 * @param made A part of a structure that is read.
+	 * @param kind What it is declared as: a number or a truth value, or an abstract over one.
+	 * @return It as that, where it is a number, a truth value or null.
+	 */
+	public function asPart(made:Term, kind:Kind):Term {
+		var held:Kind = Types.plain(kind);
+		if (!Types.isBasic(Types.solid(held)))
+			return made;
+		return Types.isAbstract(kind) ? convert.given(convert.open(made), held).as(kind, false) : convert.given(made, kind);
 	}
 
 	/** @return A list that is read with what is in it as a type has it, or as it is for null. */

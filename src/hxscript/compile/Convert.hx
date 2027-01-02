@@ -3,6 +3,7 @@ package hxscript.compile;
 #if (hxscript_cppia || hxscript_hl)
 import hxscript.compile.Kind;
 import hxscript.compile.Types.Fit;
+import hxscript.runtime.Numbers;
 import hxscript.syntax.Expr;
 
 /** Makes a value fit the place it goes to, and refuses what never could. */
@@ -28,6 +29,22 @@ class Convert {
 			case KAbstract(_, _) if (isSure): unset(Types.plain(kind), true).as(kind, true);
 			case _: body.nothing().as(kind == KUnknown ? KNothing : kind, isSure);
 		}
+	}
+
+	/**
+	 * @param term A value that may be something else than is declared for it.
+	 * @param kind A number or a truth value, or that and null.
+	 * @return It, as that where it is a number, a truth value or null, and as it is where it is something else. Who takes it for
+	 *         a number or a truth value converts what it was.
+	 */
+	public function given(term:Term, kind:Kind):Term {
+		var made:Term = body.helper('given', [term, unset(kind, true), body.whole(switch (Types.solid(kind)) {
+			case KInt: Numbers.INT;
+			case KFloat: Numbers.FLOAT;
+			case _: Numbers.NONE;
+		})], kind, false);
+		made.was = term;
+		return made;
 	}
 
 	/**
@@ -245,6 +262,9 @@ class Convert {
 
 	/** Makes a value a number, a text or a condition, by a helper that takes numbers and truth values for each other where `isMade`. */
 	function basic(term:Term, kind:Kind, by:String, isMade:Bool = false):Term {
+		if (term.was != null && Types.isBasic(kind) && Types.same(Types.solid(term.kind), kind))
+			return to(term.was.as(KAny, false), kind);
+
 		var from:Kind = Types.solid(term.kind);
 		if (term.isSure && Types.same(from, kind) && (kind == KText || !term.kind.match(KNull(_))))
 			return term.as(kind, true);

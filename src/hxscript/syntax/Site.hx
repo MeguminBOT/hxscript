@@ -10,6 +10,31 @@ import hxscript.syntax.Expr.CType;
  * and the tables the names of types are looked up in.
  */
 class Site {
+	/** Whether a script has written the type of a structure with a part that may be a number or a truth value, see `note`. */
+	public static var parts(default, null):Bool = false;
+
+	/** Whether one of them is a truth value. */
+	public static var truths(default, null):Bool = false;
+
+	/**
+	 * Takes note of a part of a structure whose type a script writes. What is read there may be something else than that says,
+	 * as nobody looked at it where the structure came out of `Dynamic`.
+	 *
+	 * @param t The type of the part.
+	 */
+	public static function note(t:CType):Void {
+		switch (t) {
+			case CTPath(['Null'], [inner]) | CTParent(inner) | CTOpt(inner) | CTNamed(_, inner):
+				note(inner);
+			case CTPath(['Bool'], _):
+				parts = truths = true;
+			case CTPath(['String' | 'Dynamic' | 'Any'], _):
+			case CTPath(_, null | []):
+				parts = true;
+			case _:
+		}
+	}
+
 	/** The type or the class it was worked out from. */
 	public var from:Dynamic;
 

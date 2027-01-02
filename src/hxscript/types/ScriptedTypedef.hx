@@ -314,7 +314,7 @@ class ScriptedTypedef implements IScriptedType {
 			var held:Dynamic = ReflectProxy.field(value, f.name);
 			if (looked == null && Interp.isHolding(held))
 				looked = new Looked(value, this);
-			if (!checker.matchesType(held, f.t, looked))
+			if (!checker.matchesType(held, f.t, looked) && (looked?.isReading != true || !checker.isReadAs(held, f.t)))
 				return false;
 		}
 		looked?.leave();

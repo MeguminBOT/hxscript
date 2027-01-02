@@ -188,6 +188,11 @@ class Writer {
 		int(typeId('Dynamic'));
 	}
 
+	/** Writes that a class extends nothing, as Haxe does. `Dynamic` there is a base to the host. */
+	public inline function noBase():Void {
+		int(typeId(''));
+	}
+
 	/** Ends the current expression. The format is whitespace separated, so this is a separator. */
 	public inline function newline():Void {
 		body.addChar('\n'.code);

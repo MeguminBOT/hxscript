@@ -5,7 +5,6 @@ import hxscript.compile.Frame.Finding;
 import hxscript.compile.Frame.Local;
 import hxscript.compile.Kind;
 import hxscript.runtime.Nulled;
-import hxscript.runtime.Numbers;
 import hxscript.syntax.Expr;
 import hxscript.types.ScriptedClass;
 import hxscript.types.StructInit;
@@ -109,7 +108,7 @@ class Literals {
 		var found:Null<Finding> = isWritten ? null : body.frame.finding(arg);
 		if (param.isTold == true) {
 			var local:Local = body.newLocal(arg.name, arg, found?.kind ?? kind, found?.isSure ?? false, false);
-			body.put(EVar(local.id, body.slotOf(local), told(slot, kind).e));
+			body.put(EVar(local.id, body.slotOf(local), body.convert.given(slot, kind).e));
 			return {name: id, opt: param.opt};
 		}
 
@@ -150,16 +149,6 @@ class Literals {
 		};
 		body.declare(arg.name, local);
 		return {name: id, t: body.slotOf(local)};
-	}
-
-	/** @return What a function gets for an argument without a type, as the number or the truth value it is given there. */
-	function told(slot:Term, kind:Kind):Term {
-		var none:Term = Types.isBasic(kind) ? body.convert.unset(kind, true) : body.nothing();
-		return body.helper('given', [slot, none, body.whole(switch (Types.solid(kind)) {
-			case KInt: Numbers.INT;
-			case KFloat: Numbers.FLOAT;
-			case _: Numbers.NONE;
-		})], kind, false);
 	}
 
 	/** Brings the value a function of an abstract is called on into reach, in a list of one when the function may put another one there. */

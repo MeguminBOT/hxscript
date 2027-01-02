@@ -167,7 +167,7 @@ class Emitter {
 		w.newline();
 		w.token('CLASS');
 		w.type(holder);
-		w.type('');
+		w.noBase();
 		w.int(0);
 		w.int(firsts.length);
 		w.newline();
@@ -269,7 +269,10 @@ class Emitter {
 		w.newline();
 		w.token(isInterface ? 'INTERFACE' : 'CLASS');
 		w.type(Built.loadedAs(path));
-		w.type(plan.above == null ? '' : used(plan.above));
+		if (plan.above == null)
+			w.noBase();
+		else
+			w.type(used(plan.above));
 		w.int(plan.interfaces.length);
 		for (one in plan.interfaces)
 			w.type(used(one));

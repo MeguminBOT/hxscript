@@ -11,12 +11,18 @@ class Looked {
 	/** How many the current one is in. */
 	var depth:Int = 0;
 
+	/** Whether any number or truth value will do for a part that is declared as one, since it becomes that where it is read. */
+	public final isReading:Bool;
+
 	/**
-	 * @param v The first structure.
+	 * @param v The first structure, or null when that is still to be entered.
 	 * @param as What it is compared with.
+	 * @param isReading Whether any number or truth value will do for a part that is declared as one.
 	 */
-	public function new(v:Dynamic, as:Dynamic) {
-		enter(v, as);
+	public function new(v:Dynamic, as:Dynamic, isReading:Bool = false) {
+		this.isReading = isReading;
+		if (v != null)
+			enter(v, as);
 	}
 
 	/**

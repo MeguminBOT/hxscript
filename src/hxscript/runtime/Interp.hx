@@ -2574,7 +2574,24 @@ class Interp {
 			return v;
 
 		var t:Null<CType> = placeType(o, place);
-		return t != null && writtenIn.isAbstractType(t) ? writtenIn.asKept(v, t) : v;
+		if (t == null || !writtenIn.isAbstractType(t))
+			return v;
+		return writtenIn.asKept(ExprTools.expr(place).match(EField(_, _, _)) ? writtenIn.lying(v, t) : v, t);
+	}
+
+	/**
+	 * @param v What a field holds.
+	 * @param t The type that is declared for it, or null.
+	 * @return A number or a truth value, where an abstract is declared, as the one that lies underneath that, and anything else as it is.
+	 */
+	public function lying(v:Dynamic, t:Null<CType>):Dynamic {
+		#if target.static
+		if (t != null && Numbers.isConvertible(v)) {
+			var of:Null<ScriptedAbstract> = abstractNamed(t);
+			return of == null ? asBasic(v, t) : of.lying(v, givenIn(t, of));
+		}
+		#end
+		return v;
 	}
 
 	/** @return Whether a field of an object of a script's class is one the host declares. */
@@ -8881,7 +8898,17 @@ class Interp {
 					var kind:Null<CType> = memberKind(t, field.name);
 					if (held == null && kind == null && !hasMember(bare, field.name))
 						return false;
-					if (!matchesInside(field.e, kind == null ? held : asMatched(held, kind), kind, untoldKind == null ? null : memberKind(untoldKind, field.name)))
+					if (kind != null) {
+						held = asMatched(isAbstractType(kind) ? lying(held, kind) : held, kind);
+						#if target.static
+						var isConstant:Bool = isConstantPattern(field.e);
+						if (held != null)
+							held = isConstant || Origin.isNullable(kind) ? asBasic(held, kind) : held;
+						else if (isConstant)
+							held = emptyOf(kind);
+						#end
+					}
+					if (!matchesInside(field.e, held, kind, untoldKind == null ? null : memberKind(untoldKind, field.name)))
 						return false;
 				}
 				return true;
@@ -8935,6 +8962,17 @@ class Interp {
 			default:
 				error(EUnrecognizedPattern(e));
 				return false;
+		}
+	}
+
+	/** @return Whether a pattern is nothing but a value to hold another one against, or several, without the word `null`. */
+	public static function isConstantPattern(e:Expr):Bool {
+		return switch (e.e) {
+			case EConst(_) | EField(_, _, _) | EUnop(_, _, _): true;
+			case EIdent(id): id == 'true' || id == 'false' || id.isTypeIdentifier();
+			case EParent(inner) | EMeta(_, _, inner) | ECheckType(inner, _): isConstantPattern(inner);
+			case EBinop('|', left, right): isConstantPattern(left) && isConstantPattern(right);
+			case _: false;
 		}
 	}
 
@@ -9515,26 +9553,28 @@ class Interp {
 	 * @param v What something gave.
 	 * @param from It as it is written.
 	 * @return That, or as a number or a truth value where it is declared with nothing but a type parameter that stands for one
-	 *         there: 0 or false in the place of null.
+	 *         there, or is a part of a structure that is declared as one: 0 or false in the place of null.
 	 */
 	inline function asParameter(v:Dynamic, from:Expr):Dynamic {
-		return TypeParams.any && mayStandForMore(v) ? standingFor(v, siteOf(from, from), from, 0) : v;
+		return (TypeParams.any || Site.parts) && mayStandForMore(v) ? standingFor(v, siteOf(from, from), from, 0) : v;
 	}
 
 	/**
 	 * @return Whether it is null, a number with a part, a truth value or a list, which are something else where a type parameter
-	 *         stands for a number or a truth value.
+	 *         or a part of a structure stands for a number or a truth value. A whole number is one where a truth value is declared.
 	 */
 	static inline function mayStandForMore(v:Dynamic):Bool {
 		#if hl
 		return switch (hl.Type.getDynamic(v).kind) {
 			case HF64 | HF32 | HBool | HVoid: true;
+			case HI32: Site.truths;
 			case HObj: v is hl.types.ArrayDyn;
 			case _: false;
 		}
 		#elseif cpp
 		return v == null || switch (untyped v.__GetType()) {
 			case 1 | 2 | 5: true;
+			case 0xff: Site.truths;
 			case _: false;
 		}
 		#else
@@ -12287,7 +12327,7 @@ class Interp {
 
 		var t:Null<CType> = declaredType({e: EField(e, f, m), pos: position});
 		if (t != null && writtenIn.isAbstractType(t))
-			return writtenIn.asKept(v, t);
+			return writtenIn.asKept(writtenIn.lying(v, t), t);
 		if (Reflect.isFunction(v))
 			noteFunction(v, t ?? methodValue(e, null, f));
 		return v;
@@ -12343,7 +12383,7 @@ class Interp {
 		var t:Null<CType> = placeType(o, {e: EField(e, f, m), pos: position});
 		if (t == null && Reflect.isFunction(v))
 			noteFunction(v, methodValue(e, o, f));
-		return asRead(v, t);
+		return asRead(t != null && writtenIn.isAbstractType(t) ? writtenIn.lying(v, t) : v, t);
 	}
 
 	/**
@@ -12740,6 +12780,11 @@ class Interp {
 		return !Config.typedMode || isOf(v, t, looked);
 	}
 
+	/** @return Whether a value is a number or a truth value that becomes what a part of a structure is declared as when that is read. */
+	public function isReadAs(v:Dynamic, t:CType):Bool {
+		return #if target.static Numbers.isConvertible(v) && emptyOf(Origin.solid(t)) != null #else false #end;
+	}
+
 	/**
 	 * Whether a value is of a type, whatever `Config.typedMode` says.
 	 *
@@ -12783,7 +12828,7 @@ class Interp {
 					var held:Dynamic = Reflect.kept(v, f.name);
 					if (looked == null && isHolding(held))
 						looked = new Looked(v, fields);
-					if (!isOf(held, f.t, looked))
+					if (!isOf(held, f.t, looked) && (looked?.isReading != true || !isReadAs(held, f.t)))
 						return false;
 				}
 				looked?.leave();
@@ -13277,7 +13322,8 @@ class Interp {
 							e = AbstractTools.underlying(e);
 						if (t is ScriptedTypedef) {
 							var td:ScriptedTypedef = cast t;
-							if (td.structural && td.structFields != null && !td.matchesStructure(e) && !isUnchecked() && !isDeclaredAs(e, type))
+							if (td.structural && td.structFields != null && !td.matchesStructure(e) && !isUnchecked() && !isDeclaredAs(e, type)
+								&& !td.matchesStructure(e, new Looked(null, null, true)))
 								return error(ECustom('${AbstractTools.resolveName(e)} should be $path'));
 							return e;
 						}
@@ -13313,7 +13359,8 @@ class Interp {
 							return e;
 						return error(ECustom('${AbstractTools.resolveName(e)} should have field ${f.name}'));
 					}
-					if (!matchesType(Reflect.kept(e, f.name), f.t))
+					var held:Dynamic = Reflect.kept(e, f.name);
+					if (!matchesType(held, f.t) && !isReadAs(held, f.t) && !matchesType(held, f.t, new Looked(null, null, true)))
 						return isUnchecked() || isDeclaredAs(e, type) ? e :
 							error(ECustom('field ${f.name} of ${AbstractTools.resolveName(e)} should be ${new Printer().typeToString(f.t)}'));
 				}

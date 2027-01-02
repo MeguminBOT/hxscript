@@ -9,7 +9,9 @@ import hxscript.lib.stdlib.Abstracts;
 import hxscript.runtime.Border;
 import hxscript.runtime.Interp;
 import hxscript.runtime.Nulled;
+import hxscript.runtime.Origin;
 import hxscript.runtime.Reference;
+import hxscript.runtime.Shapes;
 import hxscript.syntax.Expr;
 import hxscript.types.IScriptedType;
 import hxscript.types.ScriptedAbstract;
@@ -18,6 +20,7 @@ import hxscript.types.ScriptedInterface;
 import hxscript.types.TypeTools;
 
 /** Everything the modules of one batch declare, and what was found out about it while they are made ready. */
+@:access(hxscript.runtime.Origin)
 @:access(hxscript.types.ScriptedClass)
 @:access(hxscript.types.ScriptedInterface)
 class World {
@@ -432,12 +435,19 @@ class World {
 				var kind:Kind = Types.kindOf(v.type, holder.scope);
 				loose.exists(holder.path + ' ' + field.name) ? Types.loosened(kind) : kind;
 			case KVar(v): taught.get(v) ?? ask(holder, field, function(_):Kind {
-					var kind:Kind = v.expr == null ? KUnknown : new Body(this, holder, field.access.contains(AStatic), field.name).kindOf(v.expr);
+					var kind:Kind = ofAbstract(holder, field) ?? (v.expr == null ? KUnknown : new Body(this, holder, field.access.contains(AStatic), field.name).kindOf(v.expr));
 					var world:Null<Environment> = holder.scope.environment;
 					return ScriptedClass.isConstantField(field) ? kind
 						: Types.holding(Types.kept(kind), world == null ? 0 : world.nothings().at(Nulled.key(holder.type, field.name)));
 				});
 		}
+	}
+
+	/** @return What a variable without a type holds where the rest of the script tells that it is a value of an abstract, or something made of those, or null. */
+	function ofAbstract(holder:Shape, field:FieldDecl):Null<Kind> {
+		var t:Null<CType> = Shapes.any ? holder.origin.inside(holder.type, field.name) : null;
+		var kind:Kind = t == null ? KUnknown : Types.kindOf(t, holder.scope);
+		return Types.holdsAbstract(kind) && !Types.isOpen(kind) && !Types.holdsOpen(kind) ? kind : null;
 	}
 
 	/**

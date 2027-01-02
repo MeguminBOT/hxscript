@@ -107,11 +107,6 @@ class TypeProxy {
 		var c:Class<Dynamic> = Type.getSuperClass(aClass(c));
 		if (c == null)
 			return null;
-		#if cpp
-		/** What cppia puts above a class that extends nothing. */
-		if (Type.getClassName(c) == 'Dynamic')
-			return null;
-		#end
 
 		return (ConfigUtil.assertBlacklisted(Config.typeProxy.get(Type.getClassName(c)) ?? c));
 	}

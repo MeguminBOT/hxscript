@@ -4,6 +4,7 @@ package hxscript.compile;
 import hxscript.compile.Frame.Local;
 import hxscript.compile.Kind;
 import hxscript.compile.Names.Named;
+import hxscript.runtime.Interp;
 import hxscript.syntax.Expr;
 import hxscript.types.Externs;
 import hxscript.types.ScriptedClass;
@@ -541,6 +542,8 @@ class Patterns {
 
 			var held:Null<Term> = null;
 			prepare(body.aside(() -> held = body.access.member(v, field.name).read()), captures, into);
+			if (!held.isSure && Types.solid(v.kind).match(KStructure(_)) && (held.kind.match(KNull(_)) || Interp.isConstantPattern(field.e)))
+				held = body.asPart(held, held.kind);
 			fit(field.e, held, captures, into);
 		}
 	}

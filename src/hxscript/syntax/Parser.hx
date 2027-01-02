@@ -1477,6 +1477,7 @@ class Parser extends Lexer {
 
 		function add(name:String, t:CType):Void {
 			fields.push({name: name, t: t, meta: meta});
+			Site.note(t);
 			meta = null;
 		}
 

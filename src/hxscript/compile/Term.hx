@@ -23,6 +23,9 @@ class Term {
 	/** What it was written as, where the kind leaves something open and nobody has asked the rest of the script yet, or null. */
 	public var from(default, null):Null<Expr> = null;
 
+	/** What was read, where the expression makes that a number or a truth value for who takes anything, see `Convert.given`, or null. */
+	public var was:Null<Term> = null;
+
 	/**
 	 * @param def What the expression does.
 	 * @param pos Where it was written.

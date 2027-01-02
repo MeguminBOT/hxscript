@@ -4116,6 +4116,12 @@ class Origin {
 		}
 	}
 
+	/** @return The same where it is a branch of a choice, or the second one of several `??`, and what that gives is filled in. */
+	static function isReplaced(at:Spot):Bool {
+		var whole:Null<Spot> = choiceAround(at);
+		return whole != null && (isFilledIn(at) || isReplaced(whole));
+	}
+
 	/**
 	 * @param at The place of something that is put or given where null may go.
 	 * @return Whether null stays null there in a branch of a choice that has more than a value in one of them: Haxe has each go by itself where the
@@ -4385,18 +4391,37 @@ class Origin {
 
 	/**
 	 * Tells what null becomes that something gives which is declared with nothing but a type parameter: to Haxe that is a
-	 * number or a truth value where the parameter stands for one.
+	 * number or a truth value where the parameter stands for one. It is the same for a part of a structure.
 	 *
 	 * @param at The place of a call, of a member, of an element or of a name that a pattern takes.
 	 * @return `Int`, `Float`, `Bool`, a typedef of one or an abstract over one, or null where null stays, also where a script
-	 *         asks for it. One that may be null is for what a function gives by a type parameter of its own, which stays null.
+	 *         asks for it. One that may be null is for what stays null: a part of a structure and what a function gives by a
+	 *         type parameter of its own, where that is declared so, and anything in front of `??`, as Haxe has it on hxcpp.
 	 */
 	public function firmRead(at:Spot):Null<CType> {
-		if (!isReadLoosely(at) || at.isAsked(() -> isAnswerCompared(at.root)) || isKeptEmpty(at) || isMixed(at))
+		if (!isReadLoosely(at) || isMixed(at))
 			return null;
 
 		var t:Null<CType> = known(of(at));
-		return t == null || reader.emptyOf(t) == null && !(isNullable(t) && Interp.isBasic(t) && isByFunction(at)) ? null : t;
+		if (isNullable(t) && reader.emptyOf(solid(t)) != null)
+			return isStructurePart(at) || isByFunction(at) ? t : null;
+		if (t == null || reader.emptyOf(t) == null || at.isAsked(() -> isAnswerCompared(at.root)) || isKeptEmpty(at))
+			return null;
+		return isReplaced(at) ? maybe(t) : t;
+	}
+
+	/** @return Whether it is a part of a structure, which holds whatever was there when the structure came out of `Dynamic`. */
+	public function isStructurePart(at:Spot):Bool {
+		return switch (at.e.e) {
+			case EParent(e) | EMeta(_, _, e): isStructurePart(at.at(e));
+			case EField(owner, name, _):
+				var t:Null<CType> = solid(of(at.at(owner)));
+				switch (t?.match(CTAnon(_)) == true ? t : reader.behind(t)) {
+					case CTAnon(fields): Lambda.exists(fields, field -> field.name == name);
+					case _: false;
+				}
+			case _: false;
+		}
 	}
 
 	/** @return Whether a call gives what is declared with nothing but a type parameter of the function itself. */
@@ -4466,7 +4491,7 @@ class Origin {
 		return switch (at.e.e) {
 			case EParent(e) | EMeta(_, _, e): isReadLoosely(at.at(e));
 			case ECall(callee, _): isHeld(at.at(callee)) || TypeParams.isName(given(declared(at.at(callee))));
-			case EField(_, _, _): TypeParams.isName(declaredFrom(at));
+			case EField(_, _, _): isStructurePart(at) || TypeParams.isName(declaredFrom(at));
 			case EArray(owner, _): TypeParams.mentions(declaredFrom(at.at(owner))) && !isNulled(at.at(owner), 1);
 			case EBinop('=', target, _): isSetByFunction(at.at(target)) && TypeParams.isName(declared(at.at(target)));
 			case EIdent(name):

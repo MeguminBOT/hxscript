@@ -40,15 +40,36 @@ class WordNull {
 		check('into a structure with a type', 'var o:{n:Int} = {n: null}; var s = "" + o.n; o.n = 4; o.n = null; return s + o.n;', '00');
 		check('into a list of the library', 'var l = new List<Int>(); l.add(null); return l.first() == null;', 'true');
 		check('compared with an argument of a function for a list',
-			'var l:Array<Int> = [1, 2]; l.push(null); return Std.string([l.map(x -> x == null ? -1 : x), l.filter(x -> x != null)]) + Lambda.exists(l, x -> null == x);',
+			'var d:Dynamic = [1, 2, null]; var l:Array<Int> = d; return Std.string([l.map(x -> x == null ? -1 : x), l.filter(x -> x != null)]) + Lambda.exists(l, x -> null == x);',
 			'[[1,2,-1],[1,2]]true');
 		check('compared with an argument of a function that sorts',
-			'var l:Array<Int> = [2, 1]; l.push(null); l.sort((a, b) -> a == null ? 1 : b == null ? -1 : a - b); return Std.string(l);', '[1,2,null]');
+			'var d:Dynamic = [2, null, 1]; var l:Array<Int> = d; l.sort((a, b) -> a == null ? 1 : b == null ? -1 : a - b); return Std.string(l);', '[1,2,null]');
 		check('matched with an argument of a function for a list',
-			'var l:Array<Float> = [0.5]; l.push(null); return l.map(x -> switch (x) { case null: "none"; case _: "some"; }).join(",");', 'some,none');
+			'var d:Dynamic = [0.5, null]; var l:Array<Float> = d; return l.map(x -> switch (x) { case null: "none"; case _: "some"; }).join(",");', 'some,none');
 		check('compared with an argument of a function for what has a type parameter',
 			'var s = ""; new Line<Int>(gone).each(x -> s += x == null ? "none" : "some"); new Line<Int>(gone).each(x -> s += x); return s;', 'none0',
 			'static var gone:Null<Int> = null;',
 			'class Line<T> { var all:Array<T>; public function new(v:T) all = [v]; public function each(f:T->Void):Void for (v in all) f(v); }');
+
+		var bare:String = 'static function bare():Dynamic return {whole: null, part: null, truth: null};';
+		var pointed:String = 'typedef Pointed = {whole:Int, part:Float, truth:Bool}';
+		check('compared with a part of a structure',
+			'var p:Pointed = bare(); return "" + (p.whole == null) + (null == p.truth) + (p.part != null) + (p.whole == null ? "none" : "some") + p.whole;',
+			'truetruefalsenone0', bare, pointed);
+		check('compared with what holds a part of a structure',
+			'var p:Pointed = bare(); var n = p.whole; var s = n == null ? "none" : "some"; n ??= 7; p.whole ??= 8; return s + n + p.whole;', 'none78', bare, pointed);
+		check('matched with a part of a structure',
+			'var p:Pointed = bare(); return (switch (p.whole) { case null: "none"; case _: "some"; }) + (switch (p) { case {whole: null}: "none"; case _: "some"; });',
+			'nonenone', bare, pointed);
+		check('compared with a part of a structure in a loop and in a function for a list',
+			'var all:Array<Pointed> = [bare()]; var n = 0; for (p in all) if (p.whole == null) n++; return n + " " + all.filter(p -> p.whole != null).length + all.map(p -> p.whole);',
+			'1 0[0]', bare, pointed);
+		check('filled in for a part of a structure',
+			'var p:Pointed = bare(); var all = [p]; return [p.whole ?? 7, all[0].whole ?? 8, p.whole ?? p.whole ?? 9].join(",") + (p.part ?? 0.5) + (p.truth ?? true);',
+			'7,8,90.5true', bare, pointed);
+		check('filled in for what has a type parameter',
+			'var c = new Crate<Int>(gone); var isFull = c.v == 5; return [c.get() ?? 7, c.v ?? 8, c.list[0] ?? 9, (isFull ? 3 : c.get()) ?? 4, c.get() ?? c.v ?? 5].join(",");',
+			'7,8,9,4,5', 'static var gone:Null<Int> = null;',
+			'class Crate<T> { public var v:T; public var list:Array<T>; public function new(v:T) { this.v = v; list = [v]; } public function get():T return v; }');
 	}
 }

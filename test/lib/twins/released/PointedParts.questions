@@ -1,0 +1,176 @@
+import twins.released.Loads;
+
+-- functions
+static var dn:Dynamic = null;
+static var d1:Dynamic = 1;
+static var d2:Dynamic = 2.5;
+static var dt:Dynamic = true;
+static function whole(p:Loaded):Int return p.whole;
+static function told(p:Loaded):String return p.whole + " " + p.part + " " + p.truth;
+static function deep(p:{within:{deep:Int}}):String return "n" + p.within.deep;
+
+-- reckoned with
+added to, null: Loads.one(dn).whole + 1
+added to, a part: Loads.one(d2).whole + 1
+added to a part, a part: Loads.one(d2).whole + 0.25
+times, a part: Loads.one(d2).whole * 2
+divided, a part: Loads.one(d2).whole / 2
+what is left, a part: Loads.one(d2).whole % 2
+turned around, a part: -Loads.one(d2).whole
+bits, a part: Loads.one(d2).whole << 1
+two of them: var p = Loads.one(d2); | p.whole + p.count
+two of them, null: var p = Loads.one(dn); | p.whole + p.count
+with a number of its own: var p = Loads.one(d2); | p.whole + p.part
+a part, null: Loads.one(dn).part + 0.5
+by Math: Math.max(Loads.one(d2).whole, 1)
+by Math, null: Math.max(Loads.one(dn).whole, -1)
+
+-- asked about
+above: Loads.one(d2).whole > 2
+above, null: Loads.one(dn).whole > -1
+below, null: Loads.one(dn).whole < 1
+the same as a number: Loads.one(d2).whole == 2
+the same as a number, null: Loads.one(dn).whole == 0
+not the same, null: Loads.one(dn).whole != 0
+a condition, null: Loads.one(dn).truth ? "yes" : "no"
+a condition, a number: Loads.one(d1).truth ? "yes" : "no"
+a condition turned around, null: !Loads.one(dn).truth
+a condition and another, null: Loads.one(dn).truth || Loads.one(d1).truth
+the same as a truth value, null: Loads.one(dn).truth == false
+the same as a truth value, a number: Loads.one(d1).truth == true
+
+-- changed in place
+added to, null: var p = Loads.one(dn); p.whole += 1; | p.whole
+added to, a part: var p = Loads.one(d2); p.whole += 1; | p.whole
+added to, what it gives: var p = Loads.one(d2); | (p.whole += 1)
+counted, null: var p = Loads.one(dn); p.whole++; | p.whole
+counted, a part: var p = Loads.one(d2); p.whole++; | p.whole
+counted, what it gives: var p = Loads.one(d2); | p.whole++
+counted, what it gives, null: var p = Loads.one(dn); | p.whole++
+counted before, what it gives: var p = Loads.one(d2); | ++p.whole
+times, a part: var p = Loads.one(d2); p.whole *= 2; | p.whole
+a part, added to, null: var p = Loads.one(dn); p.part += 0.5; | p.part
+written to itself: var p = Loads.one(d2); p.whole = p.whole; var d:Dynamic = p; | d.whole
+written to another: var p = Loads.one(d2); p.count = p.whole; var d:Dynamic = p; | d.count
+written from anything: var p = Loads.one(dn); p.whole = d2; | p.whole
+
+-- as anything
+by another name: var p = Loads.one(d2); var d:Dynamic = p; | d.whole
+by another name, null: var p = Loads.one(dn); var d:Dynamic = p; | d.whole
+by reflection: Reflect.field(Loads.one(d2), "whole")
+by reflection, null: Reflect.field(Loads.one(dn), "whole")
+
+-- by patterns
+a number, null: switch (Loads.one(dn)) { case {whole: 0}: "zero"; case _: "other"; }
+a number, a part: switch (Loads.one(d2)) { case {whole: 2}: "two"; case _: "other"; }
+a truth value, null: switch (Loads.one(dn)) { case {truth: false}: "no"; case _: "other"; }
+a truth value, a number: switch (Loads.one(d1)) { case {truth: true}: "yes"; case _: "other"; }
+taken, null: switch (Loads.one(dn)) { case {whole: w}: "n" + w; }
+taken, a part: switch (Loads.one(d2)) { case {whole: w}: "n" + w; }
+taken, one that may be null: switch (Loads.one(d2)) { case {maybe: w}: "n" + w; }
+taken, one that may be null, null: switch (Loads.one(dn)) { case {maybe: w}: "n" + w; }
+taken, one that may be left out: switch (Loads.one(d2)) { case {left: w}: "n" + w; }
+taken, the part of a part: switch (Loads.one(d2)) { case {within: {deep: w}}: "n" + w; }
+taken, the part of a part, null: switch (Loads.one(dn)) { case {within: {deep: w}}: "n" + w; }
+asked behind it, null: switch (Loads.one(dn)) { case {whole: w} if (w == 0): "zero"; case _: "other"; }
+the number itself, null: switch (Loads.one(dn).whole) { case 0: "zero"; case _: "other"; }
+the number itself, a part: switch (Loads.one(d2).whole) { case 2: "two"; case _: "other"; }
+
+-- by functions
+with a type: whole(Loads.one(d2))
+with a type, null: whole(Loads.one(dn))
+in a text: told(Loads.one(d2))
+in a text, null: told(Loads.one(dn))
+with a type of its own: deep(Loads.one(d2))
+with a type of its own, null: deep(Loads.one(dn))
+by a method: new LoadKeeper(d2).whole()
+by a method, null: new LoadKeeper(dn).whole()
+by a method, in a text: new LoadKeeper(d2).text()
+by a method, in a text, null: new LoadKeeper(dn).text()
+by an arrow function that is given: Loads.all(d2).map(p -> p.whole)[0]
+by an arrow function that is given, null: Std.string(Loads.all(dn).map(p -> p.whole))
+by an arrow function that is given, behind a text: Loads.all(d2).map(p -> "n" + p.whole)[0]
+by a function with a type that is given: Loads.all(d2).map(function(p:Loaded) return p.whole)[0]
+by a function with a type that is given, null: Std.string(Loads.all(dn).map(function(p:Loaded) return p.whole))
+by a name that is given: Loads.all(d2).map(whole)[0]
+by a name that is given, null: Std.string(Loads.all(dn).map(whole))
+by a function with an unnamed type that is given: Loads.all(d2).map(function(p:{whole:Int}) return p.whole)[0]
+by a filter, null: Loads.all(dn).filter(p -> p.whole == 0).length
+by a static: new LoadKeeper(d2); | LoadKeeper.last.whole
+by a static, null: new LoadKeeper(dn); | "n" + LoadKeeper.last.whole
+
+-- with a meaning
+a whole number, null: Loads.meant(dn).size.twice()
+a whole number, a part: Loads.meant(d2).size.twice()
+a whole number, a truth value: Loads.meant(dt).size.twice()
+a number, null: Loads.meant(dn).share.half()
+a number, a part: Loads.meant(d2).share.half()
+a number, a truth value: Loads.meant(dt).share.half()
+a truth value, null: Loads.meant(dn).mark.shown()
+a truth value, a number: Loads.meant(d1).mark.shown()
+one over another one, null: Loads.meant(dn).over.shown()
+one over another one, a part: Loads.meant(d2).over.shown()
+that may be null, a part: Loads.meant(d2).maybe.twice()
+that may be left out, a part: Loads.meant(d2).left.twice()
+that may be left out, a truth value: Loads.meant(dt).left.twice()
+kept, a part: var n = Loads.meant(d2).size; | n.twice()
+as a number, a part: var n:Int = Loads.meant(d2).size; | n
+as one that may be null, a part: var n:Null<Int> = Loads.meant(d2).maybe; | n
+changed, a part: var p = Loads.meant(d2); p.size += 1; | p.size.twice()
+taken, a part: switch (Loads.meant(d2)) { case {size: s, maybe: m, left: l}: s.twice() + m.twice() + l.twice(); }
+taken, null: switch (Loads.meant(dn)) { case {size: s, mark: m}: m.shown() + s.twice(); }
+in a list: var s = 0; for (p in [Loads.meant(d2), Loads.meant(dn)]) s += p.size.twice(); | s
+of generic code, a part: new LoadCrate<LoadSize>(d2).v.twice()
+of generic code, a truth value: new LoadCrate<LoadSize>(dt).v.twice()
+of generic code, a number for a truth value: new LoadCrate<LoadMark>(d1).v.shown()
+of generic code, one over another one: new LoadCrate<LoadOver>(d2).v.shown()
+
+-- walked
+in a list: var s = ""; for (p in Loads.all(d2)) s += p.whole; | s
+in a list, null: var s = ""; for (p in Loads.all(dn)) s += p.whole; | s
+in a map: var s = ""; for (k => p in Loads.byName(d2)) s += k + p.whole; | s
+in a map, null: var s = ""; for (k => p in Loads.byName(dn)) s += k + p.whole; | s
+collected: Std.string([for (p in Loads.all(d2)) p.whole])
+collected, null: Std.string([for (p in Loads.all(dn)) p.whole])
+
+-- by other types
+with more in it: Loads.more(d2).whole
+with more in it, null: "n" + Loads.more(dn).whole
+with more in it, its own: Loads.more(d2).more
+with more in it, its own, null: "n" + Loads.more(dn).more
+put together: Loads.both(d2).whole
+put together, null: "n" + Loads.both(dn).whole
+put together, its own: Loads.both(d2).both
+put together, its own, null: "n" + Loads.both(dn).both
+without a name: var p:{whole:Int} = Loads.raw(d2); | "n" + p.whole
+without a name, null: var p:{whole:Int} = Loads.raw(dn); | "n" + p.whole
+as one with less: var p:{whole:Int} = Loads.one(d2); | "n" + p.whole
+as one with less, null: var p:{whole:Int} = Loads.one(dn); | "n" + p.whole
+an object: var p:LoadedBox = new LoadCrate<Int>(d2); | "n" + p.v
+an object, null: var p:LoadedBox = new LoadCrate<Int>(dn); | "n" + p.v
+an object of anything: var d:Dynamic = new LoadCrate<Dynamic>(d2); var p:LoadedBox = d; | "n" + p.v
+an object of anything, null: var d:Dynamic = new LoadCrate<Dynamic>(dn); var p:LoadedBox = d; | "n" + p.v
+by a question mark: Loads.one(d2)?.whole
+of what may be null: var p:Null<Loaded> = Loads.one(d2); | "n" + p.whole
+of what may be null, null: var p:Null<Loaded> = Loads.one(dn); | "n" + p.whole
+
+-- left out
+by something else, null: Loads.one(dn).whole ?? 7
+by something else, a part: Loads.one(d2).whole ?? 7
+by something else, one that may be null, null: Loads.one(dn).maybe ?? 7
+by something else, one that may be null, a part: Loads.one(d2).maybe ?? 7
+by something else, one that may be left out, null: Loads.one(dn).left ?? 7
+by something else, not there: Loads.bare().whole ?? 7
+by something else, not there, may be left out: Loads.bare().left ?? 7
+by something else, a number with a part, null: Loads.one(dn).part ?? 0.5
+by something else, a number with a part, a whole number: Loads.one(d1).part ?? 0.5
+by something else, a truth value, null: Loads.one(dn).truth ?? true
+by something else, a truth value, a number: Loads.one(d1).truth ?? false
+by something else, a number with a meaning, null: Loads.one(dn).size ?? (7 : LoadSize)
+by something else, a number with a meaning, a part: Loads.one(d2).size ?? (7 : LoadSize)
+by something else, in a list, null: Loads.all(dn)[0].whole ?? 7
+by something else, behind another, null: Loads.one(dn).whole ?? Loads.one(d1).whole ?? 7
+by something else, kept first, null: var n = Loads.one(dn).whole; | n ?? 7
+asked for null, may be left out, null: Loads.one(dn).left == null
+asked for null, may be left out, not there: Loads.bare().left == null
+asked for null, may be null, a part: Loads.one(d2).maybe == null

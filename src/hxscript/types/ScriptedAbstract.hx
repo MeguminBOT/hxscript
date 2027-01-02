@@ -824,6 +824,21 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 	}
 
 	/**
+	 * @param v A number or a truth value that was put where this abstract is declared by something that knows nothing of it.
+	 * @param given What is given for the type parameters, with full paths, or null.
+	 * @return It as the one that lies underneath a value of this abstract.
+	 */
+	public function lying(v:Dynamic, given:Null<Array<CType>>):Dynamic {
+		if (isLong || emptying == DEEPEST)
+			return v;
+
+		emptying++;
+		var held:Dynamic = impl.interp.lying(v, given == null ? underlying : beneath(given));
+		emptying--;
+		return held;
+	}
+
+	/**
 	 * @param t A type as written inside this abstract's module.
 	 * @return Whether it names this abstract.
 	 */

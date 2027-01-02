@@ -1,0 +1,59 @@
+import twins.released.Loads;
+
+-- functions
+static var dn:Dynamic = null;
+static var d1:Dynamic = 1;
+static var d2:Dynamic = 2.5;
+static var dt:Dynamic = true;
+static var yes:Bool = true;
+static function shown(v:Dynamic):String return Std.string(v);
+static function taken<T>(v:T):String return Std.string(v);
+
+-- before
+
+-- expressions
+a whole number, null: Loads.one(dn).whole
+a whole number, a part: Loads.one(d2).whole
+a whole number, a truth value: Loads.one(dt).whole
+a part, null: Loads.one(dn).part
+a part, a whole number: Loads.one(d1).part
+a truth value, null: Loads.one(dn).truth
+a truth value, a number: Loads.one(d1).truth
+a number by another name, null: Loads.one(dn).count
+a number by another name, a part: Loads.one(d2).count
+a number with a meaning, null: Loads.one(dn).size
+a number with a meaning, a part: Loads.one(d2).size
+one that may be null, null: Loads.one(dn).maybe
+one that may be null, a part: Loads.one(d2).maybe
+one that may be left out, null: Loads.one(dn).left
+one that may be left out, a part: Loads.one(d2).left
+deeper, null: Loads.one(dn).within.deep
+deeper, a part: Loads.one(d2).within.deep
+in a list, null: Loads.all(dn)[0].whole
+in a list, a part: Loads.all(d2)[0].whole
+in a map, null: Loads.byName(dn)["a"].whole
+in a map, a part: Loads.byName(d2)["a"].whole
+of a member, null: new LoadKeeper(dn).at.whole
+of a member, a part: new LoadKeeper(d2).at.whole
+not there: Loads.bare().whole
+not there, a truth value: Loads.bare().truth
+
+-- places
+shown: Std.string(%)
+kept: var n = %; | n
+kept and shown: var n = %; | "n" + n
+behind a text: "n" + %
+in a text: '${%}'
+in a list: [%]
+in a list that is kept: var l = [%]; | Std.string(l[0])
+in a structure: var s = {v: %}; | s.v
+in a map: var m = ["k" => %]; | Std.string(m["k"])
+as anything: var d:Dynamic = %; | d
+given to anything: shown(%)
+given to a type parameter: taken(%)
+by an arrow function: var f = () -> %; | f()
+by a function: function f() return %; | f()
+chosen: yes ? % : %
+taken by a pattern: switch (%) { case v: Std.string(v); }
+in a loop: var s = ""; for (i in 0...2) s += %; | s
+compared with itself: % == %
