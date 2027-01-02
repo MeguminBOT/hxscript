@@ -55,7 +55,10 @@ class Site {
 	/** Whether `takes` is known. */
 	public var isHeldAsked:Bool = false;
 
-	/** What a function that is called there takes of a value out of `Dynamic`, where the type of that is written where it is held, or null. */
+	/**
+	 * What a function that is called there takes of a value out of `Dynamic`, where the type of that is written where it is held, or null.
+	 * For a function that is written there, what it takes where the script hands it on, see `Origin.passedOn`.
+	 */
 	public var takes:Null<Array<Null<CType>>> = null;
 
 	/** Whether `gives` is known. */

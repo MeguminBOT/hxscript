@@ -157,12 +157,15 @@ class Elements {
 		if (own == null || own.array.getType().kind != HDyn)
 			return;
 
+		var isNumber:Bool = Numbers.kind(blank) != Numbers.NONE;
 		for (i in 0...own.length) {
 			var v:Dynamic = own.array[i];
-			if (v == null)
-				own.array[i] = blank;
-			else if (isWhole && Numbers.kind(v) == Numbers.FLOAT)
-				own.array[i] = Numbers.toInt(v);
+			switch (hl.Type.getDynamic(v).kind) {
+				case HVoid: own.array[i] = blank;
+				case HF64 | HF32 | HBool if (isWhole): own.array[i] = Numbers.toInt(v);
+				case HBool if (isNumber): own.array[i] = Numbers.toFloat(v);
+				case _:
+			}
 		}
 	}
 

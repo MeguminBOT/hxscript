@@ -5,6 +5,7 @@ import hxscript.compile.Frame.Finding;
 import hxscript.compile.Frame.Local;
 import hxscript.compile.Kind;
 import hxscript.runtime.Nulled;
+import hxscript.runtime.Numbers;
 import hxscript.syntax.Expr;
 import hxscript.types.ScriptedClass;
 import hxscript.types.StructInit;
@@ -24,6 +25,9 @@ typedef Composed = {
 /** Makes lists, maps, structures and functions. */
 class Literals {
 	var body:Body;
+
+	/** Whether what is composed stands inside of another function, so that it is called as a value, by whoever has anything for it. */
+	var isInner:Bool = false;
 
 	/** @param body The function it works for. */
 	public function new(body:Body) {
@@ -94,7 +98,21 @@ class Literals {
 			return {name: id, opt: true};
 		}
 
+		var kind:Kind = param.opt ? Types.nullable(param.kind) : param.kind;
+		if (isInner && isWritten && kind.match(KNull(KInt | KFloat | KBool))) {
+			var given:Expr = body.convert.to(slot.as(KAny, false), kind).e;
+			var local:Local = body.newLocal(arg.name, arg, kind, true, true);
+			body.put(EVar(local.id, body.slotOf(local), given));
+			return {name: id, opt: param.opt};
+		}
+
 		var found:Null<Finding> = isWritten ? null : body.frame.finding(arg);
+		if (param.isTold == true) {
+			var local:Local = body.newLocal(arg.name, arg, found?.kind ?? kind, found?.isSure ?? false, false);
+			body.put(EVar(local.id, body.slotOf(local), told(slot, kind).e));
+			return {name: id, opt: param.opt};
+		}
+
 		if (param.opt) {
 			body.declare(arg.name, {
 				id: id,
@@ -132,6 +150,16 @@ class Literals {
 		};
 		body.declare(arg.name, local);
 		return {name: id, t: body.slotOf(local)};
+	}
+
+	/** @return What a function gets for an argument without a type, as the number or the truth value it is given there. */
+	function told(slot:Term, kind:Kind):Term {
+		var none:Term = Types.isBasic(kind) ? body.convert.unset(kind, true) : body.nothing();
+		return body.helper('given', [slot, none, body.whole(switch (Types.solid(kind)) {
+			case KInt: Numbers.INT;
+			case KFloat: Numbers.FLOAT;
+			case _: Numbers.NONE;
+		})], kind, false);
 	}
 
 	/** Brings the value a function of an abstract is called on into reach, in a list of one when the function may put another one there. */
@@ -178,23 +206,56 @@ class Literals {
 			case KCallable(takes, wanted):
 				for (i => param in params)
 					if (args[i].t == null && i < takes.length && Types.isUnknown(param.kind))
-						param.kind = takes[i].kind;
+						tell(param, args[i], e, takes[i].kind, takes[i].isUnsaid != true && Types.isBasic(Types.solid(takes[i].kind)));
 				if (gives == null && !Types.isOpen(wanted) && !Types.isFree(wanted))
 					gives = wanted;
 			case _:
 		}
 
-		var made:Composed = inner(args, params, e, gives);
+		var made:Composed = inner(args, want == null ? passed(args, params, e) : params, e, gives);
 		var fn:Expr = gathering(body.mk(EFunction(made.args, made.e, null, gives == null ? null : Types.written(gives))), params);
 		return body.make(fn.e, KCallable(params, gives ?? made.gives.kind));
+	}
+
+	/** Notes what an argument without a type is by the place its function is written in, or by where that is handed on. */
+	function tell(param:Parameter, arg:Argument, e:Expr, kind:Kind, isTold:Bool):Void {
+		param.kind = isTold && body.isAsked(e, arg) ? Types.nullable(kind) : kind;
+		param.isTold = isTold;
+	}
+
+	/**
+	 * @param args What a function takes that is written where nothing says that.
+	 * @param params The same, for those who call it: a script that does so by its name may give it anything.
+	 * @param e What it does.
+	 * @return The same for the function itself. One that is handed on makes what it gets what it takes there.
+	 */
+	function passed(args:Array<Argument>, params:Array<Parameter>, e:Expr):Array<Parameter> {
+		var takes:Null<Array<Null<CType>>> = body.passedOn(args, e);
+		if (takes == null)
+			return params;
+
+		return [
+			for (i => param in params) {
+				var kind:Kind = takes[i] == null ? KUnknown : Types.kindOf(takes[i], body.shape.scope);
+				if (args[i].t != null || args[i].value != null || !Types.isUnknown(param.kind) || !Types.isBasic(Types.solid(kind)))
+					param;
+				else {
+					var own:Parameter = Types.retaken(param, kind);
+					tell(own, args[i], e, kind, true);
+					own;
+				}
+			}
+		];
 	}
 
 	/** Composes a function inside of another one. */
 	function inner(args:Array<Argument>, params:Array<Parameter>, e:Expr, gives:Null<Kind>):Composed {
 		var isLoose:Bool = body.isLoose;
-		body.isLoose = true;
+		var wasInner:Bool = isInner;
+		body.isLoose = isInner = true;
 		var made:Composed = compose(args, params, e, gives);
 		body.isLoose = isLoose;
+		isInner = wasInner;
 		return made;
 	}
 
@@ -226,7 +287,7 @@ class Literals {
 		var gives:Null<Kind> = ret == null ? null : Types.kindOf(ret, body.shape.scope);
 		var local:Local = body.newLocal(name, e, KCallable(params, gives ?? KUnknown), true, true);
 
-		var made:Composed = inner(args, params, work, gives);
+		var made:Composed = inner(args, passed(args, params, work), work, gives);
 		var fn:Expr = body.mk(EFunction(made.args, made.e, null, gives == null ? null : Types.written(gives)));
 		if (gives == null)
 			local.kind = KCallable(params, made.gives.kind);

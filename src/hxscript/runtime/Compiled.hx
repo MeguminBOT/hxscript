@@ -334,6 +334,26 @@ class Compiled {
 		return v == null ? none : v;
 	}
 
+	/**
+	 * @param v What a function gets for an argument without a type, where it goes to something that gives numbers or truth values.
+	 * @param none What stands there for null.
+	 * @param kind What it is given there: `Numbers.INT`, `Numbers.FLOAT`, or `Numbers.NONE` for a truth value.
+	 * @return A number or a truth value as that, and anything else as it is.
+	 */
+	public static function given(v:Dynamic, none:Dynamic, kind:Int):Dynamic {
+		if (v == null)
+			return none;
+
+		var is:Int = Numbers.kind(v);
+		if (is == kind && is != Numbers.NONE || !Numbers.isConvertible(v))
+			return v;
+		if (kind == Numbers.INT)
+			return Numbers.toInt(v);
+		if (kind == Numbers.FLOAT)
+			return Numbers.toFloat(v);
+		return Numbers.toBool(v);
+	}
+
 	/** @return A list with what a type parameter stands for that it was made with, see `Gaps.close`. */
 	public static function closed(v:Dynamic, blank:Dynamic, isWhole:Bool):Dynamic {
 		if (v is Array)

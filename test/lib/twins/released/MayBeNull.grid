@@ -1,0 +1,101 @@
+import haxe.ds.BalancedTree;
+import twins.released.Charts;
+import twins.released.Scants;
+
+-- before
+var yes = true;
+var dn:Dynamic = null;
+var d2:Dynamic = 2.5;
+var d1:Dynamic = 1;
+var dt:Dynamic = true;
+var part:Null<Float> = null;
+var truth:Null<Bool> = null;
+var scant:Null<Scant> = null;
+
+-- expressions
+a part: d2
+a part by a cast: cast d2
+a part in a choice: (yes ? d2 : dn)
+a whole number: d1
+a truth value: dt
+a truth value by a cast: cast dt
+null: dn
+null by a cast: cast dn
+
+-- places
+pushed into a list, of whole numbers: var l:Array<Null<Int>> = []; l.push(%); | l[0]
+pushed into a list, of numbers: var l:Array<Null<Float>> = []; l.push(%); | l[0]
+pushed into a list, of truth values: var l:Array<Null<Bool>> = []; l.push(%); | l[0]
+pushed into a list, of an abstract over a whole number: var l:Array<Null<Scant>> = []; l.push(%); | l[0]
+put in front of a list, of whole numbers: var l:Array<Null<Int>> = []; l.unshift(%); | l[0]
+put in front of a list, of numbers: var l:Array<Null<Float>> = []; l.unshift(%); | l[0]
+put in front of a list, of truth values: var l:Array<Null<Bool>> = []; l.unshift(%); | l[0]
+put in front of a list, of an abstract over a whole number: var l:Array<Null<Scant>> = []; l.unshift(%); | l[0]
+inserted into a list, of whole numbers: var l:Array<Null<Int>> = []; l.insert(0, %); | l[0]
+inserted into a list, of numbers: var l:Array<Null<Float>> = []; l.insert(0, %); | l[0]
+inserted into a list, of truth values: var l:Array<Null<Bool>> = []; l.insert(0, %); | l[0]
+inserted into a list, of an abstract over a whole number: var l:Array<Null<Scant>> = []; l.insert(0, %); | l[0]
+put into a list by brackets, of whole numbers: var l:Array<Null<Int>> = []; l[0] = %; | l[0]
+put into a list by brackets, of numbers: var l:Array<Null<Float>> = []; l[0] = %; | l[0]
+put into a list by brackets, of truth values: var l:Array<Null<Bool>> = []; l[0] = %; | l[0]
+put into a list by brackets, of an abstract over a whole number: var l:Array<Null<Scant>> = []; l[0] = %; | l[0]
+written into a list, of whole numbers: var l:Array<Null<Int>> = [%]; | l[0]
+written into a list, of numbers: var l:Array<Null<Float>> = [%]; | l[0]
+written into a list, of truth values: var l:Array<Null<Bool>> = [%]; | l[0]
+written into a list, of an abstract over a whole number: var l:Array<Null<Scant>> = [%]; | l[0]
+added to a linked list, of whole numbers: var l = new List<Null<Int>>(); l.add(%); | l.first()
+added to a linked list, of numbers: var l = new List<Null<Float>>(); l.add(%); | l.first()
+added to a linked list, of truth values: var l = new List<Null<Bool>>(); l.add(%); | l.first()
+added to a linked list, of an abstract over a whole number: var l = new List<Null<Scant>>(); l.add(%); | l.first()
+set in a map, of whole numbers: var m = new Map<String, Null<Int>>(); m.set("a", %); | m.get("a")
+set in a map, of numbers: var m = new Map<String, Null<Float>>(); m.set("a", %); | m.get("a")
+set in a map, of truth values: var m = new Map<String, Null<Bool>>(); m.set("a", %); | m.get("a")
+set in a map, of an abstract over a whole number: var m = new Map<String, Null<Scant>>(); m.set("a", %); | m.get("a")
+put into a map by brackets, of whole numbers: var m = new Map<String, Null<Int>>(); m["a"] = %; | m["a"]
+put into a map by brackets, of numbers: var m = new Map<String, Null<Float>>(); m["a"] = %; | m["a"]
+put into a map by brackets, of truth values: var m = new Map<String, Null<Bool>>(); m["a"] = %; | m["a"]
+put into a map by brackets, of an abstract over a whole number: var m = new Map<String, Null<Scant>>(); m["a"] = %; | m["a"]
+set in a tree, of whole numbers: var m = new BalancedTree<String, Null<Int>>(); m.set("a", %); | m.get("a")
+set in a tree, of numbers: var m = new BalancedTree<String, Null<Float>>(); m.set("a", %); | m.get("a")
+set in a tree, of truth values: var m = new BalancedTree<String, Null<Bool>>(); m.set("a", %); | m.get("a")
+set in a tree, of an abstract over a whole number: var m = new BalancedTree<String, Null<Scant>>(); m.set("a", %); | m.get("a")
+given to a method, of whole numbers: var h = new Scants<Null<Int>>(); h.put(%); | h.get()
+given to a method, of numbers: var h = new Scants<Null<Float>>(); h.put(%); | h.get()
+given to a method, of truth values: var h = new Scants<Null<Bool>>(); h.put(%); | h.get()
+given to a method, of an abstract over a whole number: var h = new Scants<Null<Scant>>(); h.put(%); | h.get()
+given to a method and read, of whole numbers: var h = new Scants<Null<Int>>(); h.put(%); | h.v
+given to a method and read, of numbers: var h = new Scants<Null<Float>>(); h.put(%); | h.v
+given to a method and read, of truth values: var h = new Scants<Null<Bool>>(); h.put(%); | h.v
+given to a method and read, of an abstract over a whole number: var h = new Scants<Null<Scant>>(); h.put(%); | h.v
+given to a constructor, of whole numbers: new Scants<Null<Int>>(%).get()
+given to a constructor, of numbers: new Scants<Null<Float>>(%).get()
+given to a constructor, of truth values: new Scants<Null<Bool>>(%).get()
+given to a constructor, of an abstract over a whole number: new Scants<Null<Scant>>(%).get()
+put into a field, of whole numbers: var h = new Scants<Null<Int>>(); h.v = %; | h.v
+put into a field, of numbers: var h = new Scants<Null<Float>>(); h.v = %; | h.v
+put into a field, of truth values: var h = new Scants<Null<Bool>>(); h.v = %; | h.v
+put into a field, of an abstract over a whole number: var h = new Scants<Null<Scant>>(); h.v = %; | h.v
+given beside one that may be null, of whole numbers: Scants.second(Charts.none, %)
+given beside one that may be null, of numbers: Scants.second(part, %)
+given beside one that may be null, of truth values: Scants.second(truth, %)
+given beside one that may be null, of an abstract over a whole number: Scants.second(scant, %)
+given in front of one that may be null, of whole numbers: Scants.first(%, Charts.none)
+given in front of one that may be null, of numbers: Scants.first(%, part)
+given in front of one that may be null, of truth values: Scants.first(%, truth)
+given in front of one that may be null, of an abstract over a whole number: Scants.first(%, scant)
+given in a list, of whole numbers: Scants.inside([Charts.none, %])[1]
+given in a list, of numbers: Scants.inside([part, %])[1]
+given in a list, of truth values: Scants.inside([truth, %])[1]
+given in a list, of an abstract over a whole number: Scants.inside([scant, %])[1]
+given in a structure, of whole numbers: Scants.named({v: Charts.none}, {v: %})
+given in a structure, of numbers: Scants.named({v: part}, {v: %})
+given in a structure, of truth values: Scants.named({v: truth}, {v: %})
+given in a structure, of an abstract over a whole number: Scants.named({v: scant}, {v: %})
+given to what may be left out, of whole numbers: Scants.optional(Charts.none, %)
+given to what may be left out, of numbers: Scants.optional(part, %)
+given to what may be left out, of truth values: Scants.optional(truth, %)
+given to what may be left out, of an abstract over a whole number: Scants.optional(scant, %)
+given among those that are left, of whole numbers: Scants.last(Charts.none, %)
+given among those that are left, of numbers: Scants.last(part, %)
+given among those that are left, of truth values: Scants.last(truth, %)
+given among those that are left, of an abstract over a whole number: Scants.last(scant, %)

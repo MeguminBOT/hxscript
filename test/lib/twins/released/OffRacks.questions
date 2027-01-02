@@ -179,3 +179,34 @@ a field of a structure type: var h:{list:Array<Int>} = new Rack<Int>(dn); | Std.
 a field of a structure type, a part: var h:{list:Array<Int>} = new Rack<Int>(d2); | Std.string(h.list)
 a field of a structure type, its first: var h:{list:Array<Int>} = new Rack<Int>(dn); | h.list[0]
 a field of a structure type, its first, a part: var h:{list:Array<Int>} = new Rack<Int>(d2); | h.list[0]
+
+-- vectors
+an element of a field: new RackOfFew<Int>(dn).kept[0]
+an element of a field, a part: new RackOfFew<Int>(d2).kept[0]
+an element added to: new RackOfFew<Int>(dn).kept[0] + 1
+an element added to, a part: new RackOfFew<Int>(d2).kept[0] + 1
+an element by get: new RackOfFew<Int>(dn).kept.get(0)
+an element by get, a part: new RackOfFew<Int>(d2).kept.get(0)
+kept first: var k = new RackOfFew<Int>(dn).kept; | k[0]
+kept first, a part: var k = new RackOfFew<Int>(d2).kept; | k[0]
+kept first, the whole: var k = new RackOfFew<Int>(dn).kept; | Std.string(k.toArray())
+kept first, the whole, a part: var k = new RackOfFew<Int>(d2).kept; | Std.string(k.toArray())
+the whole of a copy: Std.string(new RackOfFew<Int>(dn).kept.copy().toArray())
+the whole of a copy, a part: Std.string(new RackOfFew<Int>(d2).kept.copy().toArray())
+mapped to a text: new RackOfFew<Int>(dn).kept.map(x -> 'n' + x).join(',')
+mapped to a text, a part: new RackOfFew<Int>(d2).kept.map(x -> 'n' + x).join(',')
+in a loop: var s = ''; for (x in new RackOfFew<Int>(dn).kept) s += x; | s
+in a loop, a part: var s = ''; for (x in new RackOfFew<Int>(d2).kept) s += x; | s
+made of a list: new RackOfFew<Int>(dn).copied()[0]
+made of a list, a part: new RackOfFew<Int>(d2).copied()[0]
+made of a list, the whole: Std.string(new RackOfFew<Int>(dn).copied().toArray())
+made of a list, the whole, a part: Std.string(new RackOfFew<Int>(d2).copied().toArray())
+by a function: var k:haxe.ds.Vector<Int> = RackOfFew.of(dn); | k[0]
+by a function, a part: var k:haxe.ds.Vector<Int> = RackOfFew.of(d2); | k[0]
+joined: new RackOfFew<Int>(dn).kept.join(',')
+joined, a part: new RackOfFew<Int>(d2).kept.join(',')
+of what may be null: new RackOfFew<Null<Int>>(dn).kept[0]
+of what may be null, the whole: Std.string(new RackOfFew<Null<Int>>(dn).kept.toArray())
+left empty: new RackOfFew<Int>(1).empty()[0]
+left empty, the whole: Std.string(new RackOfFew<Int>(1).empty().toArray())
+left empty, truth values: new RackOfFew<Bool>(true).empty()[0]

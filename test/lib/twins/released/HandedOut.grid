@@ -1,0 +1,59 @@
+import twins.released.Hands;
+
+-- functions
+static var dn:Dynamic = null;
+static var d2:Dynamic = 2.5;
+static var dt:Dynamic = true;
+static var yes:Bool = true;
+
+-- before
+var s = '';
+
+-- expressions
+null: dn
+a part: d2
+a truth value: dt
+
+-- places
+to an arrow function: s = ''; new Hands<Int>(%).one(x -> s += Std.string(x)); | s
+to an arrow function with the type: s = ''; new Hands<Int>(%).one((x:Int) -> s += Std.string(x)); | s
+to a function without a name: s = ''; new Hands<Int>(%).one(function(x) s += Std.string(x)); | s
+to a function without a name, with the type: s = ''; new Hands<Int>(%).one(function(x:Int) s += Std.string(x)); | s
+to a function with a name: s = ''; function told(x) s += Std.string(x); new Hands<Int>(%).one(told); | s
+to a function with a name, with the type: s = ''; function told(x:Int) s += Std.string(x); new Hands<Int>(%).one(told); | s
+to a function that is kept: s = ''; var told = x -> { s += Std.string(x); }; new Hands<Int>(%).one(told); | s
+to a function without an arrow that is kept: s = ''; var told = function(x) { s += Std.string(x); }; new Hands<Int>(%).one(told); | s
+to a function that is called as well: s = ''; function told(x) s += Std.string(x); told(1); new Hands<Int>(%).one(told); | s
+to one of two functions: s = ''; function first(x) s += 'a' + Std.string(x); function second(x) s += 'b' + Std.string(x); new Hands<Int>(%).one(yes ? first : second); | s
+to a function that a field keeps later: s = ''; function told(x) s += Std.string(x); var h = new Hands<Int>(%); h.heard = told; h.tell(); | s
+to a function with a name that reckons: function next(x) return x + 1; | new Hands<Int>(%).made(next)
+to a function that is kept with the type: s = ''; var told:Int->Void = x -> s += Std.string(x); new Hands<Int>(%).one(told); | s
+to a static function: Heard.said = ''; new Hands<Int>(%).one(Heard.whole); | Heard.said
+to a method: var h = new Heard(); new Hands<Int>(%).one(h.take); | h.own
+to a function that is bound: s = ''; function told(a:String, x:Int) s += a + Std.string(x); new Hands<Int>(%).one(told.bind('b')); | s
+to a function with two: s = ''; new Hands<Int>(%).two((a, b) -> s += Std.string(a) + Std.string(b)); | s
+to a function with two, added: var n = 0; new Hands<Int>(%).two((a, b) -> n += a + b); | n
+to a function with a name before it: s = ''; new Hands<Int>(%).called('c', (a, x) -> s += a + Std.string(x)); | s
+to a function that takes null: s = ''; new Hands<Int>(%).maybe(x -> s += Std.string(x)); | s
+to a function that may take it: s = ''; new Hands<Int>(%).one((?x) -> s += Std.string(x)); | s
+to a function that answers: new Hands<Int>(%).made(x -> Std.string(x))
+to a function that reckons: new Hands<Int>(%).made(x -> x + 1)
+to a function that answers it: new Hands<Int>(%).made(x -> x)
+to a function that changes it: new Hands<Int>(%).changed(x -> x + 1).v
+to a function that changes nothing: new Hands<Int>(%).changed(x -> x).v
+to a filter: Std.string(new Hands<Int>(%).kept(x -> x < 3))
+to a function a field keeps: s = ''; var h = new Hands<Int>(%); h.heard = x -> s += Std.string(x); h.tell(); | s
+to a function a field keeps, called from here: s = ''; var h = new Hands<Int>(%); h.heard = x -> s += Std.string(x); h.heard(h.v); | s
+out of a loop: s = ''; new Hands<Int>(%).each(x -> s += Std.string(x)); | s
+by a function with a type parameter: s = ''; Hands.first(new Hands<Int>(%), x -> s += Std.string(x)); | s
+by a function that is given a list: s = ''; Hands.firstOf(new Hands<Int>(%).list, x -> s += Std.string(x)); | s
+a list: s = ''; new Hands<Int>(%).all(l -> s += Std.string(l)); | s
+a list, its first: s = ''; new Hands<Int>(%).all(l -> s += Std.string(l[0])); | s
+a list, in a loop: s = ''; new Hands<Int>(%).all(l -> for (x in l) s += Std.string(x)); | s
+a list to a function with a name: s = ''; function told(l) s += Std.string(l); new Hands<Int>(%).all(told); | s
+a structure to a function with a name: s = ''; function told(p) s += Std.string(p.v); new Hands<Int>(%).paired(told); | s
+a list with the type: s = ''; new Hands<Int>(%).all((l:Array<Int>) -> s += Std.string(l)); | s
+a list to a static function: Heard.said = ''; new Hands<Int>(%).all(Heard.wholes); | Heard.said
+a map, by its key: s = ''; new Hands<Int>(%).named(m -> s += Std.string(m['a'])); | s
+a map, in a loop: s = ''; new Hands<Int>(%).named(m -> for (x in m) s += Std.string(x)); | s
+a structure: s = ''; new Hands<Int>(%).paired(p -> s += Std.string(p.v)); | s

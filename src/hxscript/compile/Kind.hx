@@ -119,5 +119,8 @@ typedef Parameter = {
 
 	/** Whether nobody wrote its type, so that something out of `Dynamic` stays what it is there. */
 	var ?isUnsaid:Bool;
+
+	/** Whether it is a number or a truth value by what is written where the function goes, so that one it gets becomes that. */
+	var ?isTold:Bool;
 }
 #end

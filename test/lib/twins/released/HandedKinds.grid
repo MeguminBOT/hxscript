@@ -1,0 +1,29 @@
+import haxe.Int64;
+import twins.released.Hands;
+
+-- functions
+static var dn:Dynamic = null;
+static var d1:Dynamic = 1;
+static var d2:Dynamic = 2.5;
+
+-- before
+var s = '';
+
+-- expressions
+a whole number: Int
+a number: Float
+a truth value: Bool
+a long number: Int64
+a whole number or null: Null<Int>
+anything: Dynamic
+
+-- places
+null to an arrow function: s = ''; new Hands<%>(dn).one(x -> s += Std.string(x)); | s
+null to an arrow function with the type: s = ''; new Hands<%>(dn).one((x:%) -> s += Std.string(x)); | s
+null to a function that answers it: new Hands<%>(dn).made(x -> x)
+null in a list: s = ''; new Hands<%>(dn).all(l -> s += Std.string(l[0])); | s
+null in a structure: s = ''; new Hands<%>(dn).paired(p -> s += Std.string(p.v)); | s
+a whole number to an arrow function: s = ''; new Hands<%>(d1).one(x -> s += Std.string(x)); | s
+a whole number to an arrow function with the type: s = ''; new Hands<%>(d1).one((x:%) -> s += Std.string(x)); | s
+a part to an arrow function: s = ''; new Hands<%>(d2).one(x -> s += Std.string(x)); | s
+a part to an arrow function with the type: s = ''; new Hands<%>(d2).one((x:%) -> s += Std.string(x)); | s

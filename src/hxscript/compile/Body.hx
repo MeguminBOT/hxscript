@@ -498,6 +498,25 @@ class Body {
 		return at != null && shape.origin.isHandedOn(at);
 	}
 
+	/**
+	 * @param e What a function does.
+	 * @param arg One of its arguments that says no type.
+	 * @return Whether it compares that with null, or gives it the word.
+	 */
+	public function isAsked(e:Expr, arg:Argument):Bool {
+		var at:Null<Spot> = placeOf(e);
+		return at != null && !at.isWhole && shape.origin.isArgumentAsked(at.out(1), arg.name);
+	}
+
+	/** @return What a function takes that the script hands on by its name, by what it does, see `Origin.passedOn`, or null for any other. */
+	public function passedOn(args:Array<Argument>, e:Expr):Null<Array<Null<CType>>> {
+		if (!Lambda.exists(args, arg -> arg.t == null && arg.value == null && arg.rest != true))
+			return null;
+
+		var at:Null<Spot> = placeOf(e);
+		return at == null || at.isWhole ? null : shape.origin.passedOn(at.out(1));
+	}
+
 	/** @return What a variable without a written type holds that begins with something, by what a script does with it later. */
 	function begun(kind:Kind, e:Expr, name:String):Kind {
 		if (kind == KNothing)
@@ -932,23 +951,25 @@ class Body {
 	 *         that stands for a number or a truth value there, see `Origin.firmRead`.
 	 */
 	public function asParameter(e:Expr, made:Term):Term {
-		if (made.isSure || !TypeParams.any)
+		if (!TypeParams.any)
 			return made;
 		switch (made.kind) {
 			case KNothing | KVoid | KNever: return made;
+			case KArray(_, _):
+			case _ if (made.isSure): return made;
 			case _:
 		}
 
 		var place:Null<Spot> = placeOf(e);
 		if (place == null)
 			return made;
-		var t:Null<CType> = shape.origin.firmRead(place);
+		var t:Null<CType> = made.isSure ? null : shape.origin.firmRead(place);
 		if (t == null)
 			return closed(made, shape.origin.firmList(place));
 		var kind:Kind = Types.kindOf(t, shape.scope);
 		if (!Types.isOpen(made.kind) && !Types.same(Types.solid(made.kind), Types.solid(kind)))
 			return made;
-		return Types.isBasic(kind) ? convert.to(made.as(KAny, false), kind) : filledAs(made, t);
+		return Types.isBasic(Types.solid(kind)) ? convert.to(made.as(KAny, false), kind) : filledAs(made, t);
 	}
 
 	/** @return A list that is read with what is in it as a type has it, or as it is for null. */

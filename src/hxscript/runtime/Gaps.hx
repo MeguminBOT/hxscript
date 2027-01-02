@@ -36,10 +36,10 @@ enum abstract Gap(Int) from Int to Int {
  * anything, and have null there by themselves.
  */
 @:cppFileCode('
-static bool isPackedList(::cpp::VirtualArray_obj *list, bool isWhole)
+static bool isPackedList(::cpp::VirtualArray_obj *list, bool isWhole, bool isNumber)
 {
 	::hx::ArrayStore store = list->store==::hx::arrayFixed && list->base ? list->base->getStoreType() : list->store;
-	return store==::hx::arrayInt || store==::hx::arrayBool || (store==::hx::arrayFloat && !isWhole);
+	return store==::hx::arrayInt || (store==::hx::arrayBool && !isNumber) || (store==::hx::arrayFloat && !isWhole);
 }
 ')
 class Gaps {
@@ -90,31 +90,34 @@ class Gaps {
 	 * Makes what is in a list what a type parameter stands for that it was made with.
 	 *
 	 * @param list The list.
-	 * @param blank What that has for null.
+	 * @param blank What that has for null: 0 where truth values become numbers.
 	 * @param isWhole Whether numbers with a part become whole ones there.
 	 */
 	public static function close(list:Array<Dynamic>, blank:Dynamic, isWhole:Bool):Void {
 		#if hl
 		Elements.close(list, blank, isWhole);
 		#else
+		var isNumber:Bool = Numbers.kind(blank) != Numbers.NONE;
 		#if cpp
-		if (isPacked(list, isWhole))
+		if (isPacked(list, isWhole, isNumber))
 			return;
 		#end
 		for (i in 0...list.length) {
 			var v:Dynamic = list[i];
 			if (v == null)
 				list[i] = blank;
-			else if (isWhole && Numbers.kind(v) == Numbers.FLOAT)
+			else if (isWhole && (v is Bool || Numbers.kind(v) == Numbers.FLOAT))
 				list[i] = Numbers.toInt(v);
+			else if (isNumber && v is Bool)
+				list[i] = Numbers.toFloat(v);
 		}
 		#end
 	}
 
 	#if cpp
 	/** @return Whether a list has nothing that is changed in it, as it stores truth values or numbers as what they are. */
-	static inline function isPacked(list:Array<Dynamic>, isWhole:Bool):Bool {
-		return untyped __cpp__('isPackedList({0}.mPtr, {1})', list, isWhole);
+	static inline function isPacked(list:Array<Dynamic>, isWhole:Bool, isNumber:Bool):Bool {
+		return untyped __cpp__('isPackedList({0}.mPtr, {1}, {2})', list, isWhole, isNumber);
 	}
 	#end
 

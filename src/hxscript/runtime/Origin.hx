@@ -587,7 +587,7 @@ class Origin {
 	}
 
 	/** @return A type without the null it has as well. */
-	static function solid(t:Null<CType>):Null<CType> {
+	public static function solid(t:Null<CType>):Null<CType> {
 		return switch (t) {
 			case CTPath(['Null'], [inner]) | CTOpt(inner) | CTParent(inner) | CTNamed(_, inner): solid(inner);
 			case _: t;
@@ -770,7 +770,7 @@ class Origin {
 	}
 
 	/** @return Whether two types are written the same, as far as that can matter for what they hold. */
-	static function isSame(a:CType, b:CType):Bool {
+	public static function isSame(a:CType, b:CType):Bool {
 		return switch ([a, b]) {
 			case [CTPath(path, params), CTPath(other, given)]:
 				path.join('.') == other.join('.') && (params ?? []).length == (given ?? []).length
@@ -4021,7 +4021,7 @@ class Origin {
 	}
 
 	/** @return Whether a type has null on top, or is that of an argument that may be left out. */
-	static function isNullable(t:Null<CType>):Bool {
+	public static function isNullable(t:Null<CType>):Bool {
 		return t != null && t.match(CTPath(['Null'], _) | CTOpt(_));
 	}
 
@@ -4389,14 +4389,26 @@ class Origin {
 	 *
 	 * @param at The place of a call, of a member, of an element or of a name that a pattern takes.
 	 * @return `Int`, `Float`, `Bool`, a typedef of one or an abstract over one, or null where null stays, also where a script
-	 *         asks for it.
+	 *         asks for it. One that may be null is for what a function gives by a type parameter of its own, which stays null.
 	 */
 	public function firmRead(at:Spot):Null<CType> {
 		if (!isReadLoosely(at) || at.isAsked(() -> isAnswerCompared(at.root)) || isKeptEmpty(at) || isMixed(at))
 			return null;
 
 		var t:Null<CType> = known(of(at));
-		return t == null || reader.emptyOf(t) == null ? null : t;
+		return t == null || reader.emptyOf(t) == null && !(isNullable(t) && Interp.isBasic(t) && isByFunction(at)) ? null : t;
+	}
+
+	/** @return Whether a call gives what is declared with nothing but a type parameter of the function itself. */
+	function isByFunction(at:Spot):Bool {
+		return switch (at.e.e) {
+			case ECall(callee, _):
+				switch (declaredFrom(at)) {
+					case CTPath(['Dynamic'], [CTNamed(param, _)]): !isOfObject(at.at(callee), param);
+					case _: false;
+				}
+			case _: false;
+		}
 	}
 
 	/**
@@ -4423,7 +4435,7 @@ class Origin {
 		return switch (at.e.e) {
 			case EIdent(name):
 				switch (at.declaration(name)) {
-					case null | DStep(_, false) | DTaken(_, _): isBareList(declaredFrom(at));
+					case null | DStep(_, _) | DTaken(_, _) | DArgument(_, _): isBareList(declaredFrom(at));
 					case _: false;
 				}
 			case ECall(callee, _): isHeld(at.at(callee)) || isBareList(declaredFrom(at));
@@ -4460,6 +4472,7 @@ class Origin {
 			case EIdent(name):
 				switch (at.declaration(name)) {
 					case DTaken(_, _): true;
+					case DStep(_, _): TypeParams.isName(declaredFrom(at));
 					case null: isMember(name) && TypeParams.isName(declared(at));
 					case _: false;
 				}
@@ -4484,7 +4497,8 @@ class Origin {
 			case EIdent(name):
 				switch (at.declaration(name)) {
 					case DVariable(by): begunFrom(by, seen);
-					case DStep(over, false): heldFrom(declaredFrom(over, seen));
+					case DStep(over, isKey): steppedFrom(over, isKey, seen);
+					case DArgument(arg, by): handedFrom(by, arg);
 					case DTaken(by, pattern):
 						switch (by.e.e) {
 							case ESwitch(subject, _, _): matching(pattern, name, ownNamed(of(by.at(subject))), by.at(subject));
@@ -4513,7 +4527,11 @@ class Origin {
 			case EParent(e) | EMeta(_, _, e): answeredFrom(callee.at(e), seen);
 			case EField(owner, name, _) if (Interp.elementType(solid(of(callee.at(owner)))) != null):
 				var t:Null<CType> = declaredFrom(callee.at(owner), seen);
-				name == 'pop' || name == 'shift' || name == 'get' ? heldFrom(t) : t;
+				switch (name) {
+					case 'pop' | 'shift' | 'get': heldFrom(t);
+					case 'toArray': CTPath(['Array'], [heldFrom(t)]);
+					case _: t;
+				}
 			case _: given(declared(callee));
 		}
 	}
@@ -4522,6 +4540,39 @@ class Origin {
 	function begunFrom(by:Spot, seen:Null<Array<Expr>>):Null<CType> {
 		return switch (by.e.e) {
 			case EVar(_, _, init, _, _, _, _) if (init != null && seen?.contains(init) != true): declaredFrom(by.at(init), (seen ?? []).concat([init]));
+			case _: null;
+		}
+	}
+
+	/** @return The same for what a loop takes from something, or for the key of that. */
+	function steppedFrom(over:Spot, isKey:Bool, seen:Null<Array<Expr>>):Null<CType> {
+		var t:Null<CType> = declaredFrom(over, seen);
+		if (isKey)
+			return t == null ? null : step(t, true);
+
+		var own:Null<CType> = Interp.elementType(solid(t)) == null ? ownNamed(of(over)) : null;
+		return own == null ? heldFrom(t) : walkedAs(own, false) ?? t;
+	}
+
+	/** @return The same for an argument of a function, as what the function is handed to declares that it gives there. */
+	function handedFrom(fn:Spot, arg:Argument):Null<CType> {
+		return switch [fn.e.e, solid(writtenWhereGiven(passedAt(fn) ?? fn))] {
+			case [EFunction(args, _, _, _, _), t = CTFun(_, _)]: Interp.takenAt(t, args.indexOf(arg));
+			case _: null;
+		}
+	}
+
+	/** @return What something is given or assigned to, as it is declared there with its type parameters by their names, or null when nothing tells it. */
+	function writtenWhereGiven(at:Spot):Null<CType> {
+		if (at.isWhole)
+			return null;
+
+		var by:Spot = at.out(1);
+		return switch (by.e.e) {
+			case EParent(_) | EMeta(_, _, _): writtenWhereGiven(by);
+			case ECall(callee, args) if (callee != at.e): argumentThere(by.at(callee), args.indexOf(at.e));
+			case ENew(path, args): Interp.takenAt(maker(reader.typeNamed(path)), args.indexOf(at.e));
+			case EBinop('=', target, v) if (v == at.e): declared(by.at(target));
 			case _: null;
 		}
 	}
@@ -4690,7 +4741,8 @@ class Origin {
 	/**
 	 * @param at The place of something that is given or assigned.
 	 * @return Whether it stays what it is there where it comes out of `Dynamic`: a constructor, a field, an argument that may be
-	 *         left out and one whose type parameter is constrained have no more than that type parameter to go by.
+	 *         left out and one whose type parameter is constrained have no more than that type parameter to go by. Nor has a method
+	 *         with one of its object that stands for what may be null.
 	 */
 	public function isLeftThere(at:Spot):Bool {
 		if (at.isWhole || isTakingOn(at.e))
@@ -4704,8 +4756,24 @@ class Origin {
 			case ECall(callee, args) if (callee != at.e):
 				switch (argumentThere(by.at(callee), args.indexOf(at.e))) {
 					case CTOpt(t): TypeParams.isName(t);
-					case CTPath(['Dynamic'], [CTNamed(_, CTPath(['Dynamic'], _))]): false;
+					case CTPath(['Dynamic'], [CTNamed(param, CTPath(['Dynamic'], _))]): isOfObject(by.at(callee), param) && isNullable(wanted(at));
 					case t: TypeParams.isName(t);
+				}
+			case _: false;
+		}
+	}
+
+	/** @return Whether a type parameter is one of the object whose method is called, and not one of the method itself. Haxe writes those of a `Map` and a stack out. */
+	function isOfObject(callee:Spot, param:String):Bool {
+		return switch (callee.e.e) {
+			case EParent(e) | EMeta(_, _, e): isOfObject(callee.at(e), param);
+			case EIdent(name): around != null && !around.ownParams(name).contains(param);
+			case EField(owner, name, _):
+				var by:Null<ScriptedClass> = holder(callee, owner);
+				by != null ? !by.ownParams(name).contains(param) : typeBy(callee, owner) == null && switch (solid(of(callee.at(owner)))) {
+					case CTPath(['Map'] | ['haxe', 'ds', 'Map' | 'GenericStack'], _): false;
+					case CTPath(path, _): declaredOn(CTPath(path, null), name) != null;
+					case _: false;
 				}
 			case _: false;
 		}
@@ -4867,6 +4935,47 @@ class Origin {
 		return isHeldAs(at) ? Ways.opened(of(at), reader) : null;
 	}
 
+	/**
+	 * @param fn The place of a function that is written where nothing says what it takes.
+	 * @return What it takes, where the script hands it on by its name to something that says that: to Haxe it is a function with such
+	 *         arguments then, whoever calls it. Null for one that the script only calls.
+	 */
+	public function passedOn(fn:Spot):Null<Array<Null<CType>>> {
+		return isMixed(fn) || passedAt(fn) == null ? null : switch (fn.e.e) {
+			case EFunction(args, _, _, _, _): [for (arg in args) known(argument(arg, fn))];
+			case _: null;
+		}
+	}
+
+	/** @return Where a function is handed on by its name to something that says what such a one takes, or null. */
+	function passedAt(fn:Spot):Null<Spot> {
+		if (fn.isWhole)
+			return null;
+
+		var by:Spot = fn.out(1);
+		while (!by.isWhole && by.e.e.match(EParent(_) | EMeta(_, _, _)))
+			by = by.out(1);
+
+		var name:Null<String> = switch [fn.e.e, by.e.e] {
+			case [EFunction(_, _, own, _, _), _] if (own != null):
+				by = fn;
+				own;
+			case [_, EVar(own, null, _, _, _, _, _)]: own;
+			case _: null;
+		}
+		if (name == null || by.isWhole)
+			return null;
+
+		var found:Null<Spot> = null;
+		by.out(1).named(name, use -> switch (use.declaration(name)) {
+			case DVariable(at) | DFunction(at) if (at.e == by.e && solid(wanted(use)).match(CTFun(_, _))):
+				found = use;
+				true;
+			case _: false;
+		});
+		return found;
+	}
+
 	/** @return Whether that is so: a type is written somewhere between there and the function itself. */
 	function isHeldAs(at:Spot):Bool {
 		if (traced.contains(at.e))
@@ -4988,6 +5097,14 @@ class Origin {
 			empties.set(by.e, []);
 		empties.get(by.e).set(name, levels);
 		return levels;
+	}
+
+	/** @return Whether a function compares an argument without a type with null, in whatever order, or gives it that word. */
+	public function isArgumentAsked(fn:Spot, name:String):Bool {
+		return Spot.isNulled(nulledBy(fn, name)) || fn.named(name, use -> switch (use.declaration(name)) {
+			case DArgument(_, by) if (by.e == fn.e): use.isAsked(() -> isAnswerCompared(use.root));
+			case _: false;
+		});
 	}
 
 	/** What `putInto` found out so far. */

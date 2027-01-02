@@ -1856,6 +1856,18 @@ class Interp {
 		return isReleasing || (converting != null ? convertingFrom.isReleased(converting) : arriving != null && isArgumentUnchecked(arrivingAt));
 	}
 
+	/** @return Whether the value being converted was given by something that is of a type parameter where that is written, whatever it stands for. */
+	function isBareGiven():Bool {
+		var given:Null<Expr> = converting != null || arriving == null ? null : arriving[arrivingAt];
+		return given != null && arrivingFrom != null && arrivingFrom.isOpenThere(given);
+	}
+
+	/** @return Whether something is of a type parameter where it is written, whatever that stands for. */
+	function isOpenThere(e:Expr):Bool {
+		var at:Null<Spot> = TypeParams.any ? placeOf(e) : null;
+		return at != null && TypeParams.isName(Origin.solid(telling(at).of(at)));
+	}
+
 	/** @return Whether an expression is declared as `Dynamic`, or is that by all that is written, or reads what may hold such a value. */
 	function isFromDynamic(e:Expr):Bool {
 		return isDynamic(e) || isDynamicType(typeTold(e)) || isGivenAnything(e);
@@ -2430,10 +2442,8 @@ class Interp {
 	 *         value, which also tells what a type parameter in the first one stands for, or null.
 	 */
 	function valueType(e:Expr, v:Dynamic):Null<CType> {
-		if (v is ScriptedAbstractValue && (cast v : ScriptedAbstractValue).given != null) {
-			writtenIn = this;
-			return Shapes.ofBox(v);
-		}
+		if (v is ScriptedAbstractValue && (cast v : ScriptedAbstractValue).given != null)
+			return givenTo(cast v, e);
 
 		var t:Null<CType> = settled(declaredType(e));
 		if (t != null && !TypeParams.mentions(t)) {
@@ -2459,6 +2469,27 @@ class Interp {
 		}
 		writtenIn = this;
 		return noted;
+	}
+
+	/**
+	 * @param v A value of an abstract that says what is given for its type parameters.
+	 * @param e What gave it, as it is written.
+	 * @return Its type. One that generic code made says that null may be there, which it may not for who takes it for the type
+	 *         itself.
+	 */
+	function givenTo(v:ScriptedAbstractValue, e:Expr):CType {
+		var made:CType = Shapes.ofBox(v);
+		#if target.static
+		for (one in v.given)
+			if (Origin.isNullable(one)) {
+				var told:Null<CType> = typeTold(e);
+				if (told != null && Origin.isSame(told, CTPath(AbstractTools.resolveName(v).split('.'), [for (one in v.given) Origin.solid(one)])))
+					made = told;
+				break;
+			}
+		#end
+		writtenIn = this;
+		return made;
 	}
 
 	/**
@@ -5685,8 +5716,8 @@ class Interp {
 	 */
 	inline function elementAs(v:Dynamic, owner:Expr, index:Expr, held:Dynamic, at:Dynamic):Dynamic {
 		#if target.static
-		return v == null ? (held is Array ? outside(owner, index, held, at) : null)
-			: TypeParams.any && mayStandForMore(v) ? standingFor(v, siteOf(index, owner), owner, 1) : v;
+		return v == null && held is Array ? outside(owner, index, held, at)
+			: TypeParams.any && (v == null ? held is AbstractValue : mayStandForMore(v)) ? standingFor(v, siteOf(index, owner), owner, 1) : v;
 		#else
 		return v;
 		#end
@@ -7752,6 +7783,9 @@ class Interp {
 		/** Which parameters are a `Float` because their default is one, or null when none is. */
 		var guessed:Null<Array<Bool>> = null;
 
+		/** Which parameters say that they are a number or a truth value, once something else than a script called it. */
+		var basic:Null<Array<Bool>> = null;
+
 		/** Whether some may be a source position without saying so, and which are, once one of them was left out. */
 		var isUntold:Bool = false;
 		var places:Null<Array<Bool>> = null;
@@ -7895,6 +7929,12 @@ class Interp {
 							arg = calledFrom;
 						else if (blanks != null)
 							arg = blanks.takes[i];
+					} else if (blanks != null && blanks.kinds[i] != null)
+						arg = asBasic(arg, blanks.kinds[i]);
+					else if (!isCalled) {
+						basic ??= [for (t in types) Origin.solid(t) != null && unsetHere(Origin.solid(t)) != null];
+						if (basic[i])
+							arg = asBasic(arg, types[i]);
 					}
 
 					if ((!isCalled || onValue && i == 0) && arg != null && !(arg is AbstractValue) && p.t != null && isAbstractType(p.t))
@@ -9481,13 +9521,29 @@ class Interp {
 		return TypeParams.any && mayStandForMore(v) ? standingFor(v, siteOf(from, from), from, 0) : v;
 	}
 
-	/** @return Whether it is null, a number with a part or a list, which are something else where a type parameter stands for a number or a truth value. */
+	/**
+	 * @return Whether it is null, a number with a part, a truth value or a list, which are something else where a type parameter
+	 *         stands for a number or a truth value.
+	 */
 	static inline function mayStandForMore(v:Dynamic):Bool {
-		return v == null || Numbers.kind(v) == Numbers.FLOAT || #if hl v is hl.types.ArrayDyn #else v is Array #end;
+		#if hl
+		return switch (hl.Type.getDynamic(v).kind) {
+			case HF64 | HF32 | HBool | HVoid: true;
+			case HObj: v is hl.types.ArrayDyn;
+			case _: false;
+		}
+		#elseif cpp
+		return v == null || switch (untyped v.__GetType()) {
+			case 1 | 2 | 5: true;
+			case _: false;
+		}
+		#else
+		return v == null || Numbers.kind(v) == Numbers.FLOAT || v is Array;
+		#end
 	}
 
 	/**
-	 * @param v Null, a number with a part or a list.
+	 * @param v Null, a number with a part, a truth value or a list.
 	 * @param place Where it is kept what these become.
 	 * @param from Something as it is written.
 	 * @param out How many steps out of that the expression is that gave it.
@@ -9515,10 +9571,15 @@ class Interp {
 				Gaps.close(v, emptyOf(place.gives), isIntType(place.gives));
 			return v;
 		}
-		return v == null ? emptyOf(place.gives) : Numbers.kind(v) == Numbers.FLOAT && isIntType(place.gives) ? Numbers.toInt(v) : v;
+		return v == null ? emptyOf(place.gives) : asBasic(v, place.gives);
 		#else
 		return v;
 		#end
+	}
+
+	/** @return A number or a truth value as the number or the truth value of a type, and anything else as it is. */
+	function asBasic(v:Dynamic, t:CType):Dynamic {
+		return !Numbers.isConvertible(v) || isHeldBy(v, t) || !isBasic(t) && !isBasic(behind(t)) ? v : releasedAs(v, t);
 	}
 
 	/**
@@ -9589,7 +9650,7 @@ class Interp {
 			case EReturn(value):
 				evalReturn(value);
 			case EFunction(params, fexpr, name, ret, id):
-				return t == null ? buildFunction(name, params, fexpr, ret, id) : functionFor(e, meantFor(e, t));
+				return t == null ? buildFunction(name, params, fexpr, ret, id #if target.static, blanksOver(e, params) #end) : functionFor(e, meantFor(e, t));
 			case EArrayDecl(arr):
 				return evalArrayDecl(arr, t == null ? null : meantFor(e, t));
 			case EArray(owner, index):
@@ -10576,7 +10637,7 @@ class Interp {
 					args[at] = writtenIn.leftFor(args[at], t);
 				else if (t != null && args[at] == null)
 					args[at] = placedAs(null, from == null || isNothing(from) || isHandedOn(owner, held, from) ? CTPath(['Null'], [t]) : t, from, writtenIn);
-				else if (t != null && from != null && (!isSeeking(f) || isBasic(t)))
+				else if (t != null && from != null && (!isSeeking(f) || isBasic(t)) && !(t.match(CTPath(['Null'], _)) && isLeftThere(from, t)))
 					args[at] = fitting(args[at], t, from, writtenIn);
 				handedInto(args[at], t);
 			}
@@ -10729,11 +10790,20 @@ class Interp {
 
 		var made:Dynamic = closure(function(args:Array<Dynamic>, isCalled:Bool):Dynamic {
 			var all:Array<Dynamic> = given.copy();
+			var from:Null<Array<Null<Expr>>> = written == null || written.length != args.length ? null : [for (_ in given) null];
 			for (i => at in open)
-				if (i < args.length)
+				if (i < args.length) {
 					all[at] = args[i];
+					if (from != null)
+						from[at] = written[i];
+				}
 
-			return call(null, fun, args.length > open.length ? all.concat(args.slice(open.length)) : all, isCalled);
+			if (args.length > open.length) {
+				all = all.concat(args.slice(open.length));
+				from = from?.concat(written.slice(open.length));
+			}
+			written = from;
+			return call(null, fun, all, isCalled);
 		});
 
 		writtenIn = this;
@@ -10975,7 +11045,7 @@ class Interp {
 									isNulled: p.isNulled
 								};
 							}
-						], fexpr, ret ?? meantBy(gives) ?? leavingAs(gives), id #if target.static, blanksOf(params, takes, ret == null ? gives : null) #end);
+						], fexpr, ret ?? meantBy(gives) ?? leavingAs(gives), id #if target.static, blanksOf(e, params, takes, ret == null ? gives : null) #end);
 					case _:
 						buildFunction(name, params, fexpr, ret, id);
 				}
@@ -10986,27 +11056,67 @@ class Interp {
 
 	#if target.static
 	/**
-	 * @param params The parameters of a function as it is written.
+	 * @param e A function as it is written.
+	 * @param params Its parameters.
 	 * @param takes What is expected of them.
 	 * @param gives What it is expected to answer, or null when it says that itself.
-	 * @return What null becomes in those that do not say what they take and in its answer, or null when it stays null in all of them.
+	 * @return What null becomes in those that do not say what they take and in its answer, and what numbers and truth values become,
+	 *         or null when all of them take anything. Null stays in one that the function compares with it.
 	 */
-	function blanksOf(params:Array<Argument>, takes:Array<CType>, gives:Null<CType>):Null<Blanks> {
+	function blanksOf(e:Expr, params:Array<Argument>, takes:Array<Null<CType>>, gives:Null<CType>):Null<Blanks> {
 		var blanks:Null<Blanks> = null;
 		for (i => p in params) {
-			var blank:Dynamic = p.t != null || p.opt || p.value != null || i >= takes.length ? null : unsetHere(takes[i]);
-			if (blank != null) {
-				blanks ??= {takes: [], gives: null};
+			if (p.value != null || i >= takes.length)
+				continue;
+
+			var blank:Dynamic = p.t != null || p.opt ? null : unsetHere(takes[i]);
+			if (blank != null && isAsked(e, p))
+				blank = null;
+			var kind:Null<CType> = p.t ?? takes[i];
+			if (blank != null || unsetHere(Origin.solid(kind)) != null) {
+				blanks ??= {takes: [], kinds: [], gives: null};
 				blanks.takes[i] = blank;
+				blanks.kinds[i] = kind;
 			}
 		}
 
 		var answer:Dynamic = unsetHere(gives);
 		if (answer != null) {
-			blanks ??= {takes: [], gives: null};
+			blanks ??= {takes: [], kinds: [], gives: null};
 			blanks.gives = answer;
 		}
 		return blanks;
+	}
+
+	/** @return The same for a function that the script hands on by its name, see `Origin.passedOn`, or null for any other. */
+	function blanksOver(e:Expr, params:Array<Argument>):Null<Blanks> {
+		var isOpen:Bool = false;
+		for (p in params)
+			if (p.t == null && p.value == null && p.rest != true)
+				isOpen = true;
+		if (!isOpen)
+			return null;
+
+		var place:Site = siteOf(e, e);
+		if (!place.isHeldAsked) {
+			var reader:Interp = writtenIn;
+			var at:Null<Spot> = placeOf(e);
+			place.takes = at == null ? null : telling(at).passedOn(at);
+			place.isHeldAsked = true;
+			writtenIn = reader;
+		}
+		return place.takes == null ? null : blanksOf(e, params, place.takes, null);
+	}
+
+	/** @return Whether a function that is written somewhere compares one of its parameters with null, or gives it that word. */
+	function isAsked(e:Expr, p:Argument):Bool {
+		if (p.isAsked == null) {
+			var reader:Interp = writtenIn;
+			var at:Null<Spot> = placeOf(e);
+			p.isAsked = at != null && telling(at).isArgumentAsked(at, p.name);
+			writtenIn = reader;
+		}
+		return p.isAsked;
 	}
 	#end
 
@@ -11654,8 +11764,10 @@ class Interp {
 
 		var place:Site = siteOf(from, from);
 		if (place.isLeftThere == null) {
+			var reader:Interp = writtenIn;
 			var at:Null<Spot> = placeOf(from);
 			place.isLeftThere = at != null && telling(at).isLeftThere(at);
+			writtenIn = reader;
 		}
 		return place.isLeftThere;
 	}
@@ -11703,7 +11815,7 @@ class Interp {
 			if (isHolding(v) && Shapes.of(v) == null && !TypeParams.mentions(of) && reader.holdsAbstracts(of))
 				Shapes.note(v, of);
 		}
-		TypeParams.compare(t, TypeParams.mentions(of) ? fitted(of, TypeParams.filled(t, learned.names, learned.given)) : of, learned.names, learned.given);
+		TypeParams.compare(t, TypeParams.mentions(of) ? fitted(of, TypeParams.filled(t, learned.names, learned.given)) : of, learned.names, learned.given, false, true);
 	}
 
 	/**
@@ -12748,7 +12860,7 @@ class Interp {
 					return e;
 				if (Std.isOfType(e, Int))
 					return Std.int(e);
-				if (Numbers.isConvertible(e) && isUnchecked())
+				if (Numbers.isConvertible(e) && (isUnchecked() || isBareGiven()))
 					return Numbers.toInt(e);
 				return error(ECustom('${AbstractTools.resolveName(e)} should be Int'));
 			case 'Float':
@@ -12758,13 +12870,13 @@ class Interp {
 					return (e : Int) + 0.0;
 				if (Std.isOfType(e, Float))
 					return e;
-				if (Numbers.isConvertible(e) && isUnchecked())
+				if (Numbers.isConvertible(e) && (isUnchecked() || isBareGiven()))
 					return Numbers.toFloat(e);
 				return error(ECustom('${AbstractTools.resolveName(e)} should be Float'));
 			case 'Bool':
 				if (Std.isOfType(e, Bool))
 					return e;
-				if (Numbers.isConvertible(e) && isUnchecked())
+				if (Numbers.isConvertible(e) && (isUnchecked() || isBareGiven()))
 					return Numbers.toBool(e);
 				return error(ECustom('${AbstractTools.resolveName(e)} should be Bool'));
 			case 'String':
@@ -15025,10 +15137,13 @@ private class SlotIterator {
 	}
 }
 
-/** What null becomes in the parameters of a function and in its answer, where that is 0 or false. */
+/** What null becomes in the parameters of a function and in its answer, where that is 0 or false, and what numbers become in them. */
 private typedef Blanks = {
 	/** That of each parameter, null for those that keep it. */
 	var takes:Array<Dynamic>;
+
+	/** The type of each that takes a number or a truth value, null for the others. */
+	var kinds:Array<Null<CType>>;
 
 	/** That of the answer, or null. */
 	var gives:Dynamic;

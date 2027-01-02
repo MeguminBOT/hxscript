@@ -88,6 +88,23 @@ class RackOfNumbers extends Rack<Int> {
 	public function above():String return Std.string(super.all());
 }
 
+/** Keeps what it is given in a vector. */
+class RackOfFew<T> {
+	public var kept:haxe.ds.Vector<T>;
+
+	public function new(v:T) kept = of(v);
+
+	public function copied():haxe.ds.Vector<T> return haxe.ds.Vector.fromArrayCopy([kept[0]]);
+
+	public function empty():haxe.ds.Vector<T> return new haxe.ds.Vector<T>(1);
+
+	public static function of<U>(v:U):haxe.ds.Vector<U> {
+		var made = new haxe.ds.Vector<U>(1);
+		made[0] = v;
+		return made;
+	}
+}
+
 /** Keeps a list of whole numbers. */
 class RackKeeper {
 	public static var all:Array<Int>;

@@ -39,5 +39,16 @@ class WordNull {
 		check('into a map with a type', 'var m:Map<String, Int> = ["a" => null]; m["b"] = null; m.set("c", null); return "" + m["a"] + m["b"] + m["c"];', '00null');
 		check('into a structure with a type', 'var o:{n:Int} = {n: null}; var s = "" + o.n; o.n = 4; o.n = null; return s + o.n;', '00');
 		check('into a list of the library', 'var l = new List<Int>(); l.add(null); return l.first() == null;', 'true');
+		check('compared with an argument of a function for a list',
+			'var l:Array<Int> = [1, 2]; l.push(null); return Std.string([l.map(x -> x == null ? -1 : x), l.filter(x -> x != null)]) + Lambda.exists(l, x -> null == x);',
+			'[[1,2,-1],[1,2]]true');
+		check('compared with an argument of a function that sorts',
+			'var l:Array<Int> = [2, 1]; l.push(null); l.sort((a, b) -> a == null ? 1 : b == null ? -1 : a - b); return Std.string(l);', '[1,2,null]');
+		check('matched with an argument of a function for a list',
+			'var l:Array<Float> = [0.5]; l.push(null); return l.map(x -> switch (x) { case null: "none"; case _: "some"; }).join(",");', 'some,none');
+		check('compared with an argument of a function for what has a type parameter',
+			'var s = ""; new Line<Int>(gone).each(x -> s += x == null ? "none" : "some"); new Line<Int>(gone).each(x -> s += x); return s;', 'none0',
+			'static var gone:Null<Int> = null;',
+			'class Line<T> { var all:Array<T>; public function new(v:T) all = [v]; public function each(f:T->Void):Void for (v in all) f(v); }');
 	}
 }
