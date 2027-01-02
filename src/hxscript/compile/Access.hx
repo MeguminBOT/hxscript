@@ -1006,7 +1006,7 @@ class Access {
 			case KInt: GWhole;
 			case KFloat: GNumber;
 			case KBool: GTruth;
-			case _ if (Types.isLong(of)): GLong;
+			case _ if (Types.isLong(of, true)): GLong;
 			case KUnknown | KOpen(_) | KNothing | KNever | KVoid | KParameter(_, _): GShown;
 			case _: GNull;
 		}

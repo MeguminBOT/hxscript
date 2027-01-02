@@ -16,6 +16,13 @@ static var half:Dynamic = 2.5;
 static var truth:Dynamic = true;
 static var long:Dynamic = Int64.make(1, 0);
 static var yes:Bool = true;
+static var unsure:Unsure;
+static var lacking:Lacking<Int64>;
+static var nothing:Unsure = dn;
+static function takeUnsure(v:Unsure):String return Std.string(v);
+static function takeLacking(?v:Lacking<Int64>):String return Std.string(v);
+static function giveUnsure(d:Dynamic):Unsure return d;
+static function giveLacking(d:Dynamic):Lacking<Int64> return d;
 static function take(v:Int64):String return Std.string(v);
 static function takeTwice(v:Int64):String return Std.string(v + v);
 static function takeOver(v:Id):String return Std.string((v : Int64));
@@ -33,6 +40,11 @@ typedef Two = {a:Int64, ?b:Int64};
 abstract Id(Int64) from Int64 to Int64 { public function next():Int64 return this + 1; public function twice():Int64 return this + this; }
 abstract Small(Int) from Int to Int {}
 abstract Over(Small) from Small to Small { public function bare():Int return this; }
+abstract Unsure(Null<Int64>) from Null<Int64> to Null<Int64> { public function lacks():Bool return this == null; public function said():String return Std.string(this); }
+abstract Lacking<T>(Null<T>) from Null<T> to Null<T> { public function lacks():Bool return this == null; public function or(v:T):T return this == null ? v : this; }
+abstract Doubtful(Unsure) from Unsure to Unsure { public function lacks():Bool return this.lacks(); }
+typedef Three = {a:Unsure, ?b:Lacking<Int64>};
+class Doubting { public var u:Unsure; public var l:Lacking<Int64>; public var d:Doubtful; public var n:Unsure = Std.random(1) == 0 ? null : Int64.ofInt(1); public function new() {} public function said():String return Std.string(u) + u.lacks(); }
 enum Kept<T> { One(v:T); Long(v:Int64); }
 class Held<T> { public var v:T; public function new(v:T) this.v = v; public function get():T return v; }
 class LongOwner { public var n:Int64; public var s:Small; public var o:Over; public var i:Id; public var m:Null<Int64>; public var p(default, null):Int64; public var q(get, set):Int64; public var early:String; public var five:Int64 = 5; var held:Int64; public function new() { early = Std.string(n) + Std.string(s); } function get_q():Int64 return held; function set_q(v:Int64):Int64 return held = v; public function inside():String return Std.string(n) + Std.string(p) + Std.string(held) + Std.string(i.twice()); public function added():Int64 { n += 5; return n; } }
@@ -128,6 +140,49 @@ chosen: yes ? gone : Int64.ofInt(1)
 by a type parameter: second(Int64.ofInt(1), gone)
 left out: takeMaybe()
 left out of a structure: var s:Two = {a: 1}; | s.b
+
+-- an abstract over one that may be null
+a static: unsure
+a static of a type parameter: lacking
+a static set to null out of Dynamic: nothing
+whether it is there: isThere(unsure)
+what its function says: unsure.lacks()
+what its function says of a type parameter: lacking.lacks()
+instead of it: lacking.or(Int64.ofInt(4))
+as a text: 'n' + unsure
+a field: new Doubting().u
+a field of a type parameter: new Doubting().l
+a field of an abstract over such a one: new Doubting().d
+what the function of that says: new Doubting().d.lacks()
+a field that begins with null: new Doubting().n
+in a method: new Doubting().said()
+a field set to null out of Dynamic: var o = new Doubting(); o.u = dn; | o.u
+a variable: var x:Unsure = dn; | x
+a variable and its function: var x:Unsure = dn; | x.said()
+a variable of a type parameter: var x:Lacking<Int64> = dn; | x.or(Int64.ofInt(4))
+a variable of an abstract over such a one: var x:Doubtful = (dn : Unsure); | x.lacks()
+a variable by a cast: var x:Unsure = cast null; | x
+a variable set later: var x:Unsure = Int64.ofInt(7); x = dn; | x
+a variable from one that may be null: var x:Unsure = gone; | x
+chosen: var x:Unsure = yes ? dn : Int64.ofInt(1); | x
+given: takeUnsure(dn)
+given by one that may be null: takeUnsure(gone)
+given where it may be left out: takeLacking(dn)
+left out: takeLacking()
+answered: giveUnsure(dn)
+answered of a type parameter: giveLacking(dn).lacks()
+in brackets: var l:Array<Unsure> = [dn, Int64.ofInt(7)]; | l[0]
+pushed: var l:Array<Unsure> = []; l.push(dn); | l[0].lacks()
+behind the end of a list: var l:Array<Unsure> = [Int64.ofInt(7)]; | l[3].lacks()
+in a map: var m:Map<String, Unsure> = []; m['a'] = dn; | m['a'].lacks()
+what a map has not: var m:Map<String, Lacking<Int64>> = []; | m['a'].lacks()
+in a structure: var s:Three = {a: dn}; | s.a
+left out of a structure: var s:Three = {a: dn}; | s.b
+in a vector: var v = new haxe.ds.Vector<Unsure>(2); | v[0].lacks()
+held by a type parameter: var h = new Held<Unsure>(dn); | h.get().lacks()
+one that is there: var x:Unsure = Int64.ofInt(7); | x.said() + x.lacks()
+a big one out of Dynamic: var x:Lacking<Int64> = big; | x.or(0) * 4
+a part out of Dynamic: var x:Unsure = half; | x
 
 -- where nothing was put
 a gap in a list: var l:Array<Int64> = []; l[2] = 5; | l[0]

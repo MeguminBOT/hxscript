@@ -2,7 +2,6 @@
 #
 #   haxe test/hl/vm.hxml && hl bin_test/hl/all.hl
 test/lib/host.hxml
--cp test/hl
 -D hxs_suite=hlvm
 
 -main AllCommon

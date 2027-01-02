@@ -438,7 +438,7 @@ class Lower {
 	 */
 	static function firstOf(shape:Shape, v:VarDecl, pos:Position):Null<Expr> {
 		var kind:Null<Kind> = v.expr != null || v.type == null ? null : Types.kindOf(v.type, shape.scope);
-		return kind == null || kind.match(KNull(_)) || !Types.isLong(kind) ? v.expr : {e: EIdent('null'), pos: pos};
+		return kind == null || !Types.isLong(kind, true) ? v.expr : {e: EIdent('null'), pos: pos};
 	}
 
 	/** Makes a static variable ready. A first value that takes more than one step is worked out by a function of its own. */

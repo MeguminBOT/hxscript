@@ -21,7 +21,7 @@ using StringTools;
  *
  *     haxe -cp test/lib --run Disputed <folder of hl-interp.haxe> <folder of hxcpp-interp.haxe>
  *
- * writes the list anew out of what both columns keep of Haxe's own answers. What a script answers in another way on
+ * writes the list anew out of what both columns keep of Haxe's own answers on Linux. What a script answers in another way on
  * HashLink, as `limits.txt` has it, does not go into the list, nor does a function that Haxe itself does not finish on
  * hxcpp, where a whole line of `limits.txt` says so.
  */
@@ -146,9 +146,9 @@ class Disputed {
 		Sys.println('${out.length} answers in ${ids.length} functions of twins are others on hxcpp');
 	}
 
-	/** @return The lines of `limits.txt` for a column. */
+	/** @return The lines of `limits.txt` for a column on Linux. */
 	static function limitsOf(column:String):Array<Array<String>> {
-		return [for (fields in Listing.read(LIMITS)) if (fields[0].split(',').contains(column)) fields];
+		return [for (fields in Listing.read(LIMITS)) if (Lambda.exists(fields[0].split(','), one -> one == column || one == '$column@Linux')) fields];
 	}
 
 	/** @return What Haxe says to each function of a twin, as `ConformanceProbe` prints it with `--haxe`. */

@@ -5,7 +5,6 @@
 #
 # A binary looks for libhl beside itself, `test/run.sh` copies it there.
 test/lib/host.hxml
--cp test/hl
 -D hxs_suite=hl
 -D hxscript_hl
 -D hxscript_no_jit

@@ -1,0 +1,192 @@
+name: part
+
+# Some of the jobs alone, for work on one thing.
+on:
+  push:
+    branches: [testing]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: part-${{ github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    if: ${{ contains(github.event.head_commit.message || '', '[part]') }}
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 300
+    defaults:
+      run:
+        shell: bash
+    env:
+      # Up to C++14 a compiler may read `??=` in a script text as `#`.
+      HXCPP_CPP17: 1
+      HXCPP_COMPILE_THREADS: 4
+      HXCPP_CACHE_MB: 2000
+      AT_ONCE: 4
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Haxe's own answers
+            os: ubuntu-latest
+            runtime: hxcpp hashlink
+            judge: true
+          - name: hxcpp interpreted Linux
+            os: ubuntu-latest
+            runtime: hxcpp
+            columns: hxcpp-interp
+          - name: hxcpp compiled Linux
+            os: ubuntu-latest
+            runtime: hxcpp
+            columns: hxcpp-cppia hxcpp-cppia-jit
+          - name: HashLink interpreted Linux
+            os: ubuntu-latest
+            runtime: hashlink
+            columns: hl-interp
+          - name: HashLink bytecode Linux
+            os: ubuntu-latest
+            runtime: hashlink
+            columns: hl-bytecode
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: krdlab/setup-haxe@18e4b483cfffca2fb8881530bf8a6cec39dac8fb # v2.1.1
+        with:
+          haxe-version: 4.3.7
+
+      - name: Install libhxcpp
+        if: contains(matrix.runtime, 'hxcpp')
+        run: |
+          haxelib install libhxcpp --quiet
+          haxelib run libhxcpp setup
+          mkdir -p "$HOME/hxcpp-cache"
+          if command -v cygpath > /dev/null; then where=$(cygpath -m "$HOME/hxcpp-cache"); else where=$HOME/hxcpp-cache; fi
+          echo "HXCPP_COMPILE_CACHE=$where" >> "$GITHUB_ENV"
+
+      - uses: actions/cache/restore@v6
+        if: contains(matrix.runtime, 'hxcpp')
+        with:
+          path: ~/hxcpp-cache
+          key: ${{ matrix.name }}-${{ github.sha }}
+          restore-keys: ${{ matrix.name }}-
+
+      - name: Install HashLink
+        if: contains(matrix.runtime, 'hashlink')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/hashlink" && cd "$RUNNER_TEMP/hashlink"
+          if [ "$RUNNER_OS" = Windows ]; then
+            gh release download 1.16 --repo HaxeFoundation/hashlink -p hashlink-1.16.0-win.zip
+            7z x -y hashlink-1.16.0-win.zip > /dev/null
+            echo "CC=gcc" >> "$GITHUB_ENV"
+          else
+            gh release download 1.16 --repo HaxeFoundation/hashlink -p hashlink-1.16.0-linux-amd64.tar.gz
+            tar -xzf hashlink-1.16.0-linux-amd64.tar.gz
+          fi
+          hl=$(cd "$(dirname "$(find "$PWD" -name hl.h | head -1)")/.." && pwd)
+          ls "$hl"
+          echo "LD_LIBRARY_PATH=$hl:$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
+          if command -v cygpath > /dev/null; then hl=$(cygpath -m "$hl"); fi
+          echo "HLPATH=$hl" >> "$GITHUB_ENV"
+          echo "$hl" >> "$GITHUB_PATH"
+
+      - name: Haxe's own tests
+        if: matrix.columns
+        run: sh test/lib/haxe-tests.sh
+
+      - name: Judge
+        if: matrix.judge
+        run: haxe test/lib/judge.hxml
+
+      - name: Suites
+        if: matrix.suites
+        run: sh test/run.sh ${{ matrix.suites }}
+
+      - name: Conformance
+        if: ${{ !cancelled() && matrix.columns }}
+        run: sh test/lib/conformance.sh ${{ matrix.columns }}
+
+      - name: Table
+        if: ${{ !cancelled() && matrix.columns }}
+        env:
+          HXS_COLUMNS: ${{ matrix.columns }}
+        run: haxe test/lib/table.hxml
+
+      - name: Conformance with full dead code elimination
+        if: ${{ !cancelled() && matrix.full }}
+        run: |
+          DCE=full sh test/lib/conformance.sh hxcpp-interp
+          HXS_COLUMNS=hxcpp-interp haxe test/lib/table.hxml
+
+      - uses: actions/cache/save@v6
+        if: ${{ !cancelled() && contains(matrix.runtime, 'hxcpp') }}
+        with:
+          path: ~/hxcpp-cache
+          key: ${{ matrix.name }}-${{ github.sha }}
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: ${{ matrix.name }}
+          path: |
+            bin_test/results
+            bin_test/conformance/*.tsv
+            bin_test/conformance/*.source
+            bin_test/conformance/*.list
+            bin_test/conformance/*.log
+            bin_test/conformance/*.build
+            bin_test/conformance/*.types
+            bin_test/conformance/*.haxe
+            bin_test/judge/answers.tsv
+            bin_test/*.out
+            bin_test/*.log
+
+  steps:
+    if: ${{ contains(github.event.head_commit.message || '', '[part]') }}
+    name: Build steps
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      HXCPP_CPP17: 1
+      HXCPP_COMPILE_THREADS: 4
+    steps:
+      - uses: actions/checkout@v7
+      - uses: krdlab/setup-haxe@18e4b483cfffca2fb8881530bf8a6cec39dac8fb # v2.1.1
+        with:
+          haxe-version: 4.3.7
+      - name: Install libraries
+        run: |
+          haxelib install libhxcpp --quiet
+          haxelib run libhxcpp setup
+          haxelib install lime 8.4.0 --quiet --always --skip-dependencies
+          haxelib install native-desktop 1.2.2 --quiet --always --skip-dependencies
+          haxelib install native-ipc 1.0.0 --quiet --always --skip-dependencies
+          haxelib install StageWebView 1.1.2 --quiet --always --skip-dependencies
+          haxelib install wsproto 1.2.0 --quiet --always --skip-dependencies
+          haxelib install openfl 9.6.0 --quiet --always --skip-dependencies
+          haxelib install flixel 6.2.1 --quiet --always --skip-dependencies
+      - name: Install HashLink
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/hashlink" && cd "$RUNNER_TEMP/hashlink"
+          gh release download 1.16 --repo HaxeFoundation/hashlink -p hashlink-1.16.0-linux-amd64.tar.gz
+          tar -xzf hashlink-1.16.0-linux-amd64.tar.gz
+          hl=$(cd "$(dirname "$(find "$PWD" -name hl.h | head -1)")/.." && pwd)
+          echo "LD_LIBRARY_PATH=$hl:$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
+          echo "HLPATH=$hl" >> "$GITHUB_ENV"
+          echo "$hl" >> "$GITHUB_PATH"
+      - name: Steps
+        run: sh test/steps.sh
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: Build steps
+          path: |
+            bin_test/step-*.log
+            bin_test/results

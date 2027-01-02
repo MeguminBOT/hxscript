@@ -442,13 +442,17 @@ class Types {
 		}
 	}
 
-	/** @return Whether it is an abstract that has a `haxe.Int64` underneath in the end, or that itself. */
-	public static function isLong(kind:Kind):Bool {
-		return switch (solid(kind)) {
+	/**
+	 * @param kind A kind.
+	 * @param isNever Whether only one counts that is never null, which `Null<..>` underneath an abstract keeps it from.
+	 * @return Whether it is an abstract that has a `haxe.Int64` underneath in the end, or that itself.
+	 */
+	public static function isLong(kind:Kind, isNever:Bool = false):Bool {
+		return switch (isNever ? kind : solid(kind)) {
 			case KAbstract(type, _) if (type.isLong): true;
 			case KAbstract(type, params) if (!isDeep(opening, type)):
 				opening.push(type);
-				var found:Bool = isLong(underneath(type, params));
+				var found:Bool = isLong(underneath(type, params), isNever);
 				opening.pop();
 				found;
 			case _: false;
@@ -457,7 +461,7 @@ class Types {
 
 	/** @return Whether null is never there where that is declared: for a number, a truth value and an abstract over one. */
 	public static function isFilled(kind:Kind):Bool {
-		return isBasic(plain(kind)) || !kind.match(KNull(_)) && isLong(kind);
+		return isBasic(plain(kind)) || isLong(kind, true);
 	}
 
 	/** @return Whether two kinds are that of values of the same abstract, whatever its type parameters stand for. */
