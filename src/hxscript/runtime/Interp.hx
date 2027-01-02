@@ -4206,7 +4206,7 @@ class Interp {
 			v = expr(e2, t);
 		if (unwinding)
 			return null;
-		if (l?.t == null && (isUntold(t) ? isChanging(v, e2) : v != null && !(v is AbstractValue) && isReleased(e2)))
+		if (l?.t == null && (isUntold(t) ? isChanging(v, e2) : v == null || !(v is AbstractValue) && isReleased(e2)))
 			v = firmed(v, e2);
 		if (Shapes.waits && t != null)
 			tellPlace(e2, v, () -> absolute(t));

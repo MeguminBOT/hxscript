@@ -59,7 +59,7 @@ class Numbers {
 	}
 
 	/** @return Whether it is a whole number of 64 bits, as the platform stores it. */
-	static inline function isLong(v:Dynamic):Bool {
+	public static inline function isLong(v:Dynamic):Bool {
 		#if cpp
 		return v != null && untyped __cpp__('({0}->__GetType() == vtInt64)', v);
 		#elseif hl
@@ -67,6 +67,12 @@ class Numbers {
 		#else
 		return false;
 		#end
+	}
+
+	/** @return What a `haxe.Int64` holds of something out of `Dynamic`, which Haxe makes one: 0 for null where it is a number of the platform. */
+	public static function toLong(v:Dynamic):Dynamic {
+		var long:haxe.Int64 = v;
+		return long;
 	}
 
 	/** @return What an `Int` holds of a number or a truth value out of `Dynamic`: the number without what stands behind its point, 1 for `true`. */

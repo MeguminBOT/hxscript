@@ -24,6 +24,7 @@ class Convert {
 			case KInt if (isSure): body.whole(0);
 			case KFloat if (isSure): body.make(EConst(CFloat(0.0)), KFloat);
 			case KBool if (isSure): body.truth(false);
+			case KAbstract(_, _) if (isSure && Types.isLong(kind)): body.helper('toLong', [body.nothing(), body.truth(false)], kind);
 			case KAbstract(_, _) if (isSure): unset(Types.plain(kind), true).as(kind, true);
 			case _: body.nothing().as(kind == KUnknown ? KNothing : kind, isSure);
 		}

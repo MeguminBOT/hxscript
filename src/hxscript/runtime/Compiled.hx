@@ -285,6 +285,11 @@ class Compiled {
 		return Numbers.isConvertible(v) ? Numbers.toInt(v) : int(v);
 	}
 
+	/** See `Numbers.toLong`. With `mayBeNull` null stays null. */
+	public static function toLong(v:Dynamic, mayBeNull:Bool):Dynamic {
+		return v == null && mayBeNull ? null : Numbers.toLong(v);
+	}
+
 	/** @return What a `Float` holds of a value out of `Dynamic`, which makes a truth value a number. */
 	public static function toFloat(v:Dynamic):Float {
 		return Numbers.isConvertible(v) ? Numbers.toFloat(v) : float(v);

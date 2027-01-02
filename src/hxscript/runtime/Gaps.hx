@@ -19,11 +19,14 @@ enum abstract Gap(Int) from Int to Int {
 	/** False, as the elements are truth values. */
 	var GTruth = 3;
 
+	/** 0, as the elements are whole numbers of 64 bits. */
+	var GLong = 4;
+
 	/** What the elements themselves show, as only a type parameter is written for them. */
-	var GShown = 4;
+	var GShown = 5;
 
 	/** Nothing is written about the elements, so that they show it themselves where nothing else tells. */
-	var GUntold = 5;
+	var GUntold = 6;
 }
 
 /**
@@ -37,14 +40,14 @@ class Gaps {
 	static inline var LOOKED:Int = 32;
 
 	/** What is found, by the gap. */
-	static final BLANKS:Array<Dynamic> = [null, 0, 0.0, false];
+	static final BLANKS:Array<Dynamic> = [null, 0, 0.0, false, Numbers.toLong(null)];
 
 	/** @return The gap at which that is found. */
 	public static function of(blank:Dynamic):Gap {
 		return switch (Numbers.kind(blank)) {
 			case Numbers.INT: GWhole;
 			case Numbers.FLOAT: GNumber;
-			case _: blank is Bool ? GTruth : GNull;
+			case _: blank is Bool ? GTruth : Numbers.isLong(blank) ? GLong : GNull;
 		}
 	}
 
@@ -92,7 +95,8 @@ class Gaps {
 			if (shown == GNull)
 				return null;
 			var one:Gap = like(list[i]);
-			shown = shown == GUntold || shown == one ? one : one == GNull || one == GTruth || shown == GTruth ? GNull : GNumber;
+			shown = shown == GUntold || shown == one ? one
+				: one == GNull || one == GTruth || shown == GTruth ? GNull : one == GLong || shown == GLong ? GLong : GNumber;
 		}
 		return shown == GUntold ? null : BLANKS[shown];
 	}

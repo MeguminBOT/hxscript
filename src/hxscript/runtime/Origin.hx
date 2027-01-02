@@ -3947,8 +3947,8 @@ class Origin {
 	 * value.
 	 *
 	 * @param at The place of the value, which is assigned, put into a list, a map or a structure, or returned.
-	 * @return `Int`, `Float`, `Bool` or a typedef of one, or null where null stays: where nothing tells such a type, and where
-	 *         a script gives the word `null` or compares with it, which Haxe refuses there.
+	 * @return `Int`, `Float`, `Bool`, a typedef of one or an abstract over one, or null where null stays: where nothing tells such a
+	 *         type, and where a script gives the word `null` or compares with it, which Haxe refuses there.
 	 */
 	public function firm(at:Spot):Null<CType> {
 		if (isMixed(at) || isToldNothing(at) || isLeftApart(at))
@@ -4666,11 +4666,11 @@ class Origin {
 		}
 	}
 
-	/** @return The type of what is in something at a depth, when that is one of a number or of a truth value. */
+	/** @return The type of what is in something at a depth, when that is one of a number, of a truth value or of an abstract over one. */
 	function solidIn(t:Null<CType>, depth:Int):Null<CType> {
 		for (_ in 0...depth)
 			t = held(t);
-		return t == null || reader.unsetHere(t) == null ? null : t;
+		return t == null || reader.emptyOf(t) == null ? null : t;
 	}
 
 	/** @return The same for what a function without a written type answers that a `return` belongs to, which the first one in it tells. */

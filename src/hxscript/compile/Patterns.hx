@@ -531,7 +531,7 @@ class Patterns {
 		}
 		if (!Types.isAbstract(v.kind) || !Lambda.foreach(fields, field -> isKnown(field.name)))
 			into.push(body.helper('isStructure', [body.convert.open(v)], KBool).e);
-		else if (!Types.isBasic(Types.plain(v.kind)))
+		else if (!Types.isFilled(v.kind))
 			into.push(body.make(EBinop('!=', body.convert.open(v).e, body.nothing().e), KBool).e);
 
 		for (field in fields) {

@@ -180,6 +180,9 @@ class Lower {
 						kept(shape, field, v, fields, pos);
 					else {
 						fields.push(variable(shape, field, v, pos));
+						var first:Null<Expr> = v.expr != null || !ScriptedClass.isStored(field, v) ? null : firstOf(shape, v, pos);
+						if (first != null)
+							filled.push({name: field.name, meta: [], access: [], kind: KVar({get: v.get, set: v.set, expr: first, type: v.type, isFinal: null})});
 					}
 			}
 
@@ -426,10 +429,23 @@ class Lower {
 		};
 	}
 
+	/**
+	 * @param shape A class.
+	 * @param v One of its variables.
+	 * @param pos Where the class stands.
+	 * @return The first value of the variable, or null when it has none. One that holds numbers of 64 bits gets null for it, which becomes
+	 *         0 there: the platform has a place of its own for every other number alone.
+	 */
+	static function firstOf(shape:Shape, v:VarDecl, pos:Position):Null<Expr> {
+		var kind:Null<Kind> = v.expr != null || v.type == null ? null : Types.kindOf(v.type, shape.scope);
+		return kind == null || kind.match(KNull(_)) || !Types.isLong(kind) ? v.expr : {e: EIdent('null'), pos: pos};
+	}
+
 	/** Makes a static variable ready. A first value that takes more than one step is worked out by a function of its own. */
 	function kept(shape:Shape, field:FieldDecl, v:VarDecl, fields:Array<FieldDecl>, pos:Position):Void {
 		check(field, v, pos);
 		var type:Null<CType> = v.type == null ? null : Types.written(world.held(shape, field));
+		var first:Null<Expr> = firstOf(shape, v, pos);
 		fields.push({
 			name: field.name,
 			meta: field.meta,
@@ -437,7 +453,7 @@ class Lower {
 			kind: KVar({
 				get: v.get,
 				set: v.set,
-				expr: v.expr == null ? null : worked(shape, field, v, v.expr, type, fields, pos),
+				expr: first == null ? null : worked(shape, field, v, first, type, fields, pos),
 				type: type,
 				isFinal: null,
 				rank: shape.type.ranks.get(field.name),

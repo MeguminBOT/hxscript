@@ -2,6 +2,7 @@ package hxscript.types;
 
 import hxscript.Environment;
 import hxscript.Module;
+import hxscript.lib.stdlib.Abstracts;
 #if (hxscript_cppia || hxscript_hl)
 import hxscript.compile.Changes;
 #end
@@ -106,6 +107,16 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 
 	/** The statics the abstract's fields compile to, including its methods. */
 	public var impl:ScriptedClass;
+
+	/** Whether it is `haxe.Int64`, a number that its declaration for scripts takes for anything. */
+	public var isLong(get, never):Bool;
+
+	inline function get_isLong():Bool {
+		return name == 'Int64' && Abstracts.owns(this);
+	}
+
+	/** Whether what it holds for null is being looked for, which one declared over itself asks for again. */
+	var isEmptying:Bool = false;
 
 	#if (hxscript_cppia || hxscript_hl)
 	/** Which of its functions may put another value in the place of the one they are called on. */
@@ -559,7 +570,7 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 
 	/** @return A value out of `Dynamic` boxed as it is, which has to be one of the type underneath. */
 	public function taking(v:Dynamic):ScriptedAbstractValue {
-		return boxOf(underlying == null || v is AbstractValue ? v : impl.interp.releasedAs(v, underlying));
+		return boxOf(underlying == null || v is AbstractValue ? v : isLong ? Numbers.toLong(v) : impl.interp.releasedAs(v, underlying));
 	}
 
 	/** @return How something declared `Dynamic` goes into it, or null when it is taken as it is. */
@@ -663,7 +674,11 @@ class ScriptedAbstract implements IScriptedType implements ICustomReflection {
 	/** @return What null is where this abstract is declared: 0 or false in its box over a type that cannot hold null. */
 	public function empty():Null<ScriptedAbstractValue> {
 		#if target.static
-		var held:Dynamic = impl.interp.unsetHere(underlying);
+		if (isEmptying)
+			return null;
+		isEmptying = true;
+		var held:Dynamic = isLong ? Numbers.toLong(null) : AbstractTools.underlying(impl.interp.emptyOf(underlying));
+		isEmptying = false;
 		if (held != null)
 			return new ScriptedAbstractValue(held, this);
 		#end

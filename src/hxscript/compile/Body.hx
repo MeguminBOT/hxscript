@@ -458,7 +458,9 @@ class Body {
 		}
 		if (!isBox)
 			return convert.filled(given, kind);
-		return Types.isSameAbstract(given.kind, kind) || abstracts.fits(given.kind, kind) != Yes ? given : convert.to(given, kind);
+		if (Types.isSameAbstract(given.kind, kind) ? !given.kind.match(KNull(_)) || !Types.isFilled(kind) || shape.origin.firm(at) == null : abstracts.fits(given.kind, kind) != Yes)
+			return given;
+		return convert.to(given, kind);
 	}
 
 	/**

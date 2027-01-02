@@ -688,7 +688,7 @@ class Access {
 		var held:Term = body.hold(owner);
 		var made:Term = read(held);
 		return new Term(ETernary(body.convert.isNull(held), body.mk(EIdent('null')), made.e), body.at, made.kind,
-			made.isSure && !Types.isBasic(Types.plain(made.kind)));
+			made.isSure && !Types.isFilled(made.kind));
 	}
 
 	/** @return A member an interface asks for. */
@@ -1006,6 +1006,7 @@ class Access {
 			case KInt: GWhole;
 			case KFloat: GNumber;
 			case KBool: GTruth;
+			case _ if (Types.isLong(of)): GLong;
 			case KUnknown | KOpen(_) | KNothing | KNever | KVoid | KParameter(_, _): GShown;
 			case _: GNull;
 		}
@@ -1046,6 +1047,7 @@ class Access {
 			case GWhole: body.whole(0);
 			case GNumber: body.make(EConst(CFloat(0.0)), KFloat);
 			case GTruth: body.truth(false);
+			case GLong: body.helper('toLong', [body.nothing(), body.truth(false)], KUnknown);
 			case _: body.nothing();
 		}
 	}
