@@ -4238,11 +4238,12 @@ class Interp {
 		var from:Null<{index:Expr, owner:Dynamic, key:Dynamic}> = elementOf;
 		var asked:Null<CType> = TypeParams.any ? openType(e, o, f) : null;
 		var open:Null<CType> = asked == null ? null : settled(asked);
-		var v:Dynamic = open != null ? into(e2, open) : expr(e2, wantsType(e2) ? targetType(o, f, e) : null);
+		var isLeft:Bool = open != null && isLeftThere(e2, open);
+		var v:Dynamic = isLeft ? expr(e2) : open != null ? into(e2, open) : expr(e2, wantsType(e2) ? targetType(o, f, e) : null);
 		if (unwinding)
 			return null;
 		var held:Null<CType> = null;
-		if ((v != null || asked == null) && !(o is IScriptedInstance || o is AbstractValue && !isHanded(o, f))) {
+		if (!isLeft && (v != null || asked == null) && !(o is IScriptedInstance || o is AbstractValue && !isHanded(o, f))) {
 			var known:Null<CType> = fieldType(valueType(e, o), f);
 			held = tellOpen(known, e2, v) ?? (v is AbstractValue ? settled(Members.on(o, f)) : null);
 			v = handedInto(asDeclared(v, held, e2), held);
@@ -4260,6 +4261,8 @@ class Interp {
 		var alone:Dynamic = o == null ? aloneIn(e, f, 'set_$f') : null;
 		v = alone == null ? set(o, f, v) : ask(null, alone, [null, v]);
 		converting = null;
+		if (asked != null && (v == null || Numbers.kind(v) == Numbers.FLOAT))
+			v = standingFor(v, siteOf(e1, e1), e2, 1);
 		if (open != null)
 			v = boxedAs(v, open);
 		else if (isBoxed)
@@ -5514,7 +5517,7 @@ class Interp {
 		if (at != null) {
 			var by:Origin = telling(at);
 			place.putAs = by.taken(at);
-			place.put = filled(by.firm(at));
+			place.put = #if target.static emptyOf(by.firm(at)) #else null #end;
 		}
 		place.isPut = true;
 	}
@@ -5664,8 +5667,10 @@ class Interp {
 
 	/** @return What a script reads from a list at an index where that has null, which stays where it was put there. */
 	@:noinline function outside(owner:Expr, index:Expr, list:Array<Dynamic>, at:Dynamic):Dynamic {
-		if (Numbers.kind(at) != Numbers.INT || (at : Int) >= 0 && (at : Int) < list.length)
+		if (Numbers.kind(at) != Numbers.INT)
 			return null;
+		if ((at : Int) >= 0 && (at : Int) < list.length)
+			return standingFor(null, siteOf(index, owner), owner, 1);
 		return Gaps.outside(list, at, gapOf(owner, index, list, true));
 	}
 
@@ -9435,9 +9440,47 @@ class Interp {
 				evalMeta(meta, args, inner, null, true);
 			case EParent(inner):
 				line(inner);
+			case ECall(callee, params):
+				enter(e);
+				evalCall(callee, params);
 			case _:
 				expr(e);
 		}
+	}
+
+	/**
+	 * @param v What something gave.
+	 * @param from It as it is written.
+	 * @return That, or as a number or a truth value where it is declared with nothing but a type parameter that stands for one
+	 *         there: 0 or false in the place of null.
+	 */
+	inline function asParameter(v:Dynamic, from:Expr):Dynamic {
+		return TypeParams.any && (v == null || Numbers.kind(v) == Numbers.FLOAT) ? standingFor(v, siteOf(from, from), from, 0) : v;
+	}
+
+	/**
+	 * @param v Null, or a number with a part.
+	 * @param place Where it is kept what these become.
+	 * @param from Something as it is written.
+	 * @param out How many steps out of that the expression is that gave it.
+	 * @return What it is there, see `Origin.firmRead`.
+	 */
+	@:noinline function standingFor(v:Dynamic, place:Site, from:Expr, out:Int):Dynamic {
+		#if target.static
+		if (!place.isRead) {
+			var at:Null<Spot> = Config.typedMode ? placeOf(from) : null;
+			if (at != null) {
+				at = at.out(out);
+				place.gives = telling(at).firmRead(at);
+			}
+			place.isRead = true;
+		}
+		if (v == null)
+			return place.gives == null ? null : emptyOf(place.gives);
+		return isIntType(place.gives) ? Numbers.toInt(v) : v;
+		#else
+		return v;
+		#end
 	}
 
 	/**
@@ -9474,7 +9517,7 @@ class Interp {
 					return evalGlobal(e, id, t);
 				if (ownerClass != null && ownerClass.receivers != null && isOwnMember(id))
 					return ownFunction(id);
-				return readLocal(l, id);
+				return asParameter(readLocal(l, id), e);
 			case EVar(n, t, init, get, set, isFinal, isStatic):
 				declareVar(e, n, t, init, get, set, isFinal, isStatic);
 			case EParent(inner):
@@ -9482,13 +9525,13 @@ class Interp {
 			case EBlock(exprs):
 				return evalBlock(exprs, t, false);
 			case EField(owner, f, m):
-				return standing(resolveField(owner, f, m));
+				return asParameter(standing(resolveField(owner, f, m)), e);
 			case EBinop(op, e1, e2):
 				return binop(op, e1, e2, t);
 			case EUnop(op, prefix, operand):
 				return evalUnop(op, prefix, operand);
 			case ECall(callee, params):
-				return evalCall(callee, params, t);
+				return asParameter(evalCall(callee, params, t), e);
 			case EIf(econd, e1, e2):
 				if (holds(econd))
 					return branchAs(expr(e1, t), t, e1);
@@ -9553,7 +9596,7 @@ class Interp {
 				case _:
 			}
 		if (!Shapes.any || found == null || found is AbstractValue)
-			return found;
+			return asParameter(found, e);
 
 		if (Reflect.isFunction(found))
 			noteFunction(found, openValue(e));
@@ -9562,7 +9605,7 @@ class Interp {
 			if (held != null && writtenIn.isAbstractType(held))
 				return writtenIn.asKept(found, held);
 		}
-		return found;
+		return asParameter(found, e);
 	}
 
 	/**
@@ -9600,7 +9643,7 @@ class Interp {
 	/** Leaves the running function with a value, or with none when nothing is written behind `return`. */
 	@:noinline function evalReturn(value:Null<Expr>):Void {
 		var answer:Dynamic = value == null ? null : converted(value, returns ?? (ScriptedAbstract.converting ? answerTold(value) : null));
-		if (value != null && !unwinding && (answer == null || returns == null && isChanging(answer, value)))
+		if (value != null && !unwinding && (answer == null || (returns == null || returns.match(CTNamed(LEAVES, _))) && isChanging(answer, value)))
 			answer = firmed(answer, value);
 		if (!unwinding) {
 			if (Shapes.any && value != null) {
@@ -10768,7 +10811,7 @@ class Interp {
 	}
 
 	/** @return Whether a type is that of a number, a truth value or a text, one of which a value out of `Dynamic` becomes. */
-	static function isBasic(t:Null<CType>):Bool {
+	public static function isBasic(t:Null<CType>):Bool {
 		return switch (t) {
 			case CTPath(['Int'] | ['Float'] | ['Bool'] | ['String'], _): true;
 			case CTPath(['Null'], [inner]) | CTParent(inner) | CTOpt(inner) | CTNamed(_, inner): isBasic(inner);
@@ -10807,7 +10850,7 @@ class Interp {
 			var v:Dynamic = expr(field.e, declared);
 
 			if (declared != null && (v == null || v is AbstractValue || isAbstractType(declared)))
-				v = placedAs(v, declared, field.e, this);
+				v = v == null && TypeParams.any && isPartBare(field.e) ? null : placedAs(v, declared, field.e, this);
 			else if (declared != null && Numbers.kind(v) == Numbers.INT && isFloatType(declared))
 				v = (v : Int) + 0.0;
 			else if (declared != null)
@@ -11104,7 +11147,7 @@ class Interp {
 	 */
 	@:noinline function convertUntyped(args:Array<Dynamic>, params:Array<Expr>, takes:Int->Null<CType>):Void {
 		for (i => v in args)
-			if ((v is AbstractValue || v == null && isFirm(params[i])) && takes(i) == null)
+			if (v == null ? isFirm(params[i]) : v is AbstractValue && takes(i) == null)
 				args[i] = firmed(v, params[i]);
 	}
 
@@ -11139,8 +11182,14 @@ class Interp {
 		var held:Null<CType> = at == null ? null : telling(at).heldAs(at);
 		var out:Null<Array<Null<CType>>> = null;
 		for (i => param in params) {
+			if (!isReleased(param))
+				continue;
 			var t:Null<CType> = takenAt(held, i);
-			if ((isBasic(t) || isBasic(behind(t))) && isReleased(param)) {
+			if (TypeParams.isName(t)) {
+				var given:Null<Spot> = placeOf(param);
+				t = given == null ? null : telling(given).taken(given);
+			}
+			if (isBasic(t) || isBasic(behind(t))) {
 				out ??= [];
 				out[i] = t;
 			}
@@ -11517,7 +11566,7 @@ class Interp {
 
 			var t:Null<CType> = takes(args.length);
 			if (t == null || !TypeParams.mentions(t)) {
-				args.push(isSought && i == 0 && !isBasic(t) && !isAbstractType(t) && isReleased(p) ? expr(p) : into(p, untold(p, callee, args.length, t)));
+				args.push(isSought && i == 0 && !isBasic(t) && !isAbstractType(t) && isReleased(p) || isLeftThere(p, t) ? expr(p) : into(p, untold(p, callee, args.length, t)));
 				continue;
 			}
 
@@ -11530,7 +11579,7 @@ class Interp {
 				continue;
 			}
 
-			var v:Dynamic = into(p, untold(p, callee, args.length, settled(wanted)));
+			var v:Dynamic = isLeftThere(p, wanted) ? expr(p) : into(p, untold(p, callee, args.length, settled(wanted)));
 			args.push(v);
 			tell(learned, t, p, v);
 			listen(learned, t, v);
@@ -11564,6 +11613,33 @@ class Interp {
 		writtenBy = this;
 		Shapes.absent = null;
 		return args;
+	}
+
+	/**
+	 * @param from Something that is given to a function, as it is written.
+	 * @param t What that takes there.
+	 * @return Whether it stays what it is where it comes out of `Dynamic`, see `Origin.isLeftThere`.
+	 */
+	function isLeftThere(from:Expr, t:Null<CType>):Bool {
+		if (!isBasic(t) || !isReleased(from))
+			return false;
+
+		var place:Site = siteOf(from, from);
+		if (place.isLeftThere == null) {
+			var at:Null<Spot> = placeOf(from);
+			place.isLeftThere = at != null && telling(at).isLeftThere(at);
+		}
+		return place.isLeftThere;
+	}
+
+	/** @return Whether null stays null that is written for a part of a structure, see `Origin.isPartBare`. */
+	@:noinline function isPartBare(from:Expr):Bool {
+		var place:Site = siteOf(from, from);
+		if (place.isLeftThere == null) {
+			var at:Null<Spot> = placeOf(from);
+			place.isLeftThere = at != null && telling(at).isPartBare(at);
+		}
+		return place.isLeftThere;
 	}
 
 	/** @return Whether the type of a function mentions a type parameter among what it takes. */

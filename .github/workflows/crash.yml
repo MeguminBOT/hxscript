@@ -1,0 +1,57 @@
+name: crash
+
+# Where the process ends on HashLink/C on Windows: one twin again and again, under a debugger.
+on:
+  push:
+    branches: [testing]
+
+permissions:
+  contents: read
+
+jobs:
+  crash:
+    if: ${{ contains(github.event.head_commit.message || '', '[crash]') }}
+    name: ${{ matrix.flags }}
+    runs-on: windows-latest
+    timeout-minutes: 150
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        flags: ['-O3 -fno-strict-aliasing -fwrapv', '-O2 -fno-strict-aliasing -fwrapv', '-O1 -fno-strict-aliasing -fwrapv']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: krdlab/setup-haxe@18e4b483cfffca2fb8881530bf8a6cec39dac8fb # v2.1.1
+        with:
+          haxe-version: 4.3.7
+      - name: Install HashLink
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/hashlink" && cd "$RUNNER_TEMP/hashlink"
+          gh release download 1.16 --repo HaxeFoundation/hashlink -p hashlink-1.16.0-win.zip
+          7z x -y hashlink-1.16.0-win.zip > /dev/null
+          hl=$(cd "$(dirname "$(find "$PWD" -name hl.h | head -1)")/.." && pwd)
+          echo "HL=$(cygpath -m "$hl")" >> "$GITHUB_ENV"
+      - name: Write the C
+        run: sh .github/crash/c.sh
+      - name: Compile it
+        run: |
+          gcc --version | head -1
+          command -v gdb && gdb --version | head -1
+          cd bin_test/crash
+          time gcc ${{ matrix.flags }} -g1 -std=gnu11 -municode -I "$HL/include" -I . main.c "$HL/libhl.dll" -ldbghelp -luser32 -lkernel32 -Wl,--stack,8388608 -o crash.exe
+          cp "$HL/libhl.dll" .
+      - name: Run it
+        run: |
+          cd bin_test/crash
+          for i in 1 2 3; do ./crash.exe 400 | tail -2; echo "ended with ${PIPESTATUS[0]}"; done
+      - name: Stack
+        run: |
+          cd bin_test/crash
+          for i in 1 2 3; do
+            echo "######## $i"
+            gdb -q -batch -ex "set disable-randomization off" -ex run -ex "bt 20" -ex "info registers" -ex "x/24i \$pc-60" --args ./crash.exe 400 2>&1 | grep -v "^\[New\|^\[Thread\|^round" | tail -90 | cut -c1-240
+          done

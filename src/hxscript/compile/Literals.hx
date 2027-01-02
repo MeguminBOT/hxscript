@@ -350,6 +350,8 @@ class Literals {
 			return body.firmed(body.value(e), e);
 
 		var given:Term = body.value(e, wanted);
+		if (Types.isBasic(wanted) && given.kind.match(KNull(_)) && body.isPartBare(e))
+			wanted = KNull(wanted);
 		var made:Term = body.convert.to(given, wanted);
 		return Types.isFree(wanted) && !Types.isOpen(given.kind) ? made.as(given.kind, made.isSure && given.isSure) : made;
 	}

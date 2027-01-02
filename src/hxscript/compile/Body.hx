@@ -8,6 +8,7 @@ import hxscript.runtime.Shapes;
 import hxscript.syntax.Expr;
 import hxscript.syntax.ExprTools;
 import hxscript.syntax.Spot;
+import hxscript.types.TypeParams;
 
 /**
  * Makes the body of one function ready for a compiler. What comes out says the same with less: every name is spelled in
@@ -431,7 +432,7 @@ class Body {
 	public function firmed(given:Term, e:Expr, isSought:Bool = false, isKeyed:Bool = false):Term {
 		var isBox:Bool = Types.isAbstract(given.kind);
 		var mayBeNull:Bool = Types.isOpen(given.kind) || given.kind.match(KNull(KInt | KFloat | KBool)) || Types.isBasic(given.kind) && !given.isSure;
-		if (given.kind == KNothing ? !isKeyed : !isBox && !mayBeNull)
+		if (given.kind == KNothing ? !isKeyed && Spot.isNothing(e) : !isBox && !mayBeNull)
 			return given;
 
 		var at:Null<Spot> = placeOf(e);
@@ -904,7 +905,7 @@ class Body {
 	public function value(e:Expr, ?want:Kind):Term {
 		var from:Position = at;
 		at = e.pos;
-		var made:Term = asGiven(e, read(e, want));
+		var made:Term = asParameter(e, asGiven(e, read(e, want)));
 		at = from;
 		return switch (made.kind) {
 			case KCallable(_, _) if (want != null && Types.isFree(made.kind)): tuned(made, want);
@@ -922,6 +923,49 @@ class Body {
 
 		var place:Null<Spot> = placeOf(e);
 		return place != null && shape.origin.isGivenAnything(place) ? made.as(KAny, false) : made;
+	}
+
+	/**
+	 * @return Something that is read, with 0 or false in the place of null where it is declared with nothing but a type parameter
+	 *         that stands for a number or a truth value there, see `Origin.firmRead`.
+	 */
+	function asParameter(e:Expr, made:Term):Term {
+		if (made.isSure || !TypeParams.any)
+			return made;
+		switch (made.kind) {
+			case KNothing | KVoid | KNever: return made;
+			case _:
+		}
+
+		var place:Null<Spot> = placeOf(e);
+		var t:Null<CType> = place == null ? null : shape.origin.firmRead(place);
+		if (t == null)
+			return made;
+		var kind:Kind = Types.kindOf(t, shape.scope);
+		if (!Types.isOpen(made.kind) && !Types.same(Types.solid(made.kind), Types.solid(kind)))
+			return made;
+		return Types.isBasic(kind) && !isElement(e) ? convert.to(made.as(KAny, false), kind) : filledAs(made, t);
+	}
+
+	/** @return Whether something is read from a list or a map by its index. */
+	static function isElement(e:Expr):Bool {
+		return switch (e.e) {
+			case EParent(inner) | EMeta(_, _, inner): isElement(inner);
+			case EArray(_, _): true;
+			case _: false;
+		}
+	}
+
+	/** @return Whether something out of `Dynamic` stays what it is where it is given or assigned, see `Origin.isLeftThere`. */
+	public function isLeftThere(e:Expr):Bool {
+		var place:Null<Spot> = TypeParams.any ? placeOf(e) : null;
+		return place != null && shape.origin.isLeftThere(place);
+	}
+
+	/** @return Whether null stays null that is written for a part of a structure, see `Origin.isPartBare`. */
+	public function isPartBare(e:Expr):Bool {
+		var place:Null<Spot> = TypeParams.any ? placeOf(e) : null;
+		return place != null && shape.origin.isPartBare(place);
 	}
 
 	/** @return What something is by all that is written, or as far as its kind says it where that does not tell. */

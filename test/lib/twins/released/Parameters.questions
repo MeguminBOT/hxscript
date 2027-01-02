@@ -1,0 +1,303 @@
+-- functions
+static var gone:Null<Int> = null;
+static var lost:Null<Float> = null;
+static var unsure:Null<Bool> = null;
+static var far:Null<Metres> = null;
+static var text:String = null;
+static var dn:Dynamic = null;
+static var dh:Dynamic = 2.5;
+static var dw:Dynamic = 1;
+static function second<T>(a:T, b:T):T return b;
+static function at<T>(l:Array<T>, i:Int):T return l[i];
+static function of<T>(m:Map<String, T>, k:String):T return m.get(k);
+static function maybe<T>(a:T, b:T):Null<T> return b;
+static function listed<T>(a:T, b:T):Array<T> return [b];
+static function packed<T>(a:T, b:T):Pack<T> return {v: b};
+static function held<T>(a:T, b:T):Crate<T> return new Crate<T>(b);
+static function through<T>(a:T, b:T):T return second(a, b);
+static function made<T>(a:T, f:Void->T):T return f();
+static function optional<T>(a:T, ?b:T):T return b;
+static function shown<T>(a:T, b:T):String return Std.string(b);
+static function shownFirst<T>(b:T, a:T):String return Std.string(b);
+static function shownLast<T>(a:T, l:Array<T>):String return Std.string(l[0]);
+static function shownBy<T>(a:T, f:Void->T):String return Std.string(f());
+static function shownIn<T>(a:T, o:Pack<T>):String return Std.string(o.v);
+static function shownIf<T>(a:T, ?b:T):String return Std.string(b);
+static function shownAll<T>(...all:T):String return Std.string(all[1]);
+static function counted<T:Float>(a:T, b:T):String return Std.string(b);
+static inline function direct<T>(a:T, b:T):T return b;
+static inline function directly<T>(a:T, b:T):String return Std.string(b);
+static function paired<T>(a:T, b:T):{a:T, b:T} return {a: a, b: b};
+static function pairedAs<T>(a:T, b:T):Pair<T> return {a: a, b: b};
+static function pairedInside<T>(a:T, b:T):{both:{a:T, b:T}} return {both: {a: a, b: b}};
+static function packs<T>(a:T, b:T):Array<{v:T}> return [{v: a}, {v: b}];
+static function shownPart(o:WholePair):String return Std.string(o.b);
+static function shownOpenPart<T>(o:{a:T, b:T}):String return Std.string(o.b);
+static function partGiven<T>(o:{a:T, b:T}):T return o.b;
+static var three:Int = 3;
+static var keptPair = paired(three, gone);
+
+-- types
+class Crate<T> { public var v:T; public var w(get, never):T; public var l:Array<T> = []; public function new(v:T) this.v = v; function get_w():T return v; public function get():T return v; public function or(x:T):T return v == null ? x : v; public function same():Crate<T> return this; public function text():String return Std.string(v); public function shown(x:T):String return Std.string(x); public function put(x:T):Void v = x; public function beside<U>(a:U, b:U):U return b; }
+class WholeCrate extends Crate<Int> { public function new(v:Null<Int>) super(v); public function twice():Int return v; public function own():String return Std.string(v); public function more():Int return v + 1; }
+interface Giver<T> { function give():T; }
+class Gives<T> implements Giver<T> { var v:T; public function new(v:T) this.v = v; public function give():T return v; }
+class GivesWhole implements Giver<Int> { var v:Null<Int>; public function new(v:Null<Int>) this.v = v; public function give():Int return v; }
+enum Holding<T> { One(v:T); Two(a:T, b:T); Empty; }
+typedef Pack<T> = {v:T};
+abstract Wrapped<T>(Array<T>) { public var first(get, never):T; public function new(v:T) this = [v]; public function get():T return this[0]; inline function get_first():T return this[0]; }
+abstract Metres(Int) from Int to Int { public function show():String return this + 'm'; }
+typedef Pair<T> = {a:T, b:T};
+typedef WholePair = {a:Int, b:Int};
+class Pairing<T> { public var both:{a:T, b:T}; public function new(both:{a:T, b:T}) this.both = both; }
+
+-- answered
+a whole number: second(1, gone)
+a part: second(1.5, lost)
+a truth value: second(true, unsure)
+of an abstract: second((1 : Metres), far)
+a text: second('a', text)
+a list: second([1], null)
+out of Dynamic: second(1, dn)
+where the first one takes null: second(gone, 1)
+where both take null: second(gone, gone)
+as the first one takes null: second(gone, null)
+into a variable: var n = second(1, gone); | n
+into a variable that may be null: var n:Null<Int> = second(1, gone); | n
+into a variable of anything: var n:Dynamic = second(1, gone); | n
+into a variable with a type: var n:Int = second(1, gone); | n
+into a static: gone = second(1, gone); var n = gone; gone = null; | n
+into a list: [second(1, gone), 4]
+into a list that is there: var l = [1]; l.push(second(1, gone)); | l
+into a list of anything: var l:Array<Dynamic> = [second(1, gone)]; | l
+into a list that may have null: var l:Array<Null<Int>> = [second(1, gone)]; | l
+into a map: var m = ['a' => second(1, gone)]; | m['a']
+into a structure: var o = {n: second(1, gone)}; | o.n
+into a structure that may have null: var o:{n:Null<Int>} = {n: second(1, gone)}; | o.n
+plus: second(1, gone) + 1
+times: second(2, gone) * 3
+minus: -second(1, gone)
+behind a text: 'x' + second(1, gone)
+in a text: '${second(1, gone)}'
+as text: Std.string(second(1, gone))
+equal: second(1, gone) == 0
+less: second(1, gone) < 1
+a condition: second(true, unsure) ? 1 : 2
+not: !second(true, unsure)
+and: second(true, unsure) || second(1, gone) == 0
+looked at: switch (second(1, gone)) { case 0: 'nought'; case _: 'other'; }
+counted to: [for (i in 0...second(1, gone)) i].length
+of a list: at([1, 2], 5)
+of a list of truth values: at([true], 5)
+of a list of text: at(['a'], 5)
+of a list that may have null: at([gone], 0)
+of a map: of(['a' => 1], 'b')
+through another one: through(1, gone)
+with null: maybe(1, gone)
+as a list: listed(1, gone)
+out of a list of it: listed(1, gone)[0]
+out of a structure: packed(1, gone).v
+out of an object: held(1, gone).v
+of a function: made(1, () -> gone)
+left out: optional(1)
+written out: direct(1, gone)
+bound: var f = second.bind(1, _); | f(gone)
+held as a function: var f:(Int, Int)->Int = second; | f(1, gone)
+held as a function that gives null: var f:(Int, Null<Int>)->Null<Int> = second; | f(1, gone)
+given as a function: [1, 2].map(x -> second(x, gone))
+in a branch: var yes = true; | yes ? second(1, gone) : 5
+filled in: second(1, gone) ?? 5
+with a function inside: function f<T>(a:T, b:T):T return b; | f(1, gone)
+with a function inside, twice: function f<T>(a:T, b:T):T return b; f(2, 3); | f(1, gone)
+
+-- in an object
+a whole number: var b = new Crate(1); b.v = gone; | b.v
+a part: var b = new Crate(1.5); b.v = lost; | b.v
+a truth value: var b = new Crate(true); b.v = unsure; | b.v
+of an abstract: var b = new Crate((1 : Metres)); b.v = far; | b.v
+a text: var b = new Crate('a'); b.v = text; | b.v
+with a type: var b = new Crate<Int>(gone); | b.v
+told by null: var b = new Crate(gone); | b.v
+told by null, and then a number: var b = new Crate(gone); b.v = 1; b.v = gone; | b.v
+of a method: var b = new Crate<Int>(gone); | b.get()
+of a property: var b = new Crate<Int>(gone); | b.w
+seen inside: var b = new Crate<Int>(gone); | b.text()
+compared inside: var b = new Crate<Int>(gone); | b.or(5)
+compared inside, null: var b = new Crate<Int>(gone); | b.or(gone)
+of itself: var b = new Crate<Int>(gone); | b.same().v
+plus: var b = new Crate<Int>(gone); | b.v + 1
+into a variable: var b = new Crate<Int>(gone); var n = b.v; | n
+into a variable that may be null: var b = new Crate<Int>(gone); var n:Null<Int> = b.v; | n
+in a list: var l = [new Crate<Int>(gone)]; | l[0].v
+gathered: var l = [new Crate<Int>(gone)]; | [for (b in l) b.v]
+by a function: var b = new Crate<Int>(gone); var f = () -> b.v; | f()
+its method as a value: var b = new Crate<Int>(gone); var f = b.get; | f()
+as anything: var b:Dynamic = new Crate<Int>(gone); | b.v
+as anything, its method: var b:Dynamic = new Crate<Int>(gone); | b.get()
+a list of it: var b = new Crate<Int>(1); b.l.push(gone); | b.l
+a condition: var b = new Crate<Bool>(unsure); | b.v ? 1 : 2
+looked at: var b = new Crate<Int>(gone); | switch (b.v) { case 0: 'nought'; case _: 'other'; }
+counted: var b = new Crate<Int>(gone); b.v++; | b.v
+added to: var b = new Crate<Int>(gone); b.v += 2; | b.v
+given back: var b = new Crate<Int>(1); | (b.v = gone)
+of one that extends: new WholeCrate(gone).v
+of one that extends, its own method: new WholeCrate(gone).twice()
+of one that extends, its text: new WholeCrate(gone).own()
+of one that extends, reckoned: new WholeCrate(gone).more()
+of one that extends, a method above: new WholeCrate(gone).get()
+of one that extends, text above: new WholeCrate(gone).text()
+of an interface: var g:Giver<Int> = new Gives<Int>(gone); | g.give()
+of an interface, its own type: var g:Giver<Int> = new GivesWhole(gone); | g.give()
+of a structure: var p:Pack<Int> = {v: 1}; p.v = gone; | p.v
+of an enum: var o:Holding<Int> = One(gone); | switch (o) { case One(v): v; case _: 5; }
+of an enum, as text: var o:Holding<Int> = One(gone); | switch (o) { case One(v): 'x' + v; case _: 'none'; }
+of an enum, told by null: switch (One(gone)) { case One(v): v; case _: 5; }
+of an enum, the second: switch (Two(1, gone)) { case Two(a, b): b; case _: 5; }
+of an abstract with a type parameter: new Wrapped<Int>(gone).get()
+of an abstract with a type parameter, a property: new Wrapped<Int>(gone).first
+of a method with its own: var b = new Crate('a'); | b.beside(1, gone)
+
+-- given
+a whole number: shown(1, gone)
+a whole number, a part: shown(1, dh)
+a whole number, null out of Dynamic: shown(1, dn)
+a part: shown(1.5, lost)
+a part, a whole number: shown(1.5, dw)
+a truth value: shown(true, unsure)
+a truth value, null out of Dynamic: shown(true, dn)
+of an abstract: shown((1 : Metres), far)
+of an abstract, a part: shown((1 : Metres), dh)
+a cast: shown(1, cast null)
+a cast, a part: shown(1, cast dh)
+a cast, a truth value: shown(true, cast null)
+a choice: var yes = true; | shown(1, yes ? gone : 1)
+a choice, a truth value: var yes = true; | shown(true, yes ? unsure : true)
+a choice, of an abstract: var yes = true; | shown((1 : Metres), yes ? far : 1)
+told by what follows: shownFirst(gone, 1)
+told by what follows, a part: shownFirst(dh, 1)
+told by what follows, null out of Dynamic: shownFirst(dn, 1)
+a list: shownLast(1, [gone])
+a list, a part: shownLast(1, [dh])
+a function: shownBy(1, () -> gone)
+a function, a part: shownBy(1, () -> dh)
+a structure: shownIn(1, {v: gone})
+a structure, a part: shownIn(1, {v: dh})
+that may be left out: shownIf(1, gone)
+that may be left out, a part: shownIf(1, dh)
+any number: shownAll(1, gone)
+any number, a part: shownAll(1, dh)
+with a limit: counted(1, gone)
+with a limit, a part: counted(1, dh)
+written out: directly(1, gone)
+written out, a part: directly(1, dh)
+written out, a truth value: directly(true, unsure)
+bound: var f = shown.bind(1, _); | f(gone)
+bound, a part: var f = shown.bind(1, _); | f(dh)
+held as a function: var f:(Int, Int)->String = shown; | f(1, gone)
+held as a function, a part: var f:(Int, Int)->String = shown; | f(1, dh)
+a function inside: function f<T>(a:T, b:T):String return Std.string(b); | f(1, gone)
+a function inside, a part: function f<T>(a:T, b:T):String return Std.string(b); | f(1, dh)
+a function inside, twice: function f<T>(a:T, b:T):String return Std.string(b); f(2, 3); | f(1, gone)
+a function inside, twice, a part: function f<T>(a:T, b:T):String return Std.string(b); f(2, 3); | f(1, dh)
+a function inside, a truth value: function f<T>(a:T, b:T):String return Std.string(b); f(false, true); | f(true, unsure)
+a method: var b = new Crate(1); | b.shown(gone)
+a method, a part: var b = new Crate(1); | b.shown(dh)
+a method, a truth value: var b = new Crate(true); | b.shown(unsure)
+a method, a cast: var b = new Crate(1); | b.shown(cast null)
+a method of one that extends: new WholeCrate(1).shown(gone)
+a method of one that extends, a part: new WholeCrate(1).shown(dh)
+a constructor: new Crate<Int>(gone).text()
+a constructor, a part: new Crate<Int>(dh).text()
+a constructor, a part that is read: '' + new Crate<Int>(dh).v
+put, a part: var b = new Crate(1); b.put(dh); | b.text()
+put into a field, a part: var b = new Crate(1); b.v = dh; | b.text()
+put into a field, a part that is read: var b = new Crate(1); b.v = dh; | '' + b.v
+a choice, a part: var yes = true; | shown(1, yes ? dh : 1)
+a structure, null out of Dynamic: shownIn(1, {v: dn})
+a structure, a cast: shownIn(1, {v: cast null})
+a structure, a choice: var yes = true; | shownIn(1, {v: yes ? gone : 1})
+a structure, a choice, a part: var yes = true; | shownIn(1, {v: yes ? dh : 1})
+that may be left out, null out of Dynamic: shownIf(1, dn)
+that may be left out, a choice: var yes = true; | shownIf(1, yes ? gone : 1)
+that may be left out, a choice, a part: var yes = true; | shownIf(1, yes ? dh : 1)
+that may be left out, a cast: shownIf(1, cast dh)
+a constructor, null out of Dynamic: new Crate<Int>(dn).text()
+a constructor, a choice: var yes = true; | new Crate<Int>(yes ? gone : 1).text()
+a constructor, a choice, a part: var yes = true; | new Crate<Int>(yes ? dh : 1).text()
+a constructor, a cast: new Crate<Int>(cast dh).text()
+put into a field, null: var b = new Crate(1); b.v = gone; | b.text()
+put into a field, null out of Dynamic: var b = new Crate(1); b.v = dn; | b.text()
+put into a field, a choice: var b = new Crate(1); var yes = true; b.v = yes ? gone : 1; | b.text()
+put into a field, a choice, a part: var b = new Crate(1); var yes = true; b.v = yes ? dh : 1; | b.text()
+put into a field, a cast: var b = new Crate(1); b.v = cast dh; | b.text()
+put into a field, a cast of null: var b = new Crate(1); b.v = cast null; | b.text()
+with a limit, null out of Dynamic: counted(1, dn)
+with a limit, a choice: var yes = true; | counted(1, yes ? gone : 1)
+with a limit, a choice, a part: var yes = true; | counted(1, yes ? dh : 1)
+with a limit, a cast: counted(1, cast dh)
+
+-- of the library
+a list: var l = new List<Int>(); l.add(gone); | [for (x in l) x]
+a list, its first: var l = new List<Int>(); l.add(gone); | l.first()
+a list, its last, taken: var l = new List<Int>(); l.add(gone); | l.pop()
+a tree: var t = new haxe.ds.BalancedTree<Int, Int>(); t.set(1, gone); | t.get(1)
+a tree, walked: var t = new haxe.ds.BalancedTree<Int, Int>(); t.set(1, gone); | [for (x in t) x]
+a fold: Lambda.fold([1, 2], (x, a:Int) -> a, gone)
+a fold, a number first: Lambda.fold([1, 2], (x:Int, a:Int) -> second(a, gone), 5)
+found: Lambda.find([1, 2], x -> x > 2)
+an option: switch (haxe.ds.Option.Some(gone)) { case Some(v): v; case None: 5; }
+an option with a type: var o:haxe.ds.Option<Int> = Some(gone); | switch (o) { case Some(v): v; case None: 5; }
+an iterator: var l:Array<Int> = [1]; var i = l.iterator(); i.next(); | i.hasNext()
+a map, walked: var m:Map<String, Int> = ['a' => 1]; m.set('a', gone); | [for (x in m) x]
+a map, walked with its keys: var m:Map<String, Int> = ['a' => 1]; m.set('a', gone); | [for (k => x in m) x]
+
+-- of a structure
+of a call: paired(three, gone).b
+of a variable: var o = paired(three, gone); | o.b
+of another variable: var o = paired(three, gone); var p = o; | p.b
+of a typedef: var o = pairedAs(three, gone); | o.b
+of a typedef into a variable: var o = pairedAs(three, gone); var n = o.b; | n
+of one inside: var o = pairedInside(three, gone); | o.both.b
+of one in a list: var l = packs(three, gone); | l[1].v
+of one in a loop: [for (one in packs(three, gone)) one.v]
+of a static: keptPair.b
+of a field: var o = new Pairing<Int>(paired(three, gone)); | o.both.b
+given on to an open one: shownOpenPart(paired(three, gone))
+given back: partGiven(paired(three, gone))
+a part: var o = paired(three, dh); | o.b
+put there: var o = paired(three, gone); o.b = gone; | o.b
+put into a written one: var o = {a: 3, b: 4}; o.b = gone; | o.b
+a sum: var o = paired(three, gone); | o.b + 1
+a choice: var yes = true; var o = paired(three, yes ? gone : 1); | o.b
+filled in there: var o = paired(three, gone); | o.b ?? 7
+
+-- of a declared structure
+of a variable: var o:WholePair = paired(three, gone); | o.b
+given on: shownPart(paired(three, gone))
+
+-- filled in
+a method: var b = new Crate<Int>(dn); | b.get() ?? 7
+a field: var b = new Crate<Int>(dn); | b.v ?? 7
+a function: second(three, gone) ?? 7
+an element: var l = [three, 1]; l[1] = second(three, gone); | l[1] ?? 7
+by a variable: var b = new Crate<Int>(dn); var x = b.get(); | x ?? 7
+by a variable with a type: var b = new Crate<Int>(dn); var x:Null<Int> = b.get(); | x ?? 7
+a choice: var yes = true; var b = new Crate<Int>(dn); | (yes ? b.get() : 3) ?? 7
+a chain: var b = new Crate<Int>(dn); | b.get() ?? b.v ?? 7
+a truth value: var b = new Crate<Bool>(dn); | b.get() ?? true
+a part: var b = new Crate<Float>(dn); | b.get() ?? 1.5
+one that may be null: var b = new Crate<Null<Int>>(dn); | b.get() ?? 7
+on the other side: var b = new Crate<Int>(dn); | gone ?? b.get()
+one that is there: var b = new Crate<Int>(4); | b.get() ?? 7
+
+-- without a type
+written out: var bare = null; | directly(1, bare)
+written out, a truth value: var bare = null; | directly(true, bare)
+written out, a part: var bare = null; | directly(1.5, bare)
+written out, a text: var bare = null; | directly('a', bare)
+inside: function f<T>(a:T, b:T):String return Std.string(b); var bare = null; | f(1, bare)
+by a function: var bare = null; | shown(1, bare)
+by a method: var bare = null; | new Crate<Int>(1).shown(bare)
+a choice: var yes = true; var bare = null; | directly(1, yes ? bare : bare)
+given later: var bare = null; var s = directly(1, bare); bare = 3; | s + bare
+into a list: var bare = null; var l = [1]; l.push(bare); | l
