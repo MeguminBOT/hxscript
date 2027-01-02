@@ -453,7 +453,7 @@ class Calls {
 	/** @return What a method takes, which is null as well where Haxe puts that into a map or a list as it is, or where a script gives it the word. */
 	function takenBy(owner:Kind, name:String, params:Array<Parameter>, args:Array<Expr>):Array<Parameter> {
 		var at:Null<Int> = Interp.taken.get(name);
-		if (at == null || at >= args.length || at >= params.length || !Types.isBasic(Types.plain(params[at].kind)) || !Types.solid(owner).match(KMap(_, _) | KHost(_, _)))
+		if (at == null || at >= args.length || at >= params.length || !Types.isFilled(params[at].kind) || !Types.solid(owner).match(KMap(_, _) | KHost(_, _)))
 			return params;
 		if (!Spot.isNothing(args[at]) && !body.isHandedOn(args[at]))
 			return params;

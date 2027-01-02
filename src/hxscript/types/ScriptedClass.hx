@@ -701,7 +701,7 @@ class ScriptedClass implements IScriptedType implements ICustomReflection implem
 			return true;
 		for (field in decl.fields)
 			if (field.name == name)
-				return field.kind.match(KVar(_)) && !fixed.exists(name);
+				return field.kind.match(KVar({expr: _ != null => true})) && !fixed.exists(name);
 		return false;
 	}
 	#end

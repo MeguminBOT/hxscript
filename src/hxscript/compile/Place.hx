@@ -109,7 +109,7 @@ class Place {
 		if (local != null)
 			return body.fitted(local, v);
 
-		var wanted:Kind = isOpen && Types.isBasic(Types.plain(kind)) ? KNull(kind) : kind;
+		var wanted:Kind = isOpen && Types.isFilled(kind) ? KNull(kind) : kind;
 		return isOpen || isKept ? body.convert.stored(v, wanted) : body.convert.to(v, wanted, isHosted);
 	}
 
