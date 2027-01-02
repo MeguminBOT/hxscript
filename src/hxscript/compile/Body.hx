@@ -931,7 +931,7 @@ class Body {
 	 * @return Something that is read, with 0 or false in the place of null where it is declared with nothing but a type parameter
 	 *         that stands for a number or a truth value there, see `Origin.firmRead`.
 	 */
-	function asParameter(e:Expr, made:Term):Term {
+	public function asParameter(e:Expr, made:Term):Term {
 		if (made.isSure || !TypeParams.any)
 			return made;
 		switch (made.kind) {
@@ -940,22 +940,23 @@ class Body {
 		}
 
 		var place:Null<Spot> = placeOf(e);
-		var t:Null<CType> = place == null ? null : shape.origin.firmRead(place);
-		if (t == null)
+		if (place == null)
 			return made;
+		var t:Null<CType> = shape.origin.firmRead(place);
+		if (t == null)
+			return closed(made, shape.origin.firmList(place));
 		var kind:Kind = Types.kindOf(t, shape.scope);
 		if (!Types.isOpen(made.kind) && !Types.same(Types.solid(made.kind), Types.solid(kind)))
 			return made;
-		return Types.isBasic(kind) && !isElement(e) ? convert.to(made.as(KAny, false), kind) : filledAs(made, t);
+		return Types.isBasic(kind) ? convert.to(made.as(KAny, false), kind) : filledAs(made, t);
 	}
 
-	/** @return Whether something is read from a list or a map by its index. */
-	static function isElement(e:Expr):Bool {
-		return switch (e.e) {
-			case EParent(inner) | EMeta(_, _, inner): isElement(inner);
-			case EArray(_, _): true;
-			case _: false;
-		}
+	/** @return A list that is read with what is in it as a type has it, or as it is for null. */
+	function closed(made:Term, t:Null<CType>):Term {
+		if (t == null)
+			return made;
+		var kind:Kind = Types.kindOf(t, shape.scope);
+		return helper('closed', [convert.open(made), convert.unset(kind, true), truth(kind == KInt)], made.kind, false);
 	}
 
 	/** @return Whether something out of `Dynamic` stays what it is where it is given or assigned, see `Origin.isLeftThere`. */

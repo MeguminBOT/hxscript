@@ -1,0 +1,43 @@
+import haxe.Int64;
+import twins.released.Racks;
+
+-- before
+var dn:Dynamic = null;
+var d2:Dynamic = 2.5;
+
+-- expressions
+parts: new Rack<Float>(dn).list
+parts, a part: new Rack<Float>(d2).list
+parts by a method: new Rack<Float>(dn).all()
+parts in a map: new Rack<Float>(dn).byName['a']
+truth values: new Rack<Bool>(dn).list
+truth values by a method: new Rack<Bool>(dn).all()
+truth values in a map: new Rack<Bool>(dn).byName['a']
+another name: new Rack<RackCount>(dn).list
+another name, a part: new Rack<RackCount>(d2).list
+an abstract: new Rack<RackSize>(dn).list
+an abstract, a part: new Rack<RackSize>(d2).list
+an abstract over parts: new Rack<RackWeight>(dn).list
+an abstract over parts, a part: new Rack<RackWeight>(d2).list
+an abstract over an abstract: new Rack<RackDepth>(dn).list
+an abstract over an abstract, a part: new Rack<RackDepth>(d2).list
+long numbers: new Rack<Int64>(dn).list
+long numbers, a part: new Rack<Int64>(d2).list
+long numbers by a method: new Rack<Int64>(dn).all()
+numbers that may be null: new Rack<Null<Int>>(dn).list
+numbers that may be null, a part: new Rack<Null<Int>>(d2).list
+parts that may be null: new Rack<Null<Float>>(dn).list
+truth values that may be null: new Rack<Null<Bool>>(dn).list
+texts: new Rack<String>(dn).list
+anything: new Rack<Dynamic>(dn).list
+anything, a part: new Rack<Dynamic>(d2).list
+
+-- places
+by its index: Std.string(%[0])
+by its index, kept first: var l = %; | Std.string(l[0])
+in a loop: var s = ''; for (x in %) s += Std.string(x) + ','; | s
+in a loop, kept first: var s = ''; var l = %; for (x in l) s += Std.string(x) + ','; | s
+popped: Std.string(%.pop())
+of a copy: Std.string(%.copy()[0])
+the whole: %
+the whole, kept first: var l = %; | l

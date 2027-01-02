@@ -4129,9 +4129,12 @@ class Origin {
 		return false;
 	}
 
-	/** @return Whether a script gives the place something goes to the word `null`, or compares what it gives with that. */
-	function isKeptEmpty(at:Spot):Bool {
-		var depth:Int = 0;
+	/**
+	 * @param at The place of something.
+	 * @param depth How far within that: 0 for itself, 1 for what is in it, and so on.
+	 * @return Whether a script gives the place it goes to the word `null`, or compares what it gives with that.
+	 */
+	function isKeptEmpty(at:Spot, depth:Int = 0):Bool {
 		while (!at.isWhole) {
 			var by:Spot = at.out(1);
 			switch (by.e.e) {
@@ -4150,6 +4153,8 @@ class Origin {
 					return isMemberNulled(Nulled.STRUCTURE + Lambda.find(fields, field -> field.e == at.e).name, of(at), depth);
 				case EReturn(_):
 					var home:Null<Spot> = by.within();
+					if (depth > 0)
+						return home != null && isAnswerHeldNulled(home, depth);
 					return by.isResultNulled(() -> isAnswerCompared(by.root)) || home != null && isNullable(given(of(home)));
 				case ECall(callee = {e: EField(owner, f, _)}, args) if (f == 'concat' || Interp.taken.exists(f) && args[Interp.taken.get(f)] == at.e):
 					return isNulled(by.at(callee).at(owner), f == 'concat' ? depth : depth + 1);
@@ -4389,6 +4394,56 @@ class Origin {
 		return t == null || reader.emptyOf(t) == null ? null : t;
 	}
 
+	/**
+	 * Tells what is in a list that something gives which is declared as one of nothing but a type parameter: to Haxe that is a
+	 * list of numbers or of truth values as soon as it is taken for one.
+	 *
+	 * @param at The place of a call, of a member or of an element.
+	 * @return `Int`, `Float`, `Bool`, a typedef of one or an abstract over one, or null where what is in it stays as it is, also
+	 *         where a script asks for null there or nothing looks at it.
+	 */
+	public function firmList(at:Spot):Null<CType> {
+		if (!isListedLoosely(at) || !isLookedInto(at) || isNulled(at, 1) || isKeptEmpty(at, 1) || isMixed(at))
+			return null;
+
+		var t:Null<CType> = Interp.elementType(known(of(at)));
+		return t == null || reader.emptyOf(t) == null ? null : t;
+	}
+
+	/**
+	 * @return Whether something gives a list that is declared with nothing but a type parameter for what is in it. A variable that
+	 *         has one got it from such a place already.
+	 */
+	function isListedLoosely(at:Spot):Bool {
+		return switch (at.e.e) {
+			case EIdent(name):
+				switch (at.declaration(name)) {
+					case null | DStep(_, false) | DTaken(_, _): isBareList(declaredFrom(at));
+					case _: false;
+				}
+			case ECall(callee, _): isHeld(at.at(callee)) || isBareList(declaredFrom(at));
+			case EField(_, _, _) | EArray(_, _): isBareList(declaredFrom(at));
+			case _: false;
+		}
+	}
+
+	/** @return Whether a type is that of a list with nothing but a type parameter for what is in it. */
+	static function isBareList(t:Null<CType>):Bool {
+		return switch (solid(t)) {
+			case CTPath(_[_.length - 1] => 'Array', [held]): TypeParams.isName(held);
+			case _: false;
+		}
+	}
+
+	/** @return Whether anything depends on what is in a list, other than on what is at an index. */
+	static function isLookedInto(at:Spot):Bool {
+		return switch (userOf(at)?.e.e) {
+			case EArray(list, _): !at.isIn(list);
+			case EField(_, 'length' | 'push' | 'unshift' | 'insert' | 'resize', _): false;
+			case _: true;
+		}
+	}
+
 	/** @return Whether what something gives is declared with nothing but a type parameter, so that it may be null whatever that stands for. */
 	function isReadLoosely(at:Spot):Bool {
 		return switch (at.e.e) {
@@ -4425,6 +4480,11 @@ class Origin {
 				switch (at.declaration(name)) {
 					case DVariable(by): begunFrom(by, seen);
 					case DStep(over, false): heldFrom(declaredFrom(over, seen));
+					case DTaken(by, pattern):
+						switch (by.e.e) {
+							case ESwitch(subject, _, _): matching(pattern, name, ownNamed(of(by.at(subject))), by.at(subject));
+							case _: null;
+						}
 					case null if (isMember(name)):
 						var t:Null<CType> = declared(at);
 						TypeParams.mentions(t) ? t : begunFrom(root(name), seen) ?? t;
@@ -4434,11 +4494,21 @@ class Origin {
 		}
 	}
 
+	/** @return A type of a script with its own type parameters for what is given for them. */
+	function ownNamed(t:Null<CType>):Null<CType> {
+		return switch (solid(t)) {
+			case CTPath(path, [_]) | CTPath(path, [_, _]): CTPath(path, ownOf(path.join('.')));
+			case one: one;
+		}
+	}
+
 	/** @return The same for what a function answers. A method of a list or a map answers what is in that. */
 	function answeredFrom(callee:Spot, seen:Null<Array<Expr>>):Null<CType> {
 		return switch (callee.e.e) {
 			case EParent(e) | EMeta(_, _, e): answeredFrom(callee.at(e), seen);
-			case EField(owner, _, _) if (Interp.elementType(solid(of(callee.at(owner)))) != null): declaredFrom(callee.at(owner), seen);
+			case EField(owner, name, _) if (Interp.elementType(solid(of(callee.at(owner)))) != null):
+				var t:Null<CType> = declaredFrom(callee.at(owner), seen);
+				name == 'pop' || name == 'shift' || name == 'get' ? heldFrom(t) : t;
 			case _: given(declared(callee));
 		}
 	}
@@ -4714,6 +4784,17 @@ class Origin {
 	public function isAnswerCompared(root:Expr):Bool {
 		var name:Null<String> = around?.outline().nameOf(root);
 		return name != null && reader.environment != null && reader.environment.isCompared(name);
+	}
+
+	/** @return Whether a script does what `isNulled` tells with what is at a depth in something that a function answers. */
+	function isAnswerHeldNulled(home:Spot, depth:Int):Bool {
+		return switch (home.e.e) {
+			case EFunction(_, _, _, _ != null => true, _): false;
+			case EFunction(_, _, name, _, _) if (!home.isWhole): name != null && isAmong(nulledBy(home, name), given(of(home)), depth);
+			case _:
+				var name:Null<String> = around?.outline().nameOf(home.root);
+				name != null && isMemberNulled(Nulled.key(around, name), given(of(home)), depth);
+		}
 	}
 
 	/**

@@ -64,6 +64,9 @@ class Site {
 	/** What null is that is read there from something declared with nothing but a type parameter, see `Origin.firmRead`. */
 	public var gives:Null<CType> = null;
 
+	/** Whether `gives` is what is in the list that is read there, see `Origin.firmList`. */
+	public var isListed:Bool = false;
+
 	/** Whether what is written there stays what it is where it goes, see `Origin.isLeftThere` and `Origin.isPartBare`. Null while nobody asked. */
 	public var isLeftThere:Null<Bool> = null;
 

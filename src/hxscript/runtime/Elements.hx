@@ -151,6 +151,21 @@ class Elements {
 		own.array[pos] = fitting;
 	}
 
+	/** Puts something in the places of null in an array that keeps anything, see `Gaps.close`. */
+	public static function close(held:Dynamic, blank:Dynamic, isWhole:Bool):Void {
+		var own:Null<ArrayObj<Dynamic>> = objects(held);
+		if (own == null || own.array.getType().kind != HDyn)
+			return;
+
+		for (i in 0...own.length) {
+			var v:Dynamic = own.array[i];
+			if (v == null)
+				own.array[i] = blank;
+			else if (isWhole && Numbers.kind(v) == Numbers.FLOAT)
+				own.array[i] = Numbers.toInt(v);
+		}
+	}
+
 	/**
 	 * Counts where a search starts from the end where it is negative, which HashLink leaves out for some arrays.
 	 *

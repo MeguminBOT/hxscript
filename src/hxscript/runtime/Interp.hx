@@ -4669,7 +4669,7 @@ class Interp {
 				var from:Null<{index:Expr, owner:Dynamic, key:Dynamic}> = elementOf;
 				var read:Dynamic = obj == null ? aloneIn(e, f, 'get_$f') : null;
 				var written:Dynamic = obj == null ? aloneIn(e, f, 'set_$f') : null;
-				v = placed(read == null ? get(obj, f) : ask(null, read, [null]), e1, obj);
+				v = asParameter(placed(read == null ? get(obj, f) : ask(null, read, [null]), e1, obj), e1);
 				if (v is AbstractValue) {
 					var changed:Dynamic = operateOn(op, e1, v, e2);
 					if (changed != undeclared)
@@ -4686,12 +4686,7 @@ class Interp {
 			case EArray(e, at):
 				var arr:Dynamic = expr(e) ?? absentIn(e, null, '[]');
 				var index:Dynamic = keyOf(at, e, arr);
-				v = readFrom(arr, index, e, at);
-				#if target.static
-				if (v == null && arr is Array)
-					v = outside(e, at, arr, index);
-				#end
-				v = placed(v, e1, arr);
+				v = placed(elementAs(readFrom(arr, index, e, at), e, at, arr, index), e1, arr);
 				if (v is AbstractValue) {
 					elementOf = {index: at, owner: arr, key: index};
 					var changed:Dynamic = operateOn(op, e1, v, e2);
@@ -5680,6 +5675,23 @@ class Interp {
 	}
 	#end
 
+	/**
+	 * @param v What something has at an index or a key.
+	 * @param owner What has it, as it is written.
+	 * @param index The index or the key, as it is written.
+	 * @param held What has it.
+	 * @param at The index or the key.
+	 * @return What a script reads there: what a list has where nothing was put, and what a type parameter stands for.
+	 */
+	inline function elementAs(v:Dynamic, owner:Expr, index:Expr, held:Dynamic, at:Dynamic):Dynamic {
+		#if target.static
+		return v == null ? (held is Array ? outside(owner, index, held, at) : null)
+			: TypeParams.any && mayStandForMore(v) ? standingFor(v, siteOf(index, owner), owner, 1) : v;
+		#else
+		return v;
+		#end
+	}
+
 	/** @return What a script reads from a list at an index where that has null, which stays where it was put there. */
 	@:noinline function outside(owner:Expr, index:Expr, list:Array<Dynamic>, at:Dynamic):Dynamic {
 		if (Numbers.kind(at) != Numbers.INT)
@@ -5971,7 +5983,7 @@ class Interp {
 				var obj:Dynamic = owning(expr(e)) ?? absentIn(e, f, '.');
 				var read:Dynamic = obj == null ? aloneIn(e, f, 'get_$f') : null;
 				var written:Dynamic = obj == null ? aloneIn(e, f, 'set_$f') : null;
-				var v:Dynamic = orAbsent(placed(read == null ? get(obj, f) : ask(null, read, [null]), target, obj), target);
+				var v:Dynamic = orAbsent(asParameter(placed(read == null ? get(obj, f) : ask(null, read, [null]), target, obj), target), target);
 				if (v is AbstractValue)
 					return stepAbstract(target, v, prefix, delta);
 				reassigned = null;
@@ -5983,11 +5995,7 @@ class Interp {
 			case EArray(e, at):
 				var arr:Dynamic = expr(e) ?? absentIn(e, null, '[]');
 				var index:Dynamic = keyOf(at, e, arr);
-				var held:Dynamic = readFrom(arr, index, e, at);
-				#if target.static
-				if (held == null && arr is Array)
-					held = outside(e, at, arr, index);
-				#end
+				var held:Dynamic = elementAs(readFrom(arr, index, e, at), e, at, arr, index);
 				var v:Dynamic = orAbsent(placed(held, target, arr), target);
 				if (v is AbstractValue) {
 					fillGap(e, at, arr, index, v);
@@ -9470,11 +9478,16 @@ class Interp {
 	 *         there: 0 or false in the place of null.
 	 */
 	inline function asParameter(v:Dynamic, from:Expr):Dynamic {
-		return TypeParams.any && (v == null || Numbers.kind(v) == Numbers.FLOAT) ? standingFor(v, siteOf(from, from), from, 0) : v;
+		return TypeParams.any && mayStandForMore(v) ? standingFor(v, siteOf(from, from), from, 0) : v;
+	}
+
+	/** @return Whether it is null, a number with a part or a list, which are something else where a type parameter stands for a number or a truth value. */
+	static inline function mayStandForMore(v:Dynamic):Bool {
+		return v == null || Numbers.kind(v) == Numbers.FLOAT || #if hl v is hl.types.ArrayDyn #else v is Array #end;
 	}
 
 	/**
-	 * @param v Null, or a number with a part.
+	 * @param v Null, a number with a part or a list.
 	 * @param place Where it is kept what these become.
 	 * @param from Something as it is written.
 	 * @param out How many steps out of that the expression is that gave it.
@@ -9486,13 +9499,23 @@ class Interp {
 			var at:Null<Spot> = Config.typedMode ? placeOf(from) : null;
 			if (at != null) {
 				at = at.out(out);
-				place.gives = telling(at).firmRead(at);
+				var by:Origin = telling(at);
+				place.gives = by.firmRead(at);
+				if (place.gives == null) {
+					place.gives = by.firmList(at);
+					place.isListed = place.gives != null;
+				}
 			}
 			place.isRead = true;
 		}
-		if (v == null)
-			return place.gives == null ? null : emptyOf(place.gives);
-		return isIntType(place.gives) ? Numbers.toInt(v) : v;
+		if (place.gives == null)
+			return v;
+		if (place.isListed) {
+			if (v is Array)
+				Gaps.close(v, emptyOf(place.gives), isIntType(place.gives));
+			return v;
+		}
+		return v == null ? emptyOf(place.gives) : Numbers.kind(v) == Numbers.FLOAT && isIntType(place.gives) ? Numbers.toInt(v) : v;
 		#else
 		return v;
 		#end
@@ -10758,11 +10781,7 @@ class Interp {
 		arr ??= absentIn(owner, null, '[]');
 
 		var key:Dynamic = keyOf(index, owner, arr);
-		var v:Dynamic = readFrom(arr, key, owner, index);
-		#if target.static
-		if (v == null && arr is Array)
-			v = outside(owner, index, arr, key);
-		#end
+		var v:Dynamic = elementAs(readFrom(arr, key, owner, index), owner, index, arr, key);
 
 		if (v != null && !(v is AbstractValue)) {
 			var t:Null<CType> = heldType(owner, arr);

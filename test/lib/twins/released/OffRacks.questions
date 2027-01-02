@@ -1,0 +1,181 @@
+import twins.released.Racks;
+
+-- functions
+static var dn:Dynamic = null;
+static var d2:Dynamic = 2.5;
+
+-- changed in place
+added to, direct: var r = new Rack<Int>(dn); r.list[0] += 1; | r.list[0]
+added to, direct, a part: var r = new Rack<Int>(d2); r.list[0] += 1; | r.list[0]
+added to, what it gives: var r = new Rack<Int>(dn); | (r.list[0] += 1)
+added to, what it gives, a part: var r = new Rack<Int>(d2); | (r.list[0] += 1)
+counted, direct: var r = new Rack<Int>(dn); r.list[0]++; | r.list[0]
+counted, direct, a part: var r = new Rack<Int>(d2); r.list[0]++; | r.list[0]
+counted, what it gives: var r = new Rack<Int>(dn); | r.list[0]++
+counted, what it gives, a part: var r = new Rack<Int>(d2); | r.list[0]++
+counted before, what it gives: var r = new Rack<Int>(dn); | ++r.list[0]
+counted before, what it gives, a part: var r = new Rack<Int>(d2); | ++r.list[0]
+times, direct: var r = new Rack<Int>(dn); r.list[0] *= 3; | r.list[0]
+times, direct, a part: var r = new Rack<Int>(d2); r.list[0] *= 3; | r.list[0]
+a field, added to: var r = new Rack<Int>(dn); r.v += 1; | r.v
+a field, added to, a part: var r = new Rack<Int>(d2); r.v += 1; | r.v
+a field, added to, what it gives: var r = new Rack<Int>(dn); | (r.v += 1)
+a field, added to, what it gives, a part: var r = new Rack<Int>(d2); | (r.v += 1)
+a field, counted: var r = new Rack<Int>(dn); r.v++; | r.v
+a field, counted, a part: var r = new Rack<Int>(d2); r.v++; | r.v
+a field, counted, what it gives: var r = new Rack<Int>(dn); | r.v++
+a field, counted, what it gives, a part: var r = new Rack<Int>(d2); | r.v++
+a field, counted down before, what it gives: var r = new Rack<Int>(dn); | --r.v
+a field, counted down before, what it gives, a part: var r = new Rack<Int>(d2); | --r.v
+a field, times: var r = new Rack<Int>(dn); r.v *= 3; | r.v
+a field, times, a part: var r = new Rack<Int>(d2); r.v *= 3; | r.v
+a field, added to by itself: var r = new Rack<Int>(dn); r.v = r.v + 1; | r.v
+a field, added to by itself, a part: var r = new Rack<Int>(d2); r.v = r.v + 1; | r.v
+a field of an object in a list, added to: var l = [new Rack<Int>(dn)]; l[0].v += 1; | l[0].v
+a field of an object in a list, added to, a part: var l = [new Rack<Int>(d2)]; l[0].v += 1; | l[0].v
+a part of a structure, added to: var p = new Rack<Int>(dn).pairs()[0]; p.v += 1; | p.v
+a part of a structure, added to, a part: var p = new Rack<Int>(d2).pairs()[0]; p.v += 1; | p.v
+a part of a structure, counted, what it gives: var p = new Rack<Int>(dn).pairs()[0]; | p.v++
+a part of a structure, counted, what it gives, a part: var p = new Rack<Int>(d2).pairs()[0]; | p.v++
+a value of a map, added to: var m = new Rack<Int>(dn).single(); m['a'] += 1; | m['a']
+a value of a map, counted: var m = new Rack<Int>(dn).single(); m['a']++; | m['a']
+
+-- rows
+a row of a row: new Rack<Int>(dn).rows[0][0]
+a row of a row, a part: new Rack<Int>(d2).rows[0][0]
+a row of a map: new Rack<Int>(dn).byName['a'][0]
+a row of a map, a part: new Rack<Int>(d2).byName['a'][0]
+a row in a loop: var s = ''; for (row in new Rack<Int>(dn).rows) s += row[0]; | s
+a row in a loop, a part: var s = ''; for (row in new Rack<Int>(d2).rows) s += row[0]; | s
+a row in a loop, the whole: var s = ''; for (row in new Rack<Int>(dn).rows) s += Std.string(row); | s
+a row in a loop, the whole, a part: var s = ''; for (row in new Rack<Int>(d2).rows) s += Std.string(row); | s
+two loops: var s = ''; for (row in new Rack<Int>(dn).rows) for (x in row) s += x; | s
+two loops, a part: var s = ''; for (row in new Rack<Int>(d2).rows) for (x in row) s += x; | s
+two loops, kept: var s = ''; var all = new Rack<Int>(dn).rows; for (row in all) for (x in row) s += x; | s
+two loops, kept, a part: var s = ''; var all = new Rack<Int>(d2).rows; for (row in all) for (x in row) s += x; | s
+a row kept: var all = new Rack<Int>(dn).rows; var row = all[0]; | Std.string(row)
+a row kept, a part: var all = new Rack<Int>(d2).rows; var row = all[0]; | Std.string(row)
+a row kept, its first: var all = new Rack<Int>(dn).rows; var row = all[0]; | row[0]
+a row kept, its first, a part: var all = new Rack<Int>(d2).rows; var row = all[0]; | row[0]
+a row of a map in a loop: var s = ''; for (k => row in new Rack<Int>(dn).byName) s += k + Std.string(row); | s
+a row of a map in a loop, a part: var s = ''; for (k => row in new Rack<Int>(d2).byName) s += k + Std.string(row); | s
+a row by get: Std.string(new Rack<Int>(dn).byName.get('a'))
+a row by get, a part: Std.string(new Rack<Int>(d2).byName.get('a'))
+
+-- in a class that tells
+a row by get, its first: new Rack<Int>(dn).byName.get('a')[0]
+a row by get, its first, a part: new Rack<Int>(d2).byName.get('a')[0]
+by this in a class that tells: new RackOfNumbers(dn).sum()
+by this in a class that tells, a part: new RackOfNumbers(d2).sum()
+by this in a class that tells, a loop: new RackOfNumbers(dn).loop()
+by this in a class that tells, a loop, a part: new RackOfNumbers(d2).loop()
+by this in a class that tells, a text: new RackOfNumbers(dn).text()
+by this in a class that tells, a text, a part: new RackOfNumbers(d2).text()
+by super: new RackOfNumbers(dn).above()
+by super, a part: new RackOfNumbers(d2).above()
+
+-- taken apart
+two rows joined: Std.string(new Rack<Int>(dn).list.concat(new Rack<Int>(dn).list))
+two rows joined, a part: Std.string(new Rack<Int>(d2).list.concat(new Rack<Int>(d2).list))
+a part of it: Std.string(new Rack<Int>(dn).list.slice(0, 1))
+a part of it, a part: Std.string(new Rack<Int>(d2).list.slice(0, 1))
+spliced: var r = new Rack<Int>(dn); | Std.string(r.list.splice(0, 1))
+spliced, a part: var r = new Rack<Int>(d2); | Std.string(r.list.splice(0, 1))
+mapped to a text: new Rack<Int>(dn).list.map(x -> 'n' + x).join(',')
+mapped to a text, a part: new Rack<Int>(d2).list.map(x -> 'n' + x).join(',')
+filtered by null: new Rack<Int>(dn).list.filter(x -> x > 0).length
+filtered by null, a part: new Rack<Int>(d2).list.filter(x -> x > 0).length
+the largest: var m = -1; for (x in new Rack<Int>(dn).list) if (x > m) m = x; | m
+the largest, a part: var m = -1; for (x in new Rack<Int>(d2).list) if (x > m) m = x; | m
+
+-- put somewhere
+in a list of lists: Std.string([new Rack<Int>(dn).list])
+in a list of lists, a part: Std.string([new Rack<Int>(d2).list])
+in a structure: var s = {l: new Rack<Int>(dn).list}; | s.l[0]
+in a structure, a part: var s = {l: new Rack<Int>(d2).list}; | s.l[0]
+in a structure, the whole: var s = {l: new Rack<Int>(dn).list}; | Std.string(s.l)
+in a structure, the whole, a part: var s = {l: new Rack<Int>(d2).list}; | Std.string(s.l)
+in a map: var m = ['k' => new Rack<Int>(dn).list]; | Std.string(m['k'])
+in a map, a part: var m = ['k' => new Rack<Int>(d2).list]; | Std.string(m['k'])
+assigned later: var l:Array<Int> = []; l = new Rack<Int>(dn).list; | Std.string(l)
+assigned later, a part: var l:Array<Int> = []; l = new Rack<Int>(d2).list; | Std.string(l)
+assigned to a field: var k = new RackKeeper(); k.list = new Rack<Int>(dn).list; | Std.string(k.list)
+assigned to a field, a part: var k = new RackKeeper(); k.list = new Rack<Int>(d2).list; | Std.string(k.list)
+assigned to one of a type parameter: var k = new Rack<Int>(1); k.list = new Rack<Int>(dn).list; | Std.string(k.list)
+assigned to one of a type parameter, a part: var k = new Rack<Int>(1); k.list = new Rack<Int>(d2).list; | Std.string(k.list)
+by another function with a type parameter: Std.string(Rack.again(new Rack<Int>(dn)))
+by another function with a type parameter, a part: Std.string(Rack.again(new Rack<Int>(d2)))
+by a static of it: RackKeeper.all = new Rack<Int>(dn).list; | Std.string(RackKeeper.all)
+by a static of it, a part: RackKeeper.all = new Rack<Int>(d2).list; | Std.string(RackKeeper.all)
+
+-- by functions
+by a method that is a value: var f = new Rack<Int>(dn).all; | Std.string(f())
+by a method that is a value, a part: var f = new Rack<Int>(d2).all; | Std.string(f())
+by a function that is given: function f(g:Void->Array<Int>) return Std.string(g()); | f(new Rack<Int>(dn).all)
+by a function that is given, a part: function f(g:Void->Array<Int>) return Std.string(g()); | f(new Rack<Int>(d2).all)
+by an arrow function: var f = () -> new Rack<Int>(dn).list; | Std.string(f())
+by an arrow function, a part: var f = () -> new Rack<Int>(d2).list; | Std.string(f())
+by an arrow function, its first: var f = () -> new Rack<Int>(dn).list; | f()[0]
+by an arrow function, its first, a part: var f = () -> new Rack<Int>(d2).list; | f()[0]
+given to a callback: var s = ''; new Rack<Int>(dn).each(l -> s += Std.string(l)); | s
+given to a callback, a part: var s = ''; new Rack<Int>(d2).each(l -> s += Std.string(l)); | s
+given to a callback with a type: var s = ''; new Rack<Int>(dn).each((l:Array<Int>) -> s += Std.string(l)); | s
+given to a callback with a type, a part: var s = ''; new Rack<Int>(d2).each((l:Array<Int>) -> s += Std.string(l)); | s
+given to a callback, each: var s = ''; new Rack<Int>(dn).one(x -> s += Std.string(x)); | s
+given to a callback, each, a part: var s = ''; new Rack<Int>(d2).one(x -> s += Std.string(x)); | s
+given to a callback with a type, each: var s = ''; new Rack<Int>(dn).one((x:Int) -> s += Std.string(x)); | s
+given to a callback with a type, each, a part: var s = ''; new Rack<Int>(d2).one((x:Int) -> s += Std.string(x)); | s
+a list of structures: new Rack<Int>(dn).pairs()[0].v
+a list of structures, a part: new Rack<Int>(d2).pairs()[0].v
+
+-- in other things
+a list of structures in a loop: var s = ''; for (p in new Rack<Int>(dn).pairs()) s += p.v; | s
+a list of structures in a loop, a part: var s = ''; for (p in new Rack<Int>(d2).pairs()) s += p.v; | s
+a list of objects: new Rack<Int>(dn).racks()[0].list[0]
+a list of objects, a part: new Rack<Int>(d2).racks()[0].list[0]
+a linked list: new Rack<Int>(dn).linked().first()
+a linked list, a part: new Rack<Int>(d2).linked().first()
+a linked list in a loop: var s = ''; for (x in new Rack<Int>(dn).linked()) s += Std.string(x); | s
+a linked list in a loop, a part: var s = ''; for (x in new Rack<Int>(d2).linked()) s += Std.string(x); | s
+a vector: new Rack<Int>(dn).vector()[0]
+a vector, a part: new Rack<Int>(d2).vector()[0]
+a vector, the whole: Std.string(new Rack<Int>(dn).vector().toArray())
+a vector, the whole, a part: Std.string(new Rack<Int>(d2).vector().toArray())
+a map of it: new Rack<Int>(dn).single()['a']
+a map of it, a part: new Rack<Int>(d2).single()['a']
+a map of it in a loop: var s = ''; for (x in new Rack<Int>(dn).single()) s += Std.string(x); | s
+a map of it in a loop, a part: var s = ''; for (x in new Rack<Int>(d2).single()) s += Std.string(x); | s
+a map of it by an iterator: var i = new Rack<Int>(dn).single().iterator(); | Std.string(i.next())
+a map of it by an iterator, a part: var i = new Rack<Int>(d2).single().iterator(); | Std.string(i.next())
+an iterator of it: var i = new Rack<Int>(dn).walk(); | Std.string(i.next())
+an iterator of it, a part: var i = new Rack<Int>(d2).walk(); | Std.string(i.next())
+an iterator of it in a loop: var s = ''; for (x in new Rack<Int>(dn)) s += Std.string(x); | s
+an iterator of it in a loop, a part: var s = ''; for (x in new Rack<Int>(d2)) s += Std.string(x); | s
+by Lambda array: Std.string(Lambda.array(new Rack<Int>(dn).list))
+by Lambda array, a part: Std.string(Lambda.array(new Rack<Int>(d2).list))
+by Lambda map: Std.string(Lambda.map(new Rack<Int>(dn).list, x -> x + 1))
+by Lambda map, a part: Std.string(Lambda.map(new Rack<Int>(d2).list, x -> x + 1))
+
+-- by the library
+by using: var l = new Rack<Int>(dn).list; | Std.string(l.copy())
+by using, a part: var l = new Rack<Int>(d2).list; | Std.string(l.copy())
+reversed: var l = new Rack<Int>(dn).list; l.reverse(); | Std.string(l)
+reversed, a part: var l = new Rack<Int>(d2).list; l.reverse(); | Std.string(l)
+removed: var l = new Rack<Int>(dn).list; | Std.string(l.remove(2)) + Std.string(l.remove(0))
+removed, a part: var l = new Rack<Int>(d2).list; | Std.string(l.remove(2)) + Std.string(l.remove(0))
+whether it has it: var l = new Rack<Int>(dn).list; | Std.string(l.contains(2)) + Std.string(l.contains(0))
+whether it has it, a part: var l = new Rack<Int>(d2).list; | Std.string(l.contains(2)) + Std.string(l.contains(0))
+cast: var l:Array<Int> = cast new Rack<Int>(dn).list; | Std.string(l)
+cast, a part: var l:Array<Int> = cast new Rack<Int>(d2).list; | Std.string(l)
+out of Dynamic: var d:Dynamic = new Rack<Int>(dn).list; var l:Array<Int> = d; | Std.string(l)
+out of Dynamic, a part: var d:Dynamic = new Rack<Int>(d2).list; var l:Array<Int> = d; | Std.string(l)
+out of Dynamic, its first: var d:Dynamic = new Rack<Int>(dn); var l:Array<Int> = d.list; | l[0]
+out of Dynamic, its first, a part: var d:Dynamic = new Rack<Int>(d2); var l:Array<Int> = d.list; | l[0]
+
+-- by another type
+as iterable: var s = ''; var i:Iterable<Int> = new Rack<Int>(dn).list; for (x in i) s += Std.string(x); | s
+as iterable, a part: var s = ''; var i:Iterable<Int> = new Rack<Int>(d2).list; for (x in i) s += Std.string(x); | s
+a field of a structure type: var h:{list:Array<Int>} = new Rack<Int>(dn); | Std.string(h.list)
+a field of a structure type, a part: var h:{list:Array<Int>} = new Rack<Int>(d2); | Std.string(h.list)
+a field of a structure type, its first: var h:{list:Array<Int>} = new Rack<Int>(dn); | h.list[0]
+a field of a structure type, its first, a part: var h:{list:Array<Int>} = new Rack<Int>(d2); | h.list[0]
