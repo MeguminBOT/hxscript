@@ -9,7 +9,10 @@ twins.basics.Anything Anything.captured *|()->Dynamic for ()->String|a function 
 twins.begun.Kinds Kinds.byOtherNames 95 a|Array<Float> for {push:(Float)->Int}|Haxe knows no more of what an argument without a type is given than the function that is called on it, the library knows what it is
 twins.gaps.Loose Loose.outOfAText *|Dynamic for Array<Null<<?>>>|a variable that begins with something of the type Dynamic can be anything, Haxe goes by what is done with it first
 twins.gaps.Loose Loose.outOfAText 39 o|Dynamic for {l:Array<Null<<?>>>, o:{l:Array<<?>>}}|a variable that begins with something of the type Dynamic can be anything, Haxe goes by what is done with it first
-twins.given.Overloads Many.opt|(<given>)->String for (String, ?Int)->String|of several functions with one name one stands for all of them
+twins.given.Overloads Many.on|(haxe.Rest<<given>>)->String for (Float)->String|of several functions with one name one stands for all of them
+twins.given.Overloads Many.opt|(haxe.Rest<<given>>)->String for (String, ?Int)->String|of several functions with one name one stands for all of them
+twins.given.Overloads Many.own|(haxe.Rest<Int>)->String for (Int)->String|of several functions with one name one stands for all of them
+twins.given.Overloads Overloads_Fields_.free|(haxe.Rest<<given>>)->String for (Int)->String|of several functions with one name one stands for all of them
 twins.places.Anything AtAny.rest 272 z|Dynamic for String|a variable that begins with something of the type Dynamic can be anything, Haxe goes by what is done with it first
 twins.reflected.Reflected Reflected.functions 52 f|Dynamic for (String, Int)-><?>|a variable that begins with something of the type Dynamic can be anything, Haxe goes by what is done with it first
 twins.brought.everywhere.Kept Kept.asked *|Dynamic for (Int)->String|a member of something of the type Dynamic can be its own or one a using brings, which only the value tells
