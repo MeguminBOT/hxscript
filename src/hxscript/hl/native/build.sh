@@ -198,8 +198,9 @@ done
 if [ "$WINDOWS" = "1" ]; then
 	# hlc_main.c's entry point is wmain and it resolves symbols through dbghelp. Both are what any
 	# HL/C program on Windows needs, with or without this module in it. The stack is what other systems
-	# give a program, for scripts that call themselves.
-	PLATFORM="-municode -Wl,--stack,8388608"
+	# give a program, for scripts that call themselves. Without the define MinGW has Windows unwind the
+	# stack for every error that is caught, which ends the process in some functions gcc makes.
+	PLATFORM="-municode -D__USE_MINGW_SETJMP_NON_SEH -Wl,--stack,8388608"
 	LINK="$LINK -ldbghelp -luser32 -lkernel32"
 	[ -n "$OUT" ] || OUT="$HLC/main.exe"
 else

@@ -216,6 +216,9 @@ class Native {
 	 *
 	 * It takes the name of the C Haxe was told to write, so `-hl out/game.c` leaves `out/game`.
 	 *
+	 * MinGW has Windows unwind the stack for every error that is caught, which ends the process in some functions gcc makes.
+	 * It is told not to, so that a `catch` only goes back to where it stands, as on other systems.
+	 *
 	 * @return What happened.
 	 */
 	static function program(out:String, carried:String, hl:String, headers:String, cc:String, version:Int):Outcome {
@@ -230,8 +233,10 @@ class Native {
 
 		var args:Array<String> = ['-O2', '-DHXS_PROGRAM'];
 
-		if (windows())
+		if (windows()) {
 			args.push('-municode');
+			args.push('-D__USE_MINGW_SETJMP_NON_SEH');
+		}
 
 		for (a in shared(carried, headers))
 			args.push(a);
