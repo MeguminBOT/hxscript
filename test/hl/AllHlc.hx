@@ -9,7 +9,8 @@ class AllHlc {
 		{name: 'CompilerTest', run: CompilerTest.run},
 		{name: 'CompiledTest', run: CompiledTest.run},
 		{name: 'ExposeTest', run: ExposeTest.run},
-		{name: 'StressTest', run: StressTest.run}
+		{name: 'StressTest', run: StressTest.run},
+		{name: 'CaughtTest again', run: CaughtTest.again}
 	];
 
 	public static function main():Void {
