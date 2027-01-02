@@ -1,0 +1,118 @@
+import haxe.Int64;
+
+-- functions
+static var dn:Dynamic = null;
+static var gs:Null<Small> = null;
+static var gl:Null<Int64> = null;
+static var gt:Null<Sure> = null;
+static var gp:Null<Part> = null;
+static var gi:Null<Int> = null;
+static var s:Small = 3;
+static var l:Int64 = Int64.ofInt(3);
+static var t:Sure = true;
+static var p:Part = 1.5;
+static var yes:Bool = true;
+static var kept = (4 : Small);
+static var keptLong = Int64.ofInt(4);
+static function either(b:Bool) { if (b) return s; return dn; }
+static function eitherLong(b:Bool) { if (b) return l; return dn; }
+static function eitherNullable(b:Bool) { if (b) return s; return gs; }
+
+-- types
+abstract Small(Int) from Int to Int {}
+abstract Sure(Bool) from Bool to Bool {}
+abstract Part(Float) from Float to Float {}
+class Holder<T> { public var v:T; public function new(v:T) this.v = v; }
+
+-- variables
+out of Dynamic: var x = s; x = dn; | x
+a nullable one: var x = s; x = gs; | x
+by a cast: var x = s; x = cast dn; | x
+null by a cast: var x = s; x = cast null; | x
+a choice: var x = s; x = yes ? gs : s; | x
+a choice out of Dynamic: var x = s; x = yes ? dn : s; | x
+a truth value: var x = t; x = dn; | x
+a nullable truth value: var x = t; x = gt; | x
+a part: var x = p; x = dn; | x
+a nullable part: var x = p; x = gp; | x
+filled in: var x = s; x = dn ?? s; | x
+of another variable: var x = s; var y = x; y = dn; | y
+in a loop: var x = s; for (i in 0...1) x = dn; | x
+begun with null: var x = null; x = s; x = dn; | x
+compared with null: var x = null; x = s; x = gs; | x == null
+in a function: var x = s; function empty() x = dn; empty(); | x
+an argument: var f = function(x) { x = s; return x; }; | f(dn)
+an argument with a type: var f = function(x:Small) return x; | f(dn)
+
+-- begun with nothing
+a whole number: var x; x = 3; x = dn; | x
+a nullable whole number: var x; x = 3; x = gi; | x
+a part of a number: var x; x = 3.5; x = dn; | x
+a truth value: var x; x = true; x = dn; | x
+of an abstract: var x; x = s; x = dn; | x
+a nullable one: var x; x = s; x = gs; | x
+by a cast: var x; x = s; x = cast dn; | x
+a choice: var x; x = s; x = yes ? dn : s; | x
+through another: var x; x = s; var y = x; y = dn; | y
+from another: var x; var y = s; x = y; x = dn; | x
+itself: var x; x = s; | x
+in branches: var x; if (yes) x = s; else x = dn; x = dn; | x
+a list: var x; x = [s]; x[0] = dn; | x[0]
+a list of whole numbers: var x; x = [3]; x[0] = dn; | x[0]
+a long number: var x; x = l; x = dn; | x
+
+-- statics
+out of Dynamic: kept = dn; | kept
+a nullable one: kept = s; kept = gs; | kept
+a long number: keptLong = dn; | keptLong
+a nullable long number: keptLong = l; keptLong = gl; | keptLong
+
+-- lists
+pushed: var a = [s]; a.push(dn); | a[1]
+a nullable one pushed: var a = [s]; a.push(gs); | a[1]
+put in place: var a = [s]; a[0] = dn; | a[0]
+a nullable one put in place: var a = [s]; a[0] = gs; | a[0]
+in brackets: var a = [s, dn]; | a[1]
+a nullable one in brackets: var a = [s, gs]; | a[1]
+a gap: var a = [s]; a[3] = s; | a[2]
+behind the end: var a = [s]; a[3] = s; | a[9]
+a gap in one told later: var a = []; a[2] = s; | a[0]
+made longer: var a:Array<Small> = []; a.resize(2); | a[1]
+
+-- maps and structures
+in a map: var m = ['a' => s]; m['a'] = dn; | m['a']
+a nullable one in a map: var m = ['a' => s]; m['a'] = gs; | m['a']
+by the function of a map: var m = ['a' => s]; m.set('b', dn); | m['b']
+in a structure: var o = {v: s}; o.v = dn; | o.v
+a nullable one in a structure: var o = {v: s}; o.v = gs; | o.v
+in an object: var b = new Holder(s); b.v = dn; | b.v
+a nullable one in an object: var b = new Holder(s); b.v = gs; | b.v
+
+-- answers
+out of Dynamic: either(false)
+a long number: eitherLong(false)
+a nullable one: eitherNullable(false)
+the first one: either(true)
+
+-- vectors
+of a type: var v = new haxe.ds.Vector<Small>(2); | v[0]
+told later: var v = new haxe.ds.Vector(2); v[0] = s; | v[1]
+of long numbers told later: var v = new haxe.ds.Vector(2); v[0] = l; | v[1]
+
+-- long numbers
+out of Dynamic: var x = l; x = dn; | x
+a nullable one: var x = l; x = gl; | x
+by a cast: var x = l; x = cast dn; | x
+a choice: var x = l; x = yes ? gl : l; | x
+begun with null: var x = null; x = l; x = dn; | x
+pushed: var a = [l]; a.push(dn); | a[1]
+put in place: var a = [l]; a[0] = dn; | a[0]
+a nullable one put in place: var a = [l]; a[0] = gl; | a[0]
+a gap: var a = [l]; a[3] = l; | a[2]
+behind the end: var a = [l]; a[3] = l; | a[9]
+a gap in a list told later: var a = []; a[2] = l; | a[0]
+a list made longer: var a:Array<Int64> = []; a.resize(2); | a[1]
+in a map: var m = ['a' => l]; m['a'] = dn; | m['a']
+by the function of a map: var m = ['a' => l]; m.set('b', dn); | m['b']
+in a structure: var o = {v: l}; o.v = dn; | o.v
+in an object: var b = new Holder(l); b.v = dn; | b.v
