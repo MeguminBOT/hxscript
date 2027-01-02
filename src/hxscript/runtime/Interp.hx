@@ -3441,7 +3441,7 @@ class Interp {
 			case CTPath(['Null'], [inner]) | CTParent(inner) | CTOpt(inner): elementType(inner);
 			case CTPath(['Array'] | ['List'] | ['Iterable'] | ['Iterator'], [inner]): inner;
 			case CTPath(['haxe', 'ds', 'List' | 'Vector' | 'GenericStack'] | ['haxe', 'Rest'] | ['Rest'], [inner]): inner;
-			case CTPath(['Map'] | ['haxe', 'ds', 'Map'], [_, inner]): inner;
+			case CTPath(['Map'] | ['haxe', 'ds', 'Map' | 'ObjectMap' | 'EnumValueMap' | 'BalancedTree'], [_, inner]): inner;
 			case CTPath(['haxe', 'ds', 'StringMap'] | ['haxe', 'ds', 'IntMap'] | ['StringMap'] | ['IntMap'], [inner]): inner;
 			case _: null;
 		}
@@ -4300,7 +4300,7 @@ class Interp {
 				v = handedInto(asDeclared(v, held, e2), held);
 			if (v is ScriptedClass && isClassType(held))
 				v = Lending.given(v);
-			if (v == null || held == null && !(arr is AbstractValue) && isChanging(v, e2))
+			if (v == null || held == null && (arr is AbstractValue ? isReleased(e2) : isChanging(v, e2)))
 				v = firmed(v, e2, false, !(arr is Array));
 		}
 		reassigned = null;
@@ -10229,8 +10229,9 @@ class Interp {
 
 		if (obj is Array || obj is IMap || obj is List)
 			return asGiven(ofElements(owner, obj, f, args), callee, obj, learned);
-		if ((obj is AbstractValue || obj is haxe.ds.GenericStack) && taken.exists(f) && taken.get(f) < params.length && args[taken.get(f)] == null)
-			args[taken.get(f)] = firmed(null, params[taken.get(f)]);
+		var at:Null<Int> = obj is AbstractValue || obj is haxe.ds.GenericStack ? taken.get(f) : null;
+		if (at != null && at < params.length && (args[at] == null || obj is haxe.ds.GenericStack && isChanging(args[at], params[at])))
+			args[at] = firmed(args[at], params[at]);
 
 		#if (hxscript_cppia || hxscript_hl)
 		if (Shapes.any && environment != null && environment.substituting && AbstractTools.isStructure(obj)) {

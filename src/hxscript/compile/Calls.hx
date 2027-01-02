@@ -305,9 +305,11 @@ class Calls {
 				var made:Null<Term> = extension(owner, name, args);
 				if (made != null)
 					return made;
-				if (owner.isSure)
-					return ofRest(owner, kind, name, args) ?? throw new Unsupported('${Types.describe(kind)} has no field $name', body.at);
-				return ofUnknown(owner, name, args, from);
+				if (owner.isSure || name == 'append' || name == 'prepend')
+					made = ofRest(owner, kind, name, args);
+				if (made == null && owner.isSure)
+					throw new Unsupported('${Types.describe(kind)} has no field $name', body.at);
+				return made ?? ofUnknown(owner, name, args, from);
 		}
 	}
 

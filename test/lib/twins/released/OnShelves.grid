@@ -1,0 +1,81 @@
+import haxe.DynamicAccess;
+import haxe.ds.BalancedTree;
+import haxe.ds.EnumValueMap;
+import haxe.ds.GenericStack;
+import haxe.ds.HashMap;
+import haxe.ds.IntMap;
+import haxe.ds.ObjectMap;
+import haxe.ds.StringMap;
+import haxe.ds.Vector;
+import twins.released.Charts;
+import twins.released.Coins;
+import twins.released.Shelves;
+
+-- before
+var yes = true;
+var dn:Dynamic = null;
+var d2:Dynamic = 2.5;
+var key = new Coded(1);
+var other = new Coded(2);
+
+-- expressions
+null out of Dynamic: dn
+null out of Dynamic by a cast: cast dn
+null in a choice: (yes ? dn : 1)
+one that may be null: Charts.none
+a part: d2
+a part by a cast: cast d2
+
+-- places
+a tree, in a field: var h = new Shelves(); h.tree.set(1, %); | [Std.string(h.tree.get(1)), Std.string(h.tree.get(9))]
+a tree, in a static: Shelves.onTree = Shelves.makeTree(); Shelves.onTree.set(1, %); | [Std.string(Shelves.onTree.get(1)), Std.string(Shelves.onTree.get(9))]
+a tree, from a function: var c = Shelves.makeTree(); c.set(1, %); | [Std.string(c.get(1)), Std.string(c.get(9))]
+a tree, given to a function: function fill(c:BalancedTree<Int, Int>):String { c.set(1, %); return Std.string([Std.string(c.get(1)), Std.string(c.get(9))]); } | fill(Shelves.makeTree())
+a map of objects, in a field: var h = new Shelves(); h.objects.set(key, %); | [Std.string(h.objects.get(key)), Std.string(h.objects.get(other))]
+a map of objects, in a static: Shelves.onObjects = Shelves.makeObjects(); Shelves.onObjects.set(key, %); | [Std.string(Shelves.onObjects.get(key)), Std.string(Shelves.onObjects.get(other))]
+a map of objects, from a function: var c = Shelves.makeObjects(); c.set(key, %); | [Std.string(c.get(key)), Std.string(c.get(other))]
+a map of objects, given to a function: function fill(c:ObjectMap<Coded, Int>):String { c.set(key, %); return Std.string([Std.string(c.get(key)), Std.string(c.get(other))]); } | fill(Shelves.makeObjects())
+a map of values of an enum, in a field: var h = new Shelves(); h.marked.set(Empty, %); | [Std.string(h.marked.get(Empty)), Std.string(h.marked.get(Amount(1)))]
+a map of values of an enum, in a static: Shelves.onValues = Shelves.makeValues(); Shelves.onValues.set(Empty, %); | [Std.string(Shelves.onValues.get(Empty)), Std.string(Shelves.onValues.get(Amount(1)))]
+a map of values of an enum, from a function: var c = Shelves.makeValues(); c.set(Empty, %); | [Std.string(c.get(Empty)), Std.string(c.get(Amount(1)))]
+a map of values of an enum, given to a function: function fill(c:EnumValueMap<Purse, Int>):String { c.set(Empty, %); return Std.string([Std.string(c.get(Empty)), Std.string(c.get(Amount(1)))]); } | fill(Shelves.makeValues())
+a map of numbers, in a field: var h = new Shelves(); h.numbers.set(1, %); | [Std.string(h.numbers.get(1)), Std.string(h.numbers.get(9))]
+a map of numbers, in a static: Shelves.onNumbers = Shelves.makeNumbers(); Shelves.onNumbers.set(1, %); | [Std.string(Shelves.onNumbers.get(1)), Std.string(Shelves.onNumbers.get(9))]
+a map of numbers, from a function: var c = Shelves.makeNumbers(); c.set(1, %); | [Std.string(c.get(1)), Std.string(c.get(9))]
+a map of numbers, given to a function: function fill(c:IntMap<Int>):String { c.set(1, %); return Std.string([Std.string(c.get(1)), Std.string(c.get(9))]); } | fill(Shelves.makeNumbers())
+a map of texts, in a field: var h = new Shelves(); h.texts.set("b", %); | [Std.string(h.texts.get("b")), Std.string(h.texts.get("z"))]
+a map of texts, in a static: Shelves.onTexts = Shelves.makeTexts(); Shelves.onTexts.set("b", %); | [Std.string(Shelves.onTexts.get("b")), Std.string(Shelves.onTexts.get("z"))]
+a map of texts, from a function: var c = Shelves.makeTexts(); c.set("b", %); | [Std.string(c.get("b")), Std.string(c.get("z"))]
+a map of texts, given to a function: function fill(c:StringMap<Int>):String { c.set("b", %); return Std.string([Std.string(c.get("b")), Std.string(c.get("z"))]); } | fill(Shelves.makeTexts())
+a structure by names, in a field: var h = new Shelves(); h.names.set("b", %); | [Std.string(h.names.get("b")), Std.string(h.names.get("z"))]
+a structure by names, in a static: Shelves.onNames = Shelves.makeNames(); Shelves.onNames.set("b", %); | [Std.string(Shelves.onNames.get("b")), Std.string(Shelves.onNames.get("z"))]
+a structure by names, from a function: var c = Shelves.makeNames(); c.set("b", %); | [Std.string(c.get("b")), Std.string(c.get("z"))]
+a structure by names, given to a function: function fill(c:DynamicAccess<Int>):String { c.set("b", %); return Std.string([Std.string(c.get("b")), Std.string(c.get("z"))]); } | fill(Shelves.makeNames())
+a structure by brackets, in a field: var h = new Shelves(); h.brackets["b"] = %; | [Std.string(h.brackets["b"]), Std.string(h.brackets["z"])]
+a structure by brackets, in a static: Shelves.onBrackets = Shelves.makeBrackets(); Shelves.onBrackets["b"] = %; | [Std.string(Shelves.onBrackets["b"]), Std.string(Shelves.onBrackets["z"])]
+a structure by brackets, from a function: var c = Shelves.makeBrackets(); c["b"] = %; | [Std.string(c["b"]), Std.string(c["z"])]
+a structure by brackets, given to a function: function fill(c:DynamicAccess<Int>):String { c["b"] = %; return Std.string([Std.string(c["b"]), Std.string(c["z"])]); } | fill(Shelves.makeBrackets())
+a hash map, in a field: var h = new Shelves(); h.hashed.set(key, %); | [Std.string(h.hashed.get(key)), Std.string(h.hashed.get(other))]
+a hash map, in a static: Shelves.onHashed = Shelves.makeHashed(); Shelves.onHashed.set(key, %); | [Std.string(Shelves.onHashed.get(key)), Std.string(Shelves.onHashed.get(other))]
+a hash map, from a function: var c = Shelves.makeHashed(); c.set(key, %); | [Std.string(c.get(key)), Std.string(c.get(other))]
+a hash map, given to a function: function fill(c:HashMap<Coded, Int>):String { c.set(key, %); return Std.string([Std.string(c.get(key)), Std.string(c.get(other))]); } | fill(Shelves.makeHashed())
+a hash map by brackets, in a field: var h = new Shelves(); h.hashedBrackets[key] = %; | [Std.string(h.hashedBrackets[key]), Std.string(h.hashedBrackets[other])]
+a hash map by brackets, in a static: Shelves.onHashedBrackets = Shelves.makeHashedBrackets(); Shelves.onHashedBrackets[key] = %; | [Std.string(Shelves.onHashedBrackets[key]), Std.string(Shelves.onHashedBrackets[other])]
+a hash map by brackets, from a function: var c = Shelves.makeHashedBrackets(); c[key] = %; | [Std.string(c[key]), Std.string(c[other])]
+a hash map by brackets, given to a function: function fill(c:HashMap<Coded, Int>):String { c[key] = %; return Std.string([Std.string(c[key]), Std.string(c[other])]); } | fill(Shelves.makeHashedBrackets())
+a stack, in a field: var h = new Shelves(); h.stack.add(%); | [Std.string(h.stack.first()), Std.string(h.stack.isEmpty())]
+a stack, in a static: Shelves.onStack = Shelves.makeStack(); Shelves.onStack.add(%); | [Std.string(Shelves.onStack.first()), Std.string(Shelves.onStack.isEmpty())]
+a stack, from a function: var c = Shelves.makeStack(); c.add(%); | [Std.string(c.first()), Std.string(c.isEmpty())]
+a stack, given to a function: function fill(c:GenericStack<Int>):String { c.add(%); return Std.string([Std.string(c.first()), Std.string(c.isEmpty())]); } | fill(Shelves.makeStack())
+a linked list, in a field: var h = new Shelves(); h.linked.add(%); | [Std.string(h.linked.first()), Std.string(h.linked.length)]
+a linked list, in a static: Shelves.onLinked = Shelves.makeLinked(); Shelves.onLinked.add(%); | [Std.string(Shelves.onLinked.first()), Std.string(Shelves.onLinked.length)]
+a linked list, from a function: var c = Shelves.makeLinked(); c.add(%); | [Std.string(c.first()), Std.string(c.length)]
+a linked list, given to a function: function fill(c:List<Int>):String { c.add(%); return Std.string([Std.string(c.first()), Std.string(c.length)]); } | fill(Shelves.makeLinked())
+a vector, in a field: var h = new Shelves(); h.row.set(0, %); | [Std.string(h.row.get(0)), Std.string(h.row.get(1))]
+a vector, in a static: Shelves.onRow = Shelves.makeRow(); Shelves.onRow.set(0, %); | [Std.string(Shelves.onRow.get(0)), Std.string(Shelves.onRow.get(1))]
+a vector, from a function: var c = Shelves.makeRow(); c.set(0, %); | [Std.string(c.get(0)), Std.string(c.get(1))]
+a vector, given to a function: function fill(c:Vector<Int>):String { c.set(0, %); return Std.string([Std.string(c.get(0)), Std.string(c.get(1))]); } | fill(Shelves.makeRow())
+a vector by brackets, in a field: var h = new Shelves(); h.rowBrackets[0] = %; | [Std.string(h.rowBrackets[0]), Std.string(h.rowBrackets[1])]
+a vector by brackets, in a static: Shelves.onRowBrackets = Shelves.makeRowBrackets(); Shelves.onRowBrackets[0] = %; | [Std.string(Shelves.onRowBrackets[0]), Std.string(Shelves.onRowBrackets[1])]
+a vector by brackets, from a function: var c = Shelves.makeRowBrackets(); c[0] = %; | [Std.string(c[0]), Std.string(c[1])]
+a vector by brackets, given to a function: function fill(c:Vector<Int>):String { c[0] = %; return Std.string([Std.string(c[0]), Std.string(c[1])]); } | fill(Shelves.makeRowBrackets())

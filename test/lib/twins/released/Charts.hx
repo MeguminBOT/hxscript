@@ -75,6 +75,27 @@ abstract Store<T>(Map<String, T>) {
 	public function has(k:String):Bool return this.exists(k);
 }
 
+/** Keeps anything by its name, with functions that serve an operator. */
+abstract Shelf<T>(Map<String, T>) {
+	public function new() this = [];
+
+	@:op([]) public function put(k:String, v:T):T {
+		this.set(k, v);
+		return v;
+	}
+
+	@:op([]) public function read(k:String):Null<T> return this.get(k);
+}
+
+/** Is found in a hash map by its number. */
+class Coded {
+	var n:Int;
+
+	public function new(n:Int) this.n = n;
+
+	public function hashCode():Int return n;
+}
+
 /** Is a number with a part underneath, and says so. */
 abstract Length(Float) {
 	public function new(v:Float) this = v;

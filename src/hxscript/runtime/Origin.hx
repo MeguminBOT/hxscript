@@ -816,7 +816,7 @@ class Origin {
 			case DFunction(by):
 				return of(by);
 			case DArgument(arg, by):
-				return arg.rest == true ? CTPath(['Array'], [argument(arg, by) ?? LEFT]) : argument(arg, by);
+				return arg.rest == true ? CTPath(['haxe', 'Rest'], [argument(arg, by) ?? LEFT]) : argument(arg, by);
 			case DStep(over, isKey):
 				var t:Null<CType> = step(of(over), isKey);
 				return !isKey && isOfMap(solid(of(over))) && !over.isWhole && over.out(1).e.e.match(EFor(_, _, _)) ? unbound(t) : t;
@@ -4005,6 +4005,7 @@ class Origin {
 		var by:Spot = at.out(1);
 		var t:Null<CType> = switch (by.e.e) {
 			case EParent(_) | EMeta(_, _, _) | EBlock(_): return mayTakeNull(by);
+			case EBinop(_, _, _) if (isPutLoosely(at)): return true;
 			case EBinop(op, target, _) if (target != at.e && (op == '=' || Interp.fillsIn(op))): writtenInto(by.at(target));
 			case EBinop('=>', key, _) if (!by.isWhole): step(of(by.out(1)), key == at.e);
 			case EArrayDecl(_): held(of(by));
@@ -4179,8 +4180,9 @@ class Origin {
 					}
 				case ECall(callee, args):
 					return switch (callee.e) {
-						case EField(owner, f, _) if (Interp.taken.exists(f) && args[Interp.taken.get(f)] == at.e):
-							isOfAbstract(of(by.at(callee).at(owner)), f) ? null : firmAmong(by.at(callee).at(owner), depth, at);
+						case EField(owner, f, _) if (Interp.taken.exists(f) && args[Interp.taken.get(f)] == at.e && !isOfAbstract(of(by.at(callee).at(owner)), f)):
+							firmAmong(by.at(callee).at(owner), depth, at);
+						case EField(owner, 'append' | 'prepend', _) if (isLeftOver(of(by.at(callee).at(owner)))): firmAmong(by.at(callee).at(owner), depth, at);
 						case EField(owner, 'concat', _) if (isNulled(by.at(callee).at(owner), depth)): null;
 						case _: depth == 0 ? firmGiven(at, of(by.at(callee)), args.indexOf(at.e), isTakenLoosely(by.at(callee), args.indexOf(at.e))) : solidIn(wanted(at), depth);
 					}
@@ -4260,10 +4262,15 @@ class Origin {
 		return t == null || isNulled(at, depth) ? null : t;
 	}
 
+	/** @return Whether a type is that of the arguments a function takes more of than it names, which is a list of them underneath. */
+	static function isLeftOver(t:Null<CType>):Bool {
+		return solid(t)?.match(CTPath(['haxe', 'Rest'] | ['Rest'], _)) == true;
+	}
+
 	/** @return Whether a method is one an abstract of a script declares, which takes what is written for it. */
 	function isOfAbstract(t:Null<CType>, name:String):Bool {
 		return switch (solid(t)) {
-			case null | CTPath(['Array'] | ['Map'] | ['haxe', 'ds', _], _): false;
+			case null | CTPath(['Array'] | ['Map'] | ['haxe', 'ds', 'Map'], _): false;
 			case CTPath(path, _):
 				var type:Dynamic = reader.typeNamed(path.join('.'));
 				type is ScriptedAbstract && (cast type : ScriptedAbstract).impl.declares(name);
@@ -4274,7 +4281,7 @@ class Origin {
 	/** @return The same for what is put at a depth into an element, which a function of an abstract may take. */
 	function firmElement(target:Spot, owner:Expr, depth:Int):Null<CType> {
 		var on:Null<CType> = solid(of(target.at(owner)));
-		var by:Null<ScriptedAbstract> = on == null || isOfMap(on) ? null : reader.abstractNamed(on);
+		var by:Null<ScriptedAbstract> = on == null ? null : reader.abstractNamed(on);
 		if (by == null || !by.operators.exists('[]='))
 			return firmIn(target.at(owner), depth + 1);
 
@@ -4291,7 +4298,7 @@ class Origin {
 	 * Haxe puts a value among others as it is in all that is no list of the platform, null too, whatever is declared there,
 	 * unless it takes the type that is wanted of it. What a map takes is made what it holds before, but for what a variable of
 	 * a function already has, and for what is given to its function at the end of a block or as one of two with `??` between
-	 * them.
+	 * them. With brackets a function of an abstract gets it as it is where it takes nothing but a type parameter.
 	 *
 	 * @param at The place of a value.
 	 * @param t The type of what it is put into, or null for what is written there.
@@ -4311,6 +4318,29 @@ class Origin {
 					case CTPath(['Null'], [own]): reader.isFloatType(own) == reader.isFloatType(solid(params[params.length - 1]));
 					case _: false;
 				}
+			case CTPath(_, _): !isCast(at.e) && isPutLoosely(at);
+			case _: false;
+		}
+	}
+
+	/** @return Whether something is put into a value of an abstract with brackets whose function takes it as nothing but a type parameter. */
+	function isPutLoosely(at:Spot):Bool {
+		var by:Null<Spot> = userOf(at);
+		return switch (by?.e.e) {
+			case EBinop('=', target = {e: EArray(owner, _)}, _) if (!at.isIn(target)):
+				var type:Null<ScriptedAbstract> = abstractOf(of(by.at(target).at(owner)));
+				var puts:Null<Array<AbstractOperator>> = type == null ? null : type.operators.get('[]=');
+				puts != null && puts.length == 1 && TypeParams.isName(puts[0].takes[puts[0].takes.length - 1]) && !isWrittenOut(type.impl, puts[0].name);
+			case _: false;
+		}
+	}
+
+	/** @return Whether something is a `cast` without a type, which is made what is wanted of it. */
+	static function isCast(e:Expr):Bool {
+		return switch (e.e) {
+			case EParent(inner) | EMeta(_, _, inner): isCast(inner);
+			case EBlock(list): list.length > 0 && isCast(list[list.length - 1]);
+			case ECast(_, null): true;
 			case _: false;
 		}
 	}
