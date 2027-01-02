@@ -55,6 +55,6 @@ jobs:
           cd bin_test/crash
           for i in 1 2; do
             echo "######## $i"
-            gdb -q -batch -ex "set disable-randomization off" -ex run -ex "bt 12" -ex "info registers" -ex "x/40i \$pc-120" -ex "info source" -ex "frame 1" -ex "info registers rip rsp rbp" -ex "x/30i \$pc-90" --args ./crash.exe 400 > gdb.txt 2>&1
-            grep -v "^.New\|^.Thread\|^round" gdb.txt | tail -150 | cut -c1-240
+            gdb -q -batch -x ../../.github/crash/cmds.gdb ./crash.exe > gdb.txt 2>&1
+            grep -v "^.New\|^.Thread\|^round" gdb.txt | tail -190 | cut -c1-240
           done
